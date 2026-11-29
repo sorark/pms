@@ -14,7 +14,7 @@ raku/
 │  └─ apps/sample/              ← 示例系统
 ├─ deploy/                      测试服务器部署（Caddy + 后台 + PostgreSQL + 备份）
 ├─ compose.yaml                 本地 PostgreSQL
-├─ mise.toml                    工具版本（Java / Node / pnpm / lefthook / cog）+ 统一命令
+├─ mise.toml                    工具版本（Java / Node / pnpm / lefthook / cog / gh）+ 统一命令
 └─ lefthook.yml                 Git 提交钩子
 ```
 
@@ -40,7 +40,7 @@ raku/
 装好后，在仓库根目录执行：
 
 ```bash
-mise install      # 按 mise.toml 安装 Java 25、Node 26、pnpm 12、lefthook、cog
+mise install      # 按 mise.toml 安装 Java 25、Node 26、pnpm 12、lefthook、cog、gh
 mise run setup    # 安装前端依赖，启用 Git 提交钩子
 ```
 
