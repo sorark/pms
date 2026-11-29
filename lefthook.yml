@@ -7,7 +7,7 @@ pre-commit:
     - name: 前端 ESLint
       root: frontend/
       glob: '*.{ts,tsx}'
-      run: pnpm exec eslint --fix {staged_files}
+      run: pnpm exec eslint --fix --no-warn-ignored {staged_files}
       stage_fixed: true
 
     - name: 前端 Prettier
