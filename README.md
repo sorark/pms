@@ -155,4 +155,21 @@ docker run --rm -p 8081:8080 \
 
 ## 提交规范
 
-提交时由 lefthook（配置见 `lefthook.yml`）自动执行：前端 ESLint + Prettier，后台 Spotless（palantir-java-format），只处理本次改动的文件。提交信息由 cog 检查，需符合 [Conventional Commits](https://www.conventionalcommits.org/)，例如 `feat: 新增角色管理`。
+提交时由 lefthook（配置见 `lefthook.yml`）自动执行：前端 ESLint + Prettier，后台 Spotless（palantir-java-format），只处理本次改动的文件。提交信息由 cog 检查，需符合 [Conventional Commits](https://www.conventionalcommits.org/)，例如 `feat: 新增角色管理`。用 scope 标明改的是框架还是哪个系统：`feat(framework): ...`、`fix(pms): ...`。
+
+## 分支与 CI
+
+仓库：`github.com/sorark/pms`（私有）。**不直接推送到 main**，按以下流程开发：
+
+```bash
+git switch main && git pull
+git switch -c feat/pms-budget        # 分支名：feat/ fix/ chore/ + 简短说明
+# ……开发、提交……
+git push -u origin feat/pms-budget   # 推送后在 GitHub 上提 PR，CI 通过后合并（建议 Squash and merge）
+```
+
+- **本地拦截**：向 main 推送会被 lefthook 的 pre-push 钩子拦下（紧急情况 `git push --no-verify`）。
+- **CI**（`.github/workflows/ci.yml`）：推送到 main 和每个 PR 都会运行。按改动路径只跑相关部分：前端是 ESLint、类型检查、单元测试、构建、端到端测试；后台是格式检查、编译、集成测试。最后的「CI 结果」汇总全部检查。
+- **代码负责人**（`.github/CODEOWNERS`）：框架、工程配置的改动需要框架负责人审核。
+
+> 组织目前是 GitHub Free，私有仓库不支持服务器端的分支保护和 CODEOWNERS 强制审核。升级到 GitHub Team 后，在仓库 Settings → Rules → Rulesets 为 `main` 开启：禁止直接推送和强制推送、必须通过 PR 合并、必需检查「CI 结果」、需要代码负责人审核。

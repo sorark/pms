@@ -27,3 +27,17 @@ commit-msg:
   jobs:
     - name: 提交信息格式
       run: cog verify --file {1}
+
+# 禁止直接推送到 main：在功能分支上开发，推送后在 GitHub 上提 PR 合并
+# 紧急情况临时跳过：git push --no-verify
+pre-push:
+  jobs:
+    - name: 保护 main 分支
+      use_stdin: true
+      run: |
+        while read -r local_ref local_sha remote_ref remote_sha; do
+          if [ "$remote_ref" = "refs/heads/main" ]; then
+            echo "不能直接推送到 main。请在功能分支上提交（git switch -c feat/xxx），推送后在 GitHub 上提 PR 合并。"
+            exit 1
+          fi
+        done
