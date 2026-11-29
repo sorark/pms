@@ -1,5 +1,6 @@
 package com.sorark.raku.system.dept;
 
+import com.sorark.raku.system.audit.Audited;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
@@ -12,6 +13,7 @@ import java.util.UUID;
 
 /** 部门（树形，parentId 为空表示顶级）。 */
 @Entity
+@Audited("dept")
 @Table(schema = "sys", name = "dept")
 public class Dept {
 

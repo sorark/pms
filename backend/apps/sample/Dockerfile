@@ -28,7 +28,9 @@ RUN --mount=type=cache,target=/root/.m2 ./mvnw -B -q -pl apps/${APP} -am -DskipT
 FROM eclipse-temurin:25-jre-alpine
 WORKDIR /app
 
-RUN addgroup -S app && adduser -S app -G app
+# 上传文件的本地存储目录（raku.system.file.local-dir 默认 ./data/files）；测试服务器挂载为数据卷，AWS 上改用 S3
+RUN addgroup -S app && adduser -S app -G app \
+    && mkdir -p /app/data/files && chown -R app:app /app/data
 USER app
 
 # 按变更频率分层：依赖很少变，应用代码常变，推送镜像时通常只需上传最后一层

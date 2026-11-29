@@ -1,5 +1,6 @@
 package com.sorark.raku.system.role;
 
+import com.sorark.raku.system.audit.Audited;
 import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;
 import jakarta.persistence.ElementCollection;
@@ -19,6 +20,7 @@ import java.util.UUID;
 
 /** 角色：一组权限码。内置角色（超级管理员 admin，权限为 *）不可删除、不可修改权限。 */
 @Entity
+@Audited("role")
 @Table(schema = "sys", name = "role")
 public class Role {
 

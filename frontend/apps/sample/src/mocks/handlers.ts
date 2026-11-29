@@ -85,6 +85,12 @@ export const handlers = [
     }
     const customer = { ...data, id: String(db.nextId++), createdAt: new Date().toISOString() }
     db.customers.unshift(customer)
+    system.audit(request, {
+      action: 'customer.create',
+      targetType: 'customer',
+      targetId: customer.id,
+      after: customer,
+    })
     return HttpResponse.json(customer, { status: 201 })
   }),
 
@@ -95,7 +101,15 @@ export const handlers = [
     const data = (await request.json()) as CustomerFormValues
     const idx = db.customers.findIndex((c) => c.id === params.id)
     if (idx < 0) return mockError(request, MESSAGES.customerNotFound, 404)
-    db.customers[idx] = { ...db.customers[idx], ...data }
+    const before = db.customers[idx]
+    db.customers[idx] = { ...before, ...data }
+    system.audit(request, {
+      action: 'customer.update',
+      targetType: 'customer',
+      targetId: before.id,
+      before,
+      after: db.customers[idx],
+    })
     return HttpResponse.json(db.customers[idx])
   }),
 
@@ -103,7 +117,16 @@ export const handlers = [
     const denied = system.authorize(request, 'customer:edit')
     if (denied) return denied
     await delay(200)
+    const before = db.customers.find((c) => c.id === params.id)
     db.customers = db.customers.filter((c) => c.id !== params.id)
+    if (before) {
+      system.audit(request, {
+        action: 'customer.delete',
+        targetType: 'customer',
+        targetId: before.id,
+        before,
+      })
+    }
     return new HttpResponse(null, { status: 204 })
   }),
 ]

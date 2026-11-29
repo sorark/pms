@@ -90,7 +90,8 @@ frontend/
 | `Access` / `useAccess`                   | 按权限码显示/隐藏                                                                                        |
 | `DatePicker` / `DateRangePicker`         | 日期选择，值为 `yyyy-MM-dd` 字符串                                                                       |
 | `Descriptions`                           | 详情描述列表                                                                                             |
-| `Upload`                                 | 拖拽/点击选择文件                                                                                        |
+| `Upload`                                 | 拖拽/点击选择文件（只选择，不上传）                                                                      |
+| `FileUpload`                             | 选择后立即上传到 `/api/files`，显示进度，可下载、移除；值为 `FileInfo[]`（提交时通常只传 id）            |
 
 4. **业务专属组件**：放在各系统的 `src/components/`，基于框架组件组合。不要复制框架组件再修改；第二个系统也需要时，移入框架。
 

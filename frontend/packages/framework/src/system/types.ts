@@ -173,3 +173,54 @@ export function flattenDeptTree(depts: Dept[]): (Dept & { depth: number })[] {
   walk(null, 0)
   return out
 }
+
+// ---------- 操作日志 ----------
+
+export interface AuditLog {
+  id: string
+  action: string
+  targetType?: string | null
+  targetId?: string | null
+  userId?: string | null
+  username?: string | null
+  success: boolean
+  errorCode?: string | null
+  ip?: string | null
+  durationMs: number
+  createdAt: string
+}
+
+/** 字段值：普通字段为单个元素，集合字段（如角色的权限）为多个元素 */
+export interface FieldChange {
+  field: string
+  old?: string[] | null
+  new?: string[] | null
+}
+
+export const AUDIT_OPERATIONS = ['create', 'update', 'delete'] as const
+export type AuditOperation = (typeof AUDIT_OPERATIONS)[number]
+
+export interface AuditChange {
+  id: string
+  logId?: string | null
+  entityType: string
+  entityId: string
+  operation: AuditOperation
+  changes: FieldChange[]
+  userId?: string | null
+  username?: string | null
+  createdAt: string
+}
+
+export interface AuditLogQuery extends Partial<PageParams> {
+  keyword?: string
+  action?: string
+  targetType?: string
+  targetId?: string
+  userId?: string
+  success?: boolean
+  /** yyyy-MM-dd */
+  from?: string
+  to?: string
+  sort?: string
+}

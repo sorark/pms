@@ -9,6 +9,9 @@ import java.util.Map;
 @JsonInclude(JsonInclude.Include.NON_EMPTY)
 public record ErrorResponse(String message, String code, Map<String, String> fieldErrors) {
 
+    /** 请求属性：本次请求返回的错误码（操作日志等读取） */
+    public static final String CODE_ATTRIBUTE = "raku.errorCode";
+
     public ErrorResponse(String message, String code) {
         this(message, code, Map.of());
     }

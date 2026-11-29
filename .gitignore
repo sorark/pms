@@ -19,6 +19,7 @@ frontend/**/.tanstack/
 
 # 后端
 backend/**/target/
+backend/**/data/
 backend/.mvn/wrapper/maven-wrapper.jar
 
 # 测试服务器部署

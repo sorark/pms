@@ -1,7 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router'
 import type { SortingState } from '@tanstack/react-table'
 import { format } from 'date-fns'
-import { PencilIcon, PlusIcon, Trash2Icon } from 'lucide-react'
+import { HistoryIcon, PencilIcon, PlusIcon, Trash2Icon } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { z } from 'zod'
@@ -20,6 +20,14 @@ import {
   type StatusMap,
 } from '@sorark/raku/pro'
 import { Button } from '@sorark/raku/ui/button'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '@sorark/raku/ui/dialog'
+import { ChangeHistory, SYSTEM_PERMISSIONS, type ChangeLabels } from '@sorark/raku/system'
 import { requirePermission } from '@sorark/raku/core'
 import { customerHooks } from '@/services/customers'
 import {
@@ -81,6 +89,7 @@ function CustomersPage() {
   /** null = 关闭；'new' = 新建；Customer = 编辑 */
   const [editing, setEditing] = useState<Customer | 'new' | null>(null)
   const [selected, setSelected] = useState<Customer[]>([])
+  const [historyOf, setHistoryOf] = useState<Customer | null>(null)
 
   const setSearch = (patch: Partial<CustomerSearch>) =>
     navigate({ search: (prev) => ({ ...prev, ...patch }), replace: true })
@@ -137,13 +146,20 @@ function CustomersPage() {
       id: 'actions',
       header: t('common.actions'),
       enableHiding: false,
-      meta: { width: 120 },
+      meta: { width: 140 },
       cell: ({ row }) => (
-        <Access
-          permission="customer:edit"
-          fallback={<span className="text-muted-foreground">-</span>}
-        >
-          <div className="flex gap-1">
+        <div className="flex gap-1">
+          <Access permission={SYSTEM_PERMISSIONS.auditView}>
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              aria-label={t('system.audit.history')}
+              onClick={() => setHistoryOf(row.original)}
+            >
+              <HistoryIcon />
+            </Button>
+          </Access>
+          <Access permission="customer:edit">
             <Button
               variant="ghost"
               size="icon-sm"
@@ -163,11 +179,24 @@ function CustomersPage() {
             >
               <Trash2Icon className="text-destructive" />
             </ConfirmButton>
-          </div>
-        </Access>
+          </Access>
+        </div>
       ),
     },
   ]
+
+  /** 修改历史中的字段名、枚举值显示为当前语言 */
+  const historyLabels: ChangeLabels = {
+    fields: Object.fromEntries(
+      (['name', 'email', 'level', 'status'] as const).map((k) => [k, f(k)]),
+    ),
+    value: (field, value) =>
+      field === 'level'
+        ? String(levelMap[value as CustomerLevel]?.label ?? value)
+        : field === 'status'
+          ? String(statusMap[value as CustomerStatus]?.label ?? value)
+          : undefined,
+  }
 
   const editingCustomer = editing && editing !== 'new' ? editing : null
 
@@ -245,6 +274,17 @@ function CustomersPage() {
             : create.mutateAsync(values)
         }
       />
+      <Dialog open={historyOf !== null} onOpenChange={(o) => !o && setHistoryOf(null)}>
+        <DialogContent className="sm:max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>{t('system.audit.history')}</DialogTitle>
+            <DialogDescription>{historyOf?.name}</DialogDescription>
+          </DialogHeader>
+          <div className="max-h-[60vh] overflow-y-auto">
+            <ChangeHistory entityType="customer" entityId={historyOf?.id} labels={historyLabels} />
+          </div>
+        </DialogContent>
+      </Dialog>
     </PageContainer>
   )
 }

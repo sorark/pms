@@ -8,7 +8,16 @@
  */
 import { delay, http, HttpResponse } from 'msw'
 import type { CurrentUser } from '../core/types/auth'
-import type { Dept, PermissionGroup, Role, SysUser } from '../system/types'
+import type { FileInfo } from '../core/files'
+import type {
+  AuditChange,
+  AuditLog,
+  Dept,
+  FieldChange,
+  PermissionGroup,
+  Role,
+  SysUser,
+} from '../system/types'
 
 type Lang = 'zh-CN' | 'ja' | 'en'
 type Localized = Record<Lang, string>
@@ -46,6 +55,11 @@ const SYSTEM_GROUPS = [
   group('system:user', { 'zh-CN': '用户管理', ja: 'ユーザー管理', en: 'Users' }),
   group('system:role', { 'zh-CN': '角色管理', ja: 'ロール管理', en: 'Roles' }),
   group('system:dept', { 'zh-CN': '部门管理', ja: '部署管理', en: 'Departments' }),
+  {
+    code: 'system:audit',
+    label: { 'zh-CN': '操作日志', ja: '操作ログ', en: 'Audit logs' },
+    permissions: [{ code: 'system:audit:view', label: view }],
+  },
 ]
 
 const MESSAGES = {
@@ -96,6 +110,11 @@ const MESSAGES = {
     ja: 'この部署にはまだユーザーが所属しています',
     en: 'This department still has users',
   },
+  fileTypeNotAllowed: {
+    'zh-CN': '不允许上传此类型的文件',
+    ja: 'この種類のファイルはアップロードできません',
+    en: 'This file type is not allowed',
+  },
   cannotDeleteSelf: {
     'zh-CN': '不能删除自己的账号',
     ja: '自分のアカウントは削除できません',
@@ -119,6 +138,46 @@ interface State {
   users: (SysUser & { password: string })[]
   roles: Role[]
   depts: Dept[]
+  auditLogs: AuditLog[]
+  auditChanges: AuditChange[]
+  files: Map<string, { info: FileInfo; blob: Blob }>
+}
+
+const ALLOWED_EXTENSIONS = [
+  'pdf',
+  'png',
+  'jpg',
+  'jpeg',
+  'gif',
+  'webp',
+  'txt',
+  'csv',
+  'xlsx',
+  'xls',
+  'docx',
+  'doc',
+  'pptx',
+  'ppt',
+  'zip',
+]
+
+/** 两个对象的字段差异（值转为字符串，与后台一致） */
+function diff(before?: object | null, after?: object | null): FieldChange[] {
+  const fmt = (v: unknown) =>
+    v === null || v === undefined || v === ''
+      ? null
+      : Array.isArray(v)
+        ? v.map(String).sort()
+        : [String(v)]
+  const keys = new Set([...Object.keys(before ?? {}), ...Object.keys(after ?? {})])
+  const out: FieldChange[] = []
+  for (const k of keys) {
+    if (['id', 'createdAt', 'password', 'locked', 'lastLoginAt'].includes(k)) continue
+    const o = fmt((before as Record<string, unknown> | null)?.[k])
+    const n = fmt((after as Record<string, unknown> | null)?.[k])
+    if (JSON.stringify(o) !== JSON.stringify(n)) out.push({ field: k, old: o, new: n })
+  }
+  return out
 }
 
 const now = () => new Date().toISOString()
@@ -128,10 +187,20 @@ const newId = (prefix: string) => `${prefix}-${Date.now().toString(36)}-${++seq}
 export function createSystemMocks(options: SystemMockOptions = {}) {
   const API = options.apiBase ?? '*/api'
   const groups = [...SYSTEM_GROUPS, ...(options.permissionGroups ?? [])]
-  const state: State = { users: [], roles: [], depts: [] }
+  const state: State = {
+    users: [],
+    roles: [],
+    depts: [],
+    auditLogs: [],
+    auditChanges: [],
+    files: new Map(),
+  }
 
   function reset() {
     const base = new Date('2026-01-01').getTime()
+    state.auditLogs = []
+    state.auditChanges = []
+    state.files = new Map()
     state.depts = []
     for (const [i, d] of (options.depts ?? []).entries()) {
       const parent = state.depts.find((p) => p.name === d.parent)
@@ -228,6 +297,56 @@ export function createSystemMocks(options: SystemMockOptions = {}) {
 
   const publicUser = ({ password: _password, ...u }: State['users'][number]): SysUser => u
 
+  /**
+   * 记录操作日志（及字段变更）。业务系统的 mock 接口在写操作后调用，
+   * 使操作日志页面和修改历史在 mock 模式下也有数据。
+   */
+  function audit(
+    request: Request,
+    entry: {
+      action: string
+      targetType?: string
+      targetId?: string
+      success?: boolean
+      errorCode?: string
+      before?: object | null
+      after?: object | null
+      actor?: { id: string; username: string }
+    },
+  ) {
+    const user = entry.actor ?? currentUser(request)
+    const log: AuditLog = {
+      id: newId('log'),
+      action: entry.action,
+      targetType: entry.targetType ?? null,
+      targetId: entry.targetId ?? null,
+      userId: user?.id ?? null,
+      username: user?.username ?? null,
+      success: entry.success ?? true,
+      errorCode: entry.errorCode ?? null,
+      ip: '127.0.0.1',
+      durationMs: 12,
+      createdAt: now(),
+    }
+    state.auditLogs.unshift(log)
+    if (log.success && entry.targetType && entry.targetId && (entry.before || entry.after)) {
+      const changes = diff(entry.before, entry.after)
+      if (changes.length) {
+        state.auditChanges.unshift({
+          id: newId('chg'),
+          logId: log.id,
+          entityType: entry.targetType,
+          entityId: entry.targetId,
+          operation: !entry.before ? 'create' : !entry.after ? 'delete' : 'update',
+          changes,
+          userId: log.userId,
+          username: log.username,
+          createdAt: log.createdAt,
+        })
+      }
+    }
+  }
+
   const handlers = [
     http.post(`${API}/auth/login`, async ({ request }) => {
       await delay(300)
@@ -238,9 +357,18 @@ export function createSystemMocks(options: SystemMockOptions = {}) {
       const user = state.users.find(
         (u) => u.username.toLowerCase() === username.trim().toLowerCase(),
       )
-      if (!user || user.password !== password) return mockError(request, 'badCredentials', 400)
+      if (!user || user.password !== password) {
+        audit(request, {
+          action: 'auth.login',
+          success: false,
+          errorCode: 'error.badCredentials',
+          actor: { id: '', username },
+        })
+        return mockError(request, 'badCredentials', 400)
+      }
       if (user.status !== 'active') return mockError(request, 'accountDisabled', 403)
       user.lastLoginAt = now()
+      audit(request, { action: 'auth.login', targetType: 'user', targetId: user.id, actor: user })
       return HttpResponse.json({ token: tokenOf(user.id), user: toCurrentUser(user) })
     }),
     http.get(`${API}/auth/me`, ({ request }) => {
@@ -315,6 +443,12 @@ export function createSystemMocks(options: SystemMockOptions = {}) {
       }
       const user = { ...data, id: newId('u'), locked: false, lastLoginAt: null, createdAt: now() }
       state.users.unshift(user)
+      audit(request, {
+        action: 'user.create',
+        targetType: 'user',
+        targetId: user.id,
+        after: publicUser(user),
+      })
       return HttpResponse.json(publicUser(user), { status: 201 })
     }),
     http.put(`${API}/system/users/:id`, async ({ params, request }) => {
@@ -322,7 +456,15 @@ export function createSystemMocks(options: SystemMockOptions = {}) {
       if (denied) return denied
       const user = state.users.find((u) => u.id === params.id)
       if (!user) return mockError(request, 'notFound', 404)
+      const before = publicUser({ ...user })
       Object.assign(user, await request.json())
+      audit(request, {
+        action: 'user.update',
+        targetType: 'user',
+        targetId: user.id,
+        before,
+        after: publicUser(user),
+      })
       return HttpResponse.json(publicUser(user))
     }),
     http.put(`${API}/system/users/:id/password`, async ({ params, request }) => {
@@ -359,6 +501,7 @@ export function createSystemMocks(options: SystemMockOptions = {}) {
         return mockError(request, 'roleCodeExists', 409)
       const role: Role = { ...data, id: newId('r'), builtIn: false, createdAt: now() }
       state.roles.push(role)
+      audit(request, { action: 'role.create', targetType: 'role', targetId: role.id, after: role })
       return HttpResponse.json(role, { status: 201 })
     }),
     http.put(`${API}/system/roles/:id`, async ({ params, request }) => {
@@ -367,7 +510,15 @@ export function createSystemMocks(options: SystemMockOptions = {}) {
       const role = state.roles.find((r) => r.id === params.id)
       if (!role) return mockError(request, 'notFound', 404)
       const data = (await request.json()) as Pick<Role, 'name' | 'description' | 'permissions'>
+      const before = { ...role }
       Object.assign(role, role.builtIn ? { ...data, permissions: role.permissions } : data)
+      audit(request, {
+        action: 'role.update',
+        targetType: 'role',
+        targetId: role.id,
+        before,
+        after: role,
+      })
       return HttpResponse.json(role)
     }),
     http.delete(`${API}/system/roles/:id`, ({ params, request }) => {
@@ -413,7 +564,100 @@ export function createSystemMocks(options: SystemMockOptions = {}) {
       state.depts = state.depts.filter((d) => d.id !== params.id)
       return new HttpResponse(null, { status: 204 })
     }),
+
+    http.get(`${API}/system/audit-logs`, ({ request }) => {
+      const denied = authorize(request, 'system:audit:view')
+      if (denied) return denied
+      const url = new URL(request.url)
+      const page = Number(url.searchParams.get('page') ?? 1)
+      const pageSize = Number(url.searchParams.get('pageSize') ?? 20)
+      const keyword = url.searchParams.get('keyword')?.toLowerCase()
+      const success = url.searchParams.get('success')
+      const targetType = url.searchParams.get('targetType')
+      const targetId = url.searchParams.get('targetId')
+      const list = state.auditLogs.filter(
+        (l) =>
+          (!keyword ||
+            [l.username ?? '', l.action, l.targetId ?? ''].some((v) =>
+              v.toLowerCase().includes(keyword),
+            )) &&
+          (!success || String(l.success) === success) &&
+          (!targetType || l.targetType === targetType) &&
+          (!targetId || l.targetId === targetId),
+      )
+      return HttpResponse.json({
+        list: list.slice((page - 1) * pageSize, page * pageSize),
+        total: list.length,
+        page,
+        pageSize,
+      })
+    }),
+    http.get(`${API}/system/audit-logs/:id/changes`, ({ params, request }) => {
+      const denied = authorize(request, 'system:audit:view')
+      return denied ?? HttpResponse.json(state.auditChanges.filter((c) => c.logId === params.id))
+    }),
+    http.get(`${API}/system/audit-changes`, ({ request }) => {
+      const denied = authorize(request, 'system:audit:view')
+      if (denied) return denied
+      const url = new URL(request.url)
+      const type = url.searchParams.get('entityType')
+      const id = url.searchParams.get('entityId')
+      return HttpResponse.json(
+        state.auditChanges.filter((c) => c.entityType === type && c.entityId === id),
+      )
+    }),
+
+    http.post(`${API}/files`, async ({ request }) => {
+      const denied = authorize(request)
+      if (denied) return denied
+      const file = (await request.formData()).get('file')
+      if (!(file instanceof File)) return mockError(request, 'notFound', 400)
+      const ext = file.name.split('.').pop()?.toLowerCase() ?? ''
+      if (!ALLOWED_EXTENSIONS.includes(ext)) return mockError(request, 'fileTypeNotAllowed', 400)
+      await delay(200)
+      const info: FileInfo = {
+        id: newId('f'),
+        name: file.name,
+        contentType: file.type || 'application/octet-stream',
+        size: file.size,
+        uploadedBy: currentUser(request)?.id ?? null,
+        createdAt: now(),
+      }
+      state.files.set(info.id, { info, blob: file })
+      audit(request, { action: 'file.upload', targetType: 'file', targetId: info.id })
+      return HttpResponse.json(info, { status: 201 })
+    }),
+    http.get(`${API}/files`, ({ request }) => {
+      const denied = authorize(request)
+      if (denied) return denied
+      const ids = new URL(request.url).searchParams.getAll('ids')
+      return HttpResponse.json(ids.map((id) => state.files.get(id)?.info).filter(Boolean))
+    }),
+    http.get(`${API}/files/:id`, ({ params, request }) => {
+      const denied = authorize(request)
+      if (denied) return denied
+      const f = state.files.get(String(params.id))
+      return f ? HttpResponse.json(f.info) : mockError(request, 'notFound', 404)
+    }),
+    http.get(`${API}/files/:id/content`, ({ params, request }) => {
+      const denied = authorize(request)
+      if (denied) return denied
+      const f = state.files.get(String(params.id))
+      if (!f) return mockError(request, 'notFound', 404)
+      return new HttpResponse(f.blob, {
+        headers: {
+          'Content-Type': f.info.contentType,
+          'Content-Disposition': `attachment; filename*=UTF-8''${encodeURIComponent(f.info.name)}`,
+        },
+      })
+    }),
+    http.delete(`${API}/files/:id`, ({ params, request }) => {
+      const denied = authorize(request)
+      if (denied) return denied
+      state.files.delete(String(params.id))
+      return new HttpResponse(null, { status: 204 })
+    }),
   ]
 
-  return { handlers, reset, authorize, currentUser, state }
+  return { handlers, reset, authorize, currentUser, audit, state }
 }

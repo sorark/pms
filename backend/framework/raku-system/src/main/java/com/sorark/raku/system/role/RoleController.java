@@ -1,5 +1,6 @@
 package com.sorark.raku.system.role;
 
+import com.sorark.raku.system.audit.AuditLog;
 import com.sorark.raku.system.role.RoleDtos.RoleCreateRequest;
 import com.sorark.raku.system.role.RoleDtos.RoleResponse;
 import com.sorark.raku.system.role.RoleDtos.RoleUpdateRequest;
@@ -44,12 +45,14 @@ public class RoleController {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     @PreAuthorize("hasAuthority('system:role:edit')")
+    @AuditLog(value = "role.create", target = "role")
     public RoleResponse create(@Valid @RequestBody RoleCreateRequest request) {
         return service.create(request);
     }
 
     @PutMapping("/{id}")
     @PreAuthorize("hasAuthority('system:role:edit')")
+    @AuditLog(value = "role.update", target = "role")
     public RoleResponse update(@PathVariable UUID id, @Valid @RequestBody RoleUpdateRequest request) {
         return service.update(id, request);
     }
@@ -57,6 +60,7 @@ public class RoleController {
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @PreAuthorize("hasAuthority('system:role:edit')")
+    @AuditLog(value = "role.delete", target = "role")
     public void delete(@PathVariable UUID id) {
         service.delete(id);
     }

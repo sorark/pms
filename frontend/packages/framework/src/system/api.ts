@@ -4,6 +4,9 @@ import { http } from '../core/request'
 import type { PageResult } from '../core/types/api'
 import { tr } from '../i18n/translate'
 import type {
+  AuditChange,
+  AuditLog,
+  AuditLogQuery,
   Dept,
   DeptValues,
   PermissionGroup,
@@ -39,6 +42,12 @@ export const systemApi = {
     remove: (id: string) => http.delete<void>(`/system/depts/${id}`),
   },
   permissions: () => http.get<PermissionGroup[]>('/system/permissions'),
+  audit: {
+    list: (query: AuditLogQuery) => http.get<PageResult<AuditLog>>('/system/audit-logs', query),
+    changesOfLog: (logId: string) => http.get<AuditChange[]>(`/system/audit-logs/${logId}/changes`),
+    history: (entityType: string, entityId: string) =>
+      http.get<AuditChange[]>('/system/audit-changes', { entityType, entityId }),
+  },
 }
 
 const KEYS = {
@@ -46,6 +55,7 @@ const KEYS = {
   roles: ['system-roles'] as const,
   depts: ['system-depts'] as const,
   permissions: ['system-permissions'] as const,
+  audit: ['system-audit'] as const,
 }
 
 export const useUsers = (query: UserQuery) =>
@@ -58,6 +68,26 @@ export const useRoles = () => useQuery({ queryKey: KEYS.roles, queryFn: systemAp
 export const useDepts = () => useQuery({ queryKey: KEYS.depts, queryFn: systemApi.depts.list })
 export const usePermissionTree = () =>
   useQuery({ queryKey: KEYS.permissions, queryFn: systemApi.permissions })
+
+export const useAuditLogs = (query: AuditLogQuery) =>
+  useQuery({
+    queryKey: [...KEYS.audit, 'list', query],
+    queryFn: () => systemApi.audit.list(query),
+    placeholderData: keepPreviousData,
+  })
+export const useAuditLogChanges = (logId?: string) =>
+  useQuery({
+    queryKey: [...KEYS.audit, 'log', logId],
+    queryFn: () => systemApi.audit.changesOfLog(logId!),
+    enabled: !!logId,
+  })
+/** 某条数据的修改历史 */
+export const useChangeHistory = (entityType: string, entityId?: string) =>
+  useQuery({
+    queryKey: [...KEYS.audit, 'history', entityType, entityId],
+    queryFn: () => systemApi.audit.history(entityType, entityId!),
+    enabled: !!entityId,
+  })
 
 /** 写操作：成功提示 + 让相关列表失效 */
 function useWrite<A>(

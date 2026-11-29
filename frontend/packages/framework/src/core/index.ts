@@ -1,5 +1,14 @@
 // 请求与数据
-export { ApiError, http, setUnauthorizedHandler, type RequestOptions } from './request'
+export {
+  API_BASE,
+  ApiError,
+  apiErrorFrom,
+  authHeaders,
+  http,
+  setUnauthorizedHandler,
+  type RequestOptions,
+} from './request'
+export { filesApi, formatFileSize, uploadFile, type FileInfo } from './files'
 export { queryClient } from './query-client'
 export { createCrudHooks, type CrudApi } from './crud'
 export { authApi } from './auth-api'

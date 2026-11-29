@@ -1,5 +1,6 @@
 package com.sorark.raku.system.auth;
 
+import com.sorark.raku.system.audit.AuditLog;
 import com.sorark.raku.system.auth.AuthDtos.CurrentUser;
 import com.sorark.raku.system.auth.AuthDtos.LoginRequest;
 import com.sorark.raku.system.auth.AuthDtos.LoginResponse;
@@ -28,6 +29,7 @@ public class AuthController {
     }
 
     @PostMapping("/login")
+    @AuditLog(value = "auth.login", target = "user")
     public LoginResponse login(@Valid @RequestBody LoginRequest request) {
         return service.login(request);
     }
@@ -45,6 +47,7 @@ public class AuthController {
     /** 修改自己的密码 */
     @PutMapping("/password")
     @ResponseStatus(HttpStatus.NO_CONTENT)
+    @AuditLog(value = "auth.changePassword", target = "user")
     public void changePassword(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody PasswordChangeRequest request) {
         service.changePassword(UUID.fromString(jwt.getSubject()), request.oldPassword(), request.newPassword());
     }

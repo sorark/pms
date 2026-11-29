@@ -2,10 +2,21 @@ package com.sorark.raku.system;
 
 import com.sorark.raku.core.RakuCoreAutoConfiguration;
 import com.sorark.raku.security.RakuSecurityAutoConfiguration;
+import com.sorark.raku.system.audit.AuditInterceptor;
+import com.sorark.raku.system.audit.AuditListenerRegistrar;
+import com.sorark.raku.system.audit.AuditWriter;
+import com.sorark.raku.system.audit.EntityChangeListener;
+import com.sorark.raku.system.file.FileAccessPolicy;
+import com.sorark.raku.system.file.FileStorage;
+import com.sorark.raku.system.file.LocalFileStorage;
 import com.sorark.raku.system.permission.PermissionProvider;
 import com.sorark.raku.system.permission.PermissionRegistry;
 import com.sorark.raku.system.permission.SystemPermissions;
 import com.sorark.raku.system.security.UserAuthorities;
+import com.sorark.raku.system.user.SysUserRepository;
+import jakarta.persistence.EntityManagerFactory;
+import jakarta.servlet.MultipartConfigElement;
+import java.nio.file.Path;
 import java.time.Clock;
 import java.util.List;
 import java.util.UUID;
@@ -15,13 +26,19 @@ import org.springframework.boot.autoconfigure.AutoConfigurationPackage;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.boot.flyway.autoconfigure.FlywayMigrationStrategy;
+import org.springframework.boot.servlet.MultipartConfigFactory;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.ComponentScan;
+import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.DisabledException;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
+import org.springframework.util.unit.DataSize;
+import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
+import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
+import tools.jackson.databind.json.JsonMapper;
 
 /**
  * 系统管理：登录、用户、角色与权限、部门。业务系统引入 raku-system 即生效。
@@ -29,6 +46,8 @@ import org.springframework.security.oauth2.server.resource.authentication.JwtAut
  * <ul>
  *   <li>表在 PostgreSQL 的 sys schema，由独立的 Flyway（classpath:db/raku-system）在业务系统迁移之前执行
  *   <li>权限码由各模块的 {@link PermissionProvider} Bean 声明；每次请求按数据库中的角色计算权限
+ *   <li>操作日志（{@code @AuditLog}）与字段级变更（{@code @Audited}）
+ *   <li>文件上传：内容存放在 {@link FileStorage}（默认本地磁盘），元数据在 sys.file_object
  * </ul>
  */
 @AutoConfiguration(
@@ -63,6 +82,62 @@ public class RakuSystemAutoConfiguration {
             flyway.migrate();
         };
     }
+
+    // ---------- 操作日志 ----------
+
+    @Bean
+    AuditWriter auditWriter(JdbcClient jdbcClient) {
+        return new AuditWriter(jdbcClient);
+    }
+
+    @Bean
+    WebMvcConfigurer rakuAuditWebMvcConfigurer(AuditWriter writer, SysUserRepository users) {
+        var interceptor = new AuditInterceptor(writer, users);
+        return new WebMvcConfigurer() {
+            @Override
+            public void addInterceptors(InterceptorRegistry registry) {
+                registry.addInterceptor(interceptor).addPathPatterns("/api/**");
+            }
+        };
+    }
+
+    @Bean
+    EntityChangeListener entityChangeListener(JsonMapper jsonMapper) {
+        return new EntityChangeListener(jsonMapper);
+    }
+
+    @Bean
+    AuditListenerRegistrar auditListenerRegistrar(EntityManagerFactory emf, EntityChangeListener listener) {
+        return new AuditListenerRegistrar(emf, listener);
+    }
+
+    // ---------- 文件 ----------
+
+    @Bean
+    @ConditionalOnMissingBean
+    FileStorage fileStorage(RakuSystemProperties properties) {
+        return new LocalFileStorage(Path.of(properties.file().localDir()));
+    }
+
+    @Bean
+    @ConditionalOnMissingBean
+    FileAccessPolicy fileAccessPolicy() {
+        return FileAccessPolicy.DEFAULT;
+    }
+
+    /** 上传大小上限跟随 raku.system.file.max-size（超出部分由 FileService 返回本地化错误） */
+    @Bean
+    @ConditionalOnMissingBean
+    MultipartConfigElement multipartConfigElement(RakuSystemProperties properties) {
+        var factory = new MultipartConfigFactory();
+        var limit = DataSize.ofBytes(
+                properties.file().maxSize().toBytes() + DataSize.ofMegabytes(1).toBytes());
+        factory.setMaxFileSize(limit);
+        factory.setMaxRequestSize(limit);
+        return factory.createMultipartConfig();
+    }
+
+    // ---------- 权限 ----------
 
     @Bean
     SystemPermissions systemPermissions() {

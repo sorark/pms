@@ -121,7 +121,7 @@ test('系统管理：新建角色 → 新建用户并分配角色 → 新用户�
   await page.getByRole('option', { name: '研发部' }).click()
   await dialog.getByLabel('审计员').check()
   await dialog.getByRole('button', { name: '确定' }).click()
-  await expect(page.getByText('创建成功')).toBeVisible()
+  await expect(page.getByText('创建成功').last()).toBeVisible()
   await expect(page.getByRole('row', { name: /审计一号/ })).toContainText('研发部')
 
   // 部门树
@@ -136,6 +136,67 @@ test('系统管理：新建角色 → 新建用户并分配角色 → 新用户�
   await page.getByRole('link', { name: '客户管理' }).click()
   await expect(page.getByText('共 57 条')).toBeVisible()
   await expect(page.getByRole('button', { name: '新建客户' })).toHaveCount(0)
+})
+
+test('操作日志：修改客户后，可在修改历史和操作日志中看到前后对比', async ({ page }) => {
+  // 每次运行用不同的新名字（连真实后台重复运行时也能产生变更）
+  const newName = `张伟${Date.now() % 100000}`
+  await login(page)
+  await nav(page).getByRole('button', { name: '业务示例' }).click()
+  await page.getByRole('link', { name: '客户管理' }).click()
+  // 按邮箱搜索（改名后仍在结果中）
+  await page.getByPlaceholder('名称 / 邮箱').fill('customer1@example')
+  await page.getByRole('button', { name: '查询' }).click()
+  const row = page.getByRole('row', { name: /customer1@example\.com/ })
+  await row.getByRole('button', { name: '编辑' }).click()
+  const dialog = page.getByRole('dialog')
+  await dialog.getByLabel('名称').fill(newName)
+  await dialog.getByRole('button', { name: '确定' }).click()
+  await expect(page.getByText('保存成功')).toBeVisible()
+
+  // 修改历史：字段名和值显示为当前语言
+  await page.getByRole('row', { name: newName }).getByRole('button', { name: '修改历史' }).click()
+  // 最新的一条在最前（真实后台还会有演示数据的“新增”记录）
+  const history = page.getByRole('dialog').getByRole('listitem').first()
+  await expect(history.getByText('修改', { exact: true })).toBeVisible()
+  await expect(history.getByRole('cell', { name: '名称' })).toBeVisible()
+  await expect(history.getByRole('cell', { name: '张伟1', exact: true })).toBeVisible()
+  await expect(history.getByRole('cell', { name: newName })).toBeVisible()
+  await page.keyboard.press('Escape')
+
+  // 操作日志页面
+  await nav(page).getByRole('button', { name: '系统管理' }).click()
+  await page.getByRole('link', { name: '操作日志' }).click()
+  const logRow = page.getByRole('row', { name: /customer\.update/ }).first() // 最新的在最前
+  await expect(logRow).toContainText('admin')
+  await expect(logRow).toContainText('成功')
+  await logRow.getByRole('button', { name: '详情' }).click()
+  await expect(page.getByRole('dialog').getByRole('cell', { name: newName })).toBeVisible()
+})
+
+test('文件上传：选择后立即上传，可下载，不允许的类型会提示', async ({ page }) => {
+  await login(page)
+  await nav(page).getByRole('button', { name: '组件示例' }).click()
+  await page.getByRole('link', { name: '表单控件' }).click()
+  const input = page.locator('input[type="file"]').first()
+  await input.setInputFiles({
+    name: '报价单.csv',
+    mimeType: 'text/csv',
+    buffer: Buffer.from('a,b\n1,2\n'),
+  })
+  await expect(page.getByRole('button', { name: '下载 报价单.csv' })).toBeVisible()
+
+  const download = page.waitForEvent('download')
+  await page.getByRole('button', { name: '下载 报价单.csv' }).click()
+  expect((await download).suggestedFilename()).toBe('报价单.csv')
+
+  await input.setInputFiles({
+    name: 'run.exe',
+    mimeType: 'application/octet-stream',
+    buffer: Buffer.from('MZ'),
+  })
+  await expect(page.getByText('不允许上传此类型的文件')).toBeVisible()
+  await expect(page.getByRole('button', { name: '下载 run.exe' })).toHaveCount(0)
 })
 
 test('只读账号看不到编辑按钮', async ({ page }) => {

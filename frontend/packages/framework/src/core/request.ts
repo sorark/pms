@@ -16,9 +16,11 @@ export class ApiError extends Error {
   }
 }
 
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '/api'
+
 const client = ky.create({
   // prefix 拼在路径前；baseUrl 让相对地址在 Node/测试环境也能解析（fetch 不接受相对 URL）
-  prefix: import.meta.env.VITE_API_BASE_URL || '/api',
+  prefix: API_BASE_URL,
   baseUrl: location.origin,
   timeout: 15_000,
   retry: 0,
@@ -43,19 +45,20 @@ export function setUnauthorizedHandler(handler: () => void) {
   onUnauthorized = handler
 }
 
+/** 由响应状态和响应体生成 ApiError；401 时退出登录并跳转（XHR 上传等非 ky 请求也使用） */
+export function apiErrorFrom(status: number, body: unknown): ApiError {
+  const data: Partial<ApiErrorBody> = body && typeof body === 'object' ? (body as ApiErrorBody) : {}
+  if (status === 401) {
+    getAuth().logout()
+    onUnauthorized()
+  }
+  return new ApiError(data.message || tr('errors.requestFailed', { status }), status, data.code)
+}
+
 /** 统一的错误转换：401 退出登录，其他错误转为 ApiError */
 async function toApiError(error: unknown): Promise<ApiError> {
-  if (error instanceof HTTPError) {
-    const status = error.response.status
-    // ky 2 已预先解析响应体到 error.data（非 JSON 时为字符串）
-    const body: Partial<ApiErrorBody> =
-      error.data && typeof error.data === 'object' ? (error.data as ApiErrorBody) : {}
-    if (status === 401) {
-      getAuth().logout()
-      onUnauthorized()
-    }
-    return new ApiError(body.message || tr('errors.requestFailed', { status }), status, body.code)
-  }
+  // ky 2 已预先解析响应体到 error.data（非 JSON 时为字符串）
+  if (error instanceof HTTPError) return apiErrorFrom(error.response.status, error.data)
   if (error instanceof Error && error.name === 'TimeoutError')
     return new ApiError(tr('errors.timeout'), 0)
   return new ApiError(error instanceof Error ? error.message : tr('errors.network'), 0)
@@ -66,12 +69,17 @@ export interface RequestOptions extends Options {
   showError?: boolean
 }
 
-async function request<T>(method: string, url: string, options: RequestOptions = {}): Promise<T> {
+async function request<T>(
+  method: string,
+  url: string,
+  options: RequestOptions = {},
+  read: (res: Response) => Promise<T> = (res) => res.json() as Promise<T>,
+): Promise<T> {
   const { showError = true, ...rest } = options
   try {
     const res = await client(url, { method, ...rest })
     if (res.status === 204) return undefined as T
-    return (await res.json()) as T
+    return await read(res)
   } catch (e) {
     const err = await toApiError(e)
     if (showError && err.status !== 401) toast.error(err.message)
@@ -101,4 +109,20 @@ export const http = {
   patch: <T>(url: string, json?: unknown, opts?: RequestOptions) =>
     request<T>('patch', url, { json, ...opts }),
   delete: <T>(url: string, opts?: RequestOptions) => request<T>('delete', url, opts),
+  /** 以二进制下载（带登录凭证），如文件内容 */
+  blob: (url: string, opts?: RequestOptions) =>
+    request<Blob>('get', url, opts, (res) => res.blob()),
+}
+
+/** 接口前缀（VITE_API_BASE_URL，默认 /api） */
+export const API_BASE = API_BASE_URL
+
+/** 业务请求统一附带的请求头（登录凭证、语言） */
+export function authHeaders(): Record<string, string> {
+  const headers: Record<string, string> = {
+    'Accept-Language': i18n.resolvedLanguage ?? i18n.language,
+  }
+  const token = getAuth().token
+  if (token) headers.Authorization = `Bearer ${token}`
+  return headers
 }
