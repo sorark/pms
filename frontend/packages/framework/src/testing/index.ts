@@ -1,6 +1,6 @@
 /**
  * 测试辅助（Vitest + jsdom）。业务系统的测试 setup 中引入：
- * import '@raku/framework/testing'
+ * import '@sorark/raku/testing'
  */
 import '@testing-library/jest-dom/vitest'
 import { cleanup } from '@testing-library/react'

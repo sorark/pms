@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import type { Schemas } from '@/api'
-import { tr, zodMsg } from '@raku/framework/i18n'
-import type { AssertEqual, PageParams } from '@raku/framework/core'
+import { tr, zodMsg } from '@sorark/raku/i18n'
+import type { AssertEqual, PageParams } from '@sorark/raku/core'
 
 export const USER_ROLES = ['admin', 'editor', 'viewer'] as const
 export const USER_STATUSES = ['active', 'disabled'] as const

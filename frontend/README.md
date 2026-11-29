@@ -2,7 +2,7 @@
 
 > 环境准备、前后端联调、框架与业务系统的边界见仓库根目录的 [README](../README.md)。
 
-pnpm 工作区：`packages/framework` 是所有业务系统共用的前端框架 `@raku/framework`，`apps/` 下是各个业务系统。React 19 + TypeScript + Vite，控件基于 shadcn/ui（Radix）+ Tailwind CSS v4 自建，源码归项目所有。
+pnpm 工作区：`packages/framework` 是所有业务系统共用的前端框架 `@sorark/raku`，`apps/` 下是各个业务系统。React 19 + TypeScript + Vite，控件基于 shadcn/ui（Radix）+ Tailwind CSS v4 自建，源码归项目所有。
 
 ## 快速开始
 
@@ -24,16 +24,16 @@ pnpm dev:api             # 启动示例系统并连接本地 Spring Boot 后台�
 
 ## 常用脚本（在 `frontend/` 下执行）
 
-| 命令                                     | 说明                                                                   |
-| ---------------------------------------- | ---------------------------------------------------------------------- |
-| `pnpm dev` / `pnpm dev:api`              | 启动示例系统（mock / 连接本地后台）                                    |
-| `pnpm build`                             | 构建所有业务系统（关闭 mock，见各系统的 `.env.production`）            |
-| `pnpm lint` / `pnpm typecheck`           | ESLint（含边界规则）/ 所有项目的 TypeScript 检查                       |
-| `pnpm test`                              | 框架与所有业务系统的单元测试                                           |
-| `pnpm test:e2e`                          | 示例系统端到端测试（首次需 `pnpm exec playwright install chromium`）   |
-| `pnpm storybook`                         | 框架控件文档与调试（:6006）                                            |
-| `pnpm --filter @raku/framework ui:add x` | 向框架添加 shadcn 基础控件（自动把 `@/` 导入改写为相对路径）           |
-| `pnpm --filter raku-sample <脚本>`       | 只对某个业务系统执行，如 `build:demo`（带 mock 的演示构建）、`api:gen` |
+| 命令                                  | 说明                                                                   |
+| ------------------------------------- | ---------------------------------------------------------------------- |
+| `pnpm dev` / `pnpm dev:api`           | 启动示例系统（mock / 连接本地后台）                                    |
+| `pnpm build`                          | 构建所有业务系统（关闭 mock，见各系统的 `.env.production`）            |
+| `pnpm lint` / `pnpm typecheck`        | ESLint（含边界规则）/ 所有项目的 TypeScript 检查                       |
+| `pnpm test`                           | 框架与所有业务系统的单元测试                                           |
+| `pnpm test:e2e`                       | 示例系统端到端测试（首次需 `pnpm exec playwright install chromium`）   |
+| `pnpm storybook`                      | 框架控件文档与调试（:6006）                                            |
+| `pnpm --filter @sorark/raku ui:add x` | 向框架添加 shadcn 基础控件（自动把 `@/` 导入改写为相对路径）           |
+| `pnpm --filter raku-sample <脚本>`    | 只对某个业务系统执行，如 `build:demo`（带 mock 的演示构建）、`api:gen` |
 
 ## 目录结构
 
@@ -43,16 +43,16 @@ frontend/
 ├─ eslint.config.js             所有项目共用，含框架/业务系统边界规则
 ├─ tsconfig.base.json           所有项目共用的 TS 配置
 ├─ vite.shared.ts               所有项目共用的 Vite 设置
-├─ packages/framework/          @raku/framework
+├─ packages/framework/          @sorark/raku
 │  ├─ src/
-│  │  ├─ ui/                    基础控件（shadcn）      → @raku/framework/ui/<名称>
-│  │  ├─ pro/                   业务控件                → @raku/framework/pro
-│  │  ├─ layout/                AppShell、菜单、语言切换 → @raku/framework/layout
-│  │  ├─ core/                  请求、登录态、增删改查、守卫、hooks → @raku/framework/core
-│  │  ├─ i18n/                  多语言初始化、框架文案  → @raku/framework/i18n
-│  │  ├─ pages/                 登录页、403/404、根布局 → @raku/framework/pages
-│  │  ├─ testing/               测试辅助                → @raku/framework/testing
-│  │  └─ styles.css             设计 token、基础样式    → @raku/framework/styles.css
+│  │  ├─ ui/                    基础控件（shadcn）      → @sorark/raku/ui/<名称>
+│  │  ├─ pro/                   业务控件                → @sorark/raku/pro
+│  │  ├─ layout/                AppShell、菜单、语言切换 → @sorark/raku/layout
+│  │  ├─ core/                  请求、登录态、增删改查、守卫、hooks → @sorark/raku/core
+│  │  ├─ i18n/                  多语言初始化、框架文案  → @sorark/raku/i18n
+│  │  ├─ pages/                 登录页、403/404、根布局 → @sorark/raku/pages
+│  │  ├─ testing/               测试辅助                → @sorark/raku/testing
+│  │  └─ styles.css             设计 token、基础样式    → @sorark/raku/styles.css
 │  ├─ .storybook/               控件文档
 │  └─ scripts/ui-add.mjs
 └─ apps/sample/                 示例系统（raku-sample）
@@ -71,8 +71,8 @@ frontend/
 ## 控件分层
 
 1. **设计 token**：`packages/framework/src/styles.css` 中的 CSS 变量，控件只引用语义色（`primary`、`muted`、`destructive`、`success`、`warning`）。各业务系统在自己的 `src/styles.css` 中覆盖 token 即可定制主题（如换主色）。
-2. **基础控件 `@raku/framework/ui/*`**：shadcn 生成，之后视为自有代码。`Button` 已扩展 `loading` 属性。
-3. **业务控件 `@raku/framework/pro`**：
+2. **基础控件 `@sorark/raku/ui/*`**：shadcn 生成，之后视为自有代码。`Button` 已扩展 `loading` 属性。
+3. **业务控件 `@sorark/raku/pro`**：
 
 | 控件                                     | 用途                                                                                                     |
 | ---------------------------------------- | -------------------------------------------------------------------------------------------------------- |
@@ -101,8 +101,8 @@ frontend/
 | `src/routes/403.tsx`     | `component: ForbiddenPage`                                               |
 | `src/routes/_layout.tsx` | `beforeLoad: requireAuth`，组件渲染 `<AppShell title=... menu={menu} />` |
 | `src/router.tsx`         | `setUnauthorizedHandler(...)`：接口返回 401 时用路由跳转到登录页         |
-| `src/styles.css`         | `@import '@raku/framework/styles.css'`，之后覆盖主题 token               |
-| `src/test/setup.ts`      | `import '@raku/framework/testing'`                                       |
+| `src/styles.css`         | `@import '@sorark/raku/styles.css'`，之后覆盖主题 token                  |
+| `src/test/setup.ts`      | `import '@sorark/raku/testing'`                                          |
 | `src/api/contract.ts`    | 用 `AssertEqual` 检查框架约定的登录结构与本系统后台一致                  |
 
 ## 新增一个 CRUD 页面
@@ -119,9 +119,9 @@ frontend/
 支持简体中文、日本語、English。首次访问按浏览器语言自动选择（无匹配时用英文），用户在顶栏或登录页切换后会记住选择。
 
 - **文案分两层**：框架通用文案（`common`、`table`、`validation`、`errors`、`layout`、`auth` 等）在 `packages/framework/src/i18n/locales/`；业务文案在各系统的 `src/i18n/locales/`，启动时合并。业务文案的顶层 key 不能与框架重名（有单元测试检查）。
-- **基准与校验**：两层都以 `zh-CN.ts` 为基准，`ja.ts`、`en.ts` 必须结构一致，缺少或多出的 key 都会编译报错；`diffMessages`（`@raku/framework/testing`）还会检查插值变量（`{{name}}`）是否一致。
+- **基准与校验**：两层都以 `zh-CN.ts` 为基准，`ja.ts`、`en.ts` 必须结构一致，缺少或多出的 key 都会编译报错；`diffMessages`（`@sorark/raku/testing`）还会检查插值变量（`{{name}}`）是否一致。
 - **组件内**：`const { t } = useTranslation()`，然后 `t('user.title')`，框架和本系统的 key 都有自动补全。
-- **组件外**（请求层、toast、store）：`tr('common.saveSuccess')`，从 `@raku/framework/i18n` 导入。
+- **组件外**（请求层、toast、store）：`tr('common.saveSuccess')`，从 `@sorark/raku/i18n` 导入。
 - **表单校验**：`z.string().min(2, zodMsg('validation.minLength', { count: 2 }))`。信息在校验时才翻译，schema 可以写在模块级；zod 内置的校验信息也会随语言切换。
 - **日期和数字**：`useLocale()` 返回当前语言的 date-fns locale 和 `formatNumber`。
 - **接口**：请求会带上 `Accept-Language`，后台据此返回对应语言的错误信息。
@@ -130,7 +130,7 @@ frontend/
 
 ## 接口约定
 
-- 框架的请求层（`@raku/framework/core` 的 `http`）统一处理：自动带 `Authorization: Bearer <token>`；错误自动 toast（可传 `showError: false` 关闭）；401 会清空登录态并跳转登录页，登录后回到原页面。
+- 框架的请求层（`@sorark/raku/core` 的 `http`）统一处理：自动带 `Authorization: Bearer <token>`；错误自动 toast（可传 `showError: false` 关闭）；401 会清空登录态并跳转登录页，登录后回到原页面。
 - 分页响应为 `{ list, total, page, pageSize }`；错误响应为 `{ message, code? }`。
 - 接口地址通过 `VITE_API_BASE_URL` 配置，默认 `/api`。
 

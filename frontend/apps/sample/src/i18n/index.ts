@@ -1,4 +1,4 @@
-import { initI18n } from '@raku/framework/i18n'
+import { initI18n } from '@sorark/raku/i18n'
 import en from './locales/en'
 import ja from './locales/ja'
 import zhCN from './locales/zh-CN'

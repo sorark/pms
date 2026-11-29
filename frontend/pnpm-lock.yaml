@@ -425,7 +425,7 @@ importers:
 
   apps/sample:
     dependencies:
-      '@raku/framework':
+      '@sorark/raku':
         specifier: workspace:*
         version: link:../../packages/framework
       '@tanstack/react-query':

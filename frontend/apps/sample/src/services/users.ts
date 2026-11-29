@@ -1,7 +1,7 @@
-import { http } from '@raku/framework/core'
-import type { PageResult } from '@raku/framework/core'
+import { http } from '@sorark/raku/core'
+import type { PageResult } from '@sorark/raku/core'
 import type { User, UserFormValues, UserQuery } from '@/types/user'
-import { createCrudHooks } from '@raku/framework/core'
+import { createCrudHooks } from '@sorark/raku/core'
 
 export const usersApi = {
   list: (query: UserQuery) => http.get<PageResult<User>>('/users', query),

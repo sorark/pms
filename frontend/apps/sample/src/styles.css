@@ -1,5 +1,5 @@
 /* 框架主题与基础样式 */
-@import '@raku/framework/styles.css';
+@import '@sorark/raku/styles.css';
 
 /*
  * 本系统的主题定制：覆盖框架的设计 token 即可，例如换主色：

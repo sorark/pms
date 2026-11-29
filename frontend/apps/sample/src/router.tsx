@@ -1,6 +1,6 @@
 import { createRouter } from '@tanstack/react-router'
-import { queryClient } from '@raku/framework/core'
-import { setUnauthorizedHandler } from '@raku/framework/core'
+import { queryClient } from '@sorark/raku/core'
+import { setUnauthorizedHandler } from '@sorark/raku/core'
 import { routeTree } from '@/routeTree.gen'
 
 export const router = createRouter({

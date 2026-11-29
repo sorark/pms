@@ -15,7 +15,7 @@
     "api:gen": "openapi-typescript http://localhost:8080/v3/api-docs -o src/api/schema.d.ts"
   },
   "dependencies": {
-    "@raku/framework": "workspace:*",
+    "@sorark/raku": "workspace:*",
     "@tanstack/react-query": "catalog:",
     "@tanstack/react-router": "catalog:",
     "@tanstack/react-table": "catalog:",

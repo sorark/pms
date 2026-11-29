@@ -5,7 +5,7 @@ import {
   SettingsIcon,
   UsersIcon,
 } from 'lucide-react'
-import type { MenuItem } from '@raku/framework/layout'
+import type { MenuItem } from '@sorark/raku/layout'
 import type { AppMessages } from '@/i18n/locales/zh-CN'
 
 /** 菜单 key 限定为本系统 menu.* 文案，写错会编译报错 */

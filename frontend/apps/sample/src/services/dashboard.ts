@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import type { Schemas } from '@/api'
-import { http } from '@raku/framework/core'
+import { http } from '@sorark/raku/core'
 
 export interface DashboardStats {
   /** key 对应 dashboard.cards.<key> 文案（比后台的 string 更窄，便于类型安全地翻译） */

@@ -1,7 +1,7 @@
 import type { QueryClient } from '@tanstack/react-query'
 import { createRootRouteWithContext } from '@tanstack/react-router'
 import { lazy, Suspense } from 'react'
-import { AppRoot, NotFoundPage } from '@raku/framework/pages'
+import { AppRoot, NotFoundPage } from '@sorark/raku/pages'
 
 // 路由调试面板：设置 VITE_ROUTER_DEVTOOLS=true 开启（默认关闭，避免遮挡页面右下角）
 const RouterDevtools =

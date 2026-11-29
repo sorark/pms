@@ -1,7 +1,7 @@
-import type { Widen } from '@raku/framework/i18n'
+import type { Widen } from '@sorark/raku/i18n'
 
 /**
- * 示例系统文案（简体中文，基准语言）。框架通用文案（common、table、validation 等）由 @raku/framework 提供，
+ * 示例系统文案（简体中文，基准语言）。框架通用文案（common、table、validation 等）由 @sorark/raku 提供，
  * 这里只放本系统的文案，顶层 key 不能与框架重名。
  */
 const zhCN = {

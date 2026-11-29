@@ -64,8 +64,8 @@ export default tseslint.config(
         {
           patterns: [
             {
-              group: ['**/packages/framework/**', '@raku/framework/src/**'],
-              message: '请通过 @raku/framework/* 的公开入口使用框架',
+              group: ['**/packages/framework/**', '@sorark/raku/src/**'],
+              message: '请通过 @sorark/raku/* 的公开入口使用框架',
             },
             { group: ['../../*/src/**', '**/apps/*/src/**'], message: '业务系统之间不能互相引用' },
           ],

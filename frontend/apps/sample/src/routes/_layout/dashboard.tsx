@@ -11,11 +11,11 @@ import {
   XAxis,
   YAxis,
 } from 'recharts'
-import { PageContainer } from '@raku/framework/pro'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@raku/framework/ui/card'
-import { Skeleton } from '@raku/framework/ui/skeleton'
-import { useLocale } from '@raku/framework/i18n'
-import { cn } from '@raku/framework/core'
+import { PageContainer } from '@sorark/raku/pro'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@sorark/raku/ui/card'
+import { Skeleton } from '@sorark/raku/ui/skeleton'
+import { useLocale } from '@sorark/raku/i18n'
+import { cn } from '@sorark/raku/core'
 import { useDashboardStats } from '@/services/dashboard'
 
 export const Route = createFileRoute('/_layout/dashboard')({

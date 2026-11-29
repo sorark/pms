@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// 添加 shadcn 基础控件到框架：pnpm --filter @raku/framework ui:add dialog tabs ...
+// 添加 shadcn 基础控件到框架：pnpm --filter @sorark/raku ui:add dialog tabs ...
 // shadcn 生成的文件使用 @/ 别名，这里统一改写为相对路径（框架内部禁止使用 @/）
 import { spawnSync } from 'node:child_process'
 import fs from 'node:fs'
@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url'
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const names = process.argv.slice(2)
 if (!names.length) {
-  console.error('用法：pnpm --filter @raku/framework ui:add <组件名...>')
+  console.error('用法：pnpm --filter @sorark/raku ui:add <组件名...>')
   process.exit(1)
 }
 

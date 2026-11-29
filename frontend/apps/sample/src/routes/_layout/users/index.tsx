@@ -18,9 +18,9 @@ import {
   type DataTableColumnDef,
   type FieldConfig,
   type StatusMap,
-} from '@raku/framework/pro'
-import { Button } from '@raku/framework/ui/button'
-import { requirePermission } from '@raku/framework/core'
+} from '@sorark/raku/pro'
+import { Button } from '@sorark/raku/ui/button'
+import { requirePermission } from '@sorark/raku/core'
 import { userHooks } from '@/services/users'
 import {
   USER_ROLES,

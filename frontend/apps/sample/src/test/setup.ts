@@ -1,4 +1,4 @@
-import '@raku/framework/testing'
+import '@sorark/raku/testing'
 import { afterAll, afterEach, beforeAll } from 'vitest'
 import i18n from '@/i18n'
 import { db } from '@/mocks/db'

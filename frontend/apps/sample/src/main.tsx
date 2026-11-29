@@ -4,7 +4,7 @@ import { RouterProvider } from '@tanstack/react-router'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import '@/i18n' // 需在渲染前初始化
-import { queryClient } from '@raku/framework/core'
+import { queryClient } from '@sorark/raku/core'
 import { router } from '@/router'
 import '@/styles.css'
 

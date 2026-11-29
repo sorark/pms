@@ -1,5 +1,5 @@
-import { setUnauthorizedHandler, type ApiError } from '@raku/framework/core'
-import { useAuthStore } from '@raku/framework/core'
+import { setUnauthorizedHandler, type ApiError } from '@sorark/raku/core'
+import { useAuthStore } from '@sorark/raku/core'
 import { usersApi } from '@/services/users'
 
 describe('usersApi（MSW）', () => {

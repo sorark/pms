@@ -1,4 +1,4 @@
-import type { CurrentUser } from '@raku/framework/core'
+import type { CurrentUser } from '@sorark/raku/core'
 import { USER_ROLES, USER_STATUSES, type User } from '@/types/user'
 
 const NAMES = ['张伟', '王芳', '李娜', '刘洋', '陈静', '杨磊', '赵敏', '黄磊', '周杰', '吴琳']

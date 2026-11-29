@@ -13,7 +13,7 @@
 		<version>4.2.0</version>
 		<relativePath/>
 	</parent>
-	<groupId>com.raku</groupId>
+	<groupId>com.sorark</groupId>
 	<artifactId>raku-parent</artifactId>
 	<version>0.1.0-SNAPSHOT</version>
 	<packaging>pom</packaging>
@@ -37,12 +37,12 @@
 	<dependencyManagement>
 		<dependencies>
 			<dependency>
-				<groupId>com.raku</groupId>
+				<groupId>com.sorark</groupId>
 				<artifactId>raku-core</artifactId>
 				<version>${project.version}</version>
 			</dependency>
 			<dependency>
-				<groupId>com.raku</groupId>
+				<groupId>com.sorark</groupId>
 				<artifactId>raku-security</artifactId>
 				<version>${project.version}</version>
 			</dependency>

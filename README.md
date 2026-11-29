@@ -6,7 +6,7 @@
 ```
 raku/
 ├─ frontend/                    pnpm 工作区，详见 frontend/README.md
-│  ├─ packages/framework/       ← 前端框架 @raku/framework（控件、布局、请求、登录态、多语言）
+│  ├─ packages/framework/       ← 前端框架 @sorark/raku（控件、布局、请求、登录态、多语言）
 │  └─ apps/sample/              ← 示例系统（演示框架用法 + 框架回归测试）
 ├─ backend/                     Maven 多模块
 │  ├─ framework/raku-core/      ← 后台框架：统一错误、分页、多语言、OpenAPI
@@ -23,7 +23,7 @@ raku/
 ## 框架与业务系统的边界
 
 - **依赖方向只能是「业务系统 → 框架」**：框架不能引用任何业务系统，业务系统之间也不能互相引用。前端由 ESLint 规则检查，后台由 Maven 模块依赖保证。
-- **业务系统只通过公开入口使用框架**：前端是 `@raku/framework/ui/*`、`/pro`、`/layout`、`/core`、`/i18n`、`/pages`、`/testing`、`/styles.css`；后台引入 `raku-core`、`raku-security` 依赖即自动生效（Spring Boot 自动配置）。
+- **业务系统只通过公开入口使用框架**：前端是 `@sorark/raku/ui/*`、`/pro`、`/layout`、`/core`、`/i18n`、`/pages`、`/testing`、`/styles.css`；后台引入 `raku-core`、`raku-security` 依赖即自动生效（Spring Boot 自动配置）。
 - **业务系统不复制、不修改框架代码**：需要定制时，用框架提供的扩展方式——主题 token、组件属性/插槽、配置项（如 `raku.security.*`）、覆盖 Bean。确实需要改框架时，在 `framework/` 中修改，并保证所有业务系统的测试通过。
 - **业务专属组件**放在各自的 `apps/<名称>/src/components/`；若第二个系统也需要，再移入框架。
 
@@ -110,16 +110,16 @@ mise run setup    # 安装前端依赖，启用 Git 提交钩子
 backend/
 ├─ pom.xml                          根工程：统一依赖版本与构建插件
 ├─ framework/
-│  ├─ raku-core/                    com.raku.framework.core：统一错误、分页、多语言、OpenAPI
-│  └─ raku-security/                com.raku.framework.security：JWT、权限、401/403（配置项 raku.security.*）
-└─ apps/sample/                     com.raku.sample
+│  ├─ raku-core/                    com.sorark.raku.core：统一错误、分页、多语言、OpenAPI
+│  └─ raku-security/                com.sorark.raku.security：JWT、权限、401/403（配置项 raku.security.*）
+└─ apps/sample/                     com.sorark.sample
    ├─ auth/        登录、当前用户、权限码
    ├─ user/        用户管理（实体、仓库、服务、接口）
    ├─ dashboard/   仪表盘
    └─ config/      演示数据
 ```
 
-在业务系统中新增一个模块：在 `com.raku.<系统>.<模块>` 下按 `user/` 的结构建 实体 / Repository / Service / Controller / Dtos，写 Flyway 迁移脚本，接口加 `@PreAuthorize`，在 `Permissions` 中登记新权限码，然后补集成测试。
+在业务系统中新增一个模块：在 `com.sorark.<系统>.<模块>` 下按 `user/` 的结构建 实体 / Repository / Service / Controller / Dtos，写 Flyway 迁移脚本，接口加 `@PreAuthorize`，在 `Permissions` 中登记新权限码，然后补集成测试。
 
 ## 测试服务器
 
