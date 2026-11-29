@@ -4,10 +4,13 @@ import {
   useForm,
   useWatch,
   type DefaultValues,
+  type FieldPath,
   type FieldValues,
   type UseFormReturn,
 } from 'react-hook-form'
+import { toast } from 'sonner'
 import type { z } from 'zod'
+import { ApiError } from '../../core/request'
 import {
   Form,
   FormControl,
@@ -73,7 +76,14 @@ export function SchemaForm<S extends AnySchema>({
       <form
         id={id}
         noValidate
-        onSubmit={form.handleSubmit((v) => onSubmit(v, form))}
+        onSubmit={form.handleSubmit(async (v) => {
+          try {
+            await onSubmit(v, form)
+          } catch (e) {
+            // 后台返回的字段错误显示到对应字段下；其他错误已由请求层提示
+            showServerFieldErrors(form, e, visibleNames(fields, values))
+          }
+        })}
         className={cn('space-y-4', className)}
       >
         <div className={cn('grid gap-4', columns === 2 && 'sm:grid-cols-2')}>
@@ -105,4 +115,28 @@ export function SchemaForm<S extends AnySchema>({
       </form>
     </Form>
   )
+}
+
+function visibleNames<T extends FieldValues>(fields: FieldConfig<T>[], values: T) {
+  return new Set<string>(fields.filter((f) => !f.hidden?.(values)).map((f) => f.name))
+}
+
+/** 把 ApiError.fieldErrors 设置到表单字段上；表单中没有的字段，用提示框显示 */
+function showServerFieldErrors<T extends FieldValues>(
+  form: UseFormReturn<T, unknown, unknown>,
+  error: unknown,
+  names: Set<string>,
+) {
+  if (!(error instanceof ApiError) || !error.fieldErrors) return
+  const others: string[] = []
+  let first = true
+  for (const [name, message] of Object.entries(error.fieldErrors)) {
+    if (names.has(name)) {
+      form.setError(name as FieldPath<T>, { type: 'server', message }, { shouldFocus: first })
+      first = false
+    } else {
+      others.push(message)
+    }
+  }
+  if (others.length) toast.error(others[0])
 }

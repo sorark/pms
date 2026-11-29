@@ -324,6 +324,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/auth/password-policy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["passwordPolicy"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/auth/me": {
         parameters: {
             query?: never;
@@ -574,6 +590,10 @@ export interface components {
             page: number;
             /** Format: int32 */
             pageSize: number;
+        };
+        PasswordPolicyResponse: {
+            /** Format: int32 */
+            minLength: number;
         };
     };
     responses: never;
@@ -1339,6 +1359,26 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["Stats"];
+                };
+            };
+        };
+    };
+    passwordPolicy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PasswordPolicyResponse"];
                 };
             };
         };

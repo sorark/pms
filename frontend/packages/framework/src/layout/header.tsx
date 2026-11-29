@@ -39,6 +39,7 @@ import { queryClient } from '../core/query-client'
 import { LanguageSwitcher } from './language-switcher'
 import { ModalForm } from '../pro/modal-form'
 import { passwordChangeSchema } from '../system/types'
+import { usePasswordPolicy } from '../system/password-policy'
 import { tr } from '../i18n/translate'
 
 function AppBreadcrumb() {
@@ -99,6 +100,7 @@ function UserMenu() {
   const logout = useAuthStore((s) => s.logout)
   const navigate = useNavigate()
   const [changingPassword, setChangingPassword] = useState(false)
+  usePasswordPolicy()
   const handleLogout = async () => {
     await authApi.logout().catch(() => undefined)
     logout()

@@ -378,6 +378,10 @@ export function createSystemMocks(options: SystemMockOptions = {}) {
         : mockError(request, 'sessionExpired', 401)
     }),
     http.post(`${API}/auth/logout`, () => new HttpResponse(null, { status: 204 })),
+    http.get(
+      `${API}/auth/password-policy`,
+      ({ request }) => authorize(request) ?? HttpResponse.json({ minLength: 8 }),
+    ),
     http.put(`${API}/auth/password`, async ({ request }) => {
       const user = currentUser(request)
       if (!user) return mockError(request, 'sessionExpired', 401)

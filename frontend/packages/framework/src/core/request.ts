@@ -10,6 +10,8 @@ export class ApiError extends Error {
     message: string,
     public status: number,
     public code?: string | number,
+    /** 后台校验失败时各字段的错误信息（字段名 → 已翻译的信息），表单会显示在对应字段下 */
+    public fieldErrors?: Record<string, string>,
   ) {
     super(message)
     this.name = 'ApiError'
@@ -52,7 +54,14 @@ export function apiErrorFrom(status: number, body: unknown): ApiError {
     getAuth().logout()
     onUnauthorized()
   }
-  return new ApiError(data.message || tr('errors.requestFailed', { status }), status, data.code)
+  const fieldErrors =
+    data.fieldErrors && Object.keys(data.fieldErrors).length ? data.fieldErrors : undefined
+  return new ApiError(
+    data.message || tr('errors.requestFailed', { status }),
+    status,
+    data.code,
+    fieldErrors,
+  )
 }
 
 /** 统一的错误转换：401 退出登录，其他错误转为 ApiError */
@@ -82,7 +91,8 @@ async function request<T>(
     return await read(res)
   } catch (e) {
     const err = await toApiError(e)
-    if (showError && err.status !== 401) toast.error(err.message)
+    // 字段级错误由表单显示在字段下（见 SchemaForm），这里不再弹出
+    if (showError && err.status !== 401 && !err.fieldErrors) toast.error(err.message)
     throw err
   }
 }
