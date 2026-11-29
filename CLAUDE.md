@@ -69,7 +69,12 @@ pnpm --filter @sorark/raku ui:add <组件>                # 向框架添加 shad
 
 - 不直接推送 main（lefthook pre-push 会拦截）。建分支 `feat/`、`fix/`、`chore/`、`docs/` + 说明，推送后用 `gh pr create` 提 PR，`gh pr checks --watch` 等 CI（`.github/workflows/ci.yml`，按路径分前端/后台，「CI 结果」汇总）。CI 失败先修复再继续。
 - **合并规则**（用 `gh pr merge --squash`，合并后 `git switch main && git pull` 并删除本地分支；远端分支 GitHub 自动删除）：
-  - 只改业务代码（`apps/<系统>/`）、文档、测试：CI 通过后直接合并，事后告知用户。
-  - 改动框架（`framework/`）、CI 与工程配置（`.github/`、`mise.toml`、`lefthook.yml`、`pnpm-workspace.yaml`、根 `pom.xml`、`eslint.config.js`）、依赖升级、Flyway 迁移脚本：CI 通过后**等用户明确说「合并」再合并**。一个 PR 同时含两类改动时按后者处理。
+  - 业务代码（`apps/<系统>/`）、框架（`framework/`）、文档、测试、`.claude/`：CI 通过后直接合并，事后告知用户。
+  - CI 与工程配置（`.github/`、`mise.toml`、`lefthook.yml`、`pnpm-workspace.yaml`、根 `pom.xml`、`eslint.config.js`）、依赖升级、Flyway 迁移脚本：CI 通过后**等用户明确说「合并」再合并**。一个 PR 同时含两类改动时按后者处理。
+
+## 项目 skill（`.claude/skills/`）
+
+- `crud-module`：在业务系统中新增前后端完整的业务模块。
+- `framework-change`：修改框架时的规则与检查清单；业务开发中发现框架缺能力时先用它判断是否该进框架。
 - 提交信息遵循 Conventional Commits（cog 检查），用 scope 区分范围：`feat(framework): ...`、`fix(pms): ...`。提交时 lefthook 自动运行 ESLint、Prettier、Spotless。
 - 部署：测试服务器见 `deploy/README.md`（Caddy + 后台镜像 + PostgreSQL，生产配置为 `application-prod.yaml`，必需环境变量缺失时启动失败）；将来上 AWS（CloudFront + S3、ECS Fargate、RDS PostgreSQL 18）。
