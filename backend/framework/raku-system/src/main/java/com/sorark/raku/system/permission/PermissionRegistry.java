@@ -33,13 +33,13 @@ public class PermissionRegistry {
     }
 
     /** 权限树（文案按当前请求语言翻译） */
-    public List<PermissionDtos.Group> tree(Messages messages) {
+    public List<PermissionDtos.PermissionGroupResponse> tree(Messages messages) {
         return groups.stream()
-                .map(g -> new PermissionDtos.Group(
+                .map(g -> new PermissionDtos.PermissionGroupResponse(
                         g.code(),
                         messages.get(g.labelKey()),
                         g.permissions().stream()
-                                .map(p -> new PermissionDtos.Permission(p.code(), messages.get(p.labelKey())))
+                                .map(p -> new PermissionDtos.PermissionResponse(p.code(), messages.get(p.labelKey())))
                                 .toList()))
                 .toList();
     }

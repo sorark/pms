@@ -5,19 +5,19 @@ description: 在某个业务系统（apps/<系统>）中新增一个前后端完
 
 # 新增业务模块（CRUD）
 
-以 sample 系统的用户模块为模板，**照着模板文件写，不要凭记忆**。下文 `<app>` 是系统名（如 `pms`），`<module>` 是模块名单数小写（如 `project`），`<Module>` 是类名（如 `Project`），`<modules>` 是复数（接口路径、路由、query key，如 `projects`）。
+以 sample 系统的客户模块（customer）为模板，**照着模板文件写，不要凭记忆**。下文 `<app>` 是系统名（如 `pms`），`<module>` 是模块名单数小写（如 `project`），`<Module>` 是类名（如 `Project`），`<modules>` 是复数（接口路径、路由、query key，如 `projects`）。
 
 | 层 | 模板文件 |
 |---|---|
 | 迁移 | `backend/apps/sample/src/main/resources/db/migration/V1__create_app_user.sql` |
-| 实体 / 枚举 / 仓库 | `backend/apps/sample/src/main/java/com/sorark/sample/user/{User,UserRole,UserRepository}.java` |
-| DTO / 服务 / 接口 | 同目录 `{UserDtos,UserService,UserController}.java` |
-| 权限码 | `backend/apps/sample/src/main/java/com/sorark/sample/auth/Permissions.java` |
-| 集成测试 | `backend/apps/sample/src/test/java/com/sorark/sample/user/UserApiTest.java` |
-| 前端类型 / 服务 | `frontend/apps/sample/src/types/user.ts`、`src/services/users.ts` |
-| 页面 | `frontend/apps/sample/src/routes/_layout/users/index.tsx` |
+| 实体 / 枚举 / 仓库 | `backend/apps/sample/src/main/java/com/sorark/sample/customer/{Customer,CustomerLevel,CustomerRepository}.java` |
+| DTO / 服务 / 接口 | 同目录 `{CustomerDtos,CustomerService,CustomerController}.java` |
+| 权限码 | `backend/apps/sample/src/main/java/com/sorark/sample/SamplePermissions.java`（`PermissionProvider`） |
+| 集成测试 | `backend/apps/sample/src/test/java/com/sorark/sample/customer/CustomerApiTest.java` |
+| 前端类型 / 服务 | `frontend/apps/sample/src/types/customer.ts`、`src/services/customers.ts` |
+| 页面 | `frontend/apps/sample/src/routes/_layout/customers/index.tsx` |
 | 菜单 / 文案 | `src/config/menu.ts`、`src/i18n/locales/{zh-CN,ja,en}.ts` |
-| Mock / 测试 | `src/mocks/{db,handlers,messages}.ts`、`src/services/users.test.ts`、`e2e/admin.spec.ts` |
+| Mock / 测试 | `src/mocks/{db,handlers,messages}.ts`、`src/services/customers.test.ts`、`e2e/admin.spec.ts` |
 
 ## 0. 先确认
 
@@ -28,13 +28,13 @@ description: 在某个业务系统（apps/<系统>）中新增一个前后端完
 ## 1. 后台（`backend/apps/<app>/`，包 `com.sorark.<app>.<module>`）
 
 1. **迁移**：新建 `src/main/resources/db/migration/V<下一个编号>__create_<表名>.sql`。已提交的迁移不能修改，改表结构只能加新迁移。约定：主键 `uuid default gen_random_uuid()`，时间 `timestamptz`，枚举列 `varchar(20)` + `check (... in ('大写值'))`，常用筛选/排序列加索引，外键加 `references`。
-2. **枚举**：每个枚举一个类，照抄 `UserRole`（数据库大写、JSON 小写，`@JsonValue` + `@JsonCreator`）。
+2. **枚举**：每个枚举一个类，照抄 `CustomerLevel`（数据库大写、JSON 小写，`@JsonValue` + `@JsonCreator`）。
 3. **实体**：`@Entity`，`protected` 无参构造 + 业务构造，修改用 `update(...)` 方法而非 setter；`@PrePersist` 填 `createdAt`。不用 Lombok，手写 getter；不建双向关联，引用其他实体用 ID 字段（如 `UUID projectId`）。金额字段 `BigDecimal` + `@Column(precision = 15, scale = 2)`，迁移中为 `numeric(15,2)`。
 4. **仓库**：`JpaRepository<<Module>, UUID>` + `JpaSpecificationExecutor`，唯一性检查用 `existsBy...` / `existsBy...AndIdNot`。
 5. **DTO**（`<Module>Dtos`）：`<Module>Response`（`static from(entity)`）、`<Module>Request`（Bean Validation，`message = "{validation.required}"` 等框架 key，`normalized()` 做 trim）、`<Module>Query`（`page, pageSize, sort` + 筛选字段，枚举筛选用 `String`）。响应里非 null 的字段不要用包装类型的 null，框架会把它们标为 required 生成前端类型。**金额**在 Request/Response 中声明为 `BigDecimal` 并加 `@JsonFormat(shape = JsonFormat.Shape.STRING)` 和 `@Schema(type = "string", example = "12345.67")`，使 JSON 与生成的前端类型都是字符串（第一次用时确认 `schema.d.ts` 中该字段为 `string`，若框架后续提供统一的金额类型则改用框架的）；校验用 `@Digits(integer = 13, fraction = 2)`、`@DecimalMin`。
-6. **服务**：类上 `@Transactional(readOnly = true)`，写方法 `@Transactional`。分页/排序照抄 `UserService`：`MAX_PAGE_SIZE`、`SORTABLE` 白名单、默认排序带 `id` 次级排序、`Specification.allOf`、非法枚举抛 `ApiException.badRequest("error.badRequest")`。找不到抛 `ApiException.notFound("error.<module>NotFound")`，冲突抛 `conflict(...)`。返回 `PageResult.of(page, <Module>Response::from)`。统计、汇总、多表报表不要用 JPQL 硬拼，改用注入的 `JdbcClient` 写原生 SQL（命名参数 `:name`，禁止字符串拼接用户输入），结果映射到 `record`；这类查询放在 `<Module>QueryService` / `<Module>ReportRepository` 中，与 JPA 仓库分开。
+6. **服务**：类上 `@Transactional(readOnly = true)`，写方法 `@Transactional`。分页/排序照抄 `CustomerService`：`Pageables.of(page, pageSize, sort, SORTABLE)`（raku-core，`SORTABLE` 为排序字段白名单）、`Specification.allOf`、非法枚举抛 `ApiException.badRequest("error.badRequest")`。找不到抛 `ApiException.notFound("error.<module>NotFound")`，冲突抛 `conflict(...)`。返回 `PageResult.of(page, <Module>Response::from)`。统计、汇总、多表报表不要用 JPQL 硬拼，改用注入的 `JdbcClient` 写原生 SQL（命名参数 `:name`，禁止字符串拼接用户输入），结果映射到 `record`；这类查询放在 `<Module>QueryService` / `<Module>ReportRepository` 中，与 JPA 仓库分开。
 7. **接口**：`@RequestMapping("/api/<modules>")`，列表参数 `@ParameterObject`，新建返回 201、删除返回 204，每个方法都加 `@PreAuthorize("hasAuthority('<module>:view|edit')")`。
-8. **权限码**：在 `auth/Permissions.java` 加常量、加入 `ALL`、按角色分配到 `of(role)`。
+8. **权限码**：在本系统的 `PermissionProvider`（如 `SamplePermissions`）加常量和一个 `PermissionGroup`，权限分组名加到三个 messages 文件（`permission.<module>`）。不需要写死角色：管理员在「角色管理」页面给角色勾选。演示数据中的角色在 `config/DemoDataInitializer` 里授予。
 9. **错误文案**：`src/main/resources/messages.properties`（英文）、`messages_zh_CN.properties`、`messages_ja.properties` 三个文件都加新的 `error.*` key。
 10. **集成测试**：`src/test/java/.../<module>/<Module>ApiTest.java` 继承 `ApiTestSupport`，至少覆盖：分页+筛选+排序、增改删完整流程、校验失败 400（含 `fieldErrors`）、无权限 403、未登录 401、找不到 404、冲突 409（如有唯一约束）。需要演示数据时加到系统的 `config/DemoDataInitializer`。
 11. 运行：`cd backend && ./mvnw spotless:apply && ./mvnw -pl apps/<app> -am test -Dtest='<Module>ApiTest' -Dsurefire.failIfNoSpecifiedTests=false`。
@@ -47,10 +47,10 @@ description: 在某个业务系统（apps/<系统>）中新增一个前后端完
 
 1. **类型** `types/<module>.ts`：枚举常量 `as const`；实体类型取 `Schemas['<Module>Response']`；zod 表单 schema 的规则与后台 Bean Validation 一致，错误信息用 `zodMsg('validation.xxx', ...)`；用 `AssertEqual` 检查枚举、表单类型与 `Schemas['<Module>Request']` 一致；定义 `<Module>Query`。
 2. **服务** `services/<modules>.ts`：`<modules>Api`（list/detail/create/update/remove，路径不带 `/api` 前缀）+ `createCrudHooks('<modules>', <modules>Api)`。
-3. **页面** `routes/_layout/<modules>/index.tsx`：复制 users 页面改字段。`validateSearch` 声明 URL 参数（都 `.optional().catch(undefined)`），`beforeLoad: requirePermission('<module>:view')`，编辑按钮包在 `<Access permission="<module>:edit">` 里。枚举显示用 `StatusMap` + `EnumTag`，下拉选项用 `mapToOptions`。日期格式化用 date-fns，金额/数字用 `useLocale().formatNumber`。金额在类型里是 `string`：表单用字符串输入并用 zod 正则校验（如 `/^\d{1,13}(\.\d{1,2})?$/`），不要 `Number()` 后再做加减乘除，合计等计算交给后台。
+3. **页面** `routes/_layout/<modules>/index.tsx`：复制 customers 页面改字段。`validateSearch` 声明 URL 参数（都 `.optional().catch(undefined)`），`beforeLoad: requirePermission('<module>:view')`，编辑按钮包在 `<Access permission="<module>:edit">` 里。枚举显示用 `StatusMap` + `EnumTag`，下拉选项用 `mapToOptions`。日期格式化用 date-fns，金额/数字用 `useLocale().formatNumber`。金额在类型里是 `string`：表单用字符串输入并用 zod 正则校验（如 `/^\d{1,13}(\.\d{1,2})?$/`），不要 `Number()` 后再做加减乘除，合计等计算交给后台。
 4. **菜单** `config/menu.ts`：加一项，`title: 'menu.<modules>'`，`permission: '<module>:view'`。
 5. **文案** `i18n/locales/zh-CN.ts` 先写（基准），再写 `ja.ts`、`en.ts`，结构必须完全一致：`menu.<modules>` + 模块顶层 key `<module>`（title、description、create、edit、deleteConfirm、fields、枚举标签……）。顶层 key 不能与框架重名（common、table、validation、errors、layout、auth、date、upload）。日语用です/ます体的界面用语，英语用 sentence case。
-6. **Mock**：`mocks/db.ts` 加种子数据，`mocks/handlers.ts` 照 users 加 list/detail/create/update/delete（含 401/403/404/409），新错误加到 `mocks/messages.ts` 三种语言。mock 行为要与真实后台一致（筛选、排序、错误码）。
+6. **Mock**：`mocks/db.ts` 加种子数据，`mocks/handlers.ts` 照 customers 加 list/detail/create/update/delete，用 `system.authorize(request, '<module>:edit')` 校验登录与权限（401/403），用 `mockError` 返回 404/409，新错误加到 `mocks/messages.ts` 三种语言；新权限码加到 `mocks/db.ts` 的 `createSystemMocks({ permissionGroups })`，并按需授予演示角色。mock 行为要与真实后台一致（筛选、排序、错误码）。
 7. **测试**：`services/<modules>.test.ts`（MSW 下的接口调用）；重要流程在 `e2e/` 加用例。
 
 ## 4. 验证与提交

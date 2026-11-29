@@ -15,10 +15,11 @@ pnpm dev:api             # 启动示例系统并连接本地 Spring Boot 后台�
 
 `pnpm dev` 默认开启 MSW mock，无需后台。演示账号（mock 与真实后台相同）：
 
-| 账号   | 密码      | 权限                |
-| ------ | --------- | ------------------- |
-| admin  | admin123  | 全部（`*`）         |
-| viewer | viewer123 | 只读（`user:view`） |
+| 账号         | 密码      | 权限                    |
+| ------------ | --------- | ----------------------- |
+| admin        | admin123  | 全部（`*`）             |
+| viewer       | viewer123 | 只读（`customer:view`） |
+| user1…user10 | viewer123 | 编辑或只读（示例用户）  |
 
 > Node / pnpm 版本由根目录 `mise.toml` 统一管理。依赖版本只在 `pnpm-workspace.yaml` 的 `catalog` 中定义一次，各 `package.json` 用 `"catalog:"` 引用，保证框架和各系统版本一致。pnpm 默认只安装发布超过 1 天的版本，依赖的构建脚本需在 `allowBuilds` 中放行。TypeScript 暂停在 6.0，等 typescript-eslint 支持 7 后再升级。
 
@@ -51,6 +52,8 @@ frontend/
 │  │  ├─ core/                  请求、登录态、增删改查、守卫、hooks → @sorark/raku/core
 │  │  ├─ i18n/                  多语言初始化、框架文案  → @sorark/raku/i18n
 │  │  ├─ pages/                 登录页、403/404、根布局 → @sorark/raku/pages
+│  │  ├─ system/                用户/角色/部门管理页面与接口 → @sorark/raku/system
+│  │  ├─ mocks/                 登录与系统管理接口的 MSW 模拟 → @sorark/raku/mocks
 │  │  ├─ testing/               测试辅助                → @sorark/raku/testing
 │  │  └─ styles.css             设计 token、基础样式    → @sorark/raku/styles.css
 │  ├─ .storybook/               控件文档
@@ -93,23 +96,26 @@ frontend/
 
 ## 业务系统如何使用框架
 
-| 位置                     | 用法                                                                     |
-| ------------------------ | ------------------------------------------------------------------------ |
-| `src/i18n/index.ts`      | `initI18n({ 'zh-CN': zhCN, ja, en })`：传入本系统文案，与框架文案合并    |
-| `src/routes/__root.tsx`  | `component: () => <AppRoot />`、`notFoundComponent: NotFoundPage`        |
-| `src/routes/login.tsx`   | `...loginRouteOptions`，组件渲染 `<LoginPage title=... hint=... />`      |
-| `src/routes/403.tsx`     | `component: ForbiddenPage`                                               |
-| `src/routes/_layout.tsx` | `beforeLoad: requireAuth`，组件渲染 `<AppShell title=... menu={menu} />` |
-| `src/router.tsx`         | `setUnauthorizedHandler(...)`：接口返回 401 时用路由跳转到登录页         |
-| `src/styles.css`         | `@import '@sorark/raku/styles.css'`，之后覆盖主题 token                  |
-| `src/test/setup.ts`      | `import '@sorark/raku/testing'`                                          |
-| `src/api/contract.ts`    | 用 `AssertEqual` 检查框架约定的登录结构与本系统后台一致                  |
+| 位置                              | 用法                                                                                                                                         |
+| --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/i18n/index.ts`               | `initI18n({ 'zh-CN': zhCN, ja, en })`：传入本系统文案，与框架文案合并                                                                        |
+| `src/routes/__root.tsx`           | `component: () => <AppRoot />`、`notFoundComponent: NotFoundPage`                                                                            |
+| `src/routes/login.tsx`            | `...loginRouteOptions`，组件渲染 `<LoginPage title=... hint=... />`                                                                          |
+| `src/routes/403.tsx`              | `component: ForbiddenPage`                                                                                                                   |
+| `src/routes/_layout.tsx`          | `beforeLoad: requireAuth`，组件渲染 `<AppShell title=... menu={menu} />`                                                                     |
+| `src/router.tsx`                  | `setUnauthorizedHandler(...)`：接口返回 401 时用路由跳转到登录页                                                                             |
+| `src/styles.css`                  | `@import '@sorark/raku/styles.css'`，之后覆盖主题 token                                                                                      |
+| `src/test/setup.ts`               | `import '@sorark/raku/testing'`                                                                                                              |
+| `src/routes/_layout/system/*.tsx` | 薄路由：`component: UsersPage / RolesPage / DeptsPage`（`@sorark/raku/system`）                                                              |
+| `src/config/menu.ts`              | `{ title: 'system.menu.group', children: systemMenuItems }` 加入系统管理菜单                                                                 |
+| `src/mocks/db.ts`                 | `createSystemMocks({ permissionGroups, roles, users, depts })`（`@sorark/raku/mocks`），本系统接口用 `system.authorize(request, 'xxx:edit')` |
+| `src/api/contract.ts`             | 用 `AssertEqual` 检查框架约定的登录结构与本系统后台一致                                                                                      |
 
 ## 新增一个 CRUD 页面
 
-1. **类型与校验**：在 `src/types/xxx.ts` 定义实体类型（取自 `@/api` 的 `Schemas`）和 zod 表单 schema，并用 `AssertEqual` 检查与后台一致（参考 `types/user.ts`）。
+1. **类型与校验**：在 `src/types/xxx.ts` 定义实体类型（取自 `@/api` 的 `Schemas`）和 zod 表单 schema，并用 `AssertEqual` 检查与后台一致（参考 `types/customer.ts`）。
 2. **接口**：在 `src/services/xxx.ts` 定义 api 对象，再用 `createCrudHooks('xxx', api)` 生成 `useList / useCreate / useUpdate / useRemove`。写操作成功后会自动提示，并让列表缓存失效。
-3. **页面**：新建 `src/routes/_layout/xxx/index.tsx`，用 `validateSearch` 声明 URL 参数，组合 `SearchForm + DataTable + ModalForm`（直接复制 `users/index.tsx` 改字段即可）。
+3. **页面**：新建 `src/routes/_layout/xxx/index.tsx`，用 `validateSearch` 声明 URL 参数，组合 `SearchForm + DataTable + ModalForm`（直接复制 `customers/index.tsx` 改字段即可）。
 4. **菜单**：在 `src/config/menu.ts` 登记，可设置 `permission`。
 5. **路由权限**：在路由上加 `beforeLoad: requirePermission('xxx:view')`。
 6. **Mock**（可选）：在 `src/mocks/handlers.ts` 加接口。

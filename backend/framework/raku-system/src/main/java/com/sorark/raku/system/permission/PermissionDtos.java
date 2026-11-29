@@ -6,7 +6,7 @@ public final class PermissionDtos {
 
     private PermissionDtos() {}
 
-    public record Group(String code, String label, List<Permission> permissions) {}
+    public record PermissionGroupResponse(String code, String label, List<PermissionResponse> permissions) {}
 
-    public record Permission(String code, String label) {}
+    public record PermissionResponse(String code, String label) {}
 }

@@ -14,8 +14,11 @@ import { Route as R403RouteImport } from './routes/403'
 import { Route as LayoutRouteImport } from './routes/_layout'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as LayoutDashboardRouteImport } from './routes/_layout/dashboard'
+import { Route as LayoutCustomersIndexRouteImport } from './routes/_layout/customers/index'
 import { Route as LayoutExamplesFormRouteImport } from './routes/_layout/examples/form'
-import { Route as LayoutUsersIndexRouteImport } from './routes/_layout/users/index'
+import { Route as LayoutSystemDeptsRouteImport } from './routes/_layout/system/depts'
+import { Route as LayoutSystemRolesRouteImport } from './routes/_layout/system/roles'
+import { Route as LayoutSystemUsersRouteImport } from './routes/_layout/system/users'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -41,14 +44,29 @@ const LayoutDashboardRoute = LayoutDashboardRouteImport.update({
   path: '/dashboard',
   getParentRoute: () => LayoutRoute,
 } as any)
+const LayoutCustomersIndexRoute = LayoutCustomersIndexRouteImport.update({
+  id: '/customers/',
+  path: '/customers/',
+  getParentRoute: () => LayoutRoute,
+} as any)
 const LayoutExamplesFormRoute = LayoutExamplesFormRouteImport.update({
   id: '/examples/form',
   path: '/examples/form',
   getParentRoute: () => LayoutRoute,
 } as any)
-const LayoutUsersIndexRoute = LayoutUsersIndexRouteImport.update({
-  id: '/users/',
-  path: '/users/',
+const LayoutSystemDeptsRoute = LayoutSystemDeptsRouteImport.update({
+  id: '/system/depts',
+  path: '/system/depts',
+  getParentRoute: () => LayoutRoute,
+} as any)
+const LayoutSystemRolesRoute = LayoutSystemRolesRouteImport.update({
+  id: '/system/roles',
+  path: '/system/roles',
+  getParentRoute: () => LayoutRoute,
+} as any)
+const LayoutSystemUsersRoute = LayoutSystemUsersRouteImport.update({
+  id: '/system/users',
+  path: '/system/users',
   getParentRoute: () => LayoutRoute,
 } as any)
 
@@ -58,7 +76,10 @@ export interface FileRoutesByFullPath {
   '/login': typeof LoginRoute
   '/dashboard': typeof LayoutDashboardRoute
   '/examples/form': typeof LayoutExamplesFormRoute
-  '/users/': typeof LayoutUsersIndexRoute
+  '/system/depts': typeof LayoutSystemDeptsRoute
+  '/system/roles': typeof LayoutSystemRolesRoute
+  '/system/users': typeof LayoutSystemUsersRoute
+  '/customers/': typeof LayoutCustomersIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -66,7 +87,10 @@ export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/dashboard': typeof LayoutDashboardRoute
   '/examples/form': typeof LayoutExamplesFormRoute
-  '/users': typeof LayoutUsersIndexRoute
+  '/system/depts': typeof LayoutSystemDeptsRoute
+  '/system/roles': typeof LayoutSystemRolesRoute
+  '/system/users': typeof LayoutSystemUsersRoute
+  '/customers': typeof LayoutCustomersIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -76,14 +100,34 @@ export interface FileRoutesById {
   '/login': typeof LoginRoute
   '/_layout/dashboard': typeof LayoutDashboardRoute
   '/_layout/examples/form': typeof LayoutExamplesFormRoute
-  '/_layout/users/': typeof LayoutUsersIndexRoute
+  '/_layout/system/depts': typeof LayoutSystemDeptsRoute
+  '/_layout/system/roles': typeof LayoutSystemRolesRoute
+  '/_layout/system/users': typeof LayoutSystemUsersRoute
+  '/_layout/customers/': typeof LayoutCustomersIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
-    '/' | '/403' | '/login' | '/dashboard' | '/examples/form' | '/users/'
+    | '/'
+    | '/403'
+    | '/login'
+    | '/dashboard'
+    | '/examples/form'
+    | '/system/depts'
+    | '/system/roles'
+    | '/system/users'
+    | '/customers/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/403' | '/login' | '/dashboard' | '/examples/form' | '/users'
+  to:
+    | '/'
+    | '/403'
+    | '/login'
+    | '/dashboard'
+    | '/examples/form'
+    | '/system/depts'
+    | '/system/roles'
+    | '/system/users'
+    | '/customers'
   id:
     | '__root__'
     | '/'
@@ -92,7 +136,10 @@ export interface FileRouteTypes {
     | '/login'
     | '/_layout/dashboard'
     | '/_layout/examples/form'
-    | '/_layout/users/'
+    | '/_layout/system/depts'
+    | '/_layout/system/roles'
+    | '/_layout/system/users'
+    | '/_layout/customers/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -139,6 +186,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LayoutDashboardRouteImport
       parentRoute: typeof LayoutRoute
     }
+    '/_layout/customers/': {
+      id: '/_layout/customers/'
+      path: '/customers'
+      fullPath: '/customers/'
+      preLoaderRoute: typeof LayoutCustomersIndexRouteImport
+      parentRoute: typeof LayoutRoute
+    }
     '/_layout/examples/form': {
       id: '/_layout/examples/form'
       path: '/examples/form'
@@ -146,11 +200,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LayoutExamplesFormRouteImport
       parentRoute: typeof LayoutRoute
     }
-    '/_layout/users/': {
-      id: '/_layout/users/'
-      path: '/users'
-      fullPath: '/users/'
-      preLoaderRoute: typeof LayoutUsersIndexRouteImport
+    '/_layout/system/depts': {
+      id: '/_layout/system/depts'
+      path: '/system/depts'
+      fullPath: '/system/depts'
+      preLoaderRoute: typeof LayoutSystemDeptsRouteImport
+      parentRoute: typeof LayoutRoute
+    }
+    '/_layout/system/roles': {
+      id: '/_layout/system/roles'
+      path: '/system/roles'
+      fullPath: '/system/roles'
+      preLoaderRoute: typeof LayoutSystemRolesRouteImport
+      parentRoute: typeof LayoutRoute
+    }
+    '/_layout/system/users': {
+      id: '/_layout/system/users'
+      path: '/system/users'
+      fullPath: '/system/users'
+      preLoaderRoute: typeof LayoutSystemUsersRouteImport
       parentRoute: typeof LayoutRoute
     }
   }
@@ -159,13 +227,19 @@ declare module '@tanstack/react-router' {
 interface LayoutRouteChildren {
   LayoutDashboardRoute: typeof LayoutDashboardRoute
   LayoutExamplesFormRoute: typeof LayoutExamplesFormRoute
-  LayoutUsersIndexRoute: typeof LayoutUsersIndexRoute
+  LayoutSystemDeptsRoute: typeof LayoutSystemDeptsRoute
+  LayoutSystemRolesRoute: typeof LayoutSystemRolesRoute
+  LayoutSystemUsersRoute: typeof LayoutSystemUsersRoute
+  LayoutCustomersIndexRoute: typeof LayoutCustomersIndexRoute
 }
 
 const LayoutRouteChildren: LayoutRouteChildren = {
   LayoutDashboardRoute: LayoutDashboardRoute,
   LayoutExamplesFormRoute: LayoutExamplesFormRoute,
-  LayoutUsersIndexRoute: LayoutUsersIndexRoute,
+  LayoutSystemDeptsRoute: LayoutSystemDeptsRoute,
+  LayoutSystemRolesRoute: LayoutSystemRolesRoute,
+  LayoutSystemUsersRoute: LayoutSystemUsersRoute,
+  LayoutCustomersIndexRoute: LayoutCustomersIndexRoute,
 }
 
 const LayoutRouteWithChildren =

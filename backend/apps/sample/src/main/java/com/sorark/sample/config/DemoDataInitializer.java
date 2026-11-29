@@ -95,7 +95,7 @@ public class DemoDataInitializer implements ApplicationRunner {
         for (int i = 0; i < 10; i++) {
             var dept = i % 2 == 0 ? dev : sales;
             var role = i % 3 == 0 ? editor : viewer;
-            users.save(user("user" + (i + 1), "password" + (i + 1), NAMES[i], dept.getId(), role)
+            users.save(user("user" + (i + 1), viewerPassword, NAMES[i], dept.getId(), role)
                     .withCreatedAt(base.plus(i, ChronoUnit.DAYS)));
         }
 

@@ -1,24 +1,30 @@
 import {
+  BriefcaseIcon,
+  ContactIcon,
   FileTextIcon,
   FormInputIcon,
   LayoutDashboardIcon,
   SettingsIcon,
-  UsersIcon,
 } from 'lucide-react'
 import type { MenuItem } from '@sorark/raku/layout'
+import { systemMenuItems, type SystemMenuKey } from '@sorark/raku/system'
 import type { AppMessages } from '@/i18n/locales/zh-CN'
 
-/** 菜单 key 限定为本系统 menu.* 文案，写错会编译报错 */
-type MenuKey = `menu.${keyof AppMessages['menu'] & string}`
+/** 菜单 key 限定为本系统 menu.* 文案或框架系统管理菜单，写错会编译报错 */
+type MenuKey = `menu.${keyof AppMessages['menu'] & string}` | SystemMenuKey
 
 /** 侧边栏菜单 & 面包屑数据源：新增页面后在这里登记 */
 export const menu: MenuItem<MenuKey>[] = [
   { title: 'menu.dashboard', to: '/dashboard', icon: LayoutDashboardIcon },
   {
-    title: 'menu.system',
-    icon: SettingsIcon,
-    children: [{ title: 'menu.users', to: '/users', icon: UsersIcon, permission: 'user:view' }],
+    title: 'menu.business',
+    icon: BriefcaseIcon,
+    children: [
+      { title: 'menu.customers', to: '/customers', icon: ContactIcon, permission: 'customer:view' },
+    ],
   },
+  // 框架提供的系统管理：用户、角色、部门
+  { title: 'system.menu.group', icon: SettingsIcon, children: systemMenuItems },
   {
     title: 'menu.examples',
     icon: FormInputIcon,

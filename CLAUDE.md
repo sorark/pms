@@ -24,7 +24,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ```bash
 pnpm lint && pnpm typecheck
 pnpm test                                              # vitest，项目名 framework / sample
-pnpm vitest run apps/sample/src/services/users.test.ts # 单个文件
+pnpm vitest run apps/sample/src/services/customers.test.ts # 单个文件
 pnpm vitest run --project framework -t '用例名'         # 单个项目 / 按名称过滤
 pnpm test:e2e                                           # Playwright（自动启动 mock 模式的 dev server）
 pnpm --filter raku-sample exec playwright test -g '用例名'
@@ -36,8 +36,8 @@ pnpm --filter @sorark/raku ui:add <组件>                # 向框架添加 shad
 ```bash
 ./mvnw spotless:apply                                   # 格式化（palantir-java-format）
 ./mvnw test
-./mvnw -pl apps/sample -am test -Dtest=UserApiTest -Dsurefire.failIfNoSpecifiedTests=false
-./mvnw -pl apps/sample -am test -Dtest='UserApiTest#methodName' -Dsurefire.failIfNoSpecifiedTests=false
+./mvnw -pl apps/sample -am test -Dtest=CustomerApiTest -Dsurefire.failIfNoSpecifiedTests=false
+./mvnw -pl apps/sample -am test -Dtest='CustomerApiTest#methodName' -Dsurefire.failIfNoSpecifiedTests=false
 ```
 
 改完后台接口后：启动后台，执行 `mise run api:gen` 重新生成 `frontend/apps/<系统>/src/api/schema.d.ts`（生成文件，勿手改；`routeTree.gen.ts` 同理）。
@@ -45,7 +45,7 @@ pnpm --filter @sorark/raku ui:add <组件>                # 向框架添加 shad
 ## 框架与业务系统的边界（必须遵守）
 
 - 依赖方向只能是「业务系统 → 框架」。框架不能引用业务系统，业务系统之间不能互相引用。前端由 `frontend/eslint.config.js` 的 `no-restricted-imports` 检查，后台由 Maven 模块依赖保证。
-- 业务系统只用框架的公开入口：`@sorark/raku/ui/*`、`/pro`、`/layout`、`/core`、`/i18n`、`/pages`、`/testing`、`/styles.css`（见 `packages/framework/package.json` 的 `exports`）。框架内部用相对路径导入，不用 `@/`。
+- 业务系统只用框架的公开入口：`@sorark/raku/ui/*`、`/pro`、`/layout`、`/core`、`/i18n`、`/pages`、`/system`、`/mocks`、`/testing`、`/styles.css`（见 `packages/framework/package.json` 的 `exports`）。框架内部用相对路径导入，不用 `@/`。
 - 不复制、不修改框架代码到业务系统。定制用主题 token、组件属性、配置项（`raku.security.*`）或覆盖 Bean（框架 Bean 都是 `@ConditionalOnMissingBean`）。
 - 需要改框架时：在 `framework/` 中修改，**不能引入业务概念**，新能力要在 sample 中用一遍并有测试，所有系统的测试都要通过。业务专属组件放 `apps/<系统>/src/components/`，第二个系统也需要时再移入框架。
 
@@ -53,11 +53,12 @@ pnpm --filter @sorark/raku ui:add <组件>                # 向框架添加 shad
 
 **后台框架通过 Spring Boot 自动配置生效**（`META-INF/spring/...AutoConfiguration.imports`），业务系统引入依赖即可：
 - `raku-core`：`GlobalExceptionHandler` 把异常统一转为 `ErrorResponse{message, code, fieldErrors}`；业务里抛 `ApiException.notFound/conflict/badRequest(code)`（需要插值参数时用构造函数 `new ApiException(status, code, args...)`），`code` 是 messages 的 key。`PageResult.of(page, mapper)` 生成分页响应。`I18nConfig` 按 `Accept-Language` 选语言（zh_CN/ja/en，默认 en）。`FrameworkMessagesEnvironmentPostProcessor` 把框架的 `raku/messages*.properties` 追加到 `spring.messages.basename`，业务系统的 `messages*.properties` 同名 key 优先。`OpenApiConfig` 把非 null 的响应字段标为 required，使生成的前端类型不带多余的 `?`。
-- `raku-security`：无状态 JWT，`TokenService.issue(subject, permissions)` 把权限码写入 `perms` claim，成为 Spring authorities；接口用 `@PreAuthorize("hasAuthority('user:edit')")`。401/403 返回 JSON。默认放行路径见 `RakuSecurityProperties.DEFAULT_PUBLIC_PATHS`。
+- `raku-security`：无状态 JWT（`TokenService`），401/403 返回 JSON，默认放行路径见 `RakuSecurityProperties.DEFAULT_PUBLIC_PATHS`。`JwtAuthenticationConverter` Bean 可被替换。
+- `raku-system`：登录（`/api/auth/*`，失败锁定、改密码）、用户 / 角色 / 部门（`/api/system/*`）。表在 `sys` schema，框架自带独立 Flyway（`db/raku-system`）先于业务迁移执行。权限码由各模块的 `PermissionProvider` Bean 声明，角色（数据库）勾选权限，超级管理员角色 `admin` 为 `*`；替换了 JWT 转换器：token 只识别用户，**每次请求按数据库角色计算权限**，所以禁用/调权立即生效。接口用 `@PreAuthorize("hasAuthority('customer:edit')")`。业务代码可注入 `SysUserRepository`、`DeptRepository` 等读取用户与部门。
 
-**前后端契约**：后台是接口类型的唯一来源。前端 `src/api/schema.d.ts` 由 OpenAPI 生成，`src/types/*.ts` 从 `Schemas` 取实体类型，并用 `AssertEqual` 检查 zod 表单、枚举与后台一致；`src/api/contract.ts` 检查框架约定的登录结构（`CurrentUser`、`LoginResult`）。约定：分页请求 `page`（从 1 开始）/`pageSize`/`sort=字段.asc|desc`，响应 `{list,total,page,pageSize}`；枚举在接口中小写、数据库中大写；权限码字符串（如 `user:view`）前后端共用，后台在各系统的 `auth/Permissions.java` 登记。
+**前后端契约**：后台是接口类型的唯一来源。前端 `src/api/schema.d.ts` 由 OpenAPI 生成，`src/types/*.ts` 从 `Schemas` 取实体类型，并用 `AssertEqual` 检查 zod 表单、枚举与后台一致；`src/api/contract.ts` 检查框架约定的接口结构（登录、`SysUser`、`Role`、`Dept` 等）与本系统后台一致。约定：分页请求 `page`（从 1 开始）/`pageSize`/`sort=字段.asc|desc`，响应 `{list,total,page,pageSize}`；枚举在接口中小写、数据库中大写；权限码字符串（如 `customer:view`）前后端共用，后台在各系统的 `PermissionProvider` Bean 中声明（示例 `SamplePermissions.java`）。
 
-**前端业务系统的接入方式**（参考 `apps/sample`）：`routes/__root.tsx` 用 `AppRoot`；`_layout.tsx` 用 `beforeLoad: requireAuth` 并渲染 `<AppShell menu={menu}/>`；必须提供 `/`、`/login`、`/403` 路由；`router.tsx` 调 `setUnauthorizedHandler`。菜单与面包屑都来自 `config/menu.ts`（`title` 是类型受限的 i18n key）。CRUD 用 `createCrudHooks('xxx', api)` 生成 Query hooks，页面组合 `SearchForm + DataTable + ModalForm`，筛选条件用路由 `validateSearch` 存在 URL 中。
+**前端业务系统的接入方式**（参考 `apps/sample`）：`routes/__root.tsx` 用 `AppRoot`；`_layout.tsx` 用 `beforeLoad: requireAuth` 并渲染 `<AppShell menu={menu}/>`；必须提供 `/`、`/login`、`/403` 路由；`router.tsx` 调 `setUnauthorizedHandler`。菜单与面包屑都来自 `config/menu.ts`（`title` 是类型受限的 i18n key）。系统管理页面由框架提供（`@sorark/raku/system` 的 `UsersPage/RolesPage/DeptsPage` + `systemMenuItems`），业务系统只写薄路由；mock 模式下登录与系统管理接口由 `@sorark/raku/mocks` 的 `createSystemMocks` 模拟（注意：刷新页面会重置 mock 数据）。CRUD 用 `createCrudHooks('xxx', api)` 生成 Query hooks，页面组合 `SearchForm + DataTable + ModalForm`，筛选条件用路由 `validateSearch` 存在 URL 中。
 
 **多语言（中/日/英）**：文案分框架层（`packages/framework/src/i18n/locales/`）和业务层（`apps/<系统>/src/i18n/locales/`），启动时合并。以 `zh-CN.ts` 为基准，`ja.ts`、`en.ts` 结构不一致会编译报错，`diffMessages` 单测还检查插值变量；业务文案的顶层 key 不能与框架重名。组件内 `useTranslation().t`，组件外用 `tr()`，zod 校验信息用 `zodMsg()`。后台错误信息也要三种语言都加（`messages.properties` 为英文，另有 `_zh_CN`、`_ja`）。
 

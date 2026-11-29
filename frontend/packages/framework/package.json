@@ -11,6 +11,8 @@
     "./core": "./src/core/index.ts",
     "./i18n": "./src/i18n/index.ts",
     "./pages": "./src/pages/index.ts",
+    "./system": "./src/system/index.ts",
+    "./mocks": "./src/mocks/index.ts",
     "./testing": "./src/testing/index.ts",
     "./styles.css": "./src/styles.css"
   },
@@ -22,7 +24,8 @@
   },
   "peerDependencies": {
     "react": "catalog:",
-    "react-dom": "catalog:"
+    "react-dom": "catalog:",
+    "msw": "catalog:"
   },
   "dependencies": {
     "@hookform/resolvers": "catalog:",
@@ -53,6 +56,12 @@
     "@storybook/react-vite": "catalog:",
     "@storybook/addon-a11y": "catalog:",
     "@storybook/addon-docs": "catalog:",
-    "@storybook/addon-themes": "catalog:"
+    "@storybook/addon-themes": "catalog:",
+    "msw": "catalog:"
+  },
+  "peerDependenciesMeta": {
+    "msw": {
+      "optional": true
+    }
   }
 }

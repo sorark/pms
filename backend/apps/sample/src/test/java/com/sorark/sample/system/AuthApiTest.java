@@ -48,7 +48,7 @@ class AuthApiTest extends ApiTestSupport {
         }
         mvc.perform(post("/api/auth/login")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"username\":\"user1\",\"password\":\"password1\"}"))
+                        .content("{\"username\":\"user1\",\"password\":\"viewer123\"}"))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.code").value("error.accountLocked"));
     }
@@ -71,7 +71,7 @@ class AuthApiTest extends ApiTestSupport {
 
     @Test
     void changePasswordRequiresCurrentPassword() throws Exception {
-        var token = login("user2", "password2");
+        var token = login("user2", "viewer123");
         mvc.perform(put("/api/auth/password")
                         .header(HttpHeaders.AUTHORIZATION, token)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -81,13 +81,13 @@ class AuthApiTest extends ApiTestSupport {
         mvc.perform(put("/api/auth/password")
                         .header(HttpHeaders.AUTHORIZATION, token)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"oldPassword\":\"password2\",\"newPassword\":\"short\"}"))
+                        .content("{\"oldPassword\":\"viewer123\",\"newPassword\":\"short\"}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("error.passwordTooShort"));
         mvc.perform(put("/api/auth/password")
                         .header(HttpHeaders.AUTHORIZATION, token)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"oldPassword\":\"password2\",\"newPassword\":\"new-password\"}"))
+                        .content("{\"oldPassword\":\"viewer123\",\"newPassword\":\"new-password\"}"))
                 .andExpect(status().isNoContent());
         login("user2", "new-password");
     }

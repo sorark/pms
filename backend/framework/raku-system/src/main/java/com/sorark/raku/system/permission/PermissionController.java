@@ -22,7 +22,7 @@ public class PermissionController {
     /** 可分配的权限树（角色管理页面使用） */
     @GetMapping
     @PreAuthorize("hasAuthority('system:role:view')")
-    public List<PermissionDtos.Group> tree() {
+    public List<PermissionDtos.PermissionGroupResponse> tree() {
         return registry.tree(messages);
     }
 }

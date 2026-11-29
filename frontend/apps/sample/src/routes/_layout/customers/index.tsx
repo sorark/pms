@@ -21,38 +21,38 @@ import {
 } from '@sorark/raku/pro'
 import { Button } from '@sorark/raku/ui/button'
 import { requirePermission } from '@sorark/raku/core'
-import { userHooks } from '@/services/users'
+import { customerHooks } from '@/services/customers'
 import {
-  USER_ROLES,
-  USER_STATUSES,
-  userFormSchema,
-  type User,
-  type UserFormValues,
-  type UserRole,
-  type UserStatus,
-} from '@/types/user'
+  CUSTOMER_LEVELS,
+  CUSTOMER_STATUSES,
+  customerFormSchema,
+  type Customer,
+  type CustomerFormValues,
+  type CustomerLevel,
+  type CustomerStatus,
+} from '@/types/customer'
 
 /** URL 上的查询参数：刷新/分享链接可还原列表状态 */
 const searchSchema = z.object({
   page: z.coerce.number().int().positive().optional().catch(undefined),
   pageSize: z.coerce.number().int().positive().max(100).optional().catch(undefined),
   keyword: z.string().optional().catch(undefined),
-  role: z.enum(USER_ROLES).optional().catch(undefined),
-  status: z.enum(USER_STATUSES).optional().catch(undefined),
+  level: z.enum(CUSTOMER_LEVELS).optional().catch(undefined),
+  status: z.enum(CUSTOMER_STATUSES).optional().catch(undefined),
   sort: z.string().optional().catch(undefined),
 })
-type UserSearch = z.infer<typeof searchSchema>
+type CustomerSearch = z.infer<typeof searchSchema>
 
-export const Route = createFileRoute('/_layout/users/')({
-  validateSearch: (search: Record<string, unknown>): UserSearch => searchSchema.parse(search),
-  beforeLoad: requirePermission('user:view'),
-  component: UsersPage,
+export const Route = createFileRoute('/_layout/customers/')({
+  validateSearch: (search: Record<string, unknown>): CustomerSearch => searchSchema.parse(search),
+  beforeLoad: requirePermission('customer:view'),
+  component: CustomersPage,
 })
 
-const ROLE_COLORS = { admin: 'primary', editor: 'warning', viewer: 'default' } as const
-const STATUS_COLORS = { active: 'success', disabled: 'error' } as const
+const LEVEL_COLORS = { key: 'primary', normal: 'default', potential: 'warning' } as const
+const STATUS_COLORS = { active: 'success', inactive: 'error' } as const
 
-const EMPTY: User[] = []
+const EMPTY: Customer[] = []
 
 const toSorting = (sort?: string): SortingState => {
   if (!sort) return []
@@ -60,42 +60,53 @@ const toSorting = (sort?: string): SortingState => {
   return [{ id, desc: dir === 'desc' }]
 }
 
-function UsersPage() {
+function CustomersPage() {
   const { t } = useTranslation()
   const search = Route.useSearch()
   const navigate = Route.useNavigate()
-  const { page = 1, pageSize = 10, sort, keyword, role, status } = search
+  const { page = 1, pageSize = 10, sort, keyword, level, status } = search
 
-  const { data, isFetching } = userHooks.useList({ page, pageSize, sort, keyword, role, status })
-  const create = userHooks.useCreate()
-  const update = userHooks.useUpdate()
-  const remove = userHooks.useRemove()
+  const { data, isFetching } = customerHooks.useList({
+    page,
+    pageSize,
+    sort,
+    keyword,
+    level,
+    status,
+  })
+  const create = customerHooks.useCreate()
+  const update = customerHooks.useUpdate()
+  const remove = customerHooks.useRemove()
 
-  /** null = 关闭；'new' = 新建；User = 编辑 */
-  const [editing, setEditing] = useState<User | 'new' | null>(null)
-  const [selected, setSelected] = useState<User[]>([])
+  /** null = 关闭；'new' = 新建；Customer = 编辑 */
+  const [editing, setEditing] = useState<Customer | 'new' | null>(null)
+  const [selected, setSelected] = useState<Customer[]>([])
 
-  const setSearch = (patch: Partial<UserSearch>) =>
+  const setSearch = (patch: Partial<CustomerSearch>) =>
     navigate({ search: (prev) => ({ ...prev, ...patch }), replace: true })
 
   // 文案随语言变化，每次渲染计算（开销很小）
-  const roleMap = Object.fromEntries(
-    USER_ROLES.map((r) => [r, { label: t(`user.roles.${r}`), color: ROLE_COLORS[r] }]),
-  ) as StatusMap<UserRole>
+  const levelMap = Object.fromEntries(
+    CUSTOMER_LEVELS.map((l) => [l, { label: t(`customer.levels.${l}`), color: LEVEL_COLORS[l] }]),
+  ) as StatusMap<CustomerLevel>
   const statusMap = Object.fromEntries(
-    USER_STATUSES.map((s) => [s, { label: t(`user.statuses.${s}`), color: STATUS_COLORS[s] }]),
-  ) as StatusMap<UserStatus>
+    CUSTOMER_STATUSES.map((s) => [
+      s,
+      { label: t(`customer.statuses.${s}`), color: STATUS_COLORS[s] },
+    ]),
+  ) as StatusMap<CustomerStatus>
 
-  const f = (key: 'name' | 'email' | 'role' | 'status' | 'createdAt') => t(`user.fields.${key}`)
+  const f = (key: 'name' | 'email' | 'level' | 'status' | 'createdAt') =>
+    t(`customer.fields.${key}`)
 
-  const formFields: FieldConfig<UserFormValues>[] = [
+  const formFields: FieldConfig<CustomerFormValues>[] = [
     { name: 'name', label: f('name') },
     { name: 'email', label: f('email'), placeholder: 'name@example.com' },
-    { name: 'role', label: f('role'), type: 'select', options: mapToOptions(roleMap) },
+    { name: 'level', label: f('level'), type: 'select', options: mapToOptions(levelMap) },
     { name: 'status', label: f('status'), type: 'radio', options: mapToOptions(statusMap) },
   ]
 
-  const columns: DataTableColumnDef<User>[] = [
+  const columns: DataTableColumnDef<Customer>[] = [
     {
       accessorKey: 'name',
       meta: { title: f('name') },
@@ -103,11 +114,11 @@ function UsersPage() {
     },
     { accessorKey: 'email', meta: { title: f('email') }, header: f('email'), enableSorting: false },
     {
-      accessorKey: 'role',
-      meta: { title: f('role') },
-      header: f('role'),
+      accessorKey: 'level',
+      meta: { title: f('level') },
+      header: f('level'),
       enableSorting: false,
-      cell: ({ row }) => <EnumTag value={row.original.role} map={roleMap} />,
+      cell: ({ row }) => <EnumTag value={row.original.level} map={levelMap} />,
     },
     {
       accessorKey: 'status',
@@ -128,7 +139,10 @@ function UsersPage() {
       enableHiding: false,
       meta: { width: 120 },
       cell: ({ row }) => (
-        <Access permission="user:edit" fallback={<span className="text-muted-foreground">-</span>}>
+        <Access
+          permission="customer:edit"
+          fallback={<span className="text-muted-foreground">-</span>}
+        >
           <div className="flex gap-1">
             <Button
               variant="ghost"
@@ -143,7 +157,7 @@ function UsersPage() {
               size="icon-sm"
               aria-label={t('common.delete')}
               danger
-              title={t('user.deleteConfirm', { name: row.original.name })}
+              title={t('customer.deleteConfirm', { name: row.original.name })}
               description={t('common.irreversible')}
               onConfirm={() => remove.mutateAsync(row.original.id)}
             >
@@ -155,17 +169,17 @@ function UsersPage() {
     },
   ]
 
-  const editingUser = editing && editing !== 'new' ? editing : null
+  const editingCustomer = editing && editing !== 'new' ? editing : null
 
   return (
     <PageContainer
-      title={t('user.title')}
-      description={t('user.description')}
+      title={t('customer.title')}
+      description={t('customer.description')}
       extra={
-        <Access permission="user:edit">
+        <Access permission="customer:edit">
           <Button onClick={() => setEditing('new')}>
             <PlusIcon />
-            {t('user.create')}
+            {t('customer.create')}
           </Button>
         </Access>
       }
@@ -174,14 +188,14 @@ function UsersPage() {
         fields={[
           {
             name: 'keyword',
-            label: t('user.keyword'),
-            placeholder: t('user.keywordPlaceholder'),
+            label: t('customer.keyword'),
+            placeholder: t('customer.keywordPlaceholder'),
           },
-          { name: 'role', label: f('role'), type: 'select', options: mapToOptions(roleMap) },
+          { name: 'level', label: f('level'), type: 'select', options: mapToOptions(levelMap) },
           { name: 'status', label: f('status'), type: 'select', options: mapToOptions(statusMap) },
         ]}
-        values={{ keyword, role, status }}
-        onSearch={(v) => setSearch({ ...(v as Partial<UserSearch>), page: undefined })}
+        values={{ keyword, level, status }}
+        onSearch={(v) => setSearch({ ...(v as Partial<CustomerSearch>), page: undefined })}
       />
 
       <DataTable
@@ -203,31 +217,31 @@ function UsersPage() {
         toolbar={
           selected.length > 0 && (
             <span className="text-sm text-muted-foreground">
-              {t('user.selected', { count: selected.length })}
+              {t('customer.selected', { count: selected.length })}
             </span>
           )
         }
       />
 
       <ModalForm
-        title={editingUser ? t('user.edit') : t('user.create')}
+        title={editingCustomer ? t('customer.edit') : t('customer.create')}
         open={editing !== null}
         onOpenChange={(o) => !o && setEditing(null)}
-        schema={userFormSchema}
+        schema={customerFormSchema}
         fields={formFields}
         defaultValues={
-          editingUser
+          editingCustomer
             ? {
-                name: editingUser.name,
-                email: editingUser.email,
-                role: editingUser.role,
-                status: editingUser.status,
+                name: editingCustomer.name,
+                email: editingCustomer.email,
+                level: editingCustomer.level,
+                status: editingCustomer.status,
               }
             : { name: '', email: '', status: 'active' }
         }
         onSubmit={(values) =>
-          editingUser
-            ? update.mutateAsync({ id: editingUser.id, data: values })
+          editingCustomer
+            ? update.mutateAsync({ id: editingCustomer.id, data: values })
             : create.mutateAsync(values)
         }
       />
