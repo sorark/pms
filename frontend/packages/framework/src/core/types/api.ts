@@ -16,4 +16,6 @@ export interface PageResult<T> {
 export interface ApiErrorBody {
   message: string
   code?: string | number
+  /** 校验失败时各字段的错误（字段名 → 信息） */
+  fieldErrors?: Record<string, string>
 }

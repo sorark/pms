@@ -25,6 +25,7 @@ import {
   useUpdateUser,
   useUsers,
 } from '../api'
+import { usePasswordPolicy } from '../password-policy'
 import { CheckboxList } from '../components'
 import { SYSTEM_PERMISSIONS } from '../permissions'
 import {
@@ -64,6 +65,7 @@ export function UsersPage() {
   const update = useUpdateUser()
   const remove = useRemoveUser()
   const resetPassword = useResetPassword()
+  usePasswordPolicy()
 
   /** null = 关闭；'new' = 新建；SysUser = 编辑 */
   const [editing, setEditing] = useState<SysUser | 'new' | null>(null)

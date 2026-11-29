@@ -91,4 +91,26 @@ class AuthApiTest extends ApiTestSupport {
                 .andExpect(status().isNoContent());
         login("user2", "new-password");
     }
+
+    @Test
+    void passwordPolicyIsExposedToLoggedInUsers() throws Exception {
+        mvc.perform(get("/api/auth/password-policy").header(HttpHeaders.AUTHORIZATION, login("viewer", "viewer123")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.minLength").value(8));
+    }
+
+    @Test
+    void validationErrorsListEveryField() throws Exception {
+        mvc.perform(post("/api/system/users")
+                        .header(HttpHeaders.AUTHORIZATION, adminToken())
+                        .header(HttpHeaders.ACCEPT_LANGUAGE, "zh-CN")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"username\":\"a\",\"password\":\"x\",\"name\":\"\",\"email\":\"bad\","
+                                + "\"roleIds\":[],\"status\":\"active\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("error.validation"))
+                .andExpect(jsonPath("$.fieldErrors.username").exists())
+                .andExpect(jsonPath("$.fieldErrors.name").value("必填"))
+                .andExpect(jsonPath("$.fieldErrors.email").value("邮箱格式不正确"));
+    }
 }

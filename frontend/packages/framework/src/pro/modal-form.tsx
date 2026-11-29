@@ -61,11 +61,10 @@ function useSubmit<S extends AnySchema>(
   const [submitting, setSubmitting] = useState(false)
   const handle = async (values: z.output<S>) => {
     setSubmitting(true)
+    // 失败时保持弹窗打开；错误交给 SchemaForm（字段错误显示在字段下，其他错误已由请求层提示）
     try {
       await onSubmit(values)
       close()
-    } catch {
-      /* 错误已由请求层提示，保持弹窗打开 */
     } finally {
       setSubmitting(false)
     }

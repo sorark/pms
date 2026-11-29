@@ -30,6 +30,9 @@ public final class AuthDtos {
             List<String> roles,
             List<String> permissions) {}
 
+    /** 密码规则（前端按此校验，与后台一致） */
+    public record PasswordPolicyResponse(int minLength) {}
+
     public record PasswordChangeRequest(
             @NotBlank(message = "{validation.required}") String oldPassword,
             @NotBlank(message = "{validation.required}") String newPassword) {}

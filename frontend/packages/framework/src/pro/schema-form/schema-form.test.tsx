@@ -1,6 +1,7 @@
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { z } from 'zod'
+import { ApiError } from '../../core/request'
 import { SchemaForm } from './schema-form'
 
 const schema = z.object({
@@ -49,5 +50,19 @@ describe('SchemaForm', () => {
       email: 'z@example.com',
       enabled: true,
     })
+  })
+
+  it('后台返回的字段错误显示在对应字段下', async () => {
+    const onSubmit = vi
+      .fn()
+      .mockRejectedValue(
+        new ApiError('邮箱已被使用', 400, 'error.validation', { email: '邮箱已被使用' }),
+      )
+    const { user } = setup(onSubmit)
+    await user.type(screen.getByLabelText('姓名'), '张三')
+    await user.type(screen.getByLabelText('邮箱'), 'a@example.com')
+    await user.click(screen.getByRole('button', { name: '提交' }))
+    expect(await screen.findByText('邮箱已被使用')).toBeInTheDocument()
+    expect(screen.getByLabelText('邮箱')).toHaveAttribute('aria-invalid', 'true')
   })
 })

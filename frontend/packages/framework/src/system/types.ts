@@ -1,6 +1,14 @@
 import { z } from 'zod'
 import { tr, zodMsg } from '../i18n/translate'
 import type { PageParams } from '../core/types/api'
+import { getPasswordMinLength } from './password-policy'
+
+/** 密码：最短长度取自后台规则（见 usePasswordPolicy） */
+const passwordField = () =>
+  z.string().refine(
+    (v) => v.length >= getPasswordMinLength(),
+    zodMsg('validation.passwordMin', () => ({ count: getPasswordMinLength() })),
+  )
 
 /**
  * 系统管理接口的类型（后台 raku-system 提供）。
@@ -98,20 +106,20 @@ export const userCreateSchema = z.object({
       /^[A-Za-z0-9_.@-]+$/,
       zodMsg('validation.input', () => ({ label: tr('system.user.fields.username') })),
     ),
-  password: z.string().min(8, zodMsg('validation.passwordMin', { count: 8 })),
+  password: passwordField(),
   ...userBase,
 })
 export type UserCreateValues = z.output<typeof userCreateSchema>
 export type UserUpdateValues = z.output<typeof userUpdateSchema>
 
 export const passwordResetSchema = z.object({
-  password: z.string().min(8, zodMsg('validation.passwordMin', { count: 8 })),
+  password: passwordField(),
 })
 
 export const passwordChangeSchema = z
   .object({
     oldPassword: z.string().min(1, zodMsg('validation.required')),
-    newPassword: z.string().min(8, zodMsg('validation.passwordMin', { count: 8 })),
+    newPassword: passwordField(),
     confirm: z.string(),
   })
   .refine((v) => v.newPassword === v.confirm, {

@@ -3,6 +3,7 @@ import type {
   AuditChange,
   AuditLog,
   Dept,
+  PasswordPolicy,
   PermissionGroup,
   Role,
   SysUser,
@@ -20,4 +21,5 @@ export const _frameworkContract: [
   AssertEqual<AuditLog, Schemas['AuditLogResponse']>,
   AssertEqual<AuditChange, Schemas['AuditChangeResponse']>,
   AssertEqual<FileInfo, Schemas['FileResponse']>,
-] = [true, true, true, true, true, true, true, true, true]
+  AssertEqual<PasswordPolicy, Schemas['PasswordPolicyResponse']>,
+] = [true, true, true, true, true, true, true, true, true, true]

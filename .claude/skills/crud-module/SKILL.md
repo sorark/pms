@@ -45,7 +45,7 @@ description: 在某个业务系统（apps/<系统>）中新增一个前后端完
 
 ## 3. 前端（`frontend/apps/<app>/src/`）
 
-1. **类型** `types/<module>.ts`：枚举常量 `as const`；实体类型取 `Schemas['<Module>Response']`；zod 表单 schema 的规则与后台 Bean Validation 一致，错误信息用 `zodMsg('validation.xxx', ...)`；用 `AssertEqual` 检查枚举、表单类型与 `Schemas['<Module>Request']` 一致；定义 `<Module>Query`。
+1. **类型** `types/<module>.ts`：枚举常量 `as const`；实体类型取 `Schemas['<Module>Response']`；zod 表单 schema 的规则必须与后台 Bean Validation **逐条一致**（必填、长度、格式、取值范围；改一边必须同时改另一边），错误信息用 `zodMsg('validation.xxx', ...)`。后台校验失败返回的 `fieldErrors` 会由框架自动显示在对应字段下（字段名需与 DTO 一致），无需额外处理；唯一性、引用存在等业务规则只在后台校验。用 `AssertEqual` 检查枚举、表单类型与 `Schemas['<Module>Request']` 一致；定义 `<Module>Query`。
 2. **服务** `services/<modules>.ts`：`<modules>Api`（list/detail/create/update/remove，路径不带 `/api` 前缀）+ `createCrudHooks('<modules>', <modules>Api)`。
 3. **页面** `routes/_layout/<modules>/index.tsx`：复制 customers 页面改字段。`validateSearch` 声明 URL 参数（都 `.optional().catch(undefined)`），`beforeLoad: requirePermission('<module>:view')`，编辑按钮包在 `<Access permission="<module>:edit">` 里；需要时加「修改历史」按钮（`<Access permission={SYSTEM_PERMISSIONS.auditView}>` + `ChangeHistory`，参考 customers 页面）。需要附件时用 `FileUpload`，业务表存文件 ID 列表。枚举显示用 `StatusMap` + `EnumTag`，下拉选项用 `mapToOptions`。日期格式化用 date-fns，金额/数字用 `useLocale().formatNumber`。金额在类型里是 `string`：表单用字符串输入并用 zod 正则校验（如 `/^\d{1,13}(\.\d{1,2})?$/`），不要 `Number()` 后再做加减乘除，合计等计算交给后台。
 4. **菜单** `config/menu.ts`：加一项，`title: 'menu.<modules>'`，`permission: '<module>:view'`。

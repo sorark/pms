@@ -1,10 +1,12 @@
 package com.sorark.raku.system.auth;
 
+import com.sorark.raku.system.RakuSystemProperties;
 import com.sorark.raku.system.audit.AuditLog;
 import com.sorark.raku.system.auth.AuthDtos.CurrentUser;
 import com.sorark.raku.system.auth.AuthDtos.LoginRequest;
 import com.sorark.raku.system.auth.AuthDtos.LoginResponse;
 import com.sorark.raku.system.auth.AuthDtos.PasswordChangeRequest;
+import com.sorark.raku.system.auth.AuthDtos.PasswordPolicyResponse;
 import jakarta.validation.Valid;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
@@ -23,9 +25,17 @@ import org.springframework.web.bind.annotation.RestController;
 public class AuthController {
 
     private final AuthService service;
+    private final RakuSystemProperties properties;
 
-    public AuthController(AuthService service) {
+    public AuthController(AuthService service, RakuSystemProperties properties) {
         this.service = service;
+        this.properties = properties;
+    }
+
+    /** 密码规则（raku.system.password-min-length），前端表单据此校验 */
+    @GetMapping("/password-policy")
+    public PasswordPolicyResponse passwordPolicy() {
+        return new PasswordPolicyResponse(properties.passwordMinLength());
     }
 
     @PostMapping("/login")
