@@ -63,6 +63,16 @@ pnpm --filter @sorark/raku ui:add <组件>                # 向框架添加 shad
 
 **数据库**：表结构只通过 Flyway 迁移修改（`backend/apps/<系统>/src/main/resources/db/migration/V<n>__说明.sql`），已提交的迁移不得修改。集成测试继承 `ApiTestSupport`（Testcontainers PostgreSQL 18 + 演示数据，每个测试回滚）。
 
+## 后台技术约定（已定，不要更换）
+
+后台语言与框架固定为 Java + Spring Boot（理由：Spring Security 成熟、Maven 供应链风险低、`BigDecimal` 精确金额计算、适合 ECS 常驻部署）。不引入 MyBatis、Lombok、MapStruct 等；需要新的第三方库时先问用户。
+
+- **持久层分工**：增删改查用 Spring Data JPA；统计、报表、多表聚合等复杂查询用 Spring 的 `JdbcClient` 写原生 SQL，结果映射到 `record`。不混用其他持久层框架。
+- **JPA 规则**：实体之间不建双向关联，跨表用 ID 引用（需要时再加单向 `@ManyToOne(fetch = LAZY)`）；接口只返回 DTO（`record`），不返回实体；`spring.jpa.open-in-view: false`（各系统 `application.yaml` 中设置）；`ddl-auto: validate`。
+- **不用 Lombok**：DTO、查询结果、配置属性一律用 `record`；JPA 实体手写 getter 和业务方法（`update(...)` 等），不写 setter，不重写基于全部字段的 `equals/hashCode`。
+- **金额**：数据库 `numeric(15,2)`（单价、汇率等需要更多小数位时单独定义），Java `BigDecimal`（比较用 `compareTo`，舍入显式指定 `RoundingMode.HALF_UP`），接口 JSON 中用**字符串**传输（如 `"12345.67"`），前端不对金额做浮点运算，展示用 `formatNumber`。币种需要时另设 `currency` 字段（ISO 4217）。
+- **时间**：时刻用 `timestamptz` / `Instant`；纯日期（如预算月份、入职日）用 `date` / `LocalDate`，接口中为 `yyyy-MM-dd`。
+
 **新增业务模块**的完整步骤见 `frontend/README.md`「新增一个 CRUD 页面」和根 `README.md`「后台结构」。
 
 ## 工作流程
