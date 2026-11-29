@@ -1,6 +1,7 @@
 package com.sorark.raku.system.dept;
 
 import com.sorark.raku.core.error.ApiException;
+import com.sorark.raku.core.error.OptimisticLock;
 import com.sorark.raku.system.dept.DeptDtos.DeptRequest;
 import com.sorark.raku.system.dept.DeptDtos.DeptResponse;
 import com.sorark.raku.system.user.SysUserRepository;
@@ -37,11 +38,13 @@ public class DeptService {
     @Transactional
     public DeptResponse update(UUID id, DeptRequest r) {
         var dept = find(id);
+        OptimisticLock.check(r.version(), dept.getVersion());
         if (r.parentId() != null) {
             find(r.parentId());
             if (isSelfOrDescendant(id, r.parentId())) throw ApiException.badRequest("error.deptParentInvalid");
         }
         dept.update(r.parentId(), r.name().trim(), r.sort());
+        repository.flush(); // 让返回的 version 是更新后的值
         return DeptResponse.from(dept);
     }
 

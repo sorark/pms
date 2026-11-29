@@ -1,5 +1,5 @@
 import { delay, http, HttpResponse } from 'msw'
-import { mockError } from '@sorark/raku/mocks'
+import { checkVersion, mockError } from '@sorark/raku/mocks'
 import type { CustomerFormValues } from '@/types/customer'
 import { db, system } from '@/mocks/db'
 import { MESSAGES } from '@/mocks/messages'
@@ -83,7 +83,12 @@ export const handlers = [
     if (db.customers.some((c) => c.email === data.email)) {
       return mockError(request, MESSAGES.emailExists, 409)
     }
-    const customer = { ...data, id: String(db.nextId++), createdAt: new Date().toISOString() }
+    const customer = {
+      ...data,
+      id: String(db.nextId++),
+      version: 0,
+      createdAt: new Date().toISOString(),
+    }
     db.customers.unshift(customer)
     system.audit(request, {
       action: 'customer.create',
@@ -102,7 +107,9 @@ export const handlers = [
     const idx = db.customers.findIndex((c) => c.id === params.id)
     if (idx < 0) return mockError(request, MESSAGES.customerNotFound, 404)
     const before = db.customers[idx]
-    db.customers[idx] = { ...before, ...data }
+    const conflict = checkVersion(request, before, data)
+    if (conflict) return conflict
+    db.customers[idx] = { ...before, ...data, version: before.version + 1 }
     system.audit(request, {
       action: 'customer.update',
       targetType: 'customer',

@@ -29,6 +29,8 @@ export interface SysUser {
   /** 登录失败过多被临时锁定 */
   locked: boolean
   lastLoginAt?: string | null
+  /** 乐观锁版本号：编辑时原样提交 */
+  version: number
   createdAt: string
 }
 
@@ -40,6 +42,7 @@ export interface Role {
   /** 内置超级管理员：权限为 *，不可修改、删除 */
   builtIn: boolean
   permissions: string[]
+  version: number
   createdAt: string
 }
 
@@ -48,6 +51,7 @@ export interface Dept {
   parentId?: string | null
   name: string
   sort: number
+  version: number
   createdAt: string
 }
 
@@ -95,8 +99,10 @@ const userBase = {
   status: z.enum(USER_STATUSES),
 }
 
-export const userUpdateSchema = z.object(userBase)
+/** 编辑：带上读取时的 version（乐观锁） */
+export const userUpdateSchema = z.object({ ...userBase, version: z.number() })
 export const userCreateSchema = z.object({
+  ...userBase,
   username: z
     .string()
     .trim()
@@ -107,7 +113,6 @@ export const userCreateSchema = z.object({
       zodMsg('validation.input', () => ({ label: tr('system.user.fields.username') })),
     ),
   password: passwordField(),
-  ...userBase,
 })
 export type UserCreateValues = z.output<typeof userCreateSchema>
 export type UserUpdateValues = z.output<typeof userUpdateSchema>
@@ -136,8 +141,9 @@ const roleBase = {
   description: optionalText(200),
   permissions: z.array(z.string()),
 }
-export const roleUpdateSchema = z.object(roleBase)
+export const roleUpdateSchema = z.object({ ...roleBase, version: z.number() })
 export const roleCreateSchema = z.object({
+  ...roleBase,
   code: z
     .string()
     .trim()
@@ -146,7 +152,6 @@ export const roleCreateSchema = z.object({
       zodMsg('validation.input', () => ({ label: tr('system.role.fields.code') })),
     )
     .max(50, zodMsg('validation.maxLength', { count: 50 })),
-  ...roleBase,
 })
 export type RoleCreateValues = z.output<typeof roleCreateSchema>
 export type RoleUpdateValues = z.output<typeof roleUpdateSchema>
@@ -159,6 +164,8 @@ export const deptSchema = z.object({
     .min(1, zodMsg('validation.required'))
     .max(50, zodMsg('validation.maxLength', { count: 50 })),
   sort: z.coerce.number().int(),
+  /** 编辑时为读取时的 version（乐观锁），新建时不传 */
+  version: z.number().optional(),
 })
 export type DeptValues = z.output<typeof deptSchema>
 

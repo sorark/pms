@@ -1,5 +1,6 @@
 package com.sorark.sample.customer;
 
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -13,11 +14,23 @@ public final class CustomerDtos {
     private CustomerDtos() {}
 
     public record CustomerResponse(
-            UUID id, String name, String email, CustomerLevel level, CustomerStatus status, Instant createdAt) {
+            UUID id,
+            String name,
+            String email,
+            CustomerLevel level,
+            CustomerStatus status,
+            long version,
+            Instant createdAt) {
 
         static CustomerResponse from(Customer c) {
             return new CustomerResponse(
-                    c.getId(), c.getName(), c.getEmail(), c.getLevel(), c.getStatus(), c.getCreatedAt());
+                    c.getId(),
+                    c.getName(),
+                    c.getEmail(),
+                    c.getLevel(),
+                    c.getStatus(),
+                    c.getVersion(),
+                    c.getCreatedAt());
         }
     }
 
@@ -30,10 +43,13 @@ public final class CustomerDtos {
             String email,
 
             @NotNull(message = "{validation.required}") CustomerLevel level,
-            @NotNull(message = "{validation.required}") CustomerStatus status) {
+            @NotNull(message = "{validation.required}") CustomerStatus status,
+
+            /** 编辑时必填：读取时的版本号（乐观锁）；新建时为空 */
+            @Schema(nullable = true) Long version) {
 
         CustomerRequest normalized() {
-            return new CustomerRequest(name.trim(), email.trim(), level, status);
+            return new CustomerRequest(name.trim(), email.trim(), level, status, version);
         }
     }
 

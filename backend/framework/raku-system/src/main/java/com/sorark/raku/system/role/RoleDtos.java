@@ -21,6 +21,7 @@ public final class RoleDtos {
             @Schema(nullable = true) String description,
             boolean builtIn,
             List<String> permissions,
+            long version,
             Instant createdAt) {
 
         static RoleResponse from(Role r) {
@@ -31,6 +32,7 @@ public final class RoleDtos {
                     r.getDescription(),
                     r.isBuiltIn(),
                     r.getPermissions().stream().sorted().toList(),
+                    r.getVersion(),
                     r.getCreatedAt());
         }
     }
@@ -57,5 +59,7 @@ public final class RoleDtos {
             @Schema(nullable = true) @Size(max = 200, message = "{validation.size}")
             String description,
 
-            @NotNull(message = "{validation.required}") Set<String> permissions) {}
+            @NotNull(message = "{validation.required}") Set<String> permissions,
+            /** 读取时的版本号（乐观锁） */
+            @NotNull(message = "{validation.required}") Long version) {}
 }

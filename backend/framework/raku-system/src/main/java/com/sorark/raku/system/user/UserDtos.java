@@ -26,6 +26,7 @@ public final class UserDtos {
             UserStatus status,
             boolean locked,
             @Schema(nullable = true) Instant lastLoginAt,
+            long version,
             Instant createdAt) {
 
         static UserResponse from(SysUser u, Instant now) {
@@ -40,6 +41,7 @@ public final class UserDtos {
                     u.getStatus(),
                     u.isLocked(now),
                     u.getLastLoginAt(),
+                    u.getVersion(),
                     u.getCreatedAt());
         }
     }
@@ -78,7 +80,9 @@ public final class UserDtos {
 
             @Schema(nullable = true) UUID deptId,
             @NotNull(message = "{validation.required}") Set<UUID> roleIds,
-            @NotNull(message = "{validation.required}") UserStatus status) {}
+            @NotNull(message = "{validation.required}") UserStatus status,
+            /** 读取时的版本号（乐观锁） */
+            @NotNull(message = "{validation.required}") Long version) {}
 
     public record PasswordResetRequest(
             @NotBlank(message = "{validation.required}") String password) {}

@@ -182,6 +182,7 @@ export function RolesPage() {
             name: editingRole.name,
             description: editingRole.description ?? '',
             permissions: editingRole.permissions,
+            version: editingRole.version,
           }}
           onSubmit={(values) => update.mutateAsync({ id: editingRole.id, data: values })}
         />

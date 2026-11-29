@@ -1,6 +1,7 @@
 package com.sorark.raku.system.role;
 
 import com.sorark.raku.core.error.ApiException;
+import com.sorark.raku.core.error.OptimisticLock;
 import com.sorark.raku.system.permission.PermissionRegistry;
 import com.sorark.raku.system.role.RoleDtos.RoleCreateRequest;
 import com.sorark.raku.system.role.RoleDtos.RoleResponse;
@@ -44,7 +45,9 @@ public class RoleService {
     @Transactional
     public RoleResponse update(UUID id, RoleUpdateRequest r) {
         var role = find(id);
+        OptimisticLock.check(r.version(), role.getVersion());
         role.update(r.name().trim(), trimToNull(r.description()), validPermissions(r.permissions()));
+        repository.flush(); // 让返回的 version 是更新后的值
         return RoleResponse.from(role);
     }
 

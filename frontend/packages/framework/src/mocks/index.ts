@@ -115,6 +115,11 @@ const MESSAGES = {
     ja: 'この種類のファイルはアップロードできません',
     en: 'This file type is not allowed',
   },
+  optimisticLock: {
+    'zh-CN': '该数据已被他人修改，你的修改未保存。请重新打开后再编辑',
+    ja: 'このデータは他のユーザーによって変更されています。変更は保存されていません。開き直してから編集してください',
+    en: 'This data has been changed by someone else. Your changes were not saved; please reopen it and try again',
+  },
   cannotDeleteSelf: {
     'zh-CN': '不能删除自己的账号',
     ja: '自分のアカウントは削除できません',
@@ -132,6 +137,23 @@ export function langOf(request: Request): Lang {
 export function mockError(request: Request, message: Localized | MockMessageKey, status: number) {
   const text = typeof message === 'string' ? MESSAGES[message] : message
   return HttpResponse.json({ message: text[langOf(request)] }, { status })
+}
+
+/**
+ * 乐观锁：请求中的 version 与当前数据不一致时返回 409（与后台一致）；一致返回 null。
+ * 业务系统的 mock 更新接口也应调用，并在更新后把 version 加 1。
+ */
+export function checkVersion(
+  request: Request,
+  current: { version: number },
+  body: { version?: number | null },
+): Response | null {
+  if (body.version === undefined || body.version === null || body.version === current.version)
+    return null
+  return HttpResponse.json(
+    { message: MESSAGES.optimisticLock[langOf(request)], code: 'error.optimisticLock' },
+    { status: 409 },
+  )
 }
 
 interface State {
@@ -209,6 +231,7 @@ export function createSystemMocks(options: SystemMockOptions = {}) {
         parentId: parent?.id ?? null,
         name: d.name,
         sort: i,
+        version: 0,
         createdAt: now(),
       })
     }
@@ -220,6 +243,7 @@ export function createSystemMocks(options: SystemMockOptions = {}) {
         description: null,
         builtIn: true,
         permissions: ['*'],
+        version: 0,
         createdAt: now(),
       },
       ...(options.roles ?? []).map((r) => ({
@@ -229,6 +253,7 @@ export function createSystemMocks(options: SystemMockOptions = {}) {
         description: r.description ?? null,
         builtIn: false,
         permissions: r.permissions,
+        version: 0,
         createdAt: now(),
       })),
     ]
@@ -254,6 +279,7 @@ export function createSystemMocks(options: SystemMockOptions = {}) {
       status: 'active',
       locked: false,
       lastLoginAt: null,
+      version: 0,
       createdAt: new Date(base + i * 86_400_000).toISOString(),
     }))
   }
@@ -445,7 +471,14 @@ export function createSystemMocks(options: SystemMockOptions = {}) {
       if (state.users.some((u) => u.username.toLowerCase() === data.username.toLowerCase())) {
         return mockError(request, 'usernameExists', 409)
       }
-      const user = { ...data, id: newId('u'), locked: false, lastLoginAt: null, createdAt: now() }
+      const user = {
+        ...data,
+        id: newId('u'),
+        locked: false,
+        lastLoginAt: null,
+        version: 0,
+        createdAt: now(),
+      }
       state.users.unshift(user)
       audit(request, {
         action: 'user.create',
@@ -460,8 +493,11 @@ export function createSystemMocks(options: SystemMockOptions = {}) {
       if (denied) return denied
       const user = state.users.find((u) => u.id === params.id)
       if (!user) return mockError(request, 'notFound', 404)
+      const body = (await request.json()) as Partial<SysUser>
+      const conflict = checkVersion(request, user, body)
+      if (conflict) return conflict
       const before = publicUser({ ...user })
-      Object.assign(user, await request.json())
+      Object.assign(user, body, { version: user.version + 1 })
       audit(request, {
         action: 'user.update',
         targetType: 'user',
@@ -503,7 +539,7 @@ export function createSystemMocks(options: SystemMockOptions = {}) {
       >
       if (state.roles.some((r) => r.code === data.code))
         return mockError(request, 'roleCodeExists', 409)
-      const role: Role = { ...data, id: newId('r'), builtIn: false, createdAt: now() }
+      const role: Role = { ...data, id: newId('r'), builtIn: false, version: 0, createdAt: now() }
       state.roles.push(role)
       audit(request, { action: 'role.create', targetType: 'role', targetId: role.id, after: role })
       return HttpResponse.json(role, { status: 201 })
@@ -513,9 +549,16 @@ export function createSystemMocks(options: SystemMockOptions = {}) {
       if (denied) return denied
       const role = state.roles.find((r) => r.id === params.id)
       if (!role) return mockError(request, 'notFound', 404)
-      const data = (await request.json()) as Pick<Role, 'name' | 'description' | 'permissions'>
+      const data = (await request.json()) as Pick<
+        Role,
+        'name' | 'description' | 'permissions' | 'version'
+      >
+      const conflict = checkVersion(request, role, data)
+      if (conflict) return conflict
       const before = { ...role }
-      Object.assign(role, role.builtIn ? { ...data, permissions: role.permissions } : data)
+      Object.assign(role, role.builtIn ? { ...data, permissions: role.permissions } : data, {
+        version: role.version + 1,
+      })
       audit(request, {
         action: 'role.update',
         targetType: 'role',
@@ -545,6 +588,7 @@ export function createSystemMocks(options: SystemMockOptions = {}) {
       const dept: Dept = {
         ...((await request.json()) as Omit<Dept, 'id' | 'createdAt'>),
         id: newId('d'),
+        version: 0,
         createdAt: now(),
       }
       state.depts.push(dept)
@@ -555,7 +599,10 @@ export function createSystemMocks(options: SystemMockOptions = {}) {
       if (denied) return denied
       const dept = state.depts.find((d) => d.id === params.id)
       if (!dept) return mockError(request, 'notFound', 404)
-      Object.assign(dept, await request.json())
+      const body = (await request.json()) as Partial<Dept>
+      const conflict = checkVersion(request, dept, body)
+      if (conflict) return conflict
+      Object.assign(dept, body, { version: dept.version + 1 })
       return HttpResponse.json(dept)
     }),
     http.delete(`${API}/system/depts/:id`, ({ params, request }) => {

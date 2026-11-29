@@ -265,6 +265,7 @@ function CustomersPage() {
                 email: editingCustomer.email,
                 level: editingCustomer.level,
                 status: editingCustomer.status,
+                version: editingCustomer.version,
               }
             : { name: '', email: '', status: 'active' }
         }
