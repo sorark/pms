@@ -41,22 +41,15 @@ public final class AuditDtos {
     }
 
     /**
-     * 一个字段的变化。值为字符串（集合字段为字符串数组）；新增时 old 为空，删除时 new 为空。
+     * 一个字段的变化。值统一为字符串数组：普通字段为单个元素，集合字段（如角色的权限）为多个元素；
+     * 新增时 old 为空，删除时 new 为空。
      */
     public record FieldChange(
             String field,
+            @Schema(nullable = true) List<String> old,
 
-            @Schema(
-                    nullable = true,
-                    oneOf = {String.class, String[].class})
-            Object old,
-
-            @JsonProperty("new")
-            @Schema(
-                    name = "new",
-                    nullable = true,
-                    oneOf = {String.class, String[].class})
-            Object newValue) {}
+            @JsonProperty("new") @Schema(name = "new", nullable = true)
+            List<String> newValue) {}
 
     public record AuditChangeResponse(
             UUID id,

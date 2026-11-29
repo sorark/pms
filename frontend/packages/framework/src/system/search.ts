@@ -12,3 +12,16 @@ export const userSearchSchema = z.object({
   sort: z.string().optional().catch(undefined),
 })
 export type UserSearch = z.infer<typeof userSearchSchema>
+
+/** 操作日志列表的 URL 参数 */
+export const auditLogSearchSchema = z.object({
+  page: z.coerce.number().int().positive().optional().catch(undefined),
+  pageSize: z.coerce.number().int().positive().max(100).optional().catch(undefined),
+  keyword: z.string().optional().catch(undefined),
+  success: z.enum(['true', 'false']).optional().catch(undefined),
+  from: z.string().optional().catch(undefined),
+  to: z.string().optional().catch(undefined),
+  targetType: z.string().optional().catch(undefined),
+  targetId: z.string().optional().catch(undefined),
+})
+export type AuditLogSearch = z.infer<typeof auditLogSearchSchema>

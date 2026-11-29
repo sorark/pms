@@ -63,8 +63,8 @@ class AuditApiTest extends ApiTestSupport {
         mvc.perform(get("/api/system/audit-logs/" + updateLogId + "/changes").header(HttpHeaders.AUTHORIZATION, admin))
                 .andExpect(jsonPath("$[0].operation").value("update"))
                 .andExpect(jsonPath("$[0].changes[*].field", contains("level", "name")))
-                .andExpect(jsonPath("$[0].changes[?(@.field=='name')].old", contains("审计客户")))
-                .andExpect(jsonPath("$[0].changes[?(@.field=='name')].new", contains("审计客户改")));
+                .andExpect(jsonPath("$[0].changes[?(@.field=='name')].old[0]", contains("审计客户")))
+                .andExpect(jsonPath("$[0].changes[?(@.field=='name')].new[0]", contains("审计客户改")));
 
         // 这条数据的修改历史（新的在前）
         mvc.perform(get("/api/system/audit-changes?entityType=customer&entityId=" + id)

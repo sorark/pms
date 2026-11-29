@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { Button } from '../ui/button'
 import { cn } from '../lib/utils'
+import { formatFileSize } from '../core/files'
 
 interface UploadProps {
   value?: File[]
@@ -17,49 +18,27 @@ interface UploadProps {
   className?: string
 }
 
-const formatSize = (b: number) =>
-  b < 1024
-    ? `${b} B`
-    : b < 1024 ** 2
-      ? `${(b / 1024).toFixed(1)} KB`
-      : `${(b / 1024 ** 2).toFixed(1)} MB`
+const formatSize = formatFileSize
 
-/** 拖拽/点击上传，只负责选择文件；实际上传在提交时由业务处理 */
-export function Upload({
-  value = [],
-  onChange,
+/** 拖拽/点击选择文件的区域（Upload、FileUpload 共用） */
+export function DropZone({
   accept,
-  multiple = true,
-  maxSize = 10,
-  maxCount = 10,
+  multiple,
+  maxSize,
   disabled,
-  className,
-}: UploadProps) {
+  onFiles,
+}: {
+  accept?: string
+  multiple?: boolean
+  maxSize: number
+  disabled?: boolean
+  onFiles: (files: FileList | null) => void
+}) {
   const { t } = useTranslation()
   const inputRef = useRef<HTMLInputElement>(null)
   const [dragging, setDragging] = useState(false)
-
-  const add = (list: FileList | null) => {
-    if (!list) return
-    const files = Array.from(list).filter((f) => {
-      if (f.size > maxSize * 1024 ** 2) {
-        toast.error(t('upload.tooLarge', { name: f.name, size: maxSize }))
-        return false
-      }
-      return true
-    })
-    const next = (multiple ? [...value, ...files] : files.slice(0, 1)).slice(0, maxCount)
-    onChange?.(next)
-  }
-
-  const onDrop = (e: DragEvent) => {
-    e.preventDefault()
-    setDragging(false)
-    if (!disabled) add(e.dataTransfer.files)
-  }
-
   return (
-    <div className={cn('space-y-2', className)}>
+    <>
       <button
         type="button"
         disabled={disabled}
@@ -69,7 +48,11 @@ export function Upload({
           setDragging(true)
         }}
         onDragLeave={() => setDragging(false)}
-        onDrop={onDrop}
+        onDrop={(e: DragEvent) => {
+          e.preventDefault()
+          setDragging(false)
+          if (!disabled) onFiles(e.dataTransfer.files)
+        }}
         className={cn(
           'flex w-full flex-col items-center gap-2 rounded-lg border-2 border-dashed p-6 text-sm text-muted-foreground transition-colors hover:border-primary disabled:opacity-50',
           dragging && 'border-primary bg-primary/5',
@@ -86,9 +69,47 @@ export function Upload({
         accept={accept}
         multiple={multiple}
         onChange={(e) => {
-          add(e.target.files)
+          onFiles(e.target.files)
           e.target.value = ''
         }}
+      />
+    </>
+  )
+}
+
+/** 拖拽/点击上传，只负责选择文件；实际上传在提交时由业务处理 */
+export function Upload({
+  value = [],
+  onChange,
+  accept,
+  multiple = true,
+  maxSize = 10,
+  maxCount = 10,
+  disabled,
+  className,
+}: UploadProps) {
+  const { t } = useTranslation()
+  const add = (list: FileList | null) => {
+    if (!list) return
+    const files = Array.from(list).filter((f) => {
+      if (f.size > maxSize * 1024 ** 2) {
+        toast.error(t('upload.tooLarge', { name: f.name, size: maxSize }))
+        return false
+      }
+      return true
+    })
+    const next = (multiple ? [...value, ...files] : files.slice(0, 1)).slice(0, maxCount)
+    onChange?.(next)
+  }
+
+  return (
+    <div className={cn('space-y-2', className)}>
+      <DropZone
+        accept={accept}
+        multiple={multiple}
+        maxSize={maxSize}
+        disabled={disabled}
+        onFiles={add}
       />
       {value.length > 0 && (
         <ul className="space-y-1">

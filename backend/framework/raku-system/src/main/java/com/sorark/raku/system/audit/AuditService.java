@@ -60,7 +60,7 @@ public class AuditService {
 
     private AuditChangeResponse toResponse(AuditChangeEntry e) {
         var fields = json.readValue(e.getChanges(), CHANGES).stream()
-                .map(m -> new FieldChange((String) m.get("field"), m.get("old"), m.get("new")))
+                .map(m -> new FieldChange((String) m.get("field"), values(m.get("old")), values(m.get("new"))))
                 .toList();
         return new AuditChangeResponse(
                 e.getId(),
@@ -98,6 +98,13 @@ public class AuditService {
             specs.add((root, query, cb) -> cb.lessThan(root.get("createdAt"), to));
         }
         return Specification.allOf(specs);
+    }
+
+    /** 单个值转为单元素列表，集合保持为列表 */
+    private static List<String> values(Object v) {
+        if (v == null) return null;
+        if (v instanceof List<?> list) return list.stream().map(String::valueOf).toList();
+        return List.of(String.valueOf(v));
     }
 
     private static boolean notBlank(String s) {

@@ -6,4 +6,5 @@ export const SYSTEM_PERMISSIONS = {
   roleEdit: 'system:role:edit',
   deptView: 'system:dept:view',
   deptEdit: 'system:dept:edit',
+  auditView: 'system:audit:view',
 } as const

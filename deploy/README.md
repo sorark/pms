@@ -7,6 +7,7 @@
                    ├─ /api/*  → api（后台镜像，与将来 AWS ECS 上的完全相同）→ db（PostgreSQL 18）
                    └─ 其他     → 前端静态文件
                   backup：每天备份数据库到 deploy/backups/
+                  files-data 数据卷：上传的文件（不在数据库备份中，需要时另行备份）
 ```
 
 这套结构对应将来的 AWS 架构：Caddy 相当于 CloudFront + S3，`api` 相当于 ECS，`db` 相当于 RDS。迁移到 AWS 时，后台镜像和环境变量都不需要改。

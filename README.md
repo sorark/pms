@@ -112,7 +112,7 @@ backend/
 ├─ framework/
 │  ├─ raku-core/                    com.sorark.raku.core：统一错误、分页（Pageables）、多语言、OpenAPI
 │  ├─ raku-security/                com.sorark.raku.security：JWT、401/403（配置项 raku.security.*）
-│  └─ raku-system/                  com.sorark.raku.system：登录、用户、角色与权限、部门（配置项 raku.system.*）
+│  └─ raku-system/                  com.sorark.raku.system：登录、用户、角色与权限、部门、操作日志、文件（配置项 raku.system.*）
 └─ apps/sample/                     com.sorark.sample
    ├─ customer/    业务示例：客户管理（实体、仓库、服务、接口）
    ├─ dashboard/   仪表盘
@@ -121,6 +121,9 @@ backend/
 ```
 
 **系统管理（raku-system）**：表在 PostgreSQL 的 `sys` schema（`sys.app_user`、`sys.role`、`sys.dept` 等），由框架自带的 Flyway 迁移（`classpath:db/raku-system`）在业务系统迁移之前执行，两边版本号互不影响；业务表可以外键引用 `sys.app_user(id)`。token 只用于识别用户，权限每次请求按数据库中的角色计算，禁用账号或调整角色立即生效。系统中还没有用户时，用 `raku.system.bootstrap-admin-password` 创建超级管理员 `admin`。
+
+- **操作日志**：接口加 `@AuditLog("模块.动作")` 即记录谁、何时、对什么、结果与耗时；实体加 `@Audited` 即在同一事务中记录字段级修改前后值。在「系统管理 → 操作日志」查看，单条数据的修改历史可嵌入业务页面（前端 `ChangeHistory`）。
+- **文件上传**：`/api/files`。默认保存在本地目录 `raku.system.file.local-dir`（默认 `./data/files`），单个文件上限 `raku.system.file.max-size`（默认 20MB），只允许 `raku.system.file.allowed-extensions` 中的扩展名；下载需要登录。上线 AWS 前需提供基于 S3 的 `FileStorage` 实现（ECS 容器的本地磁盘不持久）。
 
 在业务系统中新增一个模块：在 `com.sorark.<系统>.<模块>` 下按 `customer/` 的结构建 实体 / Repository / Service / Controller / Dtos，写 Flyway 迁移脚本，接口加 `@PreAuthorize`，在本系统的 `PermissionProvider` 中登记新权限码，然后补集成测试（详见 `.claude/skills/crud-module`）。
 

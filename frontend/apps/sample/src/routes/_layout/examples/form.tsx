@@ -1,4 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router'
+import type { FileInfo } from '@sorark/raku/core'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
@@ -10,7 +11,7 @@ import {
   PageContainer,
   SchemaForm,
   StatusTag,
-  Upload,
+  FileUpload,
   type DateRangeValue,
 } from '@sorark/raku/pro'
 import { Button } from '@sorark/raku/ui/button'
@@ -44,7 +45,8 @@ const schema = z.object({
     .string()
     .max(200, zodMsg('validation.maxLength', { count: 200 }))
     .optional(),
-  files: z.array(z.instanceof(File)).optional(),
+  // 选择后立即上传，表单里保存的是已上传文件的信息（提交给后台时通常只传 id）
+  files: z.array(z.custom<FileInfo>()).optional(),
 })
 type Values = z.infer<typeof schema>
 
@@ -134,7 +136,7 @@ function FormExamplePage() {
                   label: field('files'),
                   span: 2,
                   render: (f) => (
-                    <Upload value={f.value as File[]} onChange={f.onChange} maxSize={5} />
+                    <FileUpload value={f.value as FileInfo[]} onChange={f.onChange} maxSize={20} />
                   ),
                 },
                 { name: 'agree', label: field('agree'), type: 'checkbox', span: 2 },
