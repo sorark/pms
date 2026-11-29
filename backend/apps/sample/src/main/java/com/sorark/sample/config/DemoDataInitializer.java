@@ -1,72 +1,120 @@
 package com.sorark.sample.config;
 
-import com.sorark.sample.user.User;
-import com.sorark.sample.user.UserRepository;
-import com.sorark.sample.user.UserRole;
-import com.sorark.sample.user.UserStatus;
+import com.sorark.raku.system.dept.Dept;
+import com.sorark.raku.system.dept.DeptRepository;
+import com.sorark.raku.system.permission.SystemPermissions;
+import com.sorark.raku.system.role.Role;
+import com.sorark.raku.system.role.RoleRepository;
+import com.sorark.raku.system.user.PasswordPolicy;
+import com.sorark.raku.system.user.SysUser;
+import com.sorark.raku.system.user.SysUserRepository;
+import com.sorark.raku.system.user.UserStatus;
+import com.sorark.sample.SamplePermissions;
+import com.sorark.sample.customer.Customer;
+import com.sorark.sample.customer.CustomerLevel;
+import com.sorark.sample.customer.CustomerRepository;
+import com.sorark.sample.customer.CustomerStatus;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
+import java.util.List;
+import java.util.Set;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBooleanProperty;
-import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * 空库时写入演示账号和示例用户（与前端 MSW mock 数据一致）。
+ * 空库时写入演示数据（与前端 MSW mock 数据一致）：部门、角色（编辑 / 访客）、演示账号 viewer、示例用户、57 个客户。
+ * 超级管理员 admin 由框架的 AdminBootstrap 创建（raku.system.bootstrap-admin-password）。
  * 生产环境设置 APP_DEMO_DATA=false 关闭。
  */
 @Component
+@Order(10) // 在框架的 AdminBootstrap 之后执行
 @ConditionalOnBooleanProperty("app.demo-data.enabled")
 public class DemoDataInitializer implements ApplicationRunner {
 
     private static final Logger log = LoggerFactory.getLogger(DemoDataInitializer.class);
     private static final String[] NAMES = {"张伟", "王芳", "李娜", "刘洋", "陈静", "杨磊", "赵敏", "黄磊", "周杰", "吴琳"};
-    private static final UserRole[] ROLES = UserRole.values();
+    private static final CustomerLevel[] LEVELS = CustomerLevel.values();
 
-    private final UserRepository users;
-    private final PasswordEncoder passwordEncoder;
-    private final String adminPassword;
+    private final CustomerRepository customers;
+    private final SysUserRepository users;
+    private final RoleRepository roles;
+    private final DeptRepository depts;
+    private final PasswordPolicy passwordPolicy;
     private final String viewerPassword;
 
-    /** 公网测试环境务必通过 APP_DEMO_ADMIN_PASSWORD / APP_DEMO_VIEWER_PASSWORD 改掉默认密码 */
+    /** 公网测试环境务必通过 APP_DEMO_VIEWER_PASSWORD 改掉默认密码 */
     public DemoDataInitializer(
-            UserRepository users,
-            PasswordEncoder passwordEncoder,
-            @Value("${app.demo-data.admin-password}") String adminPassword,
+            CustomerRepository customers,
+            SysUserRepository users,
+            RoleRepository roles,
+            DeptRepository depts,
+            PasswordPolicy passwordPolicy,
             @Value("${app.demo-data.viewer-password}") String viewerPassword) {
+        this.customers = customers;
         this.users = users;
-        this.passwordEncoder = passwordEncoder;
-        this.adminPassword = adminPassword;
+        this.roles = roles;
+        this.depts = depts;
+        this.passwordPolicy = passwordPolicy;
         this.viewerPassword = viewerPassword;
     }
 
     @Override
     @Transactional
     public void run(ApplicationArguments args) {
-        if (users.count() > 0) return;
+        if (customers.count() > 0) return;
 
-        var list = new ArrayList<User>();
-        list.add(new User("管理员", "admin@example.com", UserRole.ADMIN, UserStatus.ACTIVE)
-                .withLogin("admin", passwordEncoder.encode(adminPassword)));
-        list.add(new User("访客", "viewer@example.com", UserRole.VIEWER, UserStatus.ACTIVE)
-                .withLogin("viewer", passwordEncoder.encode(viewerPassword)));
+        var head = depts.save(new Dept(null, "总部", 0));
+        var dev = depts.save(new Dept(head.getId(), "研发部", 1));
+        var sales = depts.save(new Dept(head.getId(), "销售部", 2));
 
+        var editor = roles.save(new Role(
+                "editor",
+                "编辑",
+                "可维护客户，可查看用户",
+                Set.of(SamplePermissions.CUSTOMER_VIEW, SamplePermissions.CUSTOMER_EDIT, SystemPermissions.USER_VIEW)));
+        var viewer = roles.save(new Role("viewer", "访客", "只读", Set.of(SamplePermissions.CUSTOMER_VIEW)));
+
+        users.findByUsernameIgnoreCase("admin")
+                .ifPresent(admin -> admin.update(
+                        admin.getName(),
+                        "admin@example.com",
+                        null,
+                        head.getId(),
+                        admin.getRoleIds(),
+                        UserStatus.ACTIVE));
+        users.save(user("viewer", viewerPassword, "访客", sales.getId(), viewer));
         var base = Instant.parse("2026-01-01T00:00:00Z");
+        for (int i = 0; i < 10; i++) {
+            var dept = i % 2 == 0 ? dev : sales;
+            var role = i % 3 == 0 ? editor : viewer;
+            users.save(user("user" + (i + 1), viewerPassword, NAMES[i], dept.getId(), role)
+                    .withCreatedAt(base.plus(i, ChronoUnit.DAYS)));
+        }
+
+        var list = new ArrayList<Customer>();
         for (int i = 0; i < 57; i++) {
-            list.add(new User(
+            list.add(new Customer(
                             NAMES[i % NAMES.length] + (i + 1),
-                            "user" + (i + 1) + "@example.com",
-                            ROLES[i % ROLES.length],
-                            i % 5 == 0 ? UserStatus.DISABLED : UserStatus.ACTIVE)
+                            "customer" + (i + 1) + "@example.com",
+                            LEVELS[i % LEVELS.length],
+                            i % 5 == 0 ? CustomerStatus.INACTIVE : CustomerStatus.ACTIVE)
                     .withCreatedAt(base.plus(i * 3L, ChronoUnit.DAYS)));
         }
-        users.saveAll(list);
-        log.info("Demo data created: accounts admin, viewer and 57 sample users");
+        customers.saveAll(list);
+        log.info("Demo data created: departments, roles (editor, viewer), account viewer, 10 users, 57 customers");
+    }
+
+    private SysUser user(String username, String password, String name, java.util.UUID deptId, Role role) {
+        var u = new SysUser(username, passwordPolicy.encode(password), name, UserStatus.ACTIVE);
+        u.update(name, username + "@example.com", null, deptId, List.of(role.getId()), UserStatus.ACTIVE);
+        return u;
     }
 }

@@ -1,0 +1,73 @@
+package com.sorark.raku.system.role;
+
+import com.sorark.raku.core.error.ApiException;
+import com.sorark.raku.system.permission.PermissionRegistry;
+import com.sorark.raku.system.role.RoleDtos.RoleCreateRequest;
+import com.sorark.raku.system.role.RoleDtos.RoleResponse;
+import com.sorark.raku.system.role.RoleDtos.RoleUpdateRequest;
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+@Transactional(readOnly = true)
+public class RoleService {
+
+    private final RoleRepository repository;
+    private final PermissionRegistry registry;
+
+    public RoleService(RoleRepository repository, PermissionRegistry registry) {
+        this.repository = repository;
+        this.registry = registry;
+    }
+
+    /** 角色数量有限，不分页 */
+    public List<RoleResponse> list() {
+        return repository.findAllByOrderByBuiltInDescCreatedAtAsc().stream()
+                .map(RoleResponse::from)
+                .toList();
+    }
+
+    public RoleResponse get(UUID id) {
+        return RoleResponse.from(find(id));
+    }
+
+    @Transactional
+    public RoleResponse create(RoleCreateRequest r) {
+        if (repository.existsByCode(r.code())) throw ApiException.conflict("error.roleCodeExists");
+        var role = new Role(r.code(), r.name().trim(), trimToNull(r.description()), validPermissions(r.permissions()));
+        return RoleResponse.from(repository.save(role));
+    }
+
+    @Transactional
+    public RoleResponse update(UUID id, RoleUpdateRequest r) {
+        var role = find(id);
+        role.update(r.name().trim(), trimToNull(r.description()), validPermissions(r.permissions()));
+        return RoleResponse.from(role);
+    }
+
+    @Transactional
+    public void delete(UUID id) {
+        var role = find(id);
+        if (role.isBuiltIn()) throw ApiException.badRequest("error.roleBuiltIn");
+        repository.delete(role);
+    }
+
+    /** 只接受已注册的权限码；* 只能属于内置超级管理员 */
+    private Set<String> validPermissions(Set<String> permissions) {
+        for (var p : permissions) {
+            if (!registry.allCodes().contains(p)) throw ApiException.badRequest("error.permissionUnknown");
+        }
+        return permissions;
+    }
+
+    private Role find(UUID id) {
+        return repository.findById(id).orElseThrow(() -> ApiException.notFound("error.roleNotFound"));
+    }
+
+    private static String trimToNull(String s) {
+        return s == null || s.isBlank() ? null : s.trim();
+    }
+}

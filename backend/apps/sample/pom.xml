@@ -26,6 +26,10 @@
 			<groupId>com.sorark</groupId>
 			<artifactId>raku-security</artifactId>
 		</dependency>
+		<dependency>
+			<groupId>com.sorark</groupId>
+			<artifactId>raku-system</artifactId>
+		</dependency>
 
 		<dependency>
 			<groupId>org.springframework.boot</groupId>

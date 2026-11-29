@@ -1,0 +1,115 @@
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { toast } from 'sonner'
+import { http } from '../core/request'
+import type { PageResult } from '../core/types/api'
+import { tr } from '../i18n/translate'
+import type {
+  Dept,
+  DeptValues,
+  PermissionGroup,
+  Role,
+  RoleCreateValues,
+  RoleUpdateValues,
+  SysUser,
+  UserCreateValues,
+  UserQuery,
+  UserUpdateValues,
+} from './types'
+
+export const systemApi = {
+  users: {
+    list: (query: UserQuery) => http.get<PageResult<SysUser>>('/system/users', query),
+    detail: (id: string) => http.get<SysUser>(`/system/users/${id}`),
+    create: (data: UserCreateValues) => http.post<SysUser>('/system/users', data),
+    update: (id: string, data: UserUpdateValues) => http.put<SysUser>(`/system/users/${id}`, data),
+    remove: (id: string) => http.delete<void>(`/system/users/${id}`),
+    resetPassword: (id: string, password: string) =>
+      http.put<void>(`/system/users/${id}/password`, { password }),
+  },
+  roles: {
+    list: () => http.get<Role[]>('/system/roles'),
+    create: (data: RoleCreateValues) => http.post<Role>('/system/roles', data),
+    update: (id: string, data: RoleUpdateValues) => http.put<Role>(`/system/roles/${id}`, data),
+    remove: (id: string) => http.delete<void>(`/system/roles/${id}`),
+  },
+  depts: {
+    list: () => http.get<Dept[]>('/system/depts'),
+    create: (data: DeptValues) => http.post<Dept>('/system/depts', data),
+    update: (id: string, data: DeptValues) => http.put<Dept>(`/system/depts/${id}`, data),
+    remove: (id: string) => http.delete<void>(`/system/depts/${id}`),
+  },
+  permissions: () => http.get<PermissionGroup[]>('/system/permissions'),
+}
+
+const KEYS = {
+  users: ['system-users'] as const,
+  roles: ['system-roles'] as const,
+  depts: ['system-depts'] as const,
+  permissions: ['system-permissions'] as const,
+}
+
+export const useUsers = (query: UserQuery) =>
+  useQuery({
+    queryKey: [...KEYS.users, 'list', query],
+    queryFn: () => systemApi.users.list(query),
+    placeholderData: keepPreviousData,
+  })
+export const useRoles = () => useQuery({ queryKey: KEYS.roles, queryFn: systemApi.roles.list })
+export const useDepts = () => useQuery({ queryKey: KEYS.depts, queryFn: systemApi.depts.list })
+export const usePermissionTree = () =>
+  useQuery({ queryKey: KEYS.permissions, queryFn: systemApi.permissions })
+
+/** 写操作：成功提示 + 让相关列表失效 */
+function useWrite<A>(
+  fn: (args: A) => Promise<unknown>,
+  invalidate: readonly (readonly string[])[],
+  message: () => string,
+) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: fn,
+    onSuccess: async () => {
+      toast.success(message())
+      await Promise.all(invalidate.map((queryKey) => qc.invalidateQueries({ queryKey })))
+    },
+  })
+}
+
+const created = () => tr('common.createSuccess')
+const saved = () => tr('common.saveSuccess')
+const deleted = () => tr('common.deleteSuccess')
+
+export const useCreateUser = () => useWrite(systemApi.users.create, [KEYS.users], created)
+export const useUpdateUser = () =>
+  useWrite(
+    ({ id, data }: { id: string; data: UserUpdateValues }) => systemApi.users.update(id, data),
+    [KEYS.users],
+    saved,
+  )
+export const useRemoveUser = () => useWrite(systemApi.users.remove, [KEYS.users], deleted)
+export const useResetPassword = () =>
+  useWrite(
+    ({ id, password }: { id: string; password: string }) =>
+      systemApi.users.resetPassword(id, password),
+    [],
+    () => tr('system.user.resetSuccess'),
+  )
+
+export const useCreateRole = () => useWrite(systemApi.roles.create, [KEYS.roles], created)
+export const useUpdateRole = () =>
+  useWrite(
+    ({ id, data }: { id: string; data: RoleUpdateValues }) => systemApi.roles.update(id, data),
+    [KEYS.roles],
+    saved,
+  )
+export const useRemoveRole = () =>
+  useWrite(systemApi.roles.remove, [KEYS.roles, KEYS.users], deleted)
+
+export const useCreateDept = () => useWrite(systemApi.depts.create, [KEYS.depts], created)
+export const useUpdateDept = () =>
+  useWrite(
+    ({ id, data }: { id: string; data: DeptValues }) => systemApi.depts.update(id, data),
+    [KEYS.depts],
+    saved,
+  )
+export const useRemoveDept = () => useWrite(systemApi.depts.remove, [KEYS.depts], deleted)

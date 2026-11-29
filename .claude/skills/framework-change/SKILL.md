@@ -29,9 +29,11 @@ description: 修改 raku 框架（frontend/packages/framework 或 backend/framew
 | `core/` | 请求、登录态、CRUD hooks、守卫、stores、hooks、类型 | `@sorark/raku/core` |
 | `i18n/` | 多语言初始化、框架文案 | `@sorark/raku/i18n` |
 | `pages/` | 登录、403/404、根布局 | `@sorark/raku/pages` |
+| `system/` | 用户/角色/部门管理页面、接口、菜单 | `@sorark/raku/system` |
+| `mocks/` | 框架接口的 MSW 模拟（`createSystemMocks`） | `@sorark/raku/mocks` |
 | `testing/` | 测试辅助 | `@sorark/raku/testing` |
 
-后台：`raku-core`（`com.sorark.raku.core`：错误、分页、多语言、OpenAPI）、`raku-security`（`com.sorark.raku.security`：JWT、权限、401/403）。新的大块能力（如审计、文件存储）可以新建模块 `backend/framework/raku-<能力>`，在根 `pom.xml` 的 `<modules>` 与 `dependencyManagement` 中登记。
+后台：`raku-core`（`com.sorark.raku.core`：错误、分页、多语言、OpenAPI）、`raku-security`（`com.sorark.raku.security`：JWT、401/403）、`raku-system`（`com.sorark.raku.system`：登录、用户、角色权限、部门）。新的大块能力（如审计、文件存储）可以新建模块 `backend/framework/raku-<能力>`，在根 `pom.xml` 的 `<modules>` 与 `dependencyManagement` 中登记。
 
 ## 3. 编写规则
 
@@ -47,7 +49,9 @@ description: 修改 raku 框架（frontend/packages/framework 或 backend/framew
 - Bean 都用 `@ConditionalOnMissingBean`（或 `@ConditionalOnProperty`），让业务系统能覆盖或关闭；在 `*AutoConfiguration` 中注册，并登记到 `META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports`。
 - 配置项用 `raku.<能力>.*` 前缀的 `@ConfigurationProperties` record，带默认值和 Javadoc。
 - 错误/校验文案加到 `raku-core/src/main/resources/raku/messages{,_zh_CN,_ja}.properties`（英文为默认）；业务系统可用同名 key 覆盖。
-- 涉及表结构时：框架模块的 Flyway 迁移放在 `db/migration/raku/` 一类独立位置并约定版本号范围，避免与业务系统迁移冲突——第一次遇到时先和用户确认方案。
+- 涉及表结构时：框架的表都放在 PostgreSQL 的 `sys` schema，实体写 `@Table(schema = "sys", ...)`；迁移放在 `raku-system` 的 `src/main/resources/db/raku-system/V<n>__说明.sql`，由框架独立的 Flyway 在业务迁移之前执行（版本号与业务系统互不影响）。新的框架模块也用 sys schema 并追加到这里的迁移序列。已提交的迁移不得修改。
+- 框架接口改动时同步更新 `@sorark/raku/mocks` 中的模拟，并让业务系统的 `src/api/contract.ts` 核对类型。
+- 框架的错误/权限文案：各模块自带 `raku/<模块>-messages*.properties`（raku-core 自动加载 classpath 中的 `raku/*messages`）。
 
 ## 4. 验证
 

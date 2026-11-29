@@ -8,12 +8,25 @@ async function login(page: Page, username = 'admin', password = 'admin123') {
   if (password !== 'wrong-pass') await expect(page).toHaveURL(/\/dashboard/)
 }
 
+const nav = (page: Page) => page.getByRole('navigation', { name: '主导航' })
+
+/** 退出后在当前页面重新登录（mock 模式下刷新页面会重置模拟数据，所以不用 page.goto） */
+async function relogin(page: Page, username: string, password: string) {
+  await page.getByRole('button', { name: '用户菜单' }).click()
+  await page.getByRole('menuitem', { name: '退出登录' }).click()
+  await expect(page).toHaveURL(/\/login/)
+  await page.getByLabel('用户名').fill(username)
+  await page.getByLabel('密码').fill(password)
+  await page.getByRole('button', { name: '登录' }).click()
+  await expect(page).toHaveURL(/\/dashboard/)
+}
+
 test('未登录访问后台会跳转登录页，登录后回到原页面', async ({ page }) => {
-  await page.goto('/users?page=2')
+  await page.goto('/customers?page=2')
   await expect(page).toHaveURL(/\/login\?redirect=/)
   await page.getByRole('button', { name: '登录' }).click()
-  await expect(page).toHaveURL(/\/users\?page=2/)
-  await expect(page.getByRole('heading', { name: '用户管理' })).toBeVisible()
+  await expect(page).toHaveURL(/\/customers\?page=2/)
+  await expect(page.getByRole('heading', { name: '客户管理' })).toBeVisible()
 })
 
 test('错误密码提示', async ({ page }) => {
@@ -28,17 +41,14 @@ test('仪表盘展示统计卡片和图表', async ({ page }) => {
   await expect(page.locator('.recharts-surface').first()).toBeVisible()
 })
 
-test('用户管理：搜索 → 分页 → 新建 → 编辑 → 删除', async ({ page }) => {
+test('客户管理：搜索 → 分页 → 新建 → 编辑 → 删除', async ({ page }) => {
   await login(page)
-  await page
-    .getByRole('navigation', { name: '主导航' })
-    .getByRole('button', { name: '系统管理' })
-    .click()
-  await page.getByRole('link', { name: '用户管理' }).click()
+  await nav(page).getByRole('button', { name: '业务示例' }).click()
+  await page.getByRole('link', { name: '客户管理' }).click()
   await expect(page.getByText('共 57 条')).toBeVisible()
 
   // 筛选条件写入 URL
-  await page.getByPlaceholder('姓名 / 邮箱').fill('张伟')
+  await page.getByPlaceholder('名称 / 邮箱').fill('张伟')
   await page.getByRole('button', { name: '查询' }).click()
   await expect(page).toHaveURL(/keyword=/)
   await expect(page.getByText('共 6 条')).toBeVisible()
@@ -51,33 +61,33 @@ test('用户管理：搜索 → 分页 → 新建 → 编辑 → 删除', async 
   await expect(page.getByText('第 2 / 6 页')).toBeVisible()
 
   // 新建：先触发校验
-  await page.getByRole('button', { name: '新建用户' }).click()
+  await page.getByRole('button', { name: '新建客户' }).click()
   const dialog = page.getByRole('dialog')
   await dialog.getByRole('button', { name: '确定' }).click()
   await expect(dialog.getByText('至少 2 个字符')).toBeVisible()
-  await dialog.getByLabel('姓名').fill('测试用户')
+  await dialog.getByLabel('名称').fill('测试客户')
   await dialog.getByLabel('邮箱').fill('e2e@example.com')
-  await dialog.getByLabel('角色').click()
-  await page.getByRole('option', { name: '编辑' }).click()
+  await dialog.getByLabel('等级').click()
+  await page.getByRole('option', { name: '重点客户' }).click()
   await dialog.getByRole('button', { name: '确定' }).click()
   await expect(page.getByText('创建成功')).toBeVisible()
   await expect(dialog).toBeHidden()
 
-  // 搜索到新用户并编辑
-  await page.getByPlaceholder('姓名 / 邮箱').fill('测试用户')
+  // 搜索到新客户并编辑
+  await page.getByPlaceholder('名称 / 邮箱').fill('测试客户')
   await page.getByRole('button', { name: '查询' }).click()
-  const row = page.getByRole('row', { name: /测试用户/ })
+  const row = page.getByRole('row', { name: /测试客户/ })
   await expect(row).toBeVisible()
   await row.getByRole('button', { name: '编辑' }).click()
-  await expect(dialog.getByLabel('姓名')).toHaveValue('测试用户')
-  await dialog.getByLabel('姓名').fill('测试用户改')
+  await expect(dialog.getByLabel('名称')).toHaveValue('测试客户')
+  await dialog.getByLabel('名称').fill('测试客户改')
   await dialog.getByRole('button', { name: '确定' }).click()
   await expect(page.getByText('保存成功')).toBeVisible()
-  await expect(page.getByRole('row', { name: /测试用户改/ })).toBeVisible()
+  await expect(page.getByRole('row', { name: /测试客户改/ })).toBeVisible()
 
   // 删除
   await page
-    .getByRole('row', { name: /测试用户改/ })
+    .getByRole('row', { name: /测试客户改/ })
     .getByRole('button', { name: '删除' })
     .click()
   await page.getByRole('alertdialog').getByRole('button', { name: '确定' }).click()
@@ -85,12 +95,73 @@ test('用户管理：搜索 → 分页 → 新建 → 编辑 → 删除', async 
   await expect(page.getByText('暂无数据')).toBeVisible()
 })
 
+test('系统管理：新建角色 → 新建用户并分配角色 → 新用户只看到被授权的菜单', async ({ page }) => {
+  await login(page)
+  await nav(page).getByRole('button', { name: '系统管理' }).click()
+
+  // 角色：只能查看客户
+  await page.getByRole('link', { name: '角色管理' }).click()
+  await page.getByRole('button', { name: '新建角色' }).click()
+  const dialog = page.getByRole('dialog')
+  await dialog.getByLabel('编码').fill('auditor')
+  await dialog.getByLabel('名称').fill('审计员')
+  await dialog.getByRole('group', { name: '客户管理' }).getByLabel('查看').check()
+  await dialog.getByRole('button', { name: '确定' }).click()
+  await expect(page.getByText('创建成功')).toBeVisible()
+  await expect(page.getByRole('row', { name: /审计员/ })).toBeVisible()
+
+  // 用户：分配审计员角色和部门
+  await page.getByRole('link', { name: '用户管理' }).click()
+  await expect(page.getByText('共 12 条')).toBeVisible()
+  await page.getByRole('button', { name: '新建用户' }).click()
+  await dialog.getByLabel('用户名').fill('auditor1')
+  await dialog.getByLabel('初始密码').fill('auditor-pass')
+  await dialog.getByLabel('姓名').fill('审计一号')
+  await dialog.getByLabel('部门').click()
+  await page.getByRole('option', { name: '研发部' }).click()
+  await dialog.getByLabel('审计员').check()
+  await dialog.getByRole('button', { name: '确定' }).click()
+  await expect(page.getByText('创建成功')).toBeVisible()
+  await expect(page.getByRole('row', { name: /审计一号/ })).toContainText('研发部')
+
+  // 部门树
+  await page.getByRole('link', { name: '部门管理' }).click()
+  await expect(page.getByRole('heading', { name: '部门管理' })).toBeVisible()
+  await expect(page.getByRole('cell', { name: '研发部', exact: true })).toBeVisible()
+
+  // 新用户登录：只有客户菜单，没有系统管理，也不能新建客户
+  await relogin(page, 'auditor1', 'auditor-pass')
+  await expect(nav(page).getByRole('button', { name: '系统管理' })).toHaveCount(0)
+  await nav(page).getByRole('button', { name: '业务示例' }).click()
+  await page.getByRole('link', { name: '客户管理' }).click()
+  await expect(page.getByText('共 57 条')).toBeVisible()
+  await expect(page.getByRole('button', { name: '新建客户' })).toHaveCount(0)
+})
+
 test('只读账号看不到编辑按钮', async ({ page }) => {
   await login(page, 'viewer', 'viewer123')
-  await page.goto('/users')
+  await page.goto('/customers')
   await expect(page.getByText('共 57 条')).toBeVisible()
-  await expect(page.getByRole('button', { name: '新建用户' })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: '新建客户' })).toHaveCount(0)
   await expect(page.getByRole('button', { name: '编辑' })).toHaveCount(0)
+  await page.goto('/system/users')
+  await expect(page).toHaveURL(/\/403/)
+})
+
+test('修改密码后可用新密码登录', async ({ page }) => {
+  await login(page, 'user2', 'viewer123')
+  await page.getByRole('button', { name: '用户菜单' }).click()
+  await page.getByRole('menuitem', { name: '修改密码' }).click()
+  const dialog = page.getByRole('dialog')
+  await dialog.getByLabel('当前密码').fill('viewer123')
+  await dialog.getByLabel('新密码', { exact: true }).fill('new-password-2')
+  await dialog.getByLabel('确认新密码').fill('mismatch')
+  await dialog.getByRole('button', { name: '确定' }).click()
+  await expect(dialog.getByText('两次输入的密码不一致')).toBeVisible()
+  await dialog.getByLabel('确认新密码').fill('new-password-2')
+  await dialog.getByRole('button', { name: '确定' }).click()
+  await expect(page.getByText('密码已修改')).toBeVisible()
+  await relogin(page, 'user2', 'new-password-2')
 })
 
 test('暗色主题切换并持久化', async ({ page }) => {
@@ -111,23 +182,27 @@ test.describe('多语言', () => {
     await expect(page.getByRole('heading', { name: 'ダッシュボード' })).toBeVisible()
     await expect(page.getByText('ユーザー総数')).toBeVisible()
 
-    await page.goto('/users')
+    await page.goto('/customers')
     await expect(page.getByText('全 57 件')).toBeVisible()
-    await expect(page.getByRole('button', { name: 'ユーザーを作成' })).toBeVisible()
+    await expect(page.getByRole('button', { name: '顧客を追加' })).toBeVisible()
 
     // 校验信息跟随语言
-    await page.getByRole('button', { name: 'ユーザーを作成' }).click()
+    await page.getByRole('button', { name: '顧客を追加' }).click()
     await page.getByRole('dialog').getByRole('button', { name: 'OK' }).click()
     await expect(page.getByText('2 文字以上で入力してください')).toBeVisible()
     await page.keyboard.press('Escape')
 
     await page.reload()
+    await expect(page.getByRole('heading', { name: '顧客管理' })).toBeVisible()
+
+    // 框架的系统管理页面同样多语言
+    await page.goto('/system/users')
     await expect(page.getByRole('heading', { name: 'ユーザー管理' })).toBeVisible()
 
     await page.getByRole('button', { name: '言語切り替え' }).click()
     await page.getByRole('menuitemradio', { name: 'English' }).click()
     await expect(page.getByRole('heading', { name: 'Users' })).toBeVisible()
-    await expect(page.getByText('Total: 57')).toBeVisible()
+    await expect(page.getByText(/^Total: \d+/)).toBeVisible()
   })
 
   test('首次访问跟随浏览器语言', async ({ browser }) => {

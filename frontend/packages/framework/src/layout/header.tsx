@@ -1,6 +1,15 @@
 import { Link, useNavigate, useRouterState } from '@tanstack/react-router'
-import { LogOutIcon, MenuIcon, MonitorIcon, MoonIcon, PanelLeftIcon, SunIcon } from 'lucide-react'
-import { Fragment } from 'react'
+import {
+  KeyRoundIcon,
+  LogOutIcon,
+  MenuIcon,
+  MonitorIcon,
+  MoonIcon,
+  PanelLeftIcon,
+  SunIcon,
+} from 'lucide-react'
+import { Fragment, useState } from 'react'
+import { toast } from 'sonner'
 import { useTranslation } from 'react-i18next'
 import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar'
 import {
@@ -28,6 +37,9 @@ import { useAppStore, type Theme } from '../core/stores/app'
 import { useAuthStore } from '../core/stores/auth'
 import { queryClient } from '../core/query-client'
 import { LanguageSwitcher } from './language-switcher'
+import { ModalForm } from '../pro/modal-form'
+import { passwordChangeSchema } from '../system/types'
+import { tr } from '../i18n/translate'
 
 function AppBreadcrumb() {
   const menuTitle = useMenuTitle()
@@ -86,6 +98,7 @@ function UserMenu() {
   const user = useAuthStore((s) => s.user)
   const logout = useAuthStore((s) => s.logout)
   const navigate = useNavigate()
+  const [changingPassword, setChangingPassword] = useState(false)
   const handleLogout = async () => {
     await authApi.logout().catch(() => undefined)
     logout()
@@ -93,28 +106,50 @@ function UserMenu() {
     navigate({ to: '/login' })
   }
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button variant="ghost" className="gap-2 px-2" aria-label={t('layout.userMenu')}>
-          <Avatar className="size-7">
-            <AvatarImage src={user?.avatar ?? undefined} alt={user?.name} />
-            <AvatarFallback className="text-xs">{user?.name?.[0]}</AvatarFallback>
-          </Avatar>
-          <span className="hidden text-sm sm:inline">{user?.name}</span>
-        </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-44">
-        <DropdownMenuLabel className="font-normal">
-          <div className="text-sm font-medium">{user?.name}</div>
-          <div className="text-xs text-muted-foreground">{user?.username}</div>
-        </DropdownMenuLabel>
-        <DropdownMenuSeparator />
-        <DropdownMenuItem onSelect={handleLogout}>
-          <LogOutIcon />
-          {t('layout.logout')}
-        </DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
+    <>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button variant="ghost" className="gap-2 px-2" aria-label={t('layout.userMenu')}>
+            <Avatar className="size-7">
+              <AvatarImage src={user?.avatar ?? undefined} alt={user?.name} />
+              <AvatarFallback className="text-xs">{user?.name?.[0]}</AvatarFallback>
+            </Avatar>
+            <span className="hidden text-sm sm:inline">{user?.name}</span>
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" className="w-44">
+          <DropdownMenuLabel className="font-normal">
+            <div className="text-sm font-medium">{user?.name}</div>
+            <div className="text-xs text-muted-foreground">{user?.username}</div>
+          </DropdownMenuLabel>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem onSelect={() => setChangingPassword(true)}>
+            <KeyRoundIcon />
+            {t('layout.changePassword')}
+          </DropdownMenuItem>
+          <DropdownMenuItem onSelect={handleLogout}>
+            <LogOutIcon />
+            {t('layout.logout')}
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+      <ModalForm
+        title={t('system.password.title')}
+        open={changingPassword}
+        onOpenChange={setChangingPassword}
+        schema={passwordChangeSchema}
+        fields={[
+          { name: 'oldPassword', label: t('system.password.old'), type: 'password' },
+          { name: 'newPassword', label: t('system.password.new'), type: 'password' },
+          { name: 'confirm', label: t('system.password.confirm'), type: 'password' },
+        ]}
+        defaultValues={{ oldPassword: '', newPassword: '', confirm: '' }}
+        onSubmit={async ({ oldPassword, newPassword }) => {
+          await authApi.changePassword({ oldPassword, newPassword })
+          toast.success(tr('system.password.success'))
+        }}
+      />
+    </>
   )
 }
 

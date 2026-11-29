@@ -1,49 +1,60 @@
-import type { CurrentUser } from '@sorark/raku/core'
-import { USER_ROLES, USER_STATUSES, type User } from '@/types/user'
+import { createSystemMocks } from '@sorark/raku/mocks'
+import { CUSTOMER_LEVELS, CUSTOMER_STATUSES, type Customer } from '@/types/customer'
 
 const NAMES = ['张伟', '王芳', '李娜', '刘洋', '陈静', '杨磊', '赵敏', '黄磊', '周杰', '吴琳']
 
-function seedUsers(count: number): User[] {
+function seedCustomers(count: number): Customer[] {
   const base = new Date('2026-01-01').getTime()
   return Array.from({ length: count }, (_, i) => ({
     id: String(i + 1),
     name: `${NAMES[i % NAMES.length]}${i + 1}`,
-    email: `user${i + 1}@example.com`,
-    role: USER_ROLES[i % USER_ROLES.length],
-    status: USER_STATUSES[i % 5 === 0 ? 1 : 0],
+    email: `customer${i + 1}@example.com`,
+    level: CUSTOMER_LEVELS[i % CUSTOMER_LEVELS.length],
+    status: CUSTOMER_STATUSES[i % 5 === 0 ? 1 : 0],
     createdAt: new Date(base + i * 86_400_000 * 3).toISOString(),
   }))
 }
 
+/** 登录与系统管理接口由框架模拟；数据与后台演示数据一致（admin/admin123、viewer/viewer123） */
+export const system = createSystemMocks({
+  permissionGroups: [
+    {
+      code: 'customer',
+      label: { 'zh-CN': '客户管理', ja: '顧客管理', en: 'Customers' },
+      permissions: [
+        { code: 'customer:view', label: { 'zh-CN': '查看', ja: '閲覧', en: 'View' } },
+        { code: 'customer:edit', label: { 'zh-CN': '编辑', ja: '編集', en: 'Edit' } },
+      ],
+    },
+  ],
+  depts: [{ name: '总部' }, { name: '研发部', parent: '总部' }, { name: '销售部', parent: '总部' }],
+  roles: [
+    {
+      code: 'editor',
+      name: '编辑',
+      description: '可维护客户，可查看用户',
+      permissions: ['customer:view', 'customer:edit', 'system:user:view'],
+    },
+    { code: 'viewer', name: '访客', description: '只读', permissions: ['customer:view'] },
+  ],
+  users: [
+    { username: 'viewer', password: 'viewer123', name: '访客', roles: ['viewer'], dept: '销售部' },
+    ...NAMES.map((name, i) => ({
+      username: `user${i + 1}`,
+      password: 'viewer123',
+      name,
+      roles: [i % 3 === 0 ? 'editor' : 'viewer'],
+      dept: i % 2 === 0 ? '研发部' : '销售部',
+    })),
+  ],
+})
+
 export const db = {
-  users: seedUsers(57),
+  customers: seedCustomers(57),
   nextId: 58,
   reset() {
-    this.users = seedUsers(57)
+    this.customers = seedCustomers(57)
     this.nextId = 58
-  },
-}
-
-/** mock 账号：admin 拥有全部权限，viewer 只读 */
-export const ACCOUNTS: Record<string, { password: string; user: CurrentUser }> = {
-  admin: {
-    password: 'admin123',
-    user: {
-      id: 'u-admin',
-      username: 'admin',
-      name: '管理员',
-      roles: ['admin'],
-      permissions: ['*'],
-    },
-  },
-  viewer: {
-    password: 'viewer123',
-    user: {
-      id: 'u-viewer',
-      username: 'viewer',
-      name: '访客',
-      roles: ['viewer'],
-      permissions: ['user:view'],
-    },
+    system.reset()
   },
 }

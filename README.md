@@ -23,7 +23,7 @@ raku/
 ## 框架与业务系统的边界
 
 - **依赖方向只能是「业务系统 → 框架」**：框架不能引用任何业务系统，业务系统之间也不能互相引用。前端由 ESLint 规则检查，后台由 Maven 模块依赖保证。
-- **业务系统只通过公开入口使用框架**：前端是 `@sorark/raku/ui/*`、`/pro`、`/layout`、`/core`、`/i18n`、`/pages`、`/testing`、`/styles.css`；后台引入 `raku-core`、`raku-security` 依赖即自动生效（Spring Boot 自动配置）。
+- **业务系统只通过公开入口使用框架**：前端是 `@sorark/raku/ui/*`、`/pro`、`/layout`、`/core`、`/i18n`、`/pages`、`/system`、`/mocks`、`/testing`、`/styles.css`；后台引入 `raku-core`、`raku-security`、`raku-system` 依赖即自动生效（Spring Boot 自动配置）。
 - **业务系统不复制、不修改框架代码**：需要定制时，用框架提供的扩展方式——主题 token、组件属性/插槽、配置项（如 `raku.security.*`）、覆盖 Bean。确实需要改框架时，在 `framework/` 中修改，并保证所有业务系统的测试通过。
 - **业务专属组件**放在各自的 `apps/<名称>/src/components/`；若第二个系统也需要，再移入框架。
 
@@ -85,7 +85,7 @@ mise run setup    # 安装前端依赖，启用 Git 提交钩子
 
 也可以进入子目录直接用各自的工具，例如 `cd frontend && pnpm dev`、`cd backend && ./mvnw test`。
 
-前后端联调：开两个终端，分别执行 `mise run dev:api` 和 `mise run dev:web`，然后打开 http://localhost:5173 。演示账号 `admin / admin123`、`viewer / viewer123`。
+前后端联调：开两个终端，分别执行 `mise run dev:api` 和 `mise run dev:web`，然后打开 http://localhost:5173 。演示账号 `admin / admin123`（超级管理员）、`viewer / viewer123`（只读）、`user1`…`user10`（示例用户，密码同 viewer）。
 
 - 接口文档：http://localhost:8080/swagger-ui.html
 - 数据库：`localhost:5432`，库名、用户名、密码都是 `raku`
@@ -95,7 +95,7 @@ mise run setup    # 安装前端依赖，启用 Git 提交钩子
 | 项目     | 约定                                                                                                                                                                |
 | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 鉴权     | `Authorization: Bearer <JWT>`；未登录返回 401，无权限返回 403                                                                                                       |
-| 权限码   | `user:view`、`user:edit`……前端 `Access` / `requirePermission` 与后端 `@PreAuthorize` 使用同一组字符串（示例系统见 `backend/apps/sample/.../auth/Permissions.java`） |
+| 权限码   | `模块:动作`，如 `customer:view`、`customer:edit`（框架自带 `system:*`）。各系统用 `PermissionProvider` Bean 声明（示例见 `backend/apps/sample/.../SamplePermissions.java`），角色在「角色管理」页面分配。前端 `Access` / `requirePermission` 与后端 `@PreAuthorize` 使用同一组字符串 |
 | 分页     | 请求 `page`（从 1 开始）、`pageSize`、`sort=字段.asc` 或 `字段.desc`；响应 `{ list, total, page, pageSize }`                                                        |
 | 错误     | `{ message, code, fieldErrors? }`；`message` 已按请求语言翻译，前端直接展示                                                                                         |
 | 多语言   | 前端发送 `Accept-Language`。后台通用文案在 `raku-core` 的 `raku/messages*.properties`，业务文案在各系统的 `messages*.properties`（同名 key 以业务系统为准）         |
@@ -110,16 +110,19 @@ mise run setup    # 安装前端依赖，启用 Git 提交钩子
 backend/
 ├─ pom.xml                          根工程：统一依赖版本与构建插件
 ├─ framework/
-│  ├─ raku-core/                    com.sorark.raku.core：统一错误、分页、多语言、OpenAPI
-│  └─ raku-security/                com.sorark.raku.security：JWT、权限、401/403（配置项 raku.security.*）
+│  ├─ raku-core/                    com.sorark.raku.core：统一错误、分页（Pageables）、多语言、OpenAPI
+│  ├─ raku-security/                com.sorark.raku.security：JWT、401/403（配置项 raku.security.*）
+│  └─ raku-system/                  com.sorark.raku.system：登录、用户、角色与权限、部门（配置项 raku.system.*）
 └─ apps/sample/                     com.sorark.sample
-   ├─ auth/        登录、当前用户、权限码
-   ├─ user/        用户管理（实体、仓库、服务、接口）
+   ├─ customer/    业务示例：客户管理（实体、仓库、服务、接口）
    ├─ dashboard/   仪表盘
-   └─ config/      演示数据
+   ├─ config/      演示数据
+   └─ SamplePermissions.java  本系统的权限码
 ```
 
-在业务系统中新增一个模块：在 `com.sorark.<系统>.<模块>` 下按 `user/` 的结构建 实体 / Repository / Service / Controller / Dtos，写 Flyway 迁移脚本，接口加 `@PreAuthorize`，在 `Permissions` 中登记新权限码，然后补集成测试。
+**系统管理（raku-system）**：表在 PostgreSQL 的 `sys` schema（`sys.app_user`、`sys.role`、`sys.dept` 等），由框架自带的 Flyway 迁移（`classpath:db/raku-system`）在业务系统迁移之前执行，两边版本号互不影响；业务表可以外键引用 `sys.app_user(id)`。token 只用于识别用户，权限每次请求按数据库中的角色计算，禁用账号或调整角色立即生效。系统中还没有用户时，用 `raku.system.bootstrap-admin-password` 创建超级管理员 `admin`。
+
+在业务系统中新增一个模块：在 `com.sorark.<系统>.<模块>` 下按 `customer/` 的结构建 实体 / Repository / Service / Controller / Dtos，写 Flyway 迁移脚本，接口加 `@PreAuthorize`，在本系统的 `PermissionProvider` 中登记新权限码，然后补集成测试（详见 `.claude/skills/crud-module`）。
 
 ## 测试服务器
 

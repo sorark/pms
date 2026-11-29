@@ -1,6 +1,6 @@
 package com.sorark.sample.dashboard;
 
-import com.sorark.sample.user.UserRepository;
+import com.sorark.raku.system.user.SysUserRepository;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.stream.IntStream;
@@ -19,9 +19,9 @@ public class DashboardController {
 
     public record Stats(List<Card> cards, List<TrendPoint> trend) {}
 
-    private final UserRepository users;
+    private final SysUserRepository users;
 
-    public DashboardController(UserRepository users) {
+    public DashboardController(SysUserRepository users) {
         this.users = users;
     }
 

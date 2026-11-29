@@ -7,8 +7,8 @@ const ja = {
   },
   menu: {
     dashboard: 'ダッシュボード',
-    system: 'システム管理',
-    users: 'ユーザー管理',
+    business: '業務サンプル',
+    customers: '顧客管理',
     examples: 'コンポーネント例',
     formExample: 'フォーム部品',
   },
@@ -27,30 +27,31 @@ const ja = {
       revenue: '本日の売上',
     },
   },
-  user: {
-    title: 'ユーザー管理',
-    description: 'ユーザー・ロール・ステータスを管理します',
-    create: 'ユーザーを作成',
-    edit: 'ユーザーを編集',
-    deleteConfirm: 'ユーザー「{{name}}」を削除しますか？',
+  customer: {
+    title: '顧客管理',
+    description:
+      'サンプル業務モジュール：顧客の登録・編集・削除（crud-module の標準的な書き方の例）',
+    create: '顧客を追加',
+    edit: '顧客を編集',
+    deleteConfirm: '顧客「{{name}}」を削除しますか？',
     selected: '{{count}} 件選択中',
     keyword: 'キーワード',
-    keywordPlaceholder: '氏名 / メールアドレス',
+    keywordPlaceholder: '名称 / メール',
     fields: {
-      name: '氏名',
+      name: '名称',
       email: 'メールアドレス',
-      role: 'ロール',
+      level: 'ランク',
       status: 'ステータス',
       createdAt: '作成日時',
     },
-    roles: {
-      admin: '管理者',
-      editor: '編集者',
-      viewer: '閲覧者',
+    levels: {
+      key: '重点顧客',
+      normal: '一般顧客',
+      potential: '見込み顧客',
     },
     statuses: {
-      active: '有効',
-      disabled: '無効',
+      active: '取引中',
+      inactive: '取引停止',
     },
   },
   examples: {

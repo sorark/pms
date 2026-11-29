@@ -15,6 +15,9 @@ server:
   forward-headers-strategy: framework
 
 raku:
+  system:
+    # 首次部署时设置，用于创建超级管理员 admin（登录后立即修改密码）；未设置则不创建
+    bootstrap-admin-password: ${APP_DEMO_ADMIN_PASSWORD:}
   security:
     jwt-secret: ${APP_JWT_SECRET}
 

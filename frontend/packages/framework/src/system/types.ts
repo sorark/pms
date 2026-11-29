@@ -1,0 +1,175 @@
+import { z } from 'zod'
+import { tr, zodMsg } from '../i18n/translate'
+import type { PageParams } from '../core/types/api'
+
+/**
+ * 系统管理接口的类型（后台 raku-system 提供）。
+ * 业务系统在 src/api/contract.ts 中用 AssertEqual 与 OpenAPI 生成的类型核对。
+ */
+export const USER_STATUSES = ['active', 'disabled'] as const
+export type UserStatus = (typeof USER_STATUSES)[number]
+
+export interface SysUser {
+  id: string
+  username: string
+  name: string
+  email?: string | null
+  phone?: string | null
+  deptId?: string | null
+  roleIds: string[]
+  status: UserStatus
+  /** 登录失败过多被临时锁定 */
+  locked: boolean
+  lastLoginAt?: string | null
+  createdAt: string
+}
+
+export interface Role {
+  id: string
+  code: string
+  name: string
+  description?: string | null
+  /** 内置超级管理员：权限为 *，不可修改、删除 */
+  builtIn: boolean
+  permissions: string[]
+  createdAt: string
+}
+
+export interface Dept {
+  id: string
+  parentId?: string | null
+  name: string
+  sort: number
+  createdAt: string
+}
+
+export interface PermissionGroup {
+  code: string
+  label: string
+  permissions: { code: string; label: string }[]
+}
+
+export interface UserQuery extends Partial<PageParams> {
+  keyword?: string
+  status?: UserStatus
+  deptId?: string
+  roleId?: string
+  sort?: string
+}
+
+/** 下拉框“无”选项的值（Radix Select 不支持空字符串） */
+export const NONE = '__none__'
+const noneToNull = (v?: string) => (v && v !== NONE ? v : null)
+
+const optionalText = (max: number) =>
+  z
+    .string()
+    .trim()
+    .max(max, zodMsg('validation.maxLength', { count: max }))
+    .transform((v) => v || null)
+
+const optionalEmail = z
+  .string()
+  .trim()
+  .refine((v) => !v || z.email().safeParse(v).success, zodMsg('validation.email'))
+  .transform((v) => v || null)
+
+const userBase = {
+  name: z
+    .string()
+    .trim()
+    .min(1, zodMsg('validation.required'))
+    .max(50, zodMsg('validation.maxLength', { count: 50 })),
+  email: optionalEmail,
+  phone: optionalText(30),
+  deptId: z.string().optional().transform(noneToNull),
+  roleIds: z.array(z.string()),
+  status: z.enum(USER_STATUSES),
+}
+
+export const userUpdateSchema = z.object(userBase)
+export const userCreateSchema = z.object({
+  username: z
+    .string()
+    .trim()
+    .min(3, zodMsg('validation.minLength', { count: 3 }))
+    .max(50, zodMsg('validation.maxLength', { count: 50 }))
+    .regex(
+      /^[A-Za-z0-9_.@-]+$/,
+      zodMsg('validation.input', () => ({ label: tr('system.user.fields.username') })),
+    ),
+  password: z.string().min(8, zodMsg('validation.passwordMin', { count: 8 })),
+  ...userBase,
+})
+export type UserCreateValues = z.output<typeof userCreateSchema>
+export type UserUpdateValues = z.output<typeof userUpdateSchema>
+
+export const passwordResetSchema = z.object({
+  password: z.string().min(8, zodMsg('validation.passwordMin', { count: 8 })),
+})
+
+export const passwordChangeSchema = z
+  .object({
+    oldPassword: z.string().min(1, zodMsg('validation.required')),
+    newPassword: z.string().min(8, zodMsg('validation.passwordMin', { count: 8 })),
+    confirm: z.string(),
+  })
+  .refine((v) => v.newPassword === v.confirm, {
+    path: ['confirm'],
+    error: () => tr('system.password.mismatch'),
+  })
+
+const roleBase = {
+  name: z
+    .string()
+    .trim()
+    .min(1, zodMsg('validation.required'))
+    .max(50, zodMsg('validation.maxLength', { count: 50 })),
+  description: optionalText(200),
+  permissions: z.array(z.string()),
+}
+export const roleUpdateSchema = z.object(roleBase)
+export const roleCreateSchema = z.object({
+  code: z
+    .string()
+    .trim()
+    .regex(
+      /^[a-z][a-z0-9_-]*$/,
+      zodMsg('validation.input', () => ({ label: tr('system.role.fields.code') })),
+    )
+    .max(50, zodMsg('validation.maxLength', { count: 50 })),
+  ...roleBase,
+})
+export type RoleCreateValues = z.output<typeof roleCreateSchema>
+export type RoleUpdateValues = z.output<typeof roleUpdateSchema>
+
+export const deptSchema = z.object({
+  parentId: z.string().optional().transform(noneToNull),
+  name: z
+    .string()
+    .trim()
+    .min(1, zodMsg('validation.required'))
+    .max(50, zodMsg('validation.maxLength', { count: 50 })),
+  sort: z.coerce.number().int(),
+})
+export type DeptValues = z.output<typeof deptSchema>
+
+/** 部门扁平列表 → 按树的先序排列，并带上层级，用于缩进显示和下拉选项 */
+export function flattenDeptTree(depts: Dept[]): (Dept & { depth: number })[] {
+  const children = new Map<string | null, Dept[]>()
+  for (const d of depts) {
+    const key = d.parentId ?? null
+    children.set(key, [...(children.get(key) ?? []), d])
+  }
+  const out: (Dept & { depth: number })[] = []
+  const walk = (parent: string | null, depth: number) => {
+    for (const d of (children.get(parent) ?? []).sort(
+      (a, b) => a.sort - b.sort || a.name.localeCompare(b.name),
+    )) {
+      out.push({ ...d, depth })
+      walk(d.id, depth + 1)
+    }
+  }
+  walk(null, 0)
+  return out
+}

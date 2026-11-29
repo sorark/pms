@@ -1,0 +1,250 @@
+import { createFileRoute } from '@tanstack/react-router'
+import type { SortingState } from '@tanstack/react-table'
+import { format } from 'date-fns'
+import { PencilIcon, PlusIcon, Trash2Icon } from 'lucide-react'
+import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { z } from 'zod'
+import {
+  Access,
+  ConfirmButton,
+  DataTable,
+  DataTableColumnHeader,
+  EnumTag,
+  mapToOptions,
+  ModalForm,
+  PageContainer,
+  SearchForm,
+  type DataTableColumnDef,
+  type FieldConfig,
+  type StatusMap,
+} from '@sorark/raku/pro'
+import { Button } from '@sorark/raku/ui/button'
+import { requirePermission } from '@sorark/raku/core'
+import { customerHooks } from '@/services/customers'
+import {
+  CUSTOMER_LEVELS,
+  CUSTOMER_STATUSES,
+  customerFormSchema,
+  type Customer,
+  type CustomerFormValues,
+  type CustomerLevel,
+  type CustomerStatus,
+} from '@/types/customer'
+
+/** URL 上的查询参数：刷新/分享链接可还原列表状态 */
+const searchSchema = z.object({
+  page: z.coerce.number().int().positive().optional().catch(undefined),
+  pageSize: z.coerce.number().int().positive().max(100).optional().catch(undefined),
+  keyword: z.string().optional().catch(undefined),
+  level: z.enum(CUSTOMER_LEVELS).optional().catch(undefined),
+  status: z.enum(CUSTOMER_STATUSES).optional().catch(undefined),
+  sort: z.string().optional().catch(undefined),
+})
+type CustomerSearch = z.infer<typeof searchSchema>
+
+export const Route = createFileRoute('/_layout/customers/')({
+  validateSearch: (search: Record<string, unknown>): CustomerSearch => searchSchema.parse(search),
+  beforeLoad: requirePermission('customer:view'),
+  component: CustomersPage,
+})
+
+const LEVEL_COLORS = { key: 'primary', normal: 'default', potential: 'warning' } as const
+const STATUS_COLORS = { active: 'success', inactive: 'error' } as const
+
+const EMPTY: Customer[] = []
+
+const toSorting = (sort?: string): SortingState => {
+  if (!sort) return []
+  const [id, dir] = sort.split('.')
+  return [{ id, desc: dir === 'desc' }]
+}
+
+function CustomersPage() {
+  const { t } = useTranslation()
+  const search = Route.useSearch()
+  const navigate = Route.useNavigate()
+  const { page = 1, pageSize = 10, sort, keyword, level, status } = search
+
+  const { data, isFetching } = customerHooks.useList({
+    page,
+    pageSize,
+    sort,
+    keyword,
+    level,
+    status,
+  })
+  const create = customerHooks.useCreate()
+  const update = customerHooks.useUpdate()
+  const remove = customerHooks.useRemove()
+
+  /** null = 关闭；'new' = 新建；Customer = 编辑 */
+  const [editing, setEditing] = useState<Customer | 'new' | null>(null)
+  const [selected, setSelected] = useState<Customer[]>([])
+
+  const setSearch = (patch: Partial<CustomerSearch>) =>
+    navigate({ search: (prev) => ({ ...prev, ...patch }), replace: true })
+
+  // 文案随语言变化，每次渲染计算（开销很小）
+  const levelMap = Object.fromEntries(
+    CUSTOMER_LEVELS.map((l) => [l, { label: t(`customer.levels.${l}`), color: LEVEL_COLORS[l] }]),
+  ) as StatusMap<CustomerLevel>
+  const statusMap = Object.fromEntries(
+    CUSTOMER_STATUSES.map((s) => [
+      s,
+      { label: t(`customer.statuses.${s}`), color: STATUS_COLORS[s] },
+    ]),
+  ) as StatusMap<CustomerStatus>
+
+  const f = (key: 'name' | 'email' | 'level' | 'status' | 'createdAt') =>
+    t(`customer.fields.${key}`)
+
+  const formFields: FieldConfig<CustomerFormValues>[] = [
+    { name: 'name', label: f('name') },
+    { name: 'email', label: f('email'), placeholder: 'name@example.com' },
+    { name: 'level', label: f('level'), type: 'select', options: mapToOptions(levelMap) },
+    { name: 'status', label: f('status'), type: 'radio', options: mapToOptions(statusMap) },
+  ]
+
+  const columns: DataTableColumnDef<Customer>[] = [
+    {
+      accessorKey: 'name',
+      meta: { title: f('name') },
+      header: ({ column }) => <DataTableColumnHeader column={column} title={f('name')} />,
+    },
+    { accessorKey: 'email', meta: { title: f('email') }, header: f('email'), enableSorting: false },
+    {
+      accessorKey: 'level',
+      meta: { title: f('level') },
+      header: f('level'),
+      enableSorting: false,
+      cell: ({ row }) => <EnumTag value={row.original.level} map={levelMap} />,
+    },
+    {
+      accessorKey: 'status',
+      meta: { title: f('status') },
+      header: f('status'),
+      enableSorting: false,
+      cell: ({ row }) => <EnumTag value={row.original.status} map={statusMap} />,
+    },
+    {
+      accessorKey: 'createdAt',
+      meta: { title: f('createdAt') },
+      header: ({ column }) => <DataTableColumnHeader column={column} title={f('createdAt')} />,
+      cell: ({ row }) => format(new Date(row.original.createdAt), 'yyyy-MM-dd HH:mm'),
+    },
+    {
+      id: 'actions',
+      header: t('common.actions'),
+      enableHiding: false,
+      meta: { width: 120 },
+      cell: ({ row }) => (
+        <Access
+          permission="customer:edit"
+          fallback={<span className="text-muted-foreground">-</span>}
+        >
+          <div className="flex gap-1">
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              aria-label={t('common.edit')}
+              onClick={() => setEditing(row.original)}
+            >
+              <PencilIcon />
+            </Button>
+            <ConfirmButton
+              variant="ghost"
+              size="icon-sm"
+              aria-label={t('common.delete')}
+              danger
+              title={t('customer.deleteConfirm', { name: row.original.name })}
+              description={t('common.irreversible')}
+              onConfirm={() => remove.mutateAsync(row.original.id)}
+            >
+              <Trash2Icon className="text-destructive" />
+            </ConfirmButton>
+          </div>
+        </Access>
+      ),
+    },
+  ]
+
+  const editingCustomer = editing && editing !== 'new' ? editing : null
+
+  return (
+    <PageContainer
+      title={t('customer.title')}
+      description={t('customer.description')}
+      extra={
+        <Access permission="customer:edit">
+          <Button onClick={() => setEditing('new')}>
+            <PlusIcon />
+            {t('customer.create')}
+          </Button>
+        </Access>
+      }
+    >
+      <SearchForm
+        fields={[
+          {
+            name: 'keyword',
+            label: t('customer.keyword'),
+            placeholder: t('customer.keywordPlaceholder'),
+          },
+          { name: 'level', label: f('level'), type: 'select', options: mapToOptions(levelMap) },
+          { name: 'status', label: f('status'), type: 'select', options: mapToOptions(statusMap) },
+        ]}
+        values={{ keyword, level, status }}
+        onSearch={(v) => setSearch({ ...(v as Partial<CustomerSearch>), page: undefined })}
+      />
+
+      <DataTable
+        columns={columns}
+        data={data?.list ?? EMPTY}
+        loading={isFetching}
+        total={data?.total ?? 0}
+        pagination={{ page, pageSize }}
+        onPaginationChange={(p) => setSearch({ page: p.page, pageSize: p.pageSize })}
+        sorting={toSorting(sort)}
+        onSortingChange={(s) =>
+          setSearch({
+            sort: s[0] ? `${s[0].id}.${s[0].desc ? 'desc' : 'asc'}` : undefined,
+            page: undefined,
+          })
+        }
+        selectable
+        onSelectionChange={setSelected}
+        toolbar={
+          selected.length > 0 && (
+            <span className="text-sm text-muted-foreground">
+              {t('customer.selected', { count: selected.length })}
+            </span>
+          )
+        }
+      />
+
+      <ModalForm
+        title={editingCustomer ? t('customer.edit') : t('customer.create')}
+        open={editing !== null}
+        onOpenChange={(o) => !o && setEditing(null)}
+        schema={customerFormSchema}
+        fields={formFields}
+        defaultValues={
+          editingCustomer
+            ? {
+                name: editingCustomer.name,
+                email: editingCustomer.email,
+                level: editingCustomer.level,
+                status: editingCustomer.status,
+              }
+            : { name: '', email: '', status: 'active' }
+        }
+        onSubmit={(values) =>
+          editingCustomer
+            ? update.mutateAsync({ id: editingCustomer.id, data: values })
+            : create.mutateAsync(values)
+        }
+      />
+    </PageContainer>
+  )
+}

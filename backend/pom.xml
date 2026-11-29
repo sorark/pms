@@ -22,6 +22,7 @@
 	<modules>
 		<module>framework/raku-core</module>
 		<module>framework/raku-security</module>
+		<module>framework/raku-system</module>
 		<module>apps/sample</module>
 	</modules>
 
@@ -44,6 +45,11 @@
 			<dependency>
 				<groupId>com.sorark</groupId>
 				<artifactId>raku-security</artifactId>
+				<version>${project.version}</version>
+			</dependency>
+			<dependency>
+				<groupId>com.sorark</groupId>
+				<artifactId>raku-system</artifactId>
 				<version>${project.version}</version>
 			</dependency>
 			<dependency>

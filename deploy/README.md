@@ -42,7 +42,7 @@ docker run --rm caddy:2-alpine caddy hash-password --plaintext '给测试人员�
 openssl rand -base64 32
 ```
 
-`APP_DEMO_ADMIN_PASSWORD` 和 `APP_DEMO_VIEWER_PASSWORD` 填写系统账号的密码。
+`APP_DEMO_ADMIN_PASSWORD` 是首次启动时创建的超级管理员 admin 的密码（只在系统中还没有任何用户时生效，之后在系统里修改）；`APP_DEMO_VIEWER_PASSWORD` 是演示账号 viewer 的密码。
 
 ### 3. 部署
 

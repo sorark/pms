@@ -1,8 +1,13 @@
 import type { AssertEqual, CurrentUser, LoginResult } from '@sorark/raku/core'
+import type { Dept, PermissionGroup, Role, SysUser } from '@sorark/raku/system'
 import type { Schemas } from '.'
 
-// 编译期检查：框架约定的登录接口结构与本系统后台（OpenAPI）一致，后台改动后这里会报错
-export const _authContract: [
+// 编译期检查：框架约定的接口结构与本系统后台（OpenAPI）一致，后台或框架改动后这里会报错
+export const _frameworkContract: [
   AssertEqual<CurrentUser, Schemas['CurrentUser']>,
   AssertEqual<LoginResult, Schemas['LoginResponse']>,
-] = [true, true]
+  AssertEqual<SysUser, Schemas['UserResponse']>,
+  AssertEqual<Role, Schemas['RoleResponse']>,
+  AssertEqual<Dept, Schemas['DeptResponse']>,
+  AssertEqual<PermissionGroup, Schemas['PermissionGroupResponse']>,
+] = [true, true, true, true, true, true]
