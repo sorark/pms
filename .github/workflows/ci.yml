@@ -1,0 +1,123 @@
+# 持续集成：推送到 main、提交/更新 PR 时自动检查
+# 按改动路径只运行相关部分；最后的「CI 结果」汇总所有检查，将来开启分支保护时只需把它设为必需检查
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+jobs:
+  changes:
+    name: 识别改动
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      frontend: ${{ steps.filter.outputs.frontend }}
+      backend: ${{ steps.filter.outputs.backend }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dorny/paths-filter@v4
+        id: filter
+        with:
+          filters: |
+            shared: &shared
+              - mise.toml
+              - .github/workflows/ci.yml
+            frontend:
+              - *shared
+              - 'frontend/**'
+            backend:
+              - *shared
+              - 'backend/**'
+              - compose.yaml
+
+  frontend:
+    name: 前端
+    needs: changes
+    if: needs.changes.outputs.frontend == 'true' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: jdx/mise-action@v5
+        with:
+          install_args: node pnpm
+      - name: pnpm 缓存目录
+        id: pnpm-store
+        run: echo "path=$(pnpm store path)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v6
+        with:
+          path: ${{ steps.pnpm-store.outputs.path }}
+          key: pnpm-${{ runner.os }}-${{ hashFiles('frontend/pnpm-lock.yaml') }}
+          restore-keys: pnpm-${{ runner.os }}-
+      - name: 安装依赖
+        run: pnpm install --frozen-lockfile
+      - name: ESLint
+        run: pnpm lint
+      - name: 类型检查
+        run: pnpm typecheck
+      - name: 单元测试
+        run: pnpm test
+      - name: 构建
+        run: pnpm build
+      - name: 安装 Playwright 浏览器
+        run: pnpm --filter raku-sample exec playwright install --with-deps chromium
+      - name: 端到端测试
+        run: pnpm test:e2e
+      - name: 上传失败截图与 trace
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-results
+          path: frontend/apps/*/test-results/
+          retention-days: 7
+
+  backend:
+    name: 后台
+    needs: changes
+    if: needs.changes.outputs.backend == 'true' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: jdx/mise-action@v5
+        with:
+          install_args: java
+      - uses: actions/cache@v6
+        with:
+          path: ~/.m2/repository
+          key: maven-${{ runner.os }}-${{ hashFiles('backend/**/pom.xml') }}
+          restore-keys: maven-${{ runner.os }}-
+      - name: 格式检查 + 编译 + 集成测试（Testcontainers）
+        run: ./mvnw -B -ntp spotless:check verify
+
+  result:
+    name: CI 结果
+    needs: [changes, frontend, backend]
+    if: always()
+    runs-on: ubuntu-24.04
+    steps:
+      - name: 汇总
+        run: |
+          echo "changes=${{ needs.changes.result }} frontend=${{ needs.frontend.result }} backend=${{ needs.backend.result }}"
+          if [[ "${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}" == "true" ]]; then
+            echo "::error::有检查未通过"
+            exit 1
+          fi
