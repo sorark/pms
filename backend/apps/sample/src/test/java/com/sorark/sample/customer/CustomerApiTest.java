@@ -1,0 +1,108 @@
+package com.sorark.sample.customer;
+
+import static org.hamcrest.Matchers.everyItem;
+import static org.hamcrest.Matchers.hasSize;
+import static org.hamcrest.Matchers.is;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import com.jayway.jsonpath.JsonPath;
+import com.sorark.sample.ApiTestSupport;
+import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+
+class CustomerApiTest extends ApiTestSupport {
+
+    private static final String NEW_CUSTOMER =
+            "{\"name\":\"测试客户\",\"email\":\"new@example.com\",\"level\":\"key\",\"status\":\"active\"}";
+
+    @Test
+    void listSupportsPagingFilteringAndSorting() throws Exception {
+        var token = adminToken();
+        mvc.perform(get("/api/customers?page=2&pageSize=10").header(HttpHeaders.AUTHORIZATION, token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.total").value(57))
+                .andExpect(jsonPath("$.page").value(2))
+                .andExpect(jsonPath("$.list", hasSize(10)));
+
+        mvc.perform(get("/api/customers?level=key&pageSize=100").header(HttpHeaders.AUTHORIZATION, token))
+                .andExpect(jsonPath("$.list[*].level", everyItem(is("key"))));
+
+        mvc.perform(get("/api/customers?keyword=customer57").header(HttpHeaders.AUTHORIZATION, token))
+                .andExpect(jsonPath("$.total").value(1))
+                .andExpect(jsonPath("$.list[0].email").value("customer57@example.com"));
+
+        mvc.perform(get("/api/customers?sort=createdAt.asc").header(HttpHeaders.AUTHORIZATION, token))
+                .andExpect(jsonPath("$.list[0].email").value("customer1@example.com"));
+    }
+
+    @Test
+    void crudFlow() throws Exception {
+        var token = adminToken();
+        var created = mvc.perform(post("/api/customers")
+                        .header(HttpHeaders.AUTHORIZATION, token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(NEW_CUSTOMER))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.level").value("key"))
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+        String id = JsonPath.read(created, "$.id");
+
+        mvc.perform(put("/api/customers/" + id)
+                        .header(HttpHeaders.AUTHORIZATION, token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(NEW_CUSTOMER.replace("测试客户", "改名客户")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.name").value("改名客户"));
+
+        mvc.perform(delete("/api/customers/" + id).header(HttpHeaders.AUTHORIZATION, token))
+                .andExpect(status().isNoContent());
+        mvc.perform(get("/api/customers/" + id).header(HttpHeaders.AUTHORIZATION, token))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("error.customerNotFound"));
+    }
+
+    @Test
+    void validationErrorsAreLocalized() throws Exception {
+        mvc.perform(post("/api/customers")
+                        .header(HttpHeaders.AUTHORIZATION, adminToken())
+                        .header(HttpHeaders.ACCEPT_LANGUAGE, "zh-CN")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\":\"a\",\"email\":\"bad\",\"level\":\"key\",\"status\":\"active\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.fieldErrors.name").value("2-20 个字符"))
+                .andExpect(jsonPath("$.fieldErrors.email").value("邮箱格式不正确"));
+    }
+
+    @Test
+    void duplicateEmailReturnsConflict() throws Exception {
+        mvc.perform(post("/api/customers")
+                        .header(HttpHeaders.AUTHORIZATION, adminToken())
+                        .header(HttpHeaders.ACCEPT_LANGUAGE, "en")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(NEW_CUSTOMER.replace("new@example.com", "customer1@example.com")))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.message").value("Email already exists"));
+    }
+
+    @Test
+    void viewerCannotModify() throws Exception {
+        var token = login("viewer", "viewer123");
+        mvc.perform(get("/api/customers").header(HttpHeaders.AUTHORIZATION, token))
+                .andExpect(status().isOk());
+        mvc.perform(post("/api/customers")
+                        .header(HttpHeaders.AUTHORIZATION, token)
+                        .header(HttpHeaders.ACCEPT_LANGUAGE, "ja")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(NEW_CUSTOMER))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.message").value("権限がありません"));
+    }
+}

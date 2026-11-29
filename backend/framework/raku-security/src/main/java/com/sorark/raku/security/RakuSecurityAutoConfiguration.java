@@ -51,7 +51,10 @@ public class RakuSecurityAutoConfiguration {
     @Bean
     @ConditionalOnMissingBean
     SecurityFilterChain securityFilterChain(
-            HttpSecurity http, JsonSecurityErrorHandler errorHandler, RakuSecurityProperties properties) {
+            HttpSecurity http,
+            JsonSecurityErrorHandler errorHandler,
+            RakuSecurityProperties properties,
+            JwtAuthenticationConverter jwtAuthenticationConverter) {
         http.csrf(csrf -> csrf.disable()) // 纯 token 鉴权，不使用 cookie，无 CSRF 风险
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(
@@ -59,14 +62,18 @@ public class RakuSecurityAutoConfiguration {
                                 .permitAll()
                                 .anyRequest()
                                 .authenticated())
-                .oauth2ResourceServer(oauth -> oauth.jwt(jwt -> jwt.jwtAuthenticationConverter(authConverter()))
-                        .authenticationEntryPoint(errorHandler)
-                        .accessDeniedHandler(errorHandler))
+                .oauth2ResourceServer(
+                        oauth -> oauth.jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter))
+                                .authenticationEntryPoint(errorHandler)
+                                .accessDeniedHandler(errorHandler))
                 .exceptionHandling(e -> e.authenticationEntryPoint(errorHandler).accessDeniedHandler(errorHandler));
         return http.build();
     }
 
-    private static JwtAuthenticationConverter authConverter() {
+    /** 默认：权限码取自 token 的 perms 声明。raku-system 会替换为按数据库角色计算 */
+    @Bean
+    @ConditionalOnMissingBean
+    JwtAuthenticationConverter jwtAuthenticationConverter() {
         var authorities = new JwtGrantedAuthoritiesConverter();
         authorities.setAuthoritiesClaimName(TokenService.PERMISSIONS_CLAIM);
         authorities.setAuthorityPrefix("");

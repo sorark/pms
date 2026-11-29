@@ -1,0 +1,94 @@
+package com.sorark.raku.system.user;
+
+import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
+import java.time.Instant;
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
+
+public final class UserDtos {
+
+    private UserDtos() {}
+
+    public record UserResponse(
+            UUID id,
+            String username,
+            String name,
+            @Schema(nullable = true) String email,
+            @Schema(nullable = true) String phone,
+            @Schema(nullable = true) UUID deptId,
+            List<UUID> roleIds,
+            UserStatus status,
+            boolean locked,
+            @Schema(nullable = true) Instant lastLoginAt,
+            Instant createdAt) {
+
+        static UserResponse from(SysUser u, Instant now) {
+            return new UserResponse(
+                    u.getId(),
+                    u.getUsername(),
+                    u.getName(),
+                    u.getEmail(),
+                    u.getPhone(),
+                    u.getDeptId(),
+                    u.getRoleIds().stream().sorted().toList(),
+                    u.getStatus(),
+                    u.isLocked(now),
+                    u.getLastLoginAt(),
+                    u.getCreatedAt());
+        }
+    }
+
+    public record UserCreateRequest(
+            @NotBlank(message = "{validation.required}")
+            @Size(min = 3, max = 50, message = "{validation.size}")
+            @Pattern(regexp = "[A-Za-z0-9_.@-]+", message = "{validation.username}")
+            String username,
+
+            @NotBlank(message = "{validation.required}") String password,
+
+            @NotBlank(message = "{validation.required}") @Size(max = 50, message = "{validation.size}")
+            String name,
+
+            @Schema(nullable = true) @Email(message = "{validation.email}")
+            String email,
+
+            @Schema(nullable = true) @Size(max = 30, message = "{validation.size}")
+            String phone,
+
+            @Schema(nullable = true) UUID deptId,
+            @NotNull(message = "{validation.required}") Set<UUID> roleIds,
+            @NotNull(message = "{validation.required}") UserStatus status) {}
+
+    /** 编辑时不改登录名和密码（重置密码有单独接口） */
+    public record UserUpdateRequest(
+            @NotBlank(message = "{validation.required}") @Size(max = 50, message = "{validation.size}")
+            String name,
+
+            @Schema(nullable = true) @Email(message = "{validation.email}")
+            String email,
+
+            @Schema(nullable = true) @Size(max = 30, message = "{validation.size}")
+            String phone,
+
+            @Schema(nullable = true) UUID deptId,
+            @NotNull(message = "{validation.required}") Set<UUID> roleIds,
+            @NotNull(message = "{validation.required}") UserStatus status) {}
+
+    public record PasswordResetRequest(
+            @NotBlank(message = "{validation.required}") String password) {}
+
+    /**
+     * 列表查询参数。
+     *
+     * @param page 从 1 开始
+     * @param sort 形如 createdAt.desc / username.asc
+     */
+    public record UserQuery(
+            Integer page, Integer pageSize, String keyword, String status, UUID deptId, UUID roleId, String sort) {}
+}

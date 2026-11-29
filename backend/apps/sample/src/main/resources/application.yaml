@@ -26,6 +26,9 @@ server:
     include-message: never
 
 raku:
+  system:
+    # 首次启动（还没有任何用户）时用此密码创建超级管理员 admin；之后修改需在系统里改密码或清空数据库
+    bootstrap-admin-password: ${APP_DEMO_ADMIN_PASSWORD:admin123}
   security:
     # 生产环境务必通过环境变量 APP_JWT_SECRET 覆盖（至少 32 字节）
     jwt-secret: ${APP_JWT_SECRET:dev-only-secret-change-me-please-32bytes!!}
@@ -35,8 +38,7 @@ app:
   # 演示账号与示例数据（admin/admin123、viewer/viewer123）；生产环境关闭
   demo-data:
     enabled: ${APP_DEMO_DATA:true}
-    # 仅在首次写入演示数据时生效；之后修改需在系统里改密码或清空数据库
-    admin-password: ${APP_DEMO_ADMIN_PASSWORD:admin123}
+    # 演示账号 viewer 的密码，仅在首次写入演示数据时生效
     viewer-password: ${APP_DEMO_VIEWER_PASSWORD:viewer123}
 
 springdoc:

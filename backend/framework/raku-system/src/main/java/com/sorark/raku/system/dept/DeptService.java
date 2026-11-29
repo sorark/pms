@@ -1,0 +1,69 @@
+package com.sorark.raku.system.dept;
+
+import com.sorark.raku.core.error.ApiException;
+import com.sorark.raku.system.dept.DeptDtos.DeptRequest;
+import com.sorark.raku.system.dept.DeptDtos.DeptResponse;
+import com.sorark.raku.system.user.SysUserRepository;
+import java.util.HashMap;
+import java.util.List;
+import java.util.UUID;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+@Transactional(readOnly = true)
+public class DeptService {
+
+    private final DeptRepository repository;
+    private final SysUserRepository users;
+
+    public DeptService(DeptRepository repository, SysUserRepository users) {
+        this.repository = repository;
+        this.users = users;
+    }
+
+    public List<DeptResponse> list() {
+        return repository.findAllByOrderBySortAscNameAsc().stream()
+                .map(DeptResponse::from)
+                .toList();
+    }
+
+    @Transactional
+    public DeptResponse create(DeptRequest r) {
+        if (r.parentId() != null) find(r.parentId());
+        return DeptResponse.from(repository.save(new Dept(r.parentId(), r.name().trim(), r.sort())));
+    }
+
+    @Transactional
+    public DeptResponse update(UUID id, DeptRequest r) {
+        var dept = find(id);
+        if (r.parentId() != null) {
+            find(r.parentId());
+            if (isSelfOrDescendant(id, r.parentId())) throw ApiException.badRequest("error.deptParentInvalid");
+        }
+        dept.update(r.parentId(), r.name().trim(), r.sort());
+        return DeptResponse.from(dept);
+    }
+
+    @Transactional
+    public void delete(UUID id) {
+        var dept = find(id);
+        if (repository.existsByParentId(id)) throw ApiException.conflict("error.deptHasChildren");
+        if (users.existsByDeptId(id)) throw ApiException.conflict("error.deptHasUsers");
+        repository.delete(dept);
+    }
+
+    /** 防止把部门移动到自己或自己的下级下面，形成环 */
+    private boolean isSelfOrDescendant(UUID id, UUID candidate) {
+        var parents = new HashMap<UUID, UUID>();
+        repository.findAll().forEach(d -> parents.put(d.getId(), d.getParentId()));
+        for (var cur = candidate; cur != null; cur = parents.get(cur)) {
+            if (cur.equals(id)) return true;
+        }
+        return false;
+    }
+
+    private Dept find(UUID id) {
+        return repository.findById(id).orElseThrow(() -> ApiException.notFound("error.deptNotFound"));
+    }
+}

@@ -1,0 +1,152 @@
+package com.sorark.raku.system.user;
+
+import com.sorark.raku.core.api.PageResult;
+import com.sorark.raku.core.api.Pageables;
+import com.sorark.raku.core.error.ApiException;
+import com.sorark.raku.system.dept.DeptRepository;
+import com.sorark.raku.system.role.Role;
+import com.sorark.raku.system.role.RoleRepository;
+import com.sorark.raku.system.user.UserDtos.UserCreateRequest;
+import com.sorark.raku.system.user.UserDtos.UserQuery;
+import com.sorark.raku.system.user.UserDtos.UserResponse;
+import com.sorark.raku.system.user.UserDtos.UserUpdateRequest;
+import java.time.Clock;
+import java.util.ArrayList;
+import java.util.Locale;
+import java.util.Set;
+import java.util.UUID;
+import org.springframework.data.jpa.domain.Specification;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+@Transactional(readOnly = true)
+public class UserService {
+
+    private static final Set<String> SORTABLE = Set.of("username", "name", "createdAt", "lastLoginAt");
+
+    private final SysUserRepository repository;
+    private final RoleRepository roles;
+    private final DeptRepository depts;
+    private final PasswordPolicy passwordPolicy;
+    private final Clock clock;
+
+    public UserService(
+            SysUserRepository repository,
+            RoleRepository roles,
+            DeptRepository depts,
+            PasswordPolicy passwordPolicy,
+            Clock clock) {
+        this.repository = repository;
+        this.roles = roles;
+        this.depts = depts;
+        this.passwordPolicy = passwordPolicy;
+        this.clock = clock;
+    }
+
+    public PageResult<UserResponse> list(UserQuery q) {
+        var pageable = Pageables.of(q.page(), q.pageSize(), q.sort(), SORTABLE);
+        var now = clock.instant();
+        return PageResult.of(repository.findAll(spec(q), pageable), u -> UserResponse.from(u, now));
+    }
+
+    public UserResponse get(UUID id) {
+        return UserResponse.from(find(id), clock.instant());
+    }
+
+    @Transactional
+    public UserResponse create(UserCreateRequest r) {
+        var username = r.username().trim();
+        if (repository.existsByUsernameIgnoreCase(username)) throw ApiException.conflict("error.usernameExists");
+        validateRefs(r.deptId(), r.roleIds());
+        var user = new SysUser(
+                        username, passwordPolicy.encode(r.password()), r.name().trim(), r.status())
+                .update(
+                        r.name().trim(),
+                        blankToNull(r.email()),
+                        blankToNull(r.phone()),
+                        r.deptId(),
+                        r.roleIds(),
+                        r.status());
+        return UserResponse.from(repository.save(user), clock.instant());
+    }
+
+    @Transactional
+    public UserResponse update(UUID id, UserUpdateRequest r, UUID currentUserId) {
+        var user = find(id);
+        validateRefs(r.deptId(), r.roleIds());
+        if (id.equals(currentUserId) && r.status() != UserStatus.ACTIVE) {
+            throw ApiException.badRequest("error.cannotDisableSelf");
+        }
+        boolean wasActiveAdmin = user.isActive() && user.getRoleIds().contains(adminRoleId());
+        boolean staysActiveAdmin =
+                r.status() == UserStatus.ACTIVE && r.roleIds().contains(adminRoleId());
+        if (wasActiveAdmin && !staysActiveAdmin) ensureAnotherAdmin();
+        user.update(
+                r.name().trim(), blankToNull(r.email()), blankToNull(r.phone()), r.deptId(), r.roleIds(), r.status());
+        return UserResponse.from(user, clock.instant());
+    }
+
+    @Transactional
+    public void resetPassword(UUID id, String password) {
+        find(id).changePassword(passwordPolicy.encode(password));
+    }
+
+    @Transactional
+    public void delete(UUID id, UUID currentUserId) {
+        if (id.equals(currentUserId)) throw ApiException.badRequest("error.cannotDeleteSelf");
+        var user = find(id);
+        if (user.isActive() && user.getRoleIds().contains(adminRoleId())) ensureAnotherAdmin();
+        repository.delete(user);
+    }
+
+    private void validateRefs(UUID deptId, Set<UUID> roleIds) {
+        if (deptId != null && !depts.existsById(deptId)) throw ApiException.badRequest("error.deptNotFound");
+        if (roles.findAllByIdIn(roleIds).size() != roleIds.size()) throw ApiException.badRequest("error.roleNotFound");
+    }
+
+    /** 系统中至少保留一个启用的超级管理员 */
+    private void ensureAnotherAdmin() {
+        if (repository.countActiveByRoleId(adminRoleId()) <= 1) throw ApiException.badRequest("error.lastAdmin");
+    }
+
+    private UUID adminRoleId() {
+        return roles.findByCode(Role.ADMIN_CODE).map(Role::getId).orElse(null);
+    }
+
+    private SysUser find(UUID id) {
+        return repository.findById(id).orElseThrow(() -> ApiException.notFound("error.userNotFound"));
+    }
+
+    private static Specification<SysUser> spec(UserQuery q) {
+        var specs = new ArrayList<Specification<SysUser>>();
+        if (q.keyword() != null && !q.keyword().isBlank()) {
+            var like = "%" + q.keyword().trim().toLowerCase(Locale.ROOT) + "%";
+            specs.add((root, query, cb) -> cb.or(
+                    cb.like(cb.lower(root.get("username")), like),
+                    cb.like(cb.lower(root.get("name")), like),
+                    cb.like(cb.lower(root.get("email")), like)));
+        }
+        if (q.status() != null && !q.status().isBlank()) {
+            UserStatus status;
+            try {
+                status = UserStatus.from(q.status());
+            } catch (IllegalArgumentException e) {
+                throw ApiException.badRequest("error.badRequest");
+            }
+            specs.add((root, query, cb) -> cb.equal(root.get("status"), status));
+        }
+        if (q.deptId() != null) specs.add((root, query, cb) -> cb.equal(root.get("deptId"), q.deptId()));
+        if (q.roleId() != null) {
+            specs.add((root, query, cb) -> {
+                query.distinct(true);
+                return cb.equal(root.join("roleIds"), q.roleId());
+            });
+        }
+        return Specification.allOf(specs);
+    }
+
+    private static String blankToNull(String s) {
+        return s == null || s.isBlank() ? null : s.trim();
+    }
+}

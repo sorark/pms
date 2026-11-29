@@ -1,0 +1,48 @@
+package com.sorark.sample.customer;
+
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
+import java.time.Instant;
+import java.util.UUID;
+
+/** 客户接口的请求 / 响应结构，字段与前端 types/customer.ts 对齐。 */
+public final class CustomerDtos {
+
+    private CustomerDtos() {}
+
+    public record CustomerResponse(
+            UUID id, String name, String email, CustomerLevel level, CustomerStatus status, Instant createdAt) {
+
+        static CustomerResponse from(Customer c) {
+            return new CustomerResponse(
+                    c.getId(), c.getName(), c.getEmail(), c.getLevel(), c.getStatus(), c.getCreatedAt());
+        }
+    }
+
+    /** 新建 / 编辑。校验规则与前端 customerFormSchema 保持一致 */
+    public record CustomerRequest(
+            @NotBlank(message = "{validation.required}") @Size(min = 2, max = 20, message = "{validation.size}")
+            String name,
+
+            @NotBlank(message = "{validation.required}") @Email(message = "{validation.email}")
+            String email,
+
+            @NotNull(message = "{validation.required}") CustomerLevel level,
+            @NotNull(message = "{validation.required}") CustomerStatus status) {
+
+        CustomerRequest normalized() {
+            return new CustomerRequest(name.trim(), email.trim(), level, status);
+        }
+    }
+
+    /**
+     * 列表查询参数。
+     *
+     * @param page 从 1 开始
+     * @param sort 形如 createdAt.desc / name.asc
+     */
+    public record CustomerQuery(
+            Integer page, Integer pageSize, String keyword, String level, String status, String sort) {}
+}
