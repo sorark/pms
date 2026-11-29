@@ -1,0 +1,143 @@
+# Raku · 前端
+
+> 环境准备、前后端联调、框架与业务系统的边界见仓库根目录的 [README](../README.md)。
+
+pnpm 工作区：`packages/framework` 是所有业务系统共用的前端框架 `@raku/framework`，`apps/` 下是各个业务系统。React 19 + TypeScript + Vite，控件基于 shadcn/ui（Radix）+ Tailwind CSS v4 自建，源码归项目所有。
+
+## 快速开始
+
+```bash
+# 首次：在仓库根目录执行 mise install && mise run setup
+cd frontend
+pnpm dev                 # 启动示例系统，使用 MSW 模拟数据，http://localhost:5173
+pnpm dev:api             # 启动示例系统并连接本地 Spring Boot 后台（/api 代理到 :8080）
+```
+
+`pnpm dev` 默认开启 MSW mock，无需后台。演示账号（mock 与真实后台相同）：
+
+| 账号   | 密码      | 权限                |
+| ------ | --------- | ------------------- |
+| admin  | admin123  | 全部（`*`）         |
+| viewer | viewer123 | 只读（`user:view`） |
+
+> Node / pnpm 版本由根目录 `mise.toml` 统一管理。依赖版本只在 `pnpm-workspace.yaml` 的 `catalog` 中定义一次，各 `package.json` 用 `"catalog:"` 引用，保证框架和各系统版本一致。pnpm 默认只安装发布超过 1 天的版本，依赖的构建脚本需在 `allowBuilds` 中放行。TypeScript 暂停在 6.0，等 typescript-eslint 支持 7 后再升级。
+
+## 常用脚本（在 `frontend/` 下执行）
+
+| 命令                                     | 说明                                                                   |
+| ---------------------------------------- | ---------------------------------------------------------------------- |
+| `pnpm dev` / `pnpm dev:api`              | 启动示例系统（mock / 连接本地后台）                                    |
+| `pnpm build`                             | 构建所有业务系统（关闭 mock，见各系统的 `.env.production`）            |
+| `pnpm lint` / `pnpm typecheck`           | ESLint（含边界规则）/ 所有项目的 TypeScript 检查                       |
+| `pnpm test`                              | 框架与所有业务系统的单元测试                                           |
+| `pnpm test:e2e`                          | 示例系统端到端测试（首次需 `pnpm exec playwright install chromium`）   |
+| `pnpm storybook`                         | 框架控件文档与调试（:6006）                                            |
+| `pnpm --filter @raku/framework ui:add x` | 向框架添加 shadcn 基础控件（自动把 `@/` 导入改写为相对路径）           |
+| `pnpm --filter raku-sample <脚本>`       | 只对某个业务系统执行，如 `build:demo`（带 mock 的演示构建）、`api:gen` |
+
+## 目录结构
+
+```
+frontend/
+├─ pnpm-workspace.yaml          工作区 + 统一依赖版本（catalog）
+├─ eslint.config.js             所有项目共用，含框架/业务系统边界规则
+├─ tsconfig.base.json           所有项目共用的 TS 配置
+├─ vite.shared.ts               所有项目共用的 Vite 设置
+├─ packages/framework/          @raku/framework
+│  ├─ src/
+│  │  ├─ ui/                    基础控件（shadcn）      → @raku/framework/ui/<名称>
+│  │  ├─ pro/                   业务控件                → @raku/framework/pro
+│  │  ├─ layout/                AppShell、菜单、语言切换 → @raku/framework/layout
+│  │  ├─ core/                  请求、登录态、增删改查、守卫、hooks → @raku/framework/core
+│  │  ├─ i18n/                  多语言初始化、框架文案  → @raku/framework/i18n
+│  │  ├─ pages/                 登录页、403/404、根布局 → @raku/framework/pages
+│  │  ├─ testing/               测试辅助                → @raku/framework/testing
+│  │  └─ styles.css             设计 token、基础样式    → @raku/framework/styles.css
+│  ├─ .storybook/               控件文档
+│  └─ scripts/ui-add.mjs
+└─ apps/sample/                 示例系统（raku-sample）
+   ├─ src/
+   │  ├─ routes/                文件路由（自动生成 routeTree.gen.ts，勿手改）
+   │  ├─ config/menu.ts         菜单 & 面包屑数据源
+   │  ├─ services/              接口定义 + Query hooks
+   │  ├─ types/                 实体类型、zod schema、与后台的契约检查
+   │  ├─ api/                   后台 OpenAPI 生成的类型（schema.d.ts 勿手改）
+   │  ├─ i18n/                  本系统文案（框架文案自动合并）
+   │  ├─ mocks/                 MSW 模拟接口
+   │  └─ styles.css             引入框架样式，可覆盖主题 token
+   └─ e2e/                      Playwright 端到端测试
+```
+
+## 控件分层
+
+1. **设计 token**：`packages/framework/src/styles.css` 中的 CSS 变量，控件只引用语义色（`primary`、`muted`、`destructive`、`success`、`warning`）。各业务系统在自己的 `src/styles.css` 中覆盖 token 即可定制主题（如换主色）。
+2. **基础控件 `@raku/framework/ui/*`**：shadcn 生成，之后视为自有代码。`Button` 已扩展 `loading` 属性。
+3. **业务控件 `@raku/framework/pro`**：
+
+| 控件                                     | 用途                                                                                                     |
+| ---------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `DataTable`                              | 表格：客户端/服务端分页、排序、行选择、列显隐、加载/空态                                                 |
+| `DataTableColumnHeader`                  | 可排序表头                                                                                               |
+| `SearchForm`                             | 列表筛选栏，配合路由 search params 使用                                                                  |
+| `SchemaForm`                             | 配置驱动表单（input/password/number/textarea/select/radio/checkbox/switch/date/自定义 render），zod 校验 |
+| `ModalForm` / `DrawerForm`               | 弹窗/抽屉表单：提交自动 loading，成功自动关闭，失败保持打开                                              |
+| `ConfirmButton`                          | 二次确认，等待异步操作完成                                                                               |
+| `PageContainer`                          | 页面标题、说明、操作区                                                                                   |
+| `StatusTag` / `EnumTag` / `mapToOptions` | 状态标签；一份 `StatusMap` 同时生成标签和下拉选项                                                        |
+| `Access` / `useAccess`                   | 按权限码显示/隐藏                                                                                        |
+| `DatePicker` / `DateRangePicker`         | 日期选择，值为 `yyyy-MM-dd` 字符串                                                                       |
+| `Descriptions`                           | 详情描述列表                                                                                             |
+| `Upload`                                 | 拖拽/点击选择文件                                                                                        |
+
+4. **业务专属组件**：放在各系统的 `src/components/`，基于框架组件组合。不要复制框架组件再修改；第二个系统也需要时，移入框架。
+
+## 业务系统如何使用框架
+
+| 位置                     | 用法                                                                     |
+| ------------------------ | ------------------------------------------------------------------------ |
+| `src/i18n/index.ts`      | `initI18n({ 'zh-CN': zhCN, ja, en })`：传入本系统文案，与框架文案合并    |
+| `src/routes/__root.tsx`  | `component: () => <AppRoot />`、`notFoundComponent: NotFoundPage`        |
+| `src/routes/login.tsx`   | `...loginRouteOptions`，组件渲染 `<LoginPage title=... hint=... />`      |
+| `src/routes/403.tsx`     | `component: ForbiddenPage`                                               |
+| `src/routes/_layout.tsx` | `beforeLoad: requireAuth`，组件渲染 `<AppShell title=... menu={menu} />` |
+| `src/router.tsx`         | `setUnauthorizedHandler(...)`：接口返回 401 时用路由跳转到登录页         |
+| `src/styles.css`         | `@import '@raku/framework/styles.css'`，之后覆盖主题 token               |
+| `src/test/setup.ts`      | `import '@raku/framework/testing'`                                       |
+| `src/api/contract.ts`    | 用 `AssertEqual` 检查框架约定的登录结构与本系统后台一致                  |
+
+## 新增一个 CRUD 页面
+
+1. **类型与校验**：在 `src/types/xxx.ts` 定义实体类型（取自 `@/api` 的 `Schemas`）和 zod 表单 schema，并用 `AssertEqual` 检查与后台一致（参考 `types/user.ts`）。
+2. **接口**：在 `src/services/xxx.ts` 定义 api 对象，再用 `createCrudHooks('xxx', api)` 生成 `useList / useCreate / useUpdate / useRemove`。写操作成功后会自动提示，并让列表缓存失效。
+3. **页面**：新建 `src/routes/_layout/xxx/index.tsx`，用 `validateSearch` 声明 URL 参数，组合 `SearchForm + DataTable + ModalForm`（直接复制 `users/index.tsx` 改字段即可）。
+4. **菜单**：在 `src/config/menu.ts` 登记，可设置 `permission`。
+5. **路由权限**：在路由上加 `beforeLoad: requirePermission('xxx:view')`。
+6. **Mock**（可选）：在 `src/mocks/handlers.ts` 加接口。
+
+## 多语言
+
+支持简体中文、日本語、English。首次访问按浏览器语言自动选择（无匹配时用英文），用户在顶栏或登录页切换后会记住选择。
+
+- **文案分两层**：框架通用文案（`common`、`table`、`validation`、`errors`、`layout`、`auth` 等）在 `packages/framework/src/i18n/locales/`；业务文案在各系统的 `src/i18n/locales/`，启动时合并。业务文案的顶层 key 不能与框架重名（有单元测试检查）。
+- **基准与校验**：两层都以 `zh-CN.ts` 为基准，`ja.ts`、`en.ts` 必须结构一致，缺少或多出的 key 都会编译报错；`diffMessages`（`@raku/framework/testing`）还会检查插值变量（`{{name}}`）是否一致。
+- **组件内**：`const { t } = useTranslation()`，然后 `t('user.title')`，框架和本系统的 key 都有自动补全。
+- **组件外**（请求层、toast、store）：`tr('common.saveSuccess')`，从 `@raku/framework/i18n` 导入。
+- **表单校验**：`z.string().min(2, zodMsg('validation.minLength', { count: 2 }))`。信息在校验时才翻译，schema 可以写在模块级；zod 内置的校验信息也会随语言切换。
+- **日期和数字**：`useLocale()` 返回当前语言的 date-fns locale 和 `formatNumber`。
+- **接口**：请求会带上 `Accept-Language`，后台据此返回对应语言的错误信息。
+- **菜单**：`config/menu.ts` 的 `title` 填本系统的 i18n key（`menu.xxx`），类型会限制为已定义的 key。
+- **新增语言**：在框架 `i18n/config.ts` 的 `LANGUAGES` 中加一项，框架和各系统都新建 `locales/<code>.ts`，再在框架 `i18n/setup.ts` 中注册 zod locale、`use-locale.ts` 中注册 date-fns locale。
+
+## 接口约定
+
+- 框架的请求层（`@raku/framework/core` 的 `http`）统一处理：自动带 `Authorization: Bearer <token>`；错误自动 toast（可传 `showError: false` 关闭）；401 会清空登录态并跳转登录页，登录后回到原页面。
+- 分页响应为 `{ list, total, page, pageSize }`；错误响应为 `{ message, code? }`。
+- 接口地址通过 `VITE_API_BASE_URL` 配置，默认 `/api`。
+
+## 环境变量（各业务系统的 `.env*`）
+
+| 变量                   | 说明                                                         |
+| ---------------------- | ------------------------------------------------------------ |
+| `VITE_API_BASE_URL`    | 接口前缀，默认 `/api`                                        |
+| `VITE_ENABLE_MOCK`     | 是否启用 MSW；`.env` 中为 true，`.env.production` 中为 false |
+| `VITE_ROUTER_DEVTOOLS` | 开发时是否显示 TanStack Router 调试面板                      |

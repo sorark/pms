@@ -1,0 +1,8 @@
+/* 框架主题与基础样式 */
+@import '@raku/framework/styles.css';
+
+/*
+ * 本系统的主题定制：覆盖框架的设计 token 即可，例如换主色：
+ * :root { --primary: oklch(0.55 0.2 150); }
+ * .dark { --primary: oklch(0.65 0.18 150); }
+ */

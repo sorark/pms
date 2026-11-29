@@ -1,0 +1,25 @@
+// 请求与数据
+export { ApiError, http, setUnauthorizedHandler, type RequestOptions } from './request'
+export { queryClient } from './query-client'
+export { createCrudHooks, type CrudApi } from './crud'
+export { authApi } from './auth-api'
+
+// 路由守卫（约定：业务系统需提供 /login、/403 路由）
+export { requireAuth, requirePermission } from './guards'
+
+// 全局状态
+export { useAppStore, type Theme } from './stores/app'
+export { getAuth, hasPermission, useAuthStore } from './stores/auth'
+
+// hooks
+export { useAccess } from './hooks/use-access'
+export { useDebounce } from './hooks/use-debounce'
+export { useDisclosure } from './hooks/use-disclosure'
+export { useResolvedTheme, useThemeEffect } from './hooks/use-theme'
+
+// 类型
+export type { ApiErrorBody, PageParams, PageResult } from './types/api'
+export type { CurrentUser, LoginParams, LoginResult } from './types/auth'
+export type { AssertEqual } from './types/contract'
+
+export { cn } from '../lib/utils'

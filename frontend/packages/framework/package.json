@@ -1,0 +1,58 @@
+{
+  "name": "@raku/framework",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Raku 前端框架：控件、业务控件、布局、请求、登录态、多语言",
+  "exports": {
+    "./ui/*": "./src/ui/*.tsx",
+    "./pro": "./src/pro/index.ts",
+    "./layout": "./src/layout/index.ts",
+    "./core": "./src/core/index.ts",
+    "./i18n": "./src/i18n/index.ts",
+    "./pages": "./src/pages/index.ts",
+    "./testing": "./src/testing/index.ts",
+    "./styles.css": "./src/styles.css"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "storybook": "storybook dev -p 6006",
+    "build-storybook": "storybook build",
+    "ui:add": "node scripts/ui-add.mjs"
+  },
+  "peerDependencies": {
+    "react": "catalog:",
+    "react-dom": "catalog:"
+  },
+  "dependencies": {
+    "@hookform/resolvers": "catalog:",
+    "@tanstack/react-query": "catalog:",
+    "@tanstack/react-router": "catalog:",
+    "@tanstack/react-table": "catalog:",
+    "class-variance-authority": "catalog:",
+    "clsx": "catalog:",
+    "date-fns": "catalog:",
+    "i18next": "catalog:",
+    "ky": "catalog:",
+    "lucide-react": "catalog:",
+    "radix-ui": "catalog:",
+    "react-day-picker": "catalog:",
+    "react-hook-form": "catalog:",
+    "react-i18next": "catalog:",
+    "sonner": "catalog:",
+    "tailwind-merge": "catalog:",
+    "tailwindcss": "catalog:",
+    "tw-animate-css": "catalog:",
+    "zod": "catalog:",
+    "zustand": "catalog:"
+  },
+  "devDependencies": {
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "storybook": "catalog:",
+    "@storybook/react-vite": "catalog:",
+    "@storybook/addon-a11y": "catalog:",
+    "@storybook/addon-docs": "catalog:",
+    "@storybook/addon-themes": "catalog:"
+  }
+}

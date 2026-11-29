@@ -1,0 +1,6 @@
+export { DEFAULT_LANGUAGE, LANGUAGES, detectLanguage, isLanguage, type Language } from './config'
+export { initI18n } from './setup'
+export { tr, zodMsg, type TranslationKey } from './translate'
+export { useLocale } from './use-locale'
+export type { FrameworkMessages, Widen } from './locales/zh-CN'
+export { default as frameworkMessagesZhCN } from './locales/zh-CN'

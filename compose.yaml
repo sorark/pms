@@ -1,0 +1,20 @@
+# 本地开发依赖（各平台通用）：docker compose up -d
+# 后台启动时（pnpm dev:api）Spring Boot 也会自动拉起这里的服务
+services:
+  postgres:
+    image: postgres:18-alpine # 与 Amazon RDS 支持的大版本保持一致
+    environment:
+      POSTGRES_DB: raku
+      POSTGRES_USER: raku
+      POSTGRES_PASSWORD: raku
+    ports:
+      - '5432:5432'
+    volumes:
+      - postgres-data:/var/lib/postgresql
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U raku -d raku']
+      interval: 5s
+      retries: 10
+
+volumes:
+  postgres-data:

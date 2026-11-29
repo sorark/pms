@@ -1,0 +1,215 @@
+import { createFileRoute } from '@tanstack/react-router'
+import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { toast } from 'sonner'
+import { z } from 'zod'
+import {
+  DateRangePicker,
+  Descriptions,
+  DrawerForm,
+  PageContainer,
+  SchemaForm,
+  StatusTag,
+  Upload,
+  type DateRangeValue,
+} from '@raku/framework/pro'
+import { Button } from '@raku/framework/ui/button'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@raku/framework/ui/card'
+import type { AppMessages } from '@/i18n/locales/zh-CN'
+import { tr, zodMsg } from '@raku/framework/i18n'
+
+export const Route = createFileRoute('/_layout/examples/form')({
+  component: FormExamplePage,
+})
+
+const CATEGORIES = ['product', 'ops', 'tech'] as const
+const PRIORITIES = ['low', 'medium', 'high'] as const
+
+// 错误信息用 zodMsg 延迟翻译，schema 可以放在模块级
+const titleRequired = zodMsg('validation.input', () => ({ label: tr('examples.fields.title') }))
+
+const schema = z.object({
+  // 未填写时值为 undefined（类型错误）或空串（长度错误），两种情况都用同一提示
+  title: z.string(titleRequired).trim().min(1, titleRequired),
+  category: z.enum(
+    CATEGORIES,
+    zodMsg('validation.select', () => ({ label: tr('examples.fields.category') })),
+  ),
+  budget: z.number(zodMsg('validation.number')).min(0).optional(),
+  publishAt: z.string().optional(),
+  priority: z.enum(PRIORITIES),
+  public: z.boolean(),
+  agree: z.literal(true, zodMsg('validation.agree')),
+  remark: z
+    .string()
+    .max(200, zodMsg('validation.maxLength', { count: 200 }))
+    .optional(),
+  files: z.array(z.instanceof(File)).optional(),
+})
+type Values = z.infer<typeof schema>
+
+const drawerSchema = z.object({
+  name: z.string(zodMsg('validation.required')).min(1, zodMsg('validation.required')),
+  note: z.string().optional(),
+})
+
+function FormExamplePage() {
+  const { t } = useTranslation()
+  const [result, setResult] = useState<Values | null>(null)
+  const [range, setRange] = useState<DateRangeValue>()
+
+  const field = (k: keyof AppMessages['examples']['fields']) => t(`examples.fields.${k}`)
+  const categoryOptions = CATEGORIES.map((v) => ({
+    value: v,
+    label: t(`examples.categories.${v}`),
+  }))
+  const priorityOptions = PRIORITIES.map((v) => ({
+    value: v,
+    label: t(`examples.priorities.${v}`),
+  }))
+
+  return (
+    <PageContainer
+      title={t('examples.title')}
+      description={t('examples.description')}
+      extra={
+        <DrawerForm
+          title={t('examples.drawer')}
+          description={t('examples.drawerDescription')}
+          trigger={<Button variant="outline">{t('examples.openDrawer')}</Button>}
+          schema={drawerSchema}
+          fields={[
+            { name: 'name', label: field('name') },
+            { name: 'note', label: field('note'), type: 'textarea' },
+          ]}
+          onSubmit={async (v) => {
+            await new Promise((r) => setTimeout(r, 600))
+            toast.success(t('examples.submitted', { name: v.name }))
+          }}
+        />
+      }
+    >
+      <div className="grid gap-4 lg:grid-cols-3">
+        <Card className="lg:col-span-2">
+          <CardHeader>
+            <CardTitle>{t('examples.newProject')}</CardTitle>
+            <CardDescription>{t('examples.allFieldTypes')}</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <SchemaForm
+              schema={schema}
+              columns={2}
+              defaultValues={{ priority: 'medium', public: true }}
+              fields={[
+                { name: 'title', label: field('title'), placeholder: field('titlePlaceholder') },
+                {
+                  name: 'category',
+                  label: field('category'),
+                  type: 'select',
+                  options: categoryOptions,
+                },
+                { name: 'budget', label: field('budget'), type: 'number', placeholder: '0' },
+                { name: 'publishAt', label: field('publishAt'), type: 'date' },
+                {
+                  name: 'priority',
+                  label: field('priority'),
+                  type: 'radio',
+                  options: priorityOptions,
+                },
+                {
+                  name: 'public',
+                  label: field('public'),
+                  type: 'switch',
+                  description: field('publicHint'),
+                },
+                {
+                  name: 'remark',
+                  label: field('remark'),
+                  type: 'textarea',
+                  span: 2,
+                  hidden: (v) => !v.public,
+                },
+                {
+                  name: 'files',
+                  label: field('files'),
+                  span: 2,
+                  render: (f) => (
+                    <Upload value={f.value as File[]} onChange={f.onChange} maxSize={5} />
+                  ),
+                },
+                { name: 'agree', label: field('agree'), type: 'checkbox', span: 2 },
+              ]}
+              onSubmit={(v) => {
+                setResult(v)
+                toast.success(t('examples.validated'))
+              }}
+              footer={(form) => (
+                <div className="flex gap-2">
+                  <Button type="submit">{t('common.submit')}</Button>
+                  <Button type="button" variant="outline" onClick={() => form.reset()}>
+                    {t('common.reset')}
+                  </Button>
+                </div>
+              )}
+            />
+          </CardContent>
+        </Card>
+
+        <div className="space-y-4">
+          <Card>
+            <CardHeader>
+              <CardTitle>{t('examples.result')}</CardTitle>
+              <CardDescription>{t('examples.resultDescription')}</CardDescription>
+            </CardHeader>
+            <CardContent>
+              {result ? (
+                <Descriptions
+                  columns={1}
+                  items={[
+                    { label: field('title'), value: result.title },
+                    {
+                      label: field('category'),
+                      value: t(`examples.categories.${result.category}`),
+                    },
+                    { label: field('budget'), value: result.budget },
+                    { label: field('publishAt'), value: result.publishAt },
+                    {
+                      label: field('priority'),
+                      value: (
+                        <StatusTag color="primary">
+                          {t(`examples.priorities.${result.priority}`)}
+                        </StatusTag>
+                      ),
+                    },
+                    {
+                      label: field('public'),
+                      value: result.public ? t('common.yes') : t('common.no'),
+                    },
+                    { label: field('files'), value: result.files?.map((f) => f.name).join(', ') },
+                  ]}
+                />
+              ) : (
+                <p className="text-sm text-muted-foreground">{t('examples.resultEmpty')}</p>
+              )}
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader>
+              <CardTitle>{t('examples.others')}</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              <DateRangePicker value={range} onChange={setRange} />
+              <div className="flex flex-wrap gap-2">
+                <StatusTag>{t('examples.tags.default')}</StatusTag>
+                <StatusTag color="primary">{t('examples.tags.processing')}</StatusTag>
+                <StatusTag color="success">{t('examples.tags.success')}</StatusTag>
+                <StatusTag color="warning">{t('examples.tags.warning')}</StatusTag>
+                <StatusTag color="error">{t('examples.tags.error')}</StatusTag>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+    </PageContainer>
+  )
+}

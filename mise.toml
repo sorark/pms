@@ -1,0 +1,90 @@
+# 开发工具版本 + 统一命令（macOS / Linux / Windows 通用）
+# 首次使用：安装 mise（https://mise.jdx.dev），在仓库根目录执行 `mise install && mise run setup`
+# 查看所有命令：mise tasks
+
+[tools]
+java = "temurin-25"
+node = "26"
+pnpm = "12.23.0"
+lefthook = "2.2.4"   # Git 提交钩子，配置见 lefthook.yml
+cocogitto = "7.0.0"  # 提交信息格式检查（cog）
+
+[tasks.setup]
+description = "安装前端依赖并启用 Git 提交钩子"
+run = ["lefthook install", "pnpm --dir frontend install"]
+
+[tasks.dev]
+description = "启动前端（MSW 模拟数据，无需后台）"
+dir = "frontend"
+run = "pnpm dev"
+
+[tasks."dev:web"]
+description = "启动前端并连接本地后台（/api 代理到 :8080）"
+dir = "frontend"
+run = "pnpm dev:api"
+
+[tasks."dev:api"]
+description = "启动后台（:8080），自动拉起 PostgreSQL（需 Docker）"
+dir = "backend"
+run = "./mvnw -pl apps/sample -am spring-boot:run"
+run_windows = "mvnw.cmd -pl apps/sample -am spring-boot:run"
+
+[tasks.lint]
+description = "检查前后端代码（ESLint、类型、Java 格式）"
+depends = ["lint:web", "lint:api"]
+
+[tasks."lint:web"]
+description = "前端 ESLint + 类型检查"
+dir = "frontend"
+run = ["pnpm lint", "pnpm typecheck"]
+
+[tasks."lint:api"]
+description = "检查后台代码格式"
+dir = "backend"
+run = "./mvnw -q spotless:check"
+run_windows = "mvnw.cmd -q spotless:check"
+
+[tasks.test]
+description = "前端单元测试 + 后台集成测试（需 Docker）"
+depends = ["test:web", "test:api"]
+
+[tasks."test:web"]
+description = "前端单元测试"
+dir = "frontend"
+run = "pnpm test"
+
+[tasks."test:api"]
+description = "后台集成测试（需 Docker）"
+dir = "backend"
+run = "./mvnw test"
+run_windows = "mvnw.cmd test"
+
+[tasks."test:e2e"]
+description = "前端端到端测试"
+dir = "frontend"
+run = "pnpm test:e2e"
+
+[tasks.build]
+description = "构建前端和后台"
+depends = ["build:web", "build:api"]
+
+[tasks."build:web"]
+dir = "frontend"
+run = "pnpm build"
+
+[tasks."build:api"]
+dir = "backend"
+run = "./mvnw -DskipTests package"
+run_windows = "mvnw.cmd -DskipTests package"
+
+[tasks."api:gen"]
+description = "根据后台 OpenAPI 生成前端接口类型（需先启动后台）"
+dir = "frontend/apps/sample"
+run = "pnpm api:gen"
+
+[tasks."build:image"]
+description = "构建示例系统的生产镜像：raku-sample-api、raku-sample-web（需 Docker）"
+run = [
+  "docker build -f backend/apps/sample/Dockerfile -t raku-sample-api backend",
+  "docker build -f frontend/apps/sample/Dockerfile -t raku-sample-web frontend",
+]

@@ -1,0 +1,158 @@
+# Raku
+
+中后台系统的开发框架（基盘），以及基于它开发的各个业务系统，放在同一个仓库。
+前端 React + TypeScript，后台 Spring Boot + PostgreSQL。
+
+```
+raku/
+├─ frontend/                    pnpm 工作区，详见 frontend/README.md
+│  ├─ packages/framework/       ← 前端框架 @raku/framework（控件、布局、请求、登录态、多语言）
+│  └─ apps/sample/              ← 示例系统（演示框架用法 + 框架回归测试）
+├─ backend/                     Maven 多模块
+│  ├─ framework/raku-core/      ← 后台框架：统一错误、分页、多语言、OpenAPI
+│  ├─ framework/raku-security/  ← 后台框架：JWT 鉴权、权限、401/403
+│  └─ apps/sample/              ← 示例系统
+├─ deploy/                      测试服务器部署（Caddy + 后台 + PostgreSQL + 备份）
+├─ compose.yaml                 本地 PostgreSQL
+├─ mise.toml                    工具版本（Java / Node / pnpm / lefthook / cog）+ 统一命令
+└─ lefthook.yml                 Git 提交钩子
+```
+
+**一个业务系统 = `frontend/apps/<名称>` + `backend/apps/<名称>`**，各自独立构建、部署。框架代码只在 `framework/` 中，所有业务系统共用；框架改动会立即作用于所有系统，由各系统的测试保证不被破坏。
+
+## 框架与业务系统的边界
+
+- **依赖方向只能是「业务系统 → 框架」**：框架不能引用任何业务系统，业务系统之间也不能互相引用。前端由 ESLint 规则检查，后台由 Maven 模块依赖保证。
+- **业务系统只通过公开入口使用框架**：前端是 `@raku/framework/ui/*`、`/pro`、`/layout`、`/core`、`/i18n`、`/pages`、`/testing`、`/styles.css`；后台引入 `raku-core`、`raku-security` 依赖即自动生效（Spring Boot 自动配置）。
+- **业务系统不复制、不修改框架代码**：需要定制时，用框架提供的扩展方式——主题 token、组件属性/插槽、配置项（如 `raku.security.*`）、覆盖 Bean。确实需要改框架时，在 `framework/` 中修改，并保证所有业务系统的测试通过。
+- **业务专属组件**放在各自的 `apps/<名称>/src/components/`；若第二个系统也需要，再移入框架。
+
+## 环境准备
+
+所有平台都只需要三样东西：**Git 2.31+**、**[mise](https://mise.jdx.dev/getting-started.html)**、**能运行容器的 Docker 环境**。Java、Node、pnpm 等由 mise 统一安装，Maven 由 `backend/` 自带的 Maven Wrapper 提供。
+
+| 平台            | Docker 环境                                                              |
+| --------------- | ------------------------------------------------------------------------ |
+| macOS           | OrbStack（推荐，轻快）；也可用 Docker Desktop、Rancher Desktop 或 Colima |
+| Windows（WSL2） | 在 WSL 内安装 Docker Engine，**不需要 Docker Desktop**（见下方）         |
+| Linux           | Docker Engine                                                            |
+
+装好后，在仓库根目录执行：
+
+```bash
+mise install      # 按 mise.toml 安装 Java 25、Node 26、pnpm 12、lefthook、cog
+mise run setup    # 安装前端依赖，启用 Git 提交钩子
+```
+
+### Windows：在 WSL2 中开发
+
+整个项目都在 WSL 的 Linux 环境里运行，与 macOS / Linux 的用法完全相同。
+
+1. 安装 WSL（PowerShell 管理员）：`wsl --install`，默认装 Ubuntu，重启后设置用户名密码
+2. 在 WSL 中安装 Docker Engine 并允许当前用户使用：
+   ```bash
+   curl -fsSL https://get.docker.com | sh
+   sudo usermod -aG docker $USER   # 重新打开 WSL 终端后生效
+   docker run --rm hello-world     # 验证
+   ```
+   新版 WSL 默认启用 systemd，Docker 会随 WSL 自动启动。
+3. 在 WSL 中安装 mise，并在 `~/.bashrc` 末尾加上激活命令：
+   ```bash
+   curl https://mise.run | sh
+   echo 'eval "$(~/.local/bin/mise activate bash)"' >> ~/.bashrc
+   ```
+4. **把代码放在 WSL 的文件系统里**（如 `~/dev/raku`），不要放在 `/mnt/c/...`：跨文件系统读写很慢，还会遇到换行符和文件权限问题
+5. 克隆仓库后执行上面的 `mise install && mise run setup`；跑端到端测试前还需安装浏览器和系统依赖：`cd frontend && pnpm exec playwright install --with-deps chromium`
+6. 编辑器：VS Code 安装「WSL」扩展后，在 WSL 终端里执行 `code .`；IntelliJ IDEA 直接打开 WSL 中的项目即可
+7. 在 Windows 的浏览器里直接访问 http://localhost:5173 、http://localhost:8080 ，WSL2 会自动转发端口
+
+> 不使用 WSL、直接在 Windows 上开发也可以：后台命令会自动改用 `mvnw.cmd`，但需要另外安装 Windows 版的 Git、mise 和 Docker Desktop。
+
+## 常用命令（在仓库任意目录执行）
+
+| 命令                   | 说明                                              |
+| ---------------------- | ------------------------------------------------- |
+| `mise run dev`         | 只启动前端，使用 MSW 模拟数据，不需要后台和数据库 |
+| `mise run dev:api`     | 启动后台（:8080），自动拉起 PostgreSQL            |
+| `mise run dev:web`     | 启动前端并连接本地后台（`/api` 代理到 :8080）     |
+| `mise run lint`        | 前端 ESLint + 类型检查，后台代码格式检查          |
+| `mise run test`        | 前端单元测试 + 后台集成测试（需要 Docker）        |
+| `mise run test:e2e`    | 前端端到端测试                                    |
+| `mise run build`       | 构建前端和后台                                    |
+| `mise run api:gen`     | 根据后台 OpenAPI 生成前端接口类型（需先启动后台） |
+| `mise run build:image` | 构建示例系统的生产镜像（Docker）                  |
+| `mise tasks`           | 列出所有命令                                      |
+
+也可以进入子目录直接用各自的工具，例如 `cd frontend && pnpm dev`、`cd backend && ./mvnw test`。
+
+前后端联调：开两个终端，分别执行 `mise run dev:api` 和 `mise run dev:web`，然后打开 http://localhost:5173 。演示账号 `admin / admin123`、`viewer / viewer123`。
+
+- 接口文档：http://localhost:8080/swagger-ui.html
+- 数据库：`localhost:5432`，库名、用户名、密码都是 `raku`
+
+## 前后端约定
+
+| 项目     | 约定                                                                                                                                                                |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 鉴权     | `Authorization: Bearer <JWT>`；未登录返回 401，无权限返回 403                                                                                                       |
+| 权限码   | `user:view`、`user:edit`……前端 `Access` / `requirePermission` 与后端 `@PreAuthorize` 使用同一组字符串（示例系统见 `backend/apps/sample/.../auth/Permissions.java`） |
+| 分页     | 请求 `page`（从 1 开始）、`pageSize`、`sort=字段.asc` 或 `字段.desc`；响应 `{ list, total, page, pageSize }`                                                        |
+| 错误     | `{ message, code, fieldErrors? }`；`message` 已按请求语言翻译，前端直接展示                                                                                         |
+| 多语言   | 前端发送 `Accept-Language`。后台通用文案在 `raku-core` 的 `raku/messages*.properties`，业务文案在各系统的 `messages*.properties`（同名 key 以业务系统为准）         |
+| 枚举     | 接口中一律小写（`admin`、`active`），数据库中大写                                                                                                                   |
+| 接口类型 | 后台是唯一来源：改接口后执行 `mise run api:gen` 重新生成 `frontend/apps/sample/src/api/schema.d.ts`。前端枚举、表单字段、登录结构与后台不一致时会编译报错           |
+| 表结构   | 只通过 Flyway 迁移脚本修改：`backend/apps/<系统>/src/main/resources/db/migration/V<n>__说明.sql`                                                                    |
+| 路由约定 | 前端每个业务系统都需提供 `/`、`/login`、`/403` 路由（框架的守卫和页面会跳转到这些地址）                                                                             |
+
+## 后台结构
+
+```
+backend/
+├─ pom.xml                          根工程：统一依赖版本与构建插件
+├─ framework/
+│  ├─ raku-core/                    com.raku.framework.core：统一错误、分页、多语言、OpenAPI
+│  └─ raku-security/                com.raku.framework.security：JWT、权限、401/403（配置项 raku.security.*）
+└─ apps/sample/                     com.raku.sample
+   ├─ auth/        登录、当前用户、权限码
+   ├─ user/        用户管理（实体、仓库、服务、接口）
+   ├─ dashboard/   仪表盘
+   └─ config/      演示数据
+```
+
+在业务系统中新增一个模块：在 `com.raku.<系统>.<模块>` 下按 `user/` 的结构建 实体 / Repository / Service / Controller / Dtos，写 Flyway 迁移脚本，接口加 `@PreAuthorize`，在 `Permissions` 中登记新权限码，然后补集成测试。
+
+## 测试服务器
+
+测试阶段部署在自有 Linux 服务器上，提供公网访问（自动 HTTPS + 整站访问密码），结构与将来的 AWS 架构一致。步骤见 [deploy/README.md](deploy/README.md)。
+
+## 生产部署
+
+目标架构（AWS）：CloudFront 统一入口，`/*` 指向 S3 上的前端静态文件，`/api/*` 经 ALB 转发到 ECS Fargate 上的后台容器，数据库用 RDS for PostgreSQL，密钥放在 Secrets Manager。
+
+**前端**：`mise run build:web` 生成各系统的 `frontend/apps/<系统>/dist`，上传到 S3。前端与后台同域名，不需要跨域配置。
+
+**后台**：`mise run build:image` 构建示例系统的镜像 `raku-sample-api` 和 `raku-sample-web`（基于 `backend/apps/sample/Dockerfile`、`frontend/apps/sample/Dockerfile`；在 Apple Silicon 上构建即为 arm64，可直接运行在 AWS Graviton 上）。镜像默认启用 `prod` 配置（`backend/apps/sample/src/main/resources/application-prod.yaml`）：
+
+| 环境变量                                 | 说明                             |
+| ---------------------------------------- | -------------------------------- |
+| `DB_URL` / `DB_USERNAME` / `DB_PASSWORD` | 数据库连接，**必填**             |
+| `APP_JWT_SECRET`                         | JWT 密钥，至少 32 字节，**必填** |
+| `APP_DEMO_DATA`                          | 是否写入演示数据，默认 `false`   |
+| `DB_POOL_SIZE`                           | 数据库连接池大小，默认 10        |
+
+缺少必填项时容器会直接启动失败，不会带着错误配置运行。`prod` 配置还会：日志输出为 JSON（ECS 格式，便于 CloudWatch 检索）、按 `X-Forwarded-*` 识别 HTTPS 与客户端 IP、关闭 Swagger 接口文档。健康检查地址为 `/actuator/health`。
+
+本地模拟生产环境运行：
+
+```bash
+mise run build:image
+docker run --rm -p 8081:8080 \
+  -e DB_URL=jdbc:postgresql://host.docker.internal:5432/raku -e DB_USERNAME=raku -e DB_PASSWORD=raku \
+  -e APP_JWT_SECRET=local-test-secret-at-least-32-bytes!! raku-sample-api
+```
+
+**数据库版本**：本地 `compose.yaml` 与测试使用 PostgreSQL 18，与 RDS 正式支持的大版本保持一致。升级大版本前，先确认 RDS 已正式支持。
+
+## 提交规范
+
+提交时由 lefthook（配置见 `lefthook.yml`）自动执行：前端 ESLint + Prettier，后台 Spotless（palantir-java-format），只处理本次改动的文件。提交信息由 cog 检查，需符合 [Conventional Commits](https://www.conventionalcommits.org/)，例如 `feat: 新增角色管理`。

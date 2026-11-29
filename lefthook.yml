@@ -1,0 +1,29 @@
+# Git 提交钩子（lefthook）。启用：mise run setup（内部执行 lefthook install）
+# 临时跳过：git commit --no-verify
+
+pre-commit:
+  parallel: true
+  jobs:
+    - name: 前端 ESLint
+      root: frontend/
+      glob: '*.{ts,tsx}'
+      run: pnpm exec eslint --fix {staged_files}
+      stage_fixed: true
+
+    - name: 前端 Prettier
+      root: frontend/
+      glob: '*.{ts,tsx,css,json,md}'
+      run: pnpm exec prettier --write {staged_files}
+      stage_fixed: true
+
+    - name: 后台 Spotless
+      root: backend/
+      glob: '*.java'
+      run: ./mvnw -q spotless:apply
+      stage_fixed: true
+
+# 提交信息需符合 Conventional Commits，例如：feat: 新增角色管理
+commit-msg:
+  jobs:
+    - name: 提交信息格式
+      run: cog verify --file {1}

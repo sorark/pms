@@ -1,0 +1,9 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "types": ["vite/client", "vitest/globals", "@testing-library/jest-dom", "node"],
+    // 仅供 shadcn CLI 生成文件时解析路径；框架代码中禁止使用 @/（ESLint 会报错），一律用相对路径
+    "paths": { "@/*": ["./src/*"] }
+  },
+  "include": ["src", "types", "test", "scripts", ".storybook", "vite.config.ts"]
+}

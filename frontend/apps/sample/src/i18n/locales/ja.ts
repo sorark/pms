@@ -1,0 +1,106 @@
+import type { AppMessages } from './zh-CN'
+
+const ja = {
+  app: {
+    name: 'Raku Admin',
+    demoAccounts: 'デモアカウント：admin / admin123 または viewer / viewer123',
+  },
+  menu: {
+    dashboard: 'ダッシュボード',
+    system: 'システム管理',
+    users: 'ユーザー管理',
+    examples: 'コンポーネント例',
+    formExample: 'フォーム部品',
+  },
+  dashboard: {
+    title: 'ダッシュボード',
+    description: '業務データの概要',
+    vsYesterday: '前日比',
+    trendTitle: '直近 14 日間の推移',
+    trendDescription: 'アクセス数と注文数',
+    visits: 'アクセス数',
+    orders: '注文数',
+    cards: {
+      users: 'ユーザー総数',
+      visits: '本日のアクセス',
+      orders: '本日の注文',
+      revenue: '本日の売上',
+    },
+  },
+  user: {
+    title: 'ユーザー管理',
+    description: 'ユーザー・ロール・ステータスを管理します',
+    create: 'ユーザーを作成',
+    edit: 'ユーザーを編集',
+    deleteConfirm: 'ユーザー「{{name}}」を削除しますか？',
+    selected: '{{count}} 件選択中',
+    keyword: 'キーワード',
+    keywordPlaceholder: '氏名 / メールアドレス',
+    fields: {
+      name: '氏名',
+      email: 'メールアドレス',
+      role: 'ロール',
+      status: 'ステータス',
+      createdAt: '作成日時',
+    },
+    roles: {
+      admin: '管理者',
+      editor: '編集者',
+      viewer: '閲覧者',
+    },
+    statuses: {
+      active: '有効',
+      disabled: '無効',
+    },
+  },
+  examples: {
+    title: 'フォーム部品',
+    description:
+      'SchemaForm 設定駆動フォーム：zod バリデーション + 多様なフィールド + カスタム描画',
+    drawer: 'ドロワーフォーム',
+    drawerDescription: '項目が多い場合は DrawerForm を使用します',
+    openDrawer: 'ドロワーフォームを開く',
+    submitted: '送信しました：{{name}}',
+    validated: 'バリデーション成功',
+    newProject: 'プロジェクト作成',
+    allFieldTypes: 'すべてのフィールドタイプの例',
+    result: '送信結果',
+    resultDescription: 'Descriptions による詳細表示',
+    resultEmpty: '送信後にここに表示されます',
+    others: 'その他の部品',
+    fields: {
+      name: '名称',
+      note: 'メモ',
+      title: 'タイトル',
+      titlePlaceholder: 'プロジェクト名',
+      category: 'カテゴリ',
+      budget: '予算（円）',
+      publishAt: '公開日',
+      priority: '優先度',
+      public: '公開',
+      publicHint: '公開すると全員が閲覧できます',
+      remark: '備考',
+      files: '添付ファイル',
+      agree: '利用規約を読み、同意します',
+    },
+    categories: {
+      product: 'プロダクト',
+      ops: '運用',
+      tech: '技術',
+    },
+    priorities: {
+      low: '低',
+      medium: '中',
+      high: '高',
+    },
+    tags: {
+      default: 'デフォルト',
+      processing: '処理中',
+      success: '成功',
+      warning: '警告',
+      error: '失敗',
+    },
+  },
+} satisfies AppMessages
+
+export default ja

@@ -1,0 +1,2 @@
+org.springframework.boot.EnvironmentPostProcessor=\
+com.raku.framework.core.i18n.FrameworkMessagesEnvironmentPostProcessor

@@ -1,0 +1,111 @@
+import type { Widen } from '@raku/framework/i18n'
+
+/**
+ * 示例系统文案（简体中文，基准语言）。框架通用文案（common、table、validation 等）由 @raku/framework 提供，
+ * 这里只放本系统的文案，顶层 key 不能与框架重名。
+ */
+const zhCN = {
+  app: {
+    name: 'Raku Admin',
+    demoAccounts: '演示账号 admin / admin123 或 viewer / viewer123',
+  },
+  menu: {
+    dashboard: '仪表盘',
+    system: '系统管理',
+    users: '用户管理',
+    examples: '组件示例',
+    formExample: '表单控件',
+  },
+  dashboard: {
+    title: '仪表盘',
+    description: '业务数据概览',
+    vsYesterday: '较昨日',
+    trendTitle: '近 14 天趋势',
+    trendDescription: '访问量与订单量',
+    visits: '访问量',
+    orders: '订单量',
+    cards: {
+      users: '用户总数',
+      visits: '今日访问',
+      orders: '今日订单',
+      revenue: '今日收入',
+    },
+  },
+  user: {
+    title: '用户管理',
+    description: '管理系统用户、角色与状态',
+    create: '新建用户',
+    edit: '编辑用户',
+    deleteConfirm: '删除用户「{{name}}」？',
+    selected: '已选择 {{count}} 项',
+    keyword: '关键字',
+    keywordPlaceholder: '姓名 / 邮箱',
+    fields: {
+      name: '姓名',
+      email: '邮箱',
+      role: '角色',
+      status: '状态',
+      createdAt: '创建时间',
+    },
+    roles: {
+      admin: '管理员',
+      editor: '编辑',
+      viewer: '访客',
+    },
+    statuses: {
+      active: '正常',
+      disabled: '禁用',
+    },
+  },
+  examples: {
+    title: '表单控件',
+    description: 'SchemaForm 配置驱动表单：zod 校验 + 多种字段类型 + 自定义渲染',
+    drawer: '抽屉表单',
+    drawerDescription: '字段较多时使用 DrawerForm',
+    openDrawer: '打开抽屉表单',
+    submitted: '已提交：{{name}}',
+    validated: '校验通过',
+    newProject: '新建项目',
+    allFieldTypes: '所有字段类型示例',
+    result: '提交结果',
+    resultDescription: 'Descriptions 详情展示',
+    resultEmpty: '提交表单后显示',
+    others: '其他控件',
+    fields: {
+      name: '名称',
+      note: '备注',
+      title: '标题',
+      titlePlaceholder: '项目标题',
+      category: '分类',
+      budget: '预算（元）',
+      publishAt: '发布日期',
+      priority: '优先级',
+      public: '公开',
+      publicHint: '公开后所有人可见',
+      remark: '备注',
+      files: '附件',
+      agree: '我已阅读并同意相关条款',
+    },
+    categories: {
+      product: '产品',
+      ops: '运营',
+      tech: '技术',
+    },
+    priorities: {
+      low: '低',
+      medium: '中',
+      high: '高',
+    },
+    tags: {
+      default: '默认',
+      processing: '进行中',
+      success: '成功',
+      warning: '警告',
+      error: '失败',
+    },
+  },
+} as const
+
+export default zhCN
+
+export type AppMessages = Widen<typeof zhCN>

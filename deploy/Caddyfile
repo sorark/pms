@@ -1,0 +1,38 @@
+# 测试服务器入口：自动 HTTPS（Let's Encrypt），路由规则与将来的 CloudFront 一致
+#   /api/*  → 后台
+#   其他    → 前端静态文件（单页应用，找不到的路径回退到 index.html）
+
+{
+	email {$ACME_EMAIL}
+}
+
+{$DOMAIN} {
+	encode zstd gzip
+
+	header {
+		# 测试环境不允许搜索引擎收录
+		X-Robots-Tag "noindex, nofollow"
+		-Server
+	}
+
+	# 接口：后台自己用 JWT 鉴权，这里不再加访问密码（两者都用 Authorization 头，会冲突）
+	handle /api/* {
+		reverse_proxy api:8080
+	}
+
+	# 前端：整站加一层访问密码，防止测试环境被公开访问
+	handle {
+		basic_auth {
+			{$BASIC_AUTH_USER} {$BASIC_AUTH_HASH}
+		}
+
+		# 带 hash 的构建产物可长期缓存；index.html 每次校验，保证发布后立即生效
+		@assets path /assets/*
+		header @assets Cache-Control "public, max-age=31536000, immutable"
+		header ?Cache-Control "no-cache"
+
+		root * /srv
+		try_files {path} /index.html
+		file_server
+	}
+}

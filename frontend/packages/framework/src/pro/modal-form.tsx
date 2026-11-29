@@ -1,0 +1,160 @@
+import { useId, useState, type ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
+import type { FieldValues } from 'react-hook-form'
+import type { z } from 'zod'
+import { Button } from '../ui/button'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from '../ui/dialog'
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetFooter,
+  SheetHeader,
+  SheetTitle,
+  SheetTrigger,
+} from '../ui/sheet'
+import { SchemaForm, type SchemaFormProps } from './schema-form'
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type AnySchema = z.ZodType<FieldValues, any>
+
+export interface ModalFormProps<S extends AnySchema> extends Omit<
+  SchemaFormProps<S>,
+  'id' | 'footer' | 'onSubmit'
+> {
+  title: ReactNode
+  description?: ReactNode
+  /** 触发按钮（非受控用法） */
+  trigger?: ReactNode
+  open?: boolean
+  onOpenChange?: (open: boolean) => void
+  /** 返回 Promise：resolve 后自动关闭，reject 则保持打开 */
+  onSubmit: (values: z.output<S>) => unknown | Promise<unknown>
+  submitText?: string
+  cancelText?: string
+  /** 弹窗宽度 class，如 sm:max-w-2xl */
+  widthClassName?: string
+}
+
+function useModalState(open?: boolean, onOpenChange?: (o: boolean) => void) {
+  const [inner, setInner] = useState(false)
+  const isOpen = open ?? inner
+  const setOpen = (o: boolean) => {
+    if (open === undefined) setInner(o)
+    onOpenChange?.(o)
+  }
+  return [isOpen, setOpen] as const
+}
+
+function useSubmit<S extends AnySchema>(
+  onSubmit: ModalFormProps<S>['onSubmit'],
+  close: () => void,
+) {
+  const [submitting, setSubmitting] = useState(false)
+  const handle = async (values: z.output<S>) => {
+    setSubmitting(true)
+    try {
+      await onSubmit(values)
+      close()
+    } catch {
+      /* 错误已由请求层提示，保持弹窗打开 */
+    } finally {
+      setSubmitting(false)
+    }
+  }
+  return { submitting, handle }
+}
+
+/** 弹窗表单：Dialog + SchemaForm，提交自动 loading、成功自动关闭 */
+export function ModalForm<S extends AnySchema>({
+  title,
+  description,
+  trigger,
+  open,
+  onOpenChange,
+  onSubmit,
+  submitText,
+  cancelText,
+  widthClassName,
+  ...formProps
+}: ModalFormProps<S>) {
+  const { t } = useTranslation()
+  const formId = useId()
+  const [isOpen, setOpen] = useModalState(open, onOpenChange)
+  const { submitting, handle } = useSubmit<S>(onSubmit, () => setOpen(false))
+
+  return (
+    <Dialog open={isOpen} onOpenChange={(o) => !submitting && setOpen(o)}>
+      {trigger && <DialogTrigger asChild>{trigger}</DialogTrigger>}
+      <DialogContent className={widthClassName}>
+        <DialogHeader>
+          <DialogTitle>{title}</DialogTitle>
+          <DialogDescription className={description ? undefined : 'sr-only'}>
+            {description ?? title}
+          </DialogDescription>
+        </DialogHeader>
+        {isOpen && <SchemaForm {...formProps} id={formId} onSubmit={handle} />}
+        <DialogFooter>
+          <Button variant="outline" onClick={() => setOpen(false)} disabled={submitting}>
+            {cancelText ?? t('common.cancel')}
+          </Button>
+          <Button type="submit" form={formId} loading={submitting}>
+            {submitText ?? t('common.ok')}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+/** 抽屉表单：适合字段较多的场景 */
+export function DrawerForm<S extends AnySchema>({
+  title,
+  description,
+  trigger,
+  open,
+  onOpenChange,
+  onSubmit,
+  submitText,
+  cancelText,
+  widthClassName = 'sm:max-w-lg',
+  ...formProps
+}: ModalFormProps<S>) {
+  const { t } = useTranslation()
+  const formId = useId()
+  const [isOpen, setOpen] = useModalState(open, onOpenChange)
+  const { submitting, handle } = useSubmit<S>(onSubmit, () => setOpen(false))
+
+  return (
+    <Sheet open={isOpen} onOpenChange={(o) => !submitting && setOpen(o)}>
+      {trigger && <SheetTrigger asChild>{trigger}</SheetTrigger>}
+      <SheetContent className={widthClassName}>
+        <SheetHeader>
+          <SheetTitle>{title}</SheetTitle>
+          <SheetDescription className={description ? undefined : 'sr-only'}>
+            {description ?? title}
+          </SheetDescription>
+        </SheetHeader>
+        <div className="flex-1 overflow-y-auto px-4">
+          {isOpen && <SchemaForm {...formProps} id={formId} onSubmit={handle} />}
+        </div>
+        <SheetFooter className="flex-row justify-end">
+          <Button variant="outline" onClick={() => setOpen(false)} disabled={submitting}>
+            {cancelText ?? t('common.cancel')}
+          </Button>
+          <Button type="submit" form={formId} loading={submitting}>
+            {submitText ?? t('common.ok')}
+          </Button>
+        </SheetFooter>
+      </SheetContent>
+    </Sheet>
+  )
+}

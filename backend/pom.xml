@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+	<modelVersion>4.0.0</modelVersion>
+	<!--
+		后台根工程：统一管理依赖版本和构建插件。
+		framework/ 下是框架模块（所有业务系统共用），apps/ 下是业务系统（各自独立打包部署）。
+		依赖方向只能是 apps → framework，业务系统之间不能互相依赖。
+	-->
+	<parent>
+		<groupId>org.springframework.boot</groupId>
+		<artifactId>spring-boot-starter-parent</artifactId>
+		<version>4.2.0</version>
+		<relativePath/>
+	</parent>
+	<groupId>com.raku</groupId>
+	<artifactId>raku-parent</artifactId>
+	<version>0.1.0-SNAPSHOT</version>
+	<packaging>pom</packaging>
+	<name>raku-parent</name>
+
+	<modules>
+		<module>framework/raku-core</module>
+		<module>framework/raku-security</module>
+		<module>apps/sample</module>
+	</modules>
+
+	<properties>
+		<java.version>25</java.version>
+		<springdoc.version>3.2.1</springdoc.version>
+		<spotless.version>3.12.0</spotless.version>
+		<palantir-java-format.version>2.103.0</palantir-java-format.version>
+		<!-- 只有业务系统可以 spring-boot:run（框架模块是类库，没有启动类）；业务系统 pom 中设为 false -->
+		<spring-boot.run.skip>true</spring-boot.run.skip>
+	</properties>
+
+	<dependencyManagement>
+		<dependencies>
+			<dependency>
+				<groupId>com.raku</groupId>
+				<artifactId>raku-core</artifactId>
+				<version>${project.version}</version>
+			</dependency>
+			<dependency>
+				<groupId>com.raku</groupId>
+				<artifactId>raku-security</artifactId>
+				<version>${project.version}</version>
+			</dependency>
+			<dependency>
+				<groupId>org.springdoc</groupId>
+				<artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
+				<version>${springdoc.version}</version>
+			</dependency>
+		</dependencies>
+	</dependencyManagement>
+
+	<build>
+		<plugins>
+			<!-- 代码格式化：./mvnw spotless:apply（提交时 lefthook 自动执行） -->
+			<plugin>
+				<groupId>com.diffplug.spotless</groupId>
+				<artifactId>spotless-maven-plugin</artifactId>
+				<version>${spotless.version}</version>
+				<configuration>
+					<java>
+						<palantirJavaFormat>
+							<version>${palantir-java-format.version}</version>
+						</palantirJavaFormat>
+						<removeUnusedImports/>
+					</java>
+				</configuration>
+			</plugin>
+		</plugins>
+	</build>
+</project>
