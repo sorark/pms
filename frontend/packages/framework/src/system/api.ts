@@ -1,6 +1,6 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
-import { http } from '../core/request'
+import { http, isOptimisticLockError } from '../core/request'
 import type { PageResult } from '../core/types/api'
 import { tr } from '../i18n/translate'
 import type {
@@ -101,6 +101,12 @@ function useWrite<A>(
     onSuccess: async () => {
       toast.success(message())
       await Promise.all(invalidate.map((queryKey) => qc.invalidateQueries({ queryKey })))
+    },
+    // 已被他人修改：刷新列表，让用户重新打开时拿到最新数据和版本
+    onError: async (e) => {
+      if (isOptimisticLockError(e)) {
+        await Promise.all(invalidate.map((queryKey) => qc.invalidateQueries({ queryKey })))
+      }
     },
   })
 }

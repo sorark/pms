@@ -65,12 +65,16 @@ class SystemManagementApiTest extends ApiTestSupport {
         mvc.perform(get("/api/system/users").header(HttpHeaders.AUTHORIZATION, newbie))
                 .andExpect(status().isForbidden());
 
-        // 改为编辑角色：同一个 token 立即拥有新权限
-        mvc.perform(json(
+        // 改为编辑角色：同一个 token 立即拥有新权限（version 取自新建结果）
+        var updated = mvc.perform(json(
                         put("/api/system/users/" + id),
                         admin,
-                        "{\"name\":\"新人\",\"roleIds\":[\"" + roleId(admin, "editor") + "\"],\"status\":\"active\"}"))
-                .andExpect(status().isOk());
+                        "{\"name\":\"新人\",\"roleIds\":[\"" + roleId(admin, "editor") + "\"],\"status\":\"active\","
+                                + "\"version\":" + JsonPath.read(created, "$.version") + "}"))
+                .andExpect(status().isOk())
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
         mvc.perform(get("/api/system/users").header(HttpHeaders.AUTHORIZATION, newbie))
                 .andExpect(status().isOk());
 
@@ -78,7 +82,8 @@ class SystemManagementApiTest extends ApiTestSupport {
         mvc.perform(json(
                         put("/api/system/users/" + id),
                         admin,
-                        "{\"name\":\"新人\",\"roleIds\":[],\"status\":\"disabled\"}"))
+                        "{\"name\":\"新人\",\"roleIds\":[],\"status\":\"disabled\",\"version\":"
+                                + JsonPath.read(updated, "$.version") + "}"))
                 .andExpect(status().isOk());
         mvc.perform(get("/api/customers").header(HttpHeaders.AUTHORIZATION, newbie))
                 .andExpect(status().isUnauthorized());
@@ -104,10 +109,12 @@ class SystemManagementApiTest extends ApiTestSupport {
         mvc.perform(delete("/api/system/users/" + adminId).header(HttpHeaders.AUTHORIZATION, admin))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("error.cannotDeleteSelf"));
+        int adminVersion = JsonPath.read(
+                body(get("/api/system/users/" + adminId).header(HttpHeaders.AUTHORIZATION, admin)), "$.version");
         mvc.perform(json(
                         put("/api/system/users/" + adminId),
                         admin,
-                        "{\"name\":\"管理员\",\"roleIds\":[],\"status\":\"active\"}"))
+                        "{\"name\":\"管理员\",\"roleIds\":[],\"status\":\"active\",\"version\":" + adminVersion + "}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("error.lastAdmin"));
     }
@@ -151,7 +158,7 @@ class SystemManagementApiTest extends ApiTestSupport {
         mvc.perform(json(
                         put("/api/system/depts/" + dev),
                         admin,
-                        "{\"parentId\":\"" + team + "\",\"name\":\"研发部\",\"sort\":1}"))
+                        "{\"parentId\":\"" + team + "\",\"name\":\"研发部\",\"sort\":1,\"version\":0}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("error.deptParentInvalid"));
         mvc.perform(delete("/api/system/depts/" + head).header(HttpHeaders.AUTHORIZATION, admin))
@@ -168,5 +175,45 @@ class SystemManagementApiTest extends ApiTestSupport {
                 .andExpect(status().isForbidden());
         mvc.perform(get("/api/system/roles").header(HttpHeaders.AUTHORIZATION, viewer))
                 .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void staleVersionIsRejectedWithConflict() throws Exception {
+        var admin = adminToken();
+        var depts = body(get("/api/system/depts").header(HttpHeaders.AUTHORIZATION, admin));
+        String sales = JsonPath.<java.util.List<String>>read(depts, "$[?(@.name=='销售部')].id")
+                .getFirst();
+        String head = JsonPath.<java.util.List<String>>read(depts, "$[?(@.name=='总部')].id")
+                .getFirst();
+        var update = "{\"parentId\":\"" + head + "\",\"name\":\"%s\",\"sort\":2,\"version\":%d}";
+
+        // A、B 都读到 version 0；A 先保存成功（version 变为 1）
+        mvc.perform(json(put("/api/system/depts/" + sales), admin, update.formatted("销售一部", 0)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.version").value(1));
+        // B 用旧的 version 0 保存：409，提示已被他人修改，A 的修改不会被覆盖
+        mvc.perform(json(put("/api/system/depts/" + sales), admin, update.formatted("销售二部", 0))
+                        .header(HttpHeaders.ACCEPT_LANGUAGE, "zh-CN"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("error.optimisticLock"))
+                .andExpect(jsonPath("$.message").value("该数据已被他人修改，你的修改未保存。请重新打开后再编辑"));
+        // 缺少 version：400
+        mvc.perform(json(
+                        put("/api/system/depts/" + sales),
+                        admin,
+                        "{\"parentId\":\"" + head + "\",\"name\":\"x\",\"sort\":2}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("error.versionRequired"));
+    }
+
+    @Test
+    void loginDoesNotBumpUserVersion() throws Exception {
+        var admin = adminToken();
+        var list = body(get("/api/system/users?keyword=user5").header(HttpHeaders.AUTHORIZATION, admin));
+        String id = JsonPath.read(list, "$.list[0].id");
+        int before = JsonPath.read(list, "$.list[0].version");
+        login("user5", "viewer123"); // 更新最后登录时间
+        mvc.perform(get("/api/system/users/" + id).header(HttpHeaders.AUTHORIZATION, admin))
+                .andExpect(jsonPath("$.version").value(before));
     }
 }

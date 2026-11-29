@@ -47,6 +47,10 @@ export function setUnauthorizedHandler(handler: () => void) {
   onUnauthorized = handler
 }
 
+/** 是否为乐观锁冲突（数据已被他人修改，后台返回 409 error.optimisticLock） */
+export const isOptimisticLockError = (e: unknown) =>
+  e instanceof ApiError && e.code === 'error.optimisticLock'
+
 /** 由响应状态和响应体生成 ApiError；401 时退出登录并跳转（XHR 上传等非 ky 请求也使用） */
 export function apiErrorFrom(status: number, body: unknown): ApiError {
   const data: Partial<ApiErrorBody> = body && typeof body === 'object' ? (body as ApiErrorBody) : {}

@@ -370,6 +370,8 @@ export interface components {
             roleIds: string[];
             /** @enum {string} */
             status: "active" | "disabled";
+            /** Format: int64 */
+            version: number;
         };
         UserResponse: {
             /** Format: uuid */
@@ -386,6 +388,8 @@ export interface components {
             locked: boolean;
             /** Format: date-time */
             lastLoginAt?: string | null;
+            /** Format: int64 */
+            version: number;
             /** Format: date-time */
             createdAt: string;
         };
@@ -396,6 +400,8 @@ export interface components {
             name: string;
             description?: string | null;
             permissions: string[];
+            /** Format: int64 */
+            version: number;
         };
         RoleResponse: {
             /** Format: uuid */
@@ -405,6 +411,8 @@ export interface components {
             description?: string | null;
             builtIn: boolean;
             permissions: string[];
+            /** Format: int64 */
+            version: number;
             /** Format: date-time */
             createdAt: string;
         };
@@ -414,6 +422,8 @@ export interface components {
             name: string;
             /** Format: int32 */
             sort?: number;
+            /** Format: int64 */
+            version?: number | null;
         };
         DeptResponse: {
             /** Format: uuid */
@@ -423,6 +433,8 @@ export interface components {
             name: string;
             /** Format: int32 */
             sort: number;
+            /** Format: int64 */
+            version: number;
             /** Format: date-time */
             createdAt: string;
         };
@@ -434,6 +446,8 @@ export interface components {
             level: "key" | "normal" | "potential";
             /** @enum {string} */
             status: "active" | "inactive";
+            /** Format: int64 */
+            version?: number | null;
         };
         CustomerResponse: {
             /** Format: uuid */
@@ -444,6 +458,8 @@ export interface components {
             level: "key" | "normal" | "potential";
             /** @enum {string} */
             status: "active" | "inactive";
+            /** Format: int64 */
+            version: number;
             /** Format: date-time */
             createdAt: string;
         };

@@ -3,6 +3,7 @@ package com.sorark.sample.customer;
 import com.sorark.raku.core.api.PageResult;
 import com.sorark.raku.core.api.Pageables;
 import com.sorark.raku.core.error.ApiException;
+import com.sorark.raku.core.error.OptimisticLock;
 import com.sorark.sample.customer.CustomerDtos.CustomerQuery;
 import com.sorark.sample.customer.CustomerDtos.CustomerRequest;
 import com.sorark.sample.customer.CustomerDtos.CustomerResponse;
@@ -48,10 +49,12 @@ public class CustomerService {
     public CustomerResponse update(UUID id, CustomerRequest request) {
         var r = request.normalized();
         var customer = find(id);
+        OptimisticLock.check(r.version(), customer.getVersion());
         if (repository.existsByEmailIgnoreCaseAndIdNot(r.email(), id)) {
             throw ApiException.conflict("error.emailExists");
         }
         customer.update(r.name(), r.email(), r.level(), r.status());
+        repository.flush(); // 让返回的 version 是更新后的值
         return CustomerResponse.from(customer);
     }
 

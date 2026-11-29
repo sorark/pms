@@ -1,6 +1,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { tr } from '../i18n/translate'
+import { isOptimisticLockError } from './request'
 import type { PageResult } from './types/api'
 
 export interface CrudApi<T, Q, F> {
@@ -59,6 +60,10 @@ export function createCrudHooks<T, Q, F>(resource: string, api: CrudApi<T, Q, F>
         onSuccess: () => {
           toast.success(tr('common.saveSuccess'))
           return qc.invalidateQueries({ queryKey: keys.all })
+        },
+        // 已被他人修改：刷新列表，让用户重新打开时拿到最新数据和版本
+        onError: (e) => {
+          if (isOptimisticLockError(e)) return qc.invalidateQueries({ queryKey: keys.all })
         },
       })
     },

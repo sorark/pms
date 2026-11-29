@@ -15,12 +15,14 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
+import jakarta.persistence.Version;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Collection;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
+import org.hibernate.annotations.OptimisticLock;
 
 /** 系统用户（可登录的账号）。角色、部门以 ID 引用。 */
 @Entity
@@ -32,10 +34,15 @@ public class SysUser {
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
 
+    /** 乐观锁版本号，见 OptimisticLock */
+    @Version
+    private long version;
+
     @Column(nullable = false, unique = true, length = 50, updatable = false)
     private String username;
 
     @AuditIgnore
+    @OptimisticLock(excluded = true) // 登录、改密码不影响他人编辑资料
     @Column(nullable = false, length = 100)
     private String passwordHash;
 
@@ -59,16 +66,20 @@ public class SysUser {
     private Set<UUID> roleIds = new HashSet<>();
 
     @AuditIgnore
+    @OptimisticLock(excluded = true) // 登录、改密码不影响他人编辑资料
     @Column(nullable = false)
     private int failedAttempts;
 
     @AuditIgnore
+    @OptimisticLock(excluded = true) // 登录、改密码不影响他人编辑资料
     private Instant lockedUntil;
 
     @AuditIgnore
+    @OptimisticLock(excluded = true) // 登录、改密码不影响他人编辑资料
     private Instant lastLoginAt;
 
     @AuditIgnore
+    @OptimisticLock(excluded = true) // 登录、改密码不影响他人编辑资料
     private Instant passwordChangedAt;
 
     @Column(nullable = false, updatable = false)
@@ -190,5 +201,9 @@ public class SysUser {
 
     public Instant getCreatedAt() {
         return createdAt;
+    }
+
+    public long getVersion() {
+        return version;
     }
 }

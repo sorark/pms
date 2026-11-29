@@ -5,6 +5,7 @@ export {
   apiErrorFrom,
   authHeaders,
   http,
+  isOptimisticLockError,
   setUnauthorizedHandler,
   type RequestOptions,
 } from './request'

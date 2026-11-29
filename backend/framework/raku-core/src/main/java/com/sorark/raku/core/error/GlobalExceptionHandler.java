@@ -7,6 +7,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -52,6 +53,12 @@ public class GlobalExceptionHandler {
     @ExceptionHandler({HttpMessageNotReadableException.class, MethodArgumentTypeMismatchException.class})
     ResponseEntity<ErrorResponse> handleBadRequest(Exception e) {
         return respond(HttpStatus.BAD_REQUEST, "error.badRequest");
+    }
+
+    /** 数据库层的乐观锁冲突（两个请求几乎同时保存同一条数据） */
+    @ExceptionHandler(OptimisticLockingFailureException.class)
+    ResponseEntity<ErrorResponse> handleOptimisticLock(OptimisticLockingFailureException e) {
+        return respond(HttpStatus.CONFLICT, OptimisticLock.ERROR_CODE);
     }
 
     @ExceptionHandler(MaxUploadSizeExceededException.class)

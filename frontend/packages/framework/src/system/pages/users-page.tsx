@@ -307,6 +307,7 @@ export function UsersPage() {
             deptId: editingUser.deptId ?? NONE,
             roleIds: editingUser.roleIds,
             status: editingUser.status,
+            version: editingUser.version,
           }}
           onSubmit={(values) => update.mutateAsync({ id: editingUser.id, data: values })}
         />

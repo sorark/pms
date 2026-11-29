@@ -28,6 +28,8 @@ export const customerFormSchema = z.object({
     zodMsg('validation.select', () => ({ label: tr('customer.fields.level') })),
   ),
   status: z.enum(CUSTOMER_STATUSES),
+  /** 编辑时为读取时的 version（乐观锁），新建时不传 */
+  version: z.number().nullable().optional(),
 })
 export type CustomerFormValues = z.infer<typeof customerFormSchema>
 

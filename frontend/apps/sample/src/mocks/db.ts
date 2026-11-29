@@ -11,6 +11,7 @@ function seedCustomers(count: number): Customer[] {
     email: `customer${i + 1}@example.com`,
     level: CUSTOMER_LEVELS[i % CUSTOMER_LEVELS.length],
     status: CUSTOMER_STATUSES[i % 5 === 0 ? 1 : 0],
+    version: 0,
     createdAt: new Date(base + i * 86_400_000 * 3).toISOString(),
   }))
 }

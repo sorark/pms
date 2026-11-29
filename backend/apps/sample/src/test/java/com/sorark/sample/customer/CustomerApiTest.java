@@ -58,9 +58,10 @@ class CustomerApiTest extends ApiTestSupport {
         mvc.perform(put("/api/customers/" + id)
                         .header(HttpHeaders.AUTHORIZATION, token)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(NEW_CUSTOMER.replace("测试客户", "改名客户")))
+                        .content(NEW_CUSTOMER.replace("测试客户", "改名客户").replace("}", ",\"version\":0}")))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.name").value("改名客户"));
+                .andExpect(jsonPath("$.name").value("改名客户"))
+                .andExpect(jsonPath("$.version").value(1));
 
         mvc.perform(delete("/api/customers/" + id).header(HttpHeaders.AUTHORIZATION, token))
                 .andExpect(status().isNoContent());

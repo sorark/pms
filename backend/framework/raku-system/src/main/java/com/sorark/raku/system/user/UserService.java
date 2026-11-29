@@ -3,6 +3,7 @@ package com.sorark.raku.system.user;
 import com.sorark.raku.core.api.PageResult;
 import com.sorark.raku.core.api.Pageables;
 import com.sorark.raku.core.error.ApiException;
+import com.sorark.raku.core.error.OptimisticLock;
 import com.sorark.raku.system.dept.DeptRepository;
 import com.sorark.raku.system.role.Role;
 import com.sorark.raku.system.role.RoleRepository;
@@ -74,6 +75,7 @@ public class UserService {
     @Transactional
     public UserResponse update(UUID id, UserUpdateRequest r, UUID currentUserId) {
         var user = find(id);
+        OptimisticLock.check(r.version(), user.getVersion());
         validateRefs(r.deptId(), r.roleIds());
         if (id.equals(currentUserId) && r.status() != UserStatus.ACTIVE) {
             throw ApiException.badRequest("error.cannotDisableSelf");
@@ -84,6 +86,7 @@ public class UserService {
         if (wasActiveAdmin && !staysActiveAdmin) ensureAnotherAdmin();
         user.update(
                 r.name().trim(), blankToNull(r.email()), blankToNull(r.phone()), r.deptId(), r.roleIds(), r.status());
+        repository.flush(); // 让返回的 version 是更新后的值
         return UserResponse.from(user, clock.instant());
     }
 

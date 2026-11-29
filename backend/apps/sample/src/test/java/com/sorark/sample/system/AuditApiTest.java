@@ -44,7 +44,7 @@ class AuditApiTest extends ApiTestSupport {
                                 .header(HttpHeaders.AUTHORIZATION, admin)
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(
-                                        "{\"name\":\"审计客户改\",\"email\":\"audit@example.com\",\"level\":\"key\",\"status\":\"active\"}"))
+                                        "{\"name\":\"审计客户改\",\"email\":\"audit@example.com\",\"level\":\"key\",\"status\":\"active\",\"version\":0}"))
                 .andExpect(status().isOk());
         mvc.perform(delete("/api/customers/" + id).header(HttpHeaders.AUTHORIZATION, admin))
                 .andExpect(status().isNoContent());
@@ -110,10 +110,12 @@ class AuditApiTest extends ApiTestSupport {
                 .content("{\"code\":\"audit-test\",\"name\":\"审计测试\",\"permissions\":[\"customer:view\"]}"));
         String id = JsonPath.read(created, "$.id");
         try {
-            mvc.perform(put("/api/system/roles/" + id)
-                            .header(HttpHeaders.AUTHORIZATION, admin)
-                            .contentType(MediaType.APPLICATION_JSON)
-                            .content("{\"name\":\"审计测试\",\"permissions\":[\"customer:view\",\"customer:edit\"]}"))
+            mvc.perform(
+                            put("/api/system/roles/" + id)
+                                    .header(HttpHeaders.AUTHORIZATION, admin)
+                                    .contentType(MediaType.APPLICATION_JSON)
+                                    .content(
+                                            "{\"name\":\"审计测试\",\"permissions\":[\"customer:view\",\"customer:edit\"],\"version\":0}"))
                     .andExpect(status().isOk());
             mvc.perform(get("/api/system/audit-changes?entityType=role&entityId=" + id)
                             .header(HttpHeaders.AUTHORIZATION, admin))

@@ -150,6 +150,7 @@ export function DeptsPage() {
                   parentId: editingDept.parentId ?? NONE,
                   name: editingDept.name,
                   sort: editingDept.sort,
+                  version: editingDept.version,
                 }
               : {
                   parentId: editing.mode === 'create' ? (editing.parentId ?? NONE) : NONE,

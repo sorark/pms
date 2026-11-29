@@ -38,4 +38,24 @@ describe('customersApi（MSW）', () => {
     const after = await customersApi.list({ page: 1, pageSize: 10, keyword: '新客户' })
     expect(after.list[0].email).toBe('new@example.com')
   })
+
+  it('乐观锁：用旧的 version 保存返回 409，不会覆盖他人的修改', async () => {
+    useAuthStore.getState().setAuth('mock-token-u-admin', {
+      id: 'u-admin',
+      username: 'admin',
+      name: '管理员',
+      roles: ['admin'],
+      permissions: ['*'],
+    })
+    const c = await customersApi.detail('1')
+    const values = { name: c.name, email: c.email, level: c.level, status: c.status }
+    // A 先保存成功，version + 1
+    const saved = await customersApi.update('1', { ...values, name: 'A 改的', version: c.version })
+    expect(saved.version).toBe(c.version + 1)
+    // B 用旧 version 保存：409
+    await expect(
+      customersApi.update('1', { ...values, name: 'B 改的', version: c.version }),
+    ).rejects.toMatchObject({ status: 409, code: 'error.optimisticLock' })
+    expect((await customersApi.detail('1')).name).toBe('A 改的')
+  })
 })
