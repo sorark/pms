@@ -13,7 +13,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 
 /** 集成测试基类：真实 PostgreSQL（Testcontainers）+ 演示数据，每个测试结束后回滚。 */
-@SpringBootTest
+@SpringBootTest(properties = "raku.system.file.local-dir=target/test-files")
 @AutoConfigureMockMvc
 @Import(TestcontainersConfiguration.class)
 @Transactional

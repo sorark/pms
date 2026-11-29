@@ -1,5 +1,7 @@
 package com.sorark.raku.system.user;
 
+import com.sorark.raku.system.audit.AuditIgnore;
+import com.sorark.raku.system.audit.Audited;
 import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;
 import jakarta.persistence.ElementCollection;
@@ -22,6 +24,7 @@ import java.util.UUID;
 
 /** 系统用户（可登录的账号）。角色、部门以 ID 引用。 */
 @Entity
+@Audited("user")
 @Table(schema = "sys", name = "app_user")
 public class SysUser {
 
@@ -32,6 +35,7 @@ public class SysUser {
     @Column(nullable = false, unique = true, length = 50, updatable = false)
     private String username;
 
+    @AuditIgnore
     @Column(nullable = false, length = 100)
     private String passwordHash;
 
@@ -54,11 +58,17 @@ public class SysUser {
     @Column(name = "role_id", nullable = false)
     private Set<UUID> roleIds = new HashSet<>();
 
+    @AuditIgnore
     @Column(nullable = false)
     private int failedAttempts;
 
+    @AuditIgnore
     private Instant lockedUntil;
+
+    @AuditIgnore
     private Instant lastLoginAt;
+
+    @AuditIgnore
     private Instant passwordChangedAt;
 
     @Column(nullable = false, updatable = false)

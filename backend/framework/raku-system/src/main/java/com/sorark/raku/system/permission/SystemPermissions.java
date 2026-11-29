@@ -16,6 +16,7 @@ public final class SystemPermissions implements PermissionProvider {
     public static final String ROLE_EDIT = "system:role:edit";
     public static final String DEPT_VIEW = "system:dept:view";
     public static final String DEPT_EDIT = "system:dept:edit";
+    public static final String AUDIT_VIEW = "system:audit:view";
 
     @Override
     public List<PermissionGroup> permissionGroups() {
@@ -34,6 +35,7 @@ public final class SystemPermissions implements PermissionProvider {
                         "system:dept",
                         "permission.system.dept",
                         item(DEPT_VIEW, "permission.view"),
-                        item(DEPT_EDIT, "permission.edit")));
+                        item(DEPT_EDIT, "permission.edit")),
+                PermissionGroup.of("system:audit", "permission.system.audit", item(AUDIT_VIEW, "permission.view")));
     }
 }

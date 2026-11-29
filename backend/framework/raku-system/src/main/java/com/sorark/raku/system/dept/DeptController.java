@@ -1,5 +1,6 @@
 package com.sorark.raku.system.dept;
 
+import com.sorark.raku.system.audit.AuditLog;
 import com.sorark.raku.system.dept.DeptDtos.DeptRequest;
 import com.sorark.raku.system.dept.DeptDtos.DeptResponse;
 import jakarta.validation.Valid;
@@ -36,12 +37,14 @@ public class DeptController {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     @PreAuthorize("hasAuthority('system:dept:edit')")
+    @AuditLog(value = "dept.create", target = "dept")
     public DeptResponse create(@Valid @RequestBody DeptRequest request) {
         return service.create(request);
     }
 
     @PutMapping("/{id}")
     @PreAuthorize("hasAuthority('system:dept:edit')")
+    @AuditLog(value = "dept.update", target = "dept")
     public DeptResponse update(@PathVariable UUID id, @Valid @RequestBody DeptRequest request) {
         return service.update(id, request);
     }
@@ -49,6 +52,7 @@ public class DeptController {
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @PreAuthorize("hasAuthority('system:dept:edit')")
+    @AuditLog(value = "dept.delete", target = "dept")
     public void delete(@PathVariable UUID id) {
         service.delete(id);
     }

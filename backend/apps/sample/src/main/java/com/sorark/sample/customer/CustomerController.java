@@ -1,6 +1,7 @@
 package com.sorark.sample.customer;
 
 import com.sorark.raku.core.api.PageResult;
+import com.sorark.raku.system.audit.AuditLog;
 import com.sorark.sample.customer.CustomerDtos.CustomerQuery;
 import com.sorark.sample.customer.CustomerDtos.CustomerRequest;
 import com.sorark.sample.customer.CustomerDtos.CustomerResponse;
@@ -44,12 +45,14 @@ public class CustomerController {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     @PreAuthorize("hasAuthority('customer:edit')")
+    @AuditLog(value = "customer.create", target = "customer")
     public CustomerResponse create(@Valid @RequestBody CustomerRequest request) {
         return service.create(request);
     }
 
     @PutMapping("/{id}")
     @PreAuthorize("hasAuthority('customer:edit')")
+    @AuditLog(value = "customer.update", target = "customer")
     public CustomerResponse update(@PathVariable UUID id, @Valid @RequestBody CustomerRequest request) {
         return service.update(id, request);
     }
@@ -57,6 +60,7 @@ public class CustomerController {
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @PreAuthorize("hasAuthority('customer:edit')")
+    @AuditLog(value = "customer.delete", target = "customer")
     public void delete(@PathVariable UUID id) {
         service.delete(id);
     }

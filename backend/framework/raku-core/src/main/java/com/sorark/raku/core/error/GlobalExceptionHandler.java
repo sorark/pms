@@ -13,7 +13,10 @@ import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.context.request.RequestAttributes;
+import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 /** 把异常统一转换为本地化的 ErrorResponse（code 即 messages 中的 key）。 */
@@ -42,12 +45,18 @@ public class GlobalExceptionHandler {
                 .getFieldErrors()
                 .forEach(f -> fieldErrors.putIfAbsent(f.getField(), f.getDefaultMessage()));
         var first = fieldErrors.values().stream().findFirst().orElse(messages.get("error.validation"));
+        remember("error.validation");
         return ResponseEntity.badRequest().body(new ErrorResponse(first, "error.validation", fieldErrors));
     }
 
     @ExceptionHandler({HttpMessageNotReadableException.class, MethodArgumentTypeMismatchException.class})
     ResponseEntity<ErrorResponse> handleBadRequest(Exception e) {
         return respond(HttpStatus.BAD_REQUEST, "error.badRequest");
+    }
+
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    ResponseEntity<ErrorResponse> handleTooLarge(MaxUploadSizeExceededException e) {
+        return respond(HttpStatus.CONTENT_TOO_LARGE, "error.payloadTooLarge");
     }
 
     @ExceptionHandler(NoResourceFoundException.class)
@@ -62,6 +71,13 @@ public class GlobalExceptionHandler {
     }
 
     private ResponseEntity<ErrorResponse> respond(HttpStatus status, String code, Object... args) {
+        remember(code);
         return ResponseEntity.status(status).body(new ErrorResponse(messages.get(code, args), code));
+    }
+
+    /** 把错误码记到当前请求上，供操作日志等使用 */
+    private static void remember(String code) {
+        var attrs = RequestContextHolder.getRequestAttributes();
+        if (attrs != null) attrs.setAttribute(ErrorResponse.CODE_ATTRIBUTE, code, RequestAttributes.SCOPE_REQUEST);
     }
 }

@@ -1,5 +1,6 @@
 package com.sorark.sample.customer;
 
+import com.sorark.raku.system.audit.Audited;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -14,6 +15,7 @@ import java.util.UUID;
 
 /** 示例业务实体：客户（演示 crud-module 的标准写法）。 */
 @Entity
+@Audited("customer")
 @Table(name = "customer")
 public class Customer {
 

@@ -3,6 +3,7 @@ package com.sorark.raku.system.auth;
 import com.sorark.raku.core.error.ApiException;
 import com.sorark.raku.security.TokenService;
 import com.sorark.raku.system.RakuSystemProperties;
+import com.sorark.raku.system.audit.AuditContext;
 import com.sorark.raku.system.auth.AuthDtos.CurrentUser;
 import com.sorark.raku.system.auth.AuthDtos.LoginRequest;
 import com.sorark.raku.system.auth.AuthDtos.LoginResponse;
@@ -50,8 +51,12 @@ public class AuthService {
     public LoginResponse login(LoginRequest request) {
         var now = clock.instant();
         // 不区分“用户不存在”和“密码错误”，避免账号枚举
-        var user = users.findByUsernameIgnoreCase(request.username().trim())
+        var username = request.username().trim();
+        AuditContext.setActor(null, username);
+        var user = users.findByUsernameIgnoreCase(username)
                 .orElseThrow(() -> ApiException.badRequest("error.badCredentials"));
+        AuditContext.setActor(user.getId(), user.getUsername());
+        AuditContext.setTarget("user", user.getId().toString());
         if (user.isLocked(now)) throw new ApiException(HttpStatus.FORBIDDEN, "error.accountLocked");
         if (!passwordPolicy.matches(request.password(), user.getPasswordHash())) {
             user.loginFailed(properties.maxLoginFailures(), properties.lockDuration(), now);

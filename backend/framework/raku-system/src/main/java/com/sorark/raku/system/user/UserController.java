@@ -1,6 +1,7 @@
 package com.sorark.raku.system.user;
 
 import com.sorark.raku.core.api.PageResult;
+import com.sorark.raku.system.audit.AuditLog;
 import com.sorark.raku.system.user.UserDtos.PasswordResetRequest;
 import com.sorark.raku.system.user.UserDtos.UserCreateRequest;
 import com.sorark.raku.system.user.UserDtos.UserQuery;
@@ -48,12 +49,14 @@ public class UserController {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     @PreAuthorize("hasAuthority('system:user:edit')")
+    @AuditLog(value = "user.create", target = "user")
     public UserResponse create(@Valid @RequestBody UserCreateRequest request) {
         return service.create(request);
     }
 
     @PutMapping("/{id}")
     @PreAuthorize("hasAuthority('system:user:edit')")
+    @AuditLog(value = "user.update", target = "user")
     public UserResponse update(
             @PathVariable UUID id, @Valid @RequestBody UserUpdateRequest request, @AuthenticationPrincipal Jwt jwt) {
         return service.update(id, request, UUID.fromString(jwt.getSubject()));
@@ -62,6 +65,7 @@ public class UserController {
     @PutMapping("/{id}/password")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @PreAuthorize("hasAuthority('system:user:edit')")
+    @AuditLog(value = "user.resetPassword", target = "user")
     public void resetPassword(@PathVariable UUID id, @Valid @RequestBody PasswordResetRequest request) {
         service.resetPassword(id, request.password());
     }
@@ -69,6 +73,7 @@ public class UserController {
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @PreAuthorize("hasAuthority('system:user:edit')")
+    @AuditLog(value = "user.delete", target = "user")
     public void delete(@PathVariable UUID id, @AuthenticationPrincipal Jwt jwt) {
         service.delete(id, UUID.fromString(jwt.getSubject()));
     }
