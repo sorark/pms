@@ -76,5 +76,14 @@ pnpm --filter @sorark/raku ui:add <组件>                # 向框架添加 shad
 
 - `crud-module`：在业务系统中新增前后端完整的业务模块。
 - `framework-change`：修改框架时的规则与检查清单；业务开发中发现框架缺能力时先用它判断是否该进框架。
+- `web-design-guidelines`：界面可用性与无障碍审查（复制自 vercel-labs/agent-skills，见其 SOURCE.md）。
+
+## 插件（`.claude/settings.json`，官方市场 `claude-plugins-official`）
+
+- `typescript-lsp`、`jdtls-lsp`：语言服务器由 `mise install` 安装（`typescript-language-server`、`jdtls`）。
+- `context7`：查询依赖库的最新文档。本项目依赖版本很新（Spring Boot 4、TanStack Table v9、zod 4、Vite 8 等），不确定 API 时先查，不要凭记忆。
+- `frontend-design`：设计界面时只在框架的设计 token 范围内发挥（语义色、圆角、间距），不引入新字体、新颜色，业务页面优先组合 `@sorark/raku` 现有控件。
+- `security-guidance`：编辑时的安全提示与结束时的改动审查。
+- `superpowers`：开发方法（需求澄清、计划、TDD、系统化调试、完成前验证）。**与本文件冲突时以本文件为准**：分支收尾一律按上面的 PR 流程，不在本地合并到 main；不使用 shadcn 官方 skill，基础控件用 `pnpm --filter @sorark/raku ui:add` 添加。
 - 提交信息遵循 Conventional Commits（cog 检查），用 scope 区分范围：`feat(framework): ...`、`fix(pms): ...`。提交时 lefthook 自动运行 ESLint、Prettier、Spotless。
 - 部署：测试服务器见 `deploy/README.md`（Caddy + 后台镜像 + PostgreSQL，生产配置为 `application-prod.yaml`，必需环境变量缺失时启动失败）；将来上 AWS（CloudFront + S3、ECS Fargate、RDS PostgreSQL 18）。
