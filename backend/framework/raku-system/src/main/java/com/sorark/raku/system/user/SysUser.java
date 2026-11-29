@@ -23,9 +23,12 @@ import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
 import org.hibernate.annotations.OptimisticLock;
+import org.hibernate.annotations.SoftDelete;
+import org.hibernate.annotations.SoftDeleteType;
 
 /** 系统用户（可登录的账号）。角色、部门以 ID 引用。 */
 @Entity
+@SoftDelete(strategy = SoftDeleteType.TIMESTAMP, columnName = "deleted_at") // 逻辑删除，见 V4 迁移
 @Audited("user")
 @Table(schema = "sys", name = "app_user")
 public class SysUser {
@@ -38,7 +41,7 @@ public class SysUser {
     @Version
     private long version;
 
-    @Column(nullable = false, unique = true, length = 50, updatable = false)
+    @Column(nullable = false, length = 50, updatable = false)
     private String username;
 
     @AuditIgnore

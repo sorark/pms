@@ -6,6 +6,7 @@ import com.sorark.raku.system.permission.PermissionRegistry;
 import com.sorark.raku.system.role.RoleDtos.RoleCreateRequest;
 import com.sorark.raku.system.role.RoleDtos.RoleResponse;
 import com.sorark.raku.system.role.RoleDtos.RoleUpdateRequest;
+import com.sorark.raku.system.user.SysUserRepository;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -18,10 +19,12 @@ public class RoleService {
 
     private final RoleRepository repository;
     private final PermissionRegistry registry;
+    private final SysUserRepository users;
 
-    public RoleService(RoleRepository repository, PermissionRegistry registry) {
+    public RoleService(RoleRepository repository, PermissionRegistry registry, SysUserRepository users) {
         this.repository = repository;
         this.registry = registry;
+        this.users = users;
     }
 
     /** 角色数量有限，不分页 */
@@ -55,7 +58,8 @@ public class RoleService {
     public void delete(UUID id) {
         var role = find(id);
         if (role.isBuiltIn()) throw ApiException.badRequest("error.roleBuiltIn");
-        repository.delete(role);
+        users.removeRoleFromAllUsers(id);
+        repository.delete(role); // 逻辑删除
     }
 
     /** 只接受已注册的权限码；* 只能属于内置超级管理员 */
