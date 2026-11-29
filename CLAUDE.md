@@ -1,0 +1,72 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## 项目概况
+
+公司 sorark 的中后台系统单仓库（GitHub 私有仓库 `sorark/pms`，本地目录名 `raku`）。包含：
+
+- **raku 框架（基盘）**：所有业务系统共用。前端 `frontend/packages/framework`（npm 包 `@sorark/raku`），后台 `backend/framework/raku-core`、`raku-security`（Java 包 `com.sorark.raku.*`）。
+- **业务系统**：`frontend/apps/<系统>` + `backend/apps/<系统>`，Java 包 `com.sorark.<系统>`，Maven artifactId `raku-<系统>`。现有 `sample`（框架用法示例 + 框架回归测试）；正在开发的 IT 公司项目/人员/费用/预算管理系统叫 **pms**。
+
+计划：pms 开发完成后，用 git filter-repo 把框架 + sample 拆到新仓库 `sorark/raku` 并发布版本包，pms 改为按版本引用。之后新系统从模板生成，不复制 pms。**因此现在就要保证框架里不出现任何业务概念。**
+
+技术栈：React 19 + TypeScript 6 + Vite 8 + Tailwind v4 + shadcn/ui（Radix）+ TanStack Router/Query/Table v9 + react-hook-form + zod 4 + ky + Zustand + i18next + MSW；Spring Boot 4.2 + Java 25 + Maven + PostgreSQL 18 + Flyway + Spring Security（HS256 JWT）+ springdoc。工具版本由根目录 `mise.toml` 管理，前端依赖版本只在 `frontend/pnpm-workspace.yaml` 的 `catalog` 中定义（各 package.json 写 `"catalog:"`）。TypeScript 暂停在 6.0（typescript-eslint 尚不支持 7）。
+
+开发平台为 macOS 和 Windows（WSL2），所有脚本与工具都必须跨平台。
+
+## 常用命令
+
+统一入口（仓库任意目录）：`mise run dev`（前端 + MSW mock）、`mise run dev:api`（后台 :8080，自动拉起 compose.yaml 中的 PostgreSQL）、`mise run dev:web`（前端连真实后台）、`mise run lint`、`mise run test`、`mise run test:e2e`、`mise run build`、`mise run api:gen`、`mise tasks`。
+
+前端（`frontend/` 下）：
+
+```bash
+pnpm lint && pnpm typecheck
+pnpm test                                              # vitest，项目名 framework / sample
+pnpm vitest run apps/sample/src/services/users.test.ts # 单个文件
+pnpm vitest run --project framework -t '用例名'         # 单个项目 / 按名称过滤
+pnpm test:e2e                                           # Playwright（自动启动 mock 模式的 dev server）
+pnpm --filter raku-sample exec playwright test -g '用例名'
+pnpm --filter @sorark/raku ui:add <组件>                # 向框架添加 shadcn 控件（自动改写 @/ 导入）
+```
+
+后台（`backend/` 下，集成测试需要 Docker）：
+
+```bash
+./mvnw spotless:apply                                   # 格式化（palantir-java-format）
+./mvnw test
+./mvnw -pl apps/sample -am test -Dtest=UserApiTest -Dsurefire.failIfNoSpecifiedTests=false
+./mvnw -pl apps/sample -am test -Dtest='UserApiTest#methodName' -Dsurefire.failIfNoSpecifiedTests=false
+```
+
+改完后台接口后：启动后台，执行 `mise run api:gen` 重新生成 `frontend/apps/<系统>/src/api/schema.d.ts`（生成文件，勿手改；`routeTree.gen.ts` 同理）。
+
+## 框架与业务系统的边界（必须遵守）
+
+- 依赖方向只能是「业务系统 → 框架」。框架不能引用业务系统，业务系统之间不能互相引用。前端由 `frontend/eslint.config.js` 的 `no-restricted-imports` 检查，后台由 Maven 模块依赖保证。
+- 业务系统只用框架的公开入口：`@sorark/raku/ui/*`、`/pro`、`/layout`、`/core`、`/i18n`、`/pages`、`/testing`、`/styles.css`（见 `packages/framework/package.json` 的 `exports`）。框架内部用相对路径导入，不用 `@/`。
+- 不复制、不修改框架代码到业务系统。定制用主题 token、组件属性、配置项（`raku.security.*`）或覆盖 Bean（框架 Bean 都是 `@ConditionalOnMissingBean`）。
+- 需要改框架时：在 `framework/` 中修改，**不能引入业务概念**，新能力要在 sample 中用一遍并有测试，所有系统的测试都要通过。业务专属组件放 `apps/<系统>/src/components/`，第二个系统也需要时再移入框架。
+
+## 架构要点
+
+**后台框架通过 Spring Boot 自动配置生效**（`META-INF/spring/...AutoConfiguration.imports`），业务系统引入依赖即可：
+- `raku-core`：`GlobalExceptionHandler` 把异常统一转为 `ErrorResponse{message, code, fieldErrors}`；业务里抛 `ApiException.notFound/conflict/badRequest(code)`（需要插值参数时用构造函数 `new ApiException(status, code, args...)`），`code` 是 messages 的 key。`PageResult.of(page, mapper)` 生成分页响应。`I18nConfig` 按 `Accept-Language` 选语言（zh_CN/ja/en，默认 en）。`FrameworkMessagesEnvironmentPostProcessor` 把框架的 `raku/messages*.properties` 追加到 `spring.messages.basename`，业务系统的 `messages*.properties` 同名 key 优先。`OpenApiConfig` 把非 null 的响应字段标为 required，使生成的前端类型不带多余的 `?`。
+- `raku-security`：无状态 JWT，`TokenService.issue(subject, permissions)` 把权限码写入 `perms` claim，成为 Spring authorities；接口用 `@PreAuthorize("hasAuthority('user:edit')")`。401/403 返回 JSON。默认放行路径见 `RakuSecurityProperties.DEFAULT_PUBLIC_PATHS`。
+
+**前后端契约**：后台是接口类型的唯一来源。前端 `src/api/schema.d.ts` 由 OpenAPI 生成，`src/types/*.ts` 从 `Schemas` 取实体类型，并用 `AssertEqual` 检查 zod 表单、枚举与后台一致；`src/api/contract.ts` 检查框架约定的登录结构（`CurrentUser`、`LoginResult`）。约定：分页请求 `page`（从 1 开始）/`pageSize`/`sort=字段.asc|desc`，响应 `{list,total,page,pageSize}`；枚举在接口中小写、数据库中大写；权限码字符串（如 `user:view`）前后端共用，后台在各系统的 `auth/Permissions.java` 登记。
+
+**前端业务系统的接入方式**（参考 `apps/sample`）：`routes/__root.tsx` 用 `AppRoot`；`_layout.tsx` 用 `beforeLoad: requireAuth` 并渲染 `<AppShell menu={menu}/>`；必须提供 `/`、`/login`、`/403` 路由；`router.tsx` 调 `setUnauthorizedHandler`。菜单与面包屑都来自 `config/menu.ts`（`title` 是类型受限的 i18n key）。CRUD 用 `createCrudHooks('xxx', api)` 生成 Query hooks，页面组合 `SearchForm + DataTable + ModalForm`，筛选条件用路由 `validateSearch` 存在 URL 中。
+
+**多语言（中/日/英）**：文案分框架层（`packages/framework/src/i18n/locales/`）和业务层（`apps/<系统>/src/i18n/locales/`），启动时合并。以 `zh-CN.ts` 为基准，`ja.ts`、`en.ts` 结构不一致会编译报错，`diffMessages` 单测还检查插值变量；业务文案的顶层 key 不能与框架重名。组件内 `useTranslation().t`，组件外用 `tr()`，zod 校验信息用 `zodMsg()`。后台错误信息也要三种语言都加（`messages.properties` 为英文，另有 `_zh_CN`、`_ja`）。
+
+**数据库**：表结构只通过 Flyway 迁移修改（`backend/apps/<系统>/src/main/resources/db/migration/V<n>__说明.sql`），已提交的迁移不得修改。集成测试继承 `ApiTestSupport`（Testcontainers PostgreSQL 18 + 演示数据，每个测试回滚）。
+
+**新增业务模块**的完整步骤见 `frontend/README.md`「新增一个 CRUD 页面」和根 `README.md`「后台结构」。
+
+## 工作流程
+
+- 不直接推送 main（lefthook pre-push 会拦截）。建分支 `feat/`、`fix/`、`chore/` + 说明，推送后在 GitHub 提 PR，CI（`.github/workflows/ci.yml`，按路径分前端/后台，「CI 结果」汇总）通过后合并。
+- 提交信息遵循 Conventional Commits（cog 检查），用 scope 区分范围：`feat(framework): ...`、`fix(pms): ...`。提交时 lefthook 自动运行 ESLint、Prettier、Spotless。
+- 部署：测试服务器见 `deploy/README.md`（Caddy + 后台镜像 + PostgreSQL，生产配置为 `application-prod.yaml`，必需环境变量缺失时启动失败）；将来上 AWS（CloudFront + S3、ECS Fargate、RDS PostgreSQL 18）。
