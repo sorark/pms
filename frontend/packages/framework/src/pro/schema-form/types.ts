@@ -18,6 +18,11 @@ export interface FieldConfig<T extends FieldValues = FieldValues> {
   description?: ReactNode
   options?: Option[]
   disabled?: boolean
+  /**
+   * 必填标识（标签前的红色 *）。默认按 zod schema 推断：空值校验不通过即为必填；
+   * 自定义控件（render）不推断，需要时显式设置。只影响显示，校验仍以 schema 为准。
+   */
+  required?: boolean
   /** 栅格占位：2 列布局下 span=2 占满一行 */
   span?: 1 | 2
   /** 根据当前表单值决定是否显示 */

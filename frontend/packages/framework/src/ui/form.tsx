@@ -81,17 +81,33 @@ function FormItem({ className, ...props }: React.ComponentProps<'div'>) {
   )
 }
 
-function FormLabel({ className, ...props }: React.ComponentProps<typeof LabelPrimitive.Root>) {
+function FormLabel({
+  className,
+  required,
+  children,
+  ...props
+}: React.ComponentProps<typeof LabelPrimitive.Root> & {
+  /** 必填：标签前显示红色 *（raku 扩展） */
+  required?: boolean
+}) {
   const { error, formItemId } = useFormField()
 
+  // 校验失败时标签不变红（raku）：错误由输入框红框和下方的错误信息提示。
+  // 必填的 * 用伪元素画，不进入标签文字（getByLabelText 等按文字查找不受影响），读屏由控件的 aria-required 提示
   return (
     <Label
       data-slot="form-label"
       data-error={!!error}
-      className={cn('data-[error=true]:text-destructive', className)}
+      data-required={required || undefined}
+      className={cn(
+        "data-[required=true]:before:-mr-1.5 data-[required=true]:before:text-destructive data-[required=true]:before:content-['*']",
+        className,
+      )}
       htmlFor={formItemId}
       {...props}
-    />
+    >
+      {children}
+    </Label>
   )
 }
 

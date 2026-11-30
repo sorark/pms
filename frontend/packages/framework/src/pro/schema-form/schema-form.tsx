@@ -37,6 +37,8 @@ export interface SchemaFormProps<S extends AnySchema> {
   id?: string
   columns?: 1 | 2
   className?: string
+  /** 是否显示必填标识（红色 *），默认 true；登录页等简单表单可关闭 */
+  requiredMark?: boolean
   /** 表单底部（按钮区），可拿到 form 实例 */
   footer?: ReactNode | ((form: UseFormReturn<z.input<S>, unknown, z.output<S>>) => ReactNode)
 }
@@ -55,6 +57,7 @@ export function SchemaForm<S extends AnySchema>({
   columns = 1,
   className,
   footer,
+  requiredMark = true,
 }: SchemaFormProps<S>) {
   const form = useForm<z.input<S>, unknown, z.output<S>>({
     resolver: zodResolver(schema),
@@ -94,20 +97,26 @@ export function SchemaForm<S extends AnySchema>({
                 key={config.name}
                 control={form.control}
                 name={config.name}
-                render={({ field }) => (
-                  <FormItem className={cn(columns === 2 && config.span === 2 && 'sm:col-span-2')}>
-                    {config.label && <FormLabel>{config.label}</FormLabel>}
-                    <FormControl>
-                      {config.render ? (
-                        config.render(field as never)
-                      ) : (
-                        <FieldControl config={config as FieldConfig} field={field as never} />
+                render={({ field }) => {
+                  const required =
+                    requiredMark && (config.required ?? isRequired(schema, config as FieldConfig))
+                  return (
+                    <FormItem className={cn(columns === 2 && config.span === 2 && 'sm:col-span-2')}>
+                      {config.label && <FormLabel required={required}>{config.label}</FormLabel>}
+                      <FormControl aria-required={required || undefined}>
+                        {config.render ? (
+                          config.render(field as never)
+                        ) : (
+                          <FieldControl config={config as FieldConfig} field={field as never} />
+                        )}
+                      </FormControl>
+                      {config.description && (
+                        <FormDescription>{config.description}</FormDescription>
                       )}
-                    </FormControl>
-                    {config.description && <FormDescription>{config.description}</FormDescription>}
-                    <FormMessage />
-                  </FormItem>
-                )}
+                      <FormMessage />
+                    </FormItem>
+                  )
+                }}
               />
             ))}
         </div>
@@ -115,6 +124,22 @@ export function SchemaForm<S extends AnySchema>({
       </form>
     </Form>
   )
+}
+
+/** 字段对应的 zod schema（只支持顶层字段；对象外层有 transform/pipe 时取输入端） */
+function fieldSchema(schema: unknown, name: string): z.ZodType | undefined {
+  let s = schema as { shape?: Record<string, z.ZodType>; def?: { type?: string; in?: unknown } }
+  while (s && !s.shape && s.def?.type === 'pipe') s = s.def.in as typeof s
+  return s?.shape?.[name]
+}
+
+/** 按 schema 推断是否必填：控件的「空值」校验不通过即为必填 */
+function isRequired(schema: unknown, config: FieldConfig): boolean {
+  if (config.render || config.type === 'checkbox' || config.type === 'switch') return false
+  const s = fieldSchema(schema, config.name)
+  if (!s) return false
+  const empty = config.type === 'number' ? undefined : ''
+  return !s.safeParse(empty).success
 }
 
 function visibleNames<T extends FieldValues>(fields: FieldConfig<T>[], values: T) {
