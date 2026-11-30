@@ -125,6 +125,7 @@ const ja = {
       description: 'ログインできるアカウント、所属部署、ロールを管理します',
       create: 'ユーザーを追加',
       edit: 'ユーザーを編集',
+      editTitle: 'ユーザー「{{name}}」を編集',
       deleteConfirm: 'ユーザー「{{name}}」を削除しますか？',
       resetPassword: 'パスワードをリセット',
       resetPasswordTitle: '「{{name}}」のパスワードをリセット',

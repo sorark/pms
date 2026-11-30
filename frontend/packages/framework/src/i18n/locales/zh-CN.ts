@@ -127,6 +127,7 @@ const zhCN = {
       description: '管理可登录系统的账号、所属部门与角色',
       create: '新建用户',
       edit: '编辑用户',
+      editTitle: '编辑用户「{{name}}」',
       deleteConfirm: '删除用户「{{name}}」？',
       resetPassword: '重置密码',
       resetPasswordTitle: '重置「{{name}}」的密码',

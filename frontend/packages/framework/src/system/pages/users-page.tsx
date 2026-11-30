@@ -4,7 +4,7 @@ import { format } from 'date-fns'
 import { KeyRoundIcon, PencilIcon, PlusIcon, Trash2Icon } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { z } from 'zod'
+import { z } from 'zod'
 import { useAuthStore } from '../../core/stores/auth'
 import { Access } from '../../pro/access'
 import { ConfirmButton } from '../../pro/confirm-button'
@@ -52,6 +52,9 @@ const toSorting = (sort?: string): SortingState => {
 const formatTime = (v?: string | null) => (v ? format(new Date(v), 'yyyy-MM-dd HH:mm:ss') : '-')
 
 /** 用户管理页面（路由 /system/users，权限 system:user:view） */
+/** 编辑表单：在修改请求之外增加只读显示的用户名 */
+const userEditSchema = userUpdateSchema.extend({ username: z.string().optional() })
+
 export function UsersPage() {
   const { t } = useTranslation()
   const search = useSearch({ strict: false }) as UserSearch
@@ -116,6 +119,11 @@ export function UsersPage() {
       ),
     },
     { name: 'status', label: f('status'), type: 'radio', options: mapToOptions(statusMap) },
+  ]
+  // 编辑时用户名只读（登录账号，新建后不可修改）：仅用于显示，提交前去掉
+  const editFields: FieldConfig<z.input<typeof userEditSchema>>[] = [
+    { name: 'username', label: f('username'), disabled: true, span: 2 },
+    ...(commonFields as FieldConfig<z.input<typeof userEditSchema>>[]),
   ]
   const createFields: FieldConfig<z.input<typeof userCreateSchema>>[] = [
     { name: 'username', label: f('username') },
@@ -304,14 +312,15 @@ export function UsersPage() {
       )}
       {editingUser && (
         <ModalForm
-          title={t('system.user.edit')}
+          title={t('system.user.editTitle', { name: editingUser.username })}
           open
           onOpenChange={(o) => !o && setEditing(null)}
-          schema={userUpdateSchema}
-          fields={commonFields}
+          schema={userEditSchema}
+          fields={editFields}
           columns={2}
           widthClassName="sm:max-w-2xl"
           defaultValues={{
+            username: editingUser.username,
             name: editingUser.name,
             email: editingUser.email ?? '',
             phone: editingUser.phone ?? '',
@@ -320,7 +329,9 @@ export function UsersPage() {
             status: editingUser.status,
             version: editingUser.version,
           }}
-          onSubmit={(values) => update.mutateAsync({ id: editingUser.id, data: values })}
+          onSubmit={({ username: _username, ...data }) =>
+            update.mutateAsync({ id: editingUser.id, data })
+          }
         />
       )}
       <ModalForm

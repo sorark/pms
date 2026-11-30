@@ -125,6 +125,7 @@ const en = {
       description: 'Manage sign-in accounts, their departments and roles',
       create: 'New user',
       edit: 'Edit user',
+      editTitle: 'Edit user "{{name}}"',
       deleteConfirm: 'Delete user "{{name}}"?',
       resetPassword: 'Reset password',
       resetPasswordTitle: 'Reset password for "{{name}}"',
