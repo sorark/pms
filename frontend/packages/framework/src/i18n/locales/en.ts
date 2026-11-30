@@ -72,6 +72,9 @@ const en = {
     input: 'Please enter {{label}}',
     agree: 'Please accept the terms',
     passwordMin: 'Password must be at least {{count}} characters',
+    amount: 'Please enter a valid amount (up to 13 digits and 2 decimal places)',
+    amountMin: 'Amount cannot be negative',
+    amountScale: 'The amount for {{currency}} can have at most {{count}} decimal places',
   },
   errors: {
     requestFailed: 'Request failed ({{status}})',

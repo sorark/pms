@@ -4,10 +4,14 @@ import io.swagger.v3.oas.models.Components;
 import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.info.Info;
 import io.swagger.v3.oas.models.media.Schema;
+import io.swagger.v3.oas.models.media.StringSchema;
 import io.swagger.v3.oas.models.security.SecurityRequirement;
 import io.swagger.v3.oas.models.security.SecurityScheme;
+import java.math.BigDecimal;
 import java.util.ArrayList;
+import java.util.Currency;
 import org.springdoc.core.customizers.OpenApiCustomizer;
+import org.springdoc.core.utils.SpringDocUtils;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.context.annotation.Bean;
@@ -23,6 +27,15 @@ import org.springframework.core.env.Environment;
 public class OpenApiConfig {
 
     private static final String BEARER = "bearer";
+
+    static {
+        // 与 MoneyJacksonModule 一致：金额在接口中为字符串，生成的前端类型为 string
+        SpringDocUtils.getConfig()
+                .replaceWithSchema(
+                        BigDecimal.class, new StringSchema().format("decimal").example("12345.67"))
+                .replaceWithSchema(
+                        Currency.class, new StringSchema().pattern("^[A-Z]{3}$").example("JPY"));
+    }
 
     @Bean
     @ConditionalOnMissingBean

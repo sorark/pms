@@ -72,6 +72,9 @@ const ja = {
     input: '{{label}}を入力してください',
     agree: '同意にチェックしてください',
     passwordMin: 'パスワードは {{count}} 文字以上必要です',
+    amount: '正しい金額を入力してください（整数 13 桁、小数 2 桁まで）',
+    amountMin: '金額はマイナスにできません',
+    amountScale: '{{currency}} の金額は小数点以下 {{count}} 桁までです',
   },
   errors: {
     requestFailed: 'リクエストに失敗しました（{{status}}）',

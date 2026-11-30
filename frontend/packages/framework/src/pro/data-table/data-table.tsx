@@ -58,6 +58,9 @@ export interface DataTableProps<TData extends RowData> {
   className?: string
 }
 
+const alignClass = (align?: 'left' | 'center' | 'right') =>
+  align === 'right' ? 'text-right' : align === 'center' ? 'text-center' : undefined
+
 const apply = <T,>(updater: Updater<T>, prev: T) =>
   typeof updater === 'function' ? (updater as (p: T) => T)(prev) : updater
 
@@ -187,7 +190,10 @@ export function DataTable<TData extends RowData>({
                     <TableHead
                       key={header.id}
                       style={{ width: header.column.columnDef.meta?.width }}
-                      className="whitespace-nowrap"
+                      className={cn(
+                        'whitespace-nowrap',
+                        alignClass(header.column.columnDef.meta?.align),
+                      )}
                     >
                       {header.isPlaceholder
                         ? null
@@ -216,7 +222,10 @@ export function DataTable<TData extends RowData>({
                     className={cn(loading && 'opacity-60')}
                   >
                     {row.getVisibleCells().map((cell) => (
-                      <TableCell key={cell.id}>
+                      <TableCell
+                        key={cell.id}
+                        className={alignClass(cell.column.columnDef.meta?.align)}
+                      >
                         {flexRender(cell.column.columnDef.cell, cell.getContext())}
                       </TableCell>
                     ))}

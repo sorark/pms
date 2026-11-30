@@ -10,6 +10,7 @@ import { delay, http, HttpResponse } from 'msw'
 import type { AuditFields } from '../core/types/api'
 import type { CurrentUser } from '../core/types/auth'
 import type { FileInfo } from '../core/files'
+import { amountScale, currencyDigits } from '../core/money'
 import type {
   AuditChange,
   AuditLog,
@@ -138,6 +139,36 @@ export function langOf(request: Request): Lang {
 export function mockError(request: Request, message: Localized | MockMessageKey, status: number) {
   const text = typeof message === 'string' ? MESSAGES[message] : message
   return HttpResponse.json({ message: text[langOf(request)] }, { status })
+}
+
+/**
+ * 金额小数位超过币种允许的位数时返回 400（与后台 Money.requireScale 一致）；合法返回 null。
+ */
+export function checkAmountScale(
+  request: Request,
+  amount: string | null | undefined,
+  currency: string,
+): Response | null {
+  if (!amount) return null
+  const digits = currencyDigits(currency)
+  if (amountScale(amount) <= digits) return null
+  const text: Localized = {
+    'zh-CN': `${currency} 的金额最多 ${digits} 位小数`,
+    ja: `${currency} の金額は小数点以下 ${digits} 桁までです`,
+    en: `The amount for ${currency} can have at most ${digits} decimal places`,
+  }
+  return HttpResponse.json(
+    { message: text[langOf(request)], code: 'error.amountScale' },
+    { status: 400 },
+  )
+}
+
+/** 按币种统一金额的小数位（与后台 Money.scaled 一致）：JPY "1000.00" → "1000"，USD "5" → "5.00" */
+export function scaledAmount(amount: string | null | undefined, currency: string) {
+  if (!amount) return amount ?? null
+  const digits = currencyDigits(currency)
+  const [int, frac = ''] = amount.split('.')
+  return digits ? `${int}.${frac.padEnd(digits, '0').slice(0, digits)}` : int
 }
 
 /**
