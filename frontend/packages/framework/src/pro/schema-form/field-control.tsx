@@ -26,7 +26,9 @@ interface Props extends ControlA11yProps {
 }
 
 /** 根据字段类型渲染对应控件，新增类型只需在这里加一个 case */
-export function FieldControl({ config, field, currency, ...a11y }: Props) {
+export function FieldControl({ config, field, currency, ...rest }: Props) {
+  // FormControl（Slot）还会传入 ref（为空），不能覆盖 field.ref，否则出错时无法定位到该字段
+  const { ref: _slotRef, ...a11y } = rest as ControlA11yProps & { ref?: unknown }
   const { type = 'input', placeholder, options = [] } = config
   const disabled = config.disabled || field.disabled
   switch (type) {
