@@ -1,5 +1,5 @@
 import { useState, type ComponentProps } from 'react'
-import { formatAmount, isAmount, normalizeAmount } from '../core/money'
+import { amountScale, currencyDigits, formatAmount, isAmount, normalizeAmount } from '../core/money'
 import { useLocale } from '../i18n/use-locale'
 import { cn } from '../lib/utils'
 import { Input } from '../ui/input'
@@ -15,6 +15,9 @@ interface AmountInputProps extends Omit<ComponentProps<'input'>, 'value' | 'onCh
 /**
  * 金额输入框：编辑时显示原始数字，离开后显示千位分隔符（USD 按 2 位小数补齐）。
  * 值始终是不带分隔符的字符串（不转 number，避免浮点误差）；离开时把全角数字、逗号规范化。
+ *
+ * 输入框里的值始终是原始数字，分隔符格式用覆盖在上面的文字显示：聚焦时值不变，
+ * 浏览器的全选（Tab 进入）和光标位置都不受影响。
  */
 export function AmountInput({
   value,
@@ -28,18 +31,24 @@ export function AmountInput({
   const { lang } = useLocale()
   const [editing, setEditing] = useState(false)
   const raw = value ?? ''
-  const shown =
-    !editing && raw && isAmount(raw)
+  // 只格式化合法且小数位不超过币种的值；不合法的原样显示，避免四舍五入掩盖错误（JPY 1000.5 不能显示成 1,001）
+  const formatted =
+    !editing && raw && isAmount(raw) && (!currency || amountScale(raw) <= currencyDigits(currency))
       ? formatAmount(raw, lang, currency ? { currency, display: 'none' } : {})
-      : raw
+      : null
   return (
-    <div className="relative">
+    <div className="relative" data-slot="amount-input">
       <Input
         inputMode="decimal"
         autoComplete="off"
         {...props}
-        className={cn('text-right tabular-nums', currency && 'pr-14', className)}
-        value={shown}
+        className={cn(
+          'text-right tabular-nums',
+          currency && 'pr-14',
+          formatted && 'text-transparent',
+          className,
+        )}
+        value={raw}
         onChange={(e) => onChange?.(e.target.value)}
         onFocus={(e) => {
           setEditing(true)
@@ -52,6 +61,19 @@ export function AmountInput({
           onBlur?.(e)
         }}
       />
+      {formatted && (
+        <span
+          aria-hidden="true"
+          data-slot="amount-display"
+          className={cn(
+            'pointer-events-none absolute inset-y-0 right-px flex items-center text-base tabular-nums md:text-sm',
+            currency ? 'pr-14' : 'pr-3',
+            props.disabled && 'opacity-50',
+          )}
+        >
+          {formatted}
+        </span>
+      )}
       {currency && (
         <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-sm text-muted-foreground">
           {currency}

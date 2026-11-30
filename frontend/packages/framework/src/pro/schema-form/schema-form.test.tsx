@@ -122,25 +122,32 @@ describe('SchemaForm 必填标识', () => {
 })
 
 describe('SchemaForm 金额字段', () => {
-  it('离开后显示千位分隔符，编辑时为原始数字，提交的值不带分隔符', async () => {
-    const user = userEvent.setup()
-    const onSubmit = vi.fn()
+  const setupAmount = (currency: string, onSubmit = vi.fn()) => {
     render(
       <SchemaForm
         schema={z.object({ amount: z.string(), currency: z.string() })}
-        defaultValues={{ amount: '', currency: 'USD' }}
+        defaultValues={{ amount: '', currency }}
         fields={[{ name: 'amount', label: '金额', type: 'amount', currency: (v) => v.currency }]}
         onSubmit={onSubmit}
         footer={<button type="submit">提交</button>}
       />,
     )
-    const input = screen.getByRole('textbox', { name: '金额' })
+    const display = () => document.querySelector('[data-slot=amount-display]')?.textContent ?? null
+    return { input: screen.getByRole('textbox', { name: '金额' }), display, onSubmit }
+  }
+
+  it('离开后显示千位分隔符，输入框的值始终是原始数字，提交的值不带分隔符', async () => {
+    const user = userEvent.setup()
+    const { input, display, onSubmit } = setupAmount('USD')
     await user.type(input, '１２３４５６７.５')
-    expect(input).toHaveValue('１２３４５６７.５')
+    expect(display()).toBeNull()
     await user.tab()
-    expect(input).toHaveValue('1,234,567.50')
+    expect(input).toHaveValue('1234567.5')
+    expect(display()).toBe('1,234,567.50')
+    // 聚焦时值不变（不影响全选和光标），覆盖的格式化文字消失
     await user.click(input)
     expect(input).toHaveValue('1234567.5')
+    expect(display()).toBeNull()
     await user.click(screen.getByRole('button', { name: '提交' }))
     await waitFor(() =>
       expect(onSubmit).toHaveBeenCalledWith(
@@ -148,5 +155,14 @@ describe('SchemaForm 金额字段', () => {
         expect.anything(),
       ),
     )
+  })
+
+  it('小数位超过币种允许的位数时不格式化（JPY 1000.5 不显示成 1,001）', async () => {
+    const user = userEvent.setup()
+    const { input, display } = setupAmount('JPY')
+    await user.type(input, '1000.5')
+    await user.tab()
+    expect(display()).toBeNull()
+    expect(input).toHaveValue('1000.5')
   })
 })
