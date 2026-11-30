@@ -18,9 +18,12 @@ import java.util.Collection;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
+import org.hibernate.annotations.SoftDelete;
+import org.hibernate.annotations.SoftDeleteType;
 
 /** 角色：一组权限码。内置角色（超级管理员 admin，权限为 *）不可删除、不可修改权限。 */
 @Entity
+@SoftDelete(strategy = SoftDeleteType.TIMESTAMP, columnName = "deleted_at") // 逻辑删除，见 V4 迁移
 @Audited("role")
 @Table(schema = "sys", name = "role")
 public class Role {
@@ -35,7 +38,7 @@ public class Role {
     @Version
     private long version;
 
-    @Column(nullable = false, unique = true, length = 50, updatable = false)
+    @Column(nullable = false, length = 50, updatable = false)
     private String code;
 
     @Column(nullable = false, length = 50)
