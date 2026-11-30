@@ -27,6 +27,9 @@ server:
 
 raku:
   system:
+    # 业务时区：按日期查询 / 汇总时刻数据（如操作日志的起止日期）时，「一天」按此时区划分。
+    # 服务器（容器）一般为 UTC，必须明确指定；可用环境变量 RAKU_SYSTEM_TIME_ZONE 覆盖
+    time-zone: Asia/Tokyo
     # 首次启动（还没有任何用户）时用此密码创建超级管理员 admin；之后修改需在系统里改密码或清空数据库
     bootstrap-admin-password: ${APP_DEMO_ADMIN_PASSWORD:admin123}
   security:

@@ -79,7 +79,7 @@ pnpm --filter @sorark/raku ui:add <组件>                # 向框架添加 shad
 - **JPA 规则**：实体之间不建双向关联，跨表用 ID 引用（需要时再加单向 `@ManyToOne(fetch = LAZY)`）；接口只返回 DTO（`record`），不返回实体；`spring.jpa.open-in-view: false`（各系统 `application.yaml` 中设置）；`ddl-auto: validate`。
 - **不用 Lombok**：DTO、查询结果、配置属性一律用 `record`；JPA 实体手写 getter 和业务方法（`update(...)` 等），不写 setter，不重写基于全部字段的 `equals/hashCode`。
 - **金额**：数据库 `numeric(15,2)`（单价、汇率等需要更多小数位时单独定义），Java `BigDecimal`（比较用 `compareTo`，舍入显式指定 `RoundingMode.HALF_UP`），接口 JSON 中用**字符串**传输（如 `"12345.67"`），前端不对金额做浮点运算，展示用 `formatNumber`。币种需要时另设 `currency` 字段（ISO 4217）。
-- **时间**：时刻用 `timestamptz` / `Instant`；纯日期（如预算月份、入职日）用 `date` / `LocalDate`，接口中为 `yyyy-MM-dd`。
+- **时间**：时刻用 `timestamptz` / `Instant`（接口中为 UTC 的 ISO 8601，如 `2026-11-30T12:05:39Z`，前端按浏览器时区显示）；纯日期（如预算月份、入职日）用 `date` / `LocalDate`，接口中为 `yyyy-MM-dd`，不做时区换算。**业务时区为日本**（`raku.system.time-zone: Asia/Tokyo`，各系统 `application.yaml` 中设置）：按日期筛选或按日/月汇总时刻数据时，用 `RakuSystemProperties.zone()` 换算一天的起止（`date.atStartOfDay(zone)`），原生 SQL 用 `created_at at time zone :zone`，不要依赖服务器或数据库的时区。
 
 **新增业务模块**的完整步骤见 `frontend/README.md`「新增一个 CRUD 页面」和根 `README.md`「后台结构」。
 
