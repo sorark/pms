@@ -39,6 +39,8 @@ export interface SystemMockOptions {
   depts?: { name: string; parent?: string }[]
   /** 账号（admin 已内置，密码 admin123） */
   users?: { username: string; password: string; name: string; roles: string[]; dept?: string }[]
+  /** 启用的币种（与后台 raku.money.currencies 一致），第一个为默认；默认不限制 */
+  currencies?: string[]
   /** 接口前缀，默认匹配任意域名下的 /api（MSW 路径写法：星号加 /api） */
   apiBase?: string
 }
@@ -473,6 +475,15 @@ export function createSystemMocks(options: SystemMockOptions = {}) {
     }),
     http.post(`${API}/auth/logout`, () => new HttpResponse(null, { status: 204 })),
     http.get(
+      `${API}/settings/money`,
+      ({ request }) =>
+        authorize(request) ??
+        HttpResponse.json({
+          currencies: options.currencies ?? [],
+          defaultCurrency: options.currencies?.[0] ?? null,
+        }),
+    ),
+    http.get(
       `${API}/auth/password-policy`,
       ({ request }) => authorize(request) ?? HttpResponse.json({ minLength: 8 }),
     ),
@@ -793,5 +804,38 @@ export function createSystemMocks(options: SystemMockOptions = {}) {
     }),
   ]
 
-  return { handlers, reset, authorize, currentUser, audit, created, touched, state }
+  /**
+   * 请求中的币种 → 实际币种（与后台 Currencies.resolve 一致）：省略时为默认币种，未启用的币种返回 400 响应。
+   * @example const currency = system.resolveCurrency(request, data.currency); if (currency instanceof Response) return currency
+   */
+  function resolveCurrency(request: Request, requested?: string | null): string | Response {
+    const enabled = options.currencies ?? []
+    if (!requested) {
+      return enabled[0] ?? HttpResponse.json({ message: 'currency required' }, { status: 400 })
+    }
+    if (enabled.length && !enabled.includes(requested)) {
+      const text: Localized = {
+        'zh-CN': `系统未启用币种 ${requested}`,
+        ja: `通貨 ${requested} はこのシステムでは使用できません`,
+        en: `Currency ${requested} is not enabled in this system`,
+      }
+      return HttpResponse.json(
+        { message: text[langOf(request)], code: 'error.currencyNotAllowed' },
+        { status: 400 },
+      )
+    }
+    return requested
+  }
+
+  return {
+    handlers,
+    reset,
+    authorize,
+    currentUser,
+    audit,
+    created,
+    touched,
+    resolveCurrency,
+    state,
+  }
 }
