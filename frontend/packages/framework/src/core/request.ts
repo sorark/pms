@@ -94,9 +94,13 @@ async function request<T>(
     if (res.status === 204) return undefined as T
     return await read(res)
   } catch (e) {
+    // 主动取消（React Query 取消过期查询、组件卸载等）不是错误，不提示，原样抛出
+    if (rest.signal?.aborted) throw e
     const err = await toApiError(e)
     // 字段级错误由表单显示在字段下（见 SchemaForm），这里不再弹出
-    if (showError && err.status !== 401 && !err.fieldErrors) toast.error(err.message)
+    // id 相同的提示只显示一个（查询失败重试时不重复弹出）
+    if (showError && err.status !== 401 && !err.fieldErrors)
+      toast.error(err.message, { id: err.message })
     throw err
   }
 }

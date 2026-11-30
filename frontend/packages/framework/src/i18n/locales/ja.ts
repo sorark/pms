@@ -126,7 +126,6 @@ const ja = {
       title: 'ユーザー管理',
       description: 'ログインできるアカウント、所属部署、ロールを管理します',
       create: 'ユーザーを追加',
-      edit: 'ユーザーを編集',
       editTitle: 'ユーザー「{{name}}」を編集',
       deleteConfirm: 'ユーザー「{{name}}」を削除しますか？',
       resetPassword: 'パスワードをリセット',
@@ -152,7 +151,6 @@ const ja = {
       title: 'ロール管理',
       description: 'ロールは権限の集まりです。ユーザーにロールを割り当てると権限が付与されます',
       create: 'ロールを追加',
-      edit: 'ロールを編集',
       editTitle: 'ロール「{{name}}」を編集',
       deleteConfirm:
         'ロール「{{name}}」を削除しますか？このロールを持つユーザーは該当する権限を失います',

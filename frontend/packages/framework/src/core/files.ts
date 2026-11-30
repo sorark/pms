@@ -49,7 +49,8 @@ export function uploadFile(
       if (e.lengthComputable) onProgress?.(Math.round((e.loaded / e.total) * 100))
     }
     const fail = (err: ApiError) => {
-      if (showError && err.status !== 401 && !err.fieldErrors) toast.error(err.message)
+      if (showError && err.status !== 401 && !err.fieldErrors)
+        toast.error(err.message, { id: err.message })
       reject(err)
     }
     xhr.onload = () => {

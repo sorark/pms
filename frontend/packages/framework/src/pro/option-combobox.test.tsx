@@ -111,12 +111,12 @@ describe('OptionCombobox 远程搜索', () => {
     { value: 'u3', label: 'user2 王芳' },
   ]
 
-  function setup(initial?: string) {
+  function setup(initial?: string, debounce = 10) {
     const search = vi.fn(async (keyword: string) =>
       users.filter((u) => !keyword || u.label.includes(keyword)),
     )
     const resolve = vi.fn(async (value: string) => users.find((u) => u.value === value))
-    const remote: RemoteOptions = { queryKey: ['test-users'], search, resolve, debounce: 10 }
+    const remote: RemoteOptions = { queryKey: ['test-users'], search, resolve, debounce }
     const onChange = vi.fn()
     function Wrapper() {
       const [value, setValue] = useState(initial)
@@ -164,6 +164,17 @@ describe('OptionCombobox 远程搜索', () => {
       expect(screen.getByRole('combobox', { name: '负责人' })).toHaveTextContent('user1 张伟'),
     )
     expect(resolve).toHaveBeenCalledWith('u2', expect.any(AbortSignal))
+  })
+
+  it('搜索结果返回前按回车不选择（列表还是上一个关键字的结果）', async () => {
+    const { onChange, user } = setup(undefined, 500)
+    await user.click(screen.getByRole('combobox', { name: '负责人' }))
+    await screen.findAllByRole('option')
+    await user.type(screen.getByPlaceholderText('输入关键字搜索'), '王芳{Enter}')
+    expect(onChange).not.toHaveBeenCalled()
+    await waitFor(() => expect(screen.getAllByRole('option')).toHaveLength(1))
+    await user.keyboard('{Enter}')
+    expect(onChange).toHaveBeenLastCalledWith('u3')
   })
 
   it('无匹配项时提示', async () => {

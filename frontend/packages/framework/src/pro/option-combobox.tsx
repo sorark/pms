@@ -246,6 +246,8 @@ function ComboboxView({
         // 输入法确认候选词时不选择
         if (e.nativeEvent.isComposing) return
         e.preventDefault()
+        // 远程搜索尚未返回时，列表还是上一个关键字的结果，不选择
+        if (searching) return
         choose(items[active])
         break
     }
