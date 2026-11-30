@@ -36,6 +36,17 @@ describe('手机（触摸屏）', () => {
     expect(onChange).toHaveBeenLastCalledWith(undefined)
   })
 
+  it('原生下拉框中有 code 的选项显示为「Code：名称」', () => {
+    render(
+      <OptionSelect
+        aria-label="部门"
+        options={[{ value: 'D001', code: 'D001', label: '开发一部' }]}
+        onChange={() => {}}
+      />,
+    )
+    expect(screen.getByRole('option', { name: 'D001：开发一部' })).toBeInTheDocument()
+  })
+
   it('选项不是纯文字时退回自定义下拉框', () => {
     render(
       <OptionSelect

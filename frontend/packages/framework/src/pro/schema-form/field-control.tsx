@@ -7,6 +7,7 @@ import { Textarea } from '../../ui/textarea'
 import { DatePicker } from '../date-picker'
 import { OptionSelect } from '../option-select'
 import { OptionCombobox } from '../option-combobox'
+import { OptionLabel } from '../option-label'
 import { AmountInput } from '../amount-input'
 import type { FieldConfig } from './types'
 
@@ -100,7 +101,7 @@ export function FieldControl({ config, field, currency, ...a11y }: Props) {
           {options.map((o) => (
             <label key={o.value} className="flex items-center gap-2 text-sm">
               <RadioGroupItem value={o.value} disabled={o.disabled} />
-              {o.label}
+              <OptionLabel code={o.code} label={o.label} />
             </label>
           ))}
         </RadioGroup>

@@ -12,6 +12,8 @@ const zhCN = {
     filter: '筛选',
     submit: '提交',
     all: '全部',
+    /** 「Code：名称」的纯文字形式（optionText） */
+    codeName: '{{code}}：{{name}}',
     pleaseSelect: '请选择',
     pleaseInput: '请输入{{label}}',
     yes: '是',

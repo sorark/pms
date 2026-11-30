@@ -1,9 +1,10 @@
-import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useCoarsePointer } from '../core/hooks/use-media-query'
 import { cn } from '../lib/utils'
 import { NativeSelect, NativeSelectOption } from '../ui/native-select'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select'
+import { OptionLabel } from './option-label'
+import { codeWidth, optionText, textOf } from './option-match'
 import type { Option } from './schema-form/types'
 
 /** Radix Select 不允许空字符串作为选项值，内部用它表示「空」 */
@@ -31,9 +32,6 @@ export interface OptionSelectProps {
   'aria-invalid'?: boolean
 }
 
-const textOf = (label: ReactNode) =>
-  typeof label === 'string' || typeof label === 'number' ? String(label) : null
-
 /** 单选下拉框：电脑上为自定义下拉框，手机/平板上为系统原生选择器 */
 export function OptionSelect({
   value,
@@ -49,9 +47,10 @@ export function OptionSelect({
 }: OptionSelectProps) {
   const { t } = useTranslation()
   const coarse = useCoarsePointer()
-  const allText = options.every((o) => textOf(o.label) !== null)
+  const allText = options.every((o) => textOf(o.label) !== '' || o.label === '')
   const useNative = allText && (native === 'auto' ? coarse : native)
   const hint = placeholder ?? t('common.pleaseSelect')
+  const width = codeWidth(options)
 
   if (useNative) {
     return (
@@ -73,7 +72,7 @@ export function OptionSelect({
         )}
         {options.map((o) => (
           <NativeSelectOption key={o.value} value={o.value} disabled={o.disabled}>
-            {textOf(o.label)}
+            {optionText(o)}
           </NativeSelectOption>
         ))}
       </NativeSelect>
@@ -93,7 +92,7 @@ export function OptionSelect({
         {emptyLabel !== undefined && <SelectItem value={EMPTY}>{emptyLabel}</SelectItem>}
         {options.map((o) => (
           <SelectItem key={o.value} value={o.value} disabled={o.disabled}>
-            {o.label}
+            <OptionLabel code={o.code} label={o.label} codeWidth={width} />
           </SelectItem>
         ))}
       </SelectContent>

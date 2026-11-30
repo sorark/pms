@@ -2,8 +2,14 @@ import type { ReactNode } from 'react'
 import type { FieldPath, FieldValues } from 'react-hook-form'
 
 export interface Option<V extends string = string> {
+  /** 显示的名称。有 code 时只写名称，不要自己拼「Code 名称」 */
   label: ReactNode
   value: V
+  /**
+   * 编码。设置后下拉框显示为「灰色 code + 名称」（列表中 code 对齐），纯文字场合为「Code：名称」，
+   * 搜索时也匹配 code。提交的仍是 value（可与 code 相同，如 { value: c.code, code: c.code, label: c.name }）
+   */
+  code?: string
   disabled?: boolean
   /** 可搜索下拉框（combobox）中额外参与匹配的文字，如读音、别名；label 不是纯文本时用它提供搜索文字 */
   keywords?: string[]
