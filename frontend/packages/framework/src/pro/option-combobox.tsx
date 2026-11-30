@@ -5,7 +5,8 @@ import { useTranslation } from 'react-i18next'
 import { useDebounce } from '../core/hooks/use-debounce'
 import { cn } from '../lib/utils'
 import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover'
-import { matchOption } from './option-match'
+import { OptionLabel } from './option-label'
+import { codeWidth, matchOption } from './option-match'
 import type { Option, RemoteOptions } from './schema-form/types'
 
 export interface OptionComboboxProps {
@@ -41,11 +42,17 @@ const NO_OPTIONS: Option[] = []
 
 /** 空值选项在列表中的内部标识 */
 const EMPTY = Symbol('empty')
-type Item = { key: string; value: string | typeof EMPTY; label: ReactNode; disabled?: boolean }
+type Item = {
+  key: string
+  value: string | typeof EMPTY
+  code?: string
+  label: ReactNode
+  disabled?: boolean
+}
 
 /**
  * 可输入关键字搜索的单选下拉框，用于选项较多（几十到上千条）的场合，如按编码或名称选人员、部门。
- * 用法与 OptionSelect 相同：value 是提交的值，label 只用于显示（如「编码 名称」）。
+ * 用法与 OptionSelect 相同：value 是提交的值，label 只用于显示；有编码时设 code，显示为「灰色 code + 名称」。
  */
 export function OptionCombobox({ remote, options, ...props }: OptionComboboxProps) {
   // 远程搜索依赖 React Query；本地选项时不需要 QueryClientProvider
@@ -165,15 +172,19 @@ function ComboboxView({
   const [active, setActive] = useState(0)
   const listRef = useRef<HTMLUListElement>(null)
 
-  const { items, truncated } = useMemo(() => {
+  const { items, truncated, width } = useMemo(() => {
     const matched = keyword && filterLocally ? options.filter((o) => filter(o, keyword)) : options
-    const list: Item[] = matched
-      .slice(0, maxVisible)
-      .map((o) => ({ key: o.value, value: o.value, label: o.label, disabled: o.disabled }))
+    const list: Item[] = matched.slice(0, maxVisible).map((o) => ({
+      key: o.value,
+      value: o.value,
+      code: o.code,
+      label: o.label,
+      disabled: o.disabled,
+    }))
     if (emptyLabel !== undefined && !keyword) {
       list.unshift({ key: '__empty', value: EMPTY, label: emptyLabel })
     }
-    return { items: list, truncated: matched.length > maxVisible }
+    return { items: list, truncated: matched.length > maxVisible, width: codeWidth(list) }
   }, [options, filterLocally, keyword, filter, maxVisible, emptyLabel])
 
   const setOpenState = (next: boolean) => {
@@ -208,7 +219,7 @@ function ComboboxView({
 
   const choose = (item: Item | undefined) => {
     if (!item || item.disabled) return
-    if (item.value !== EMPTY) onPick?.({ value: item.value, label: item.label })
+    if (item.value !== EMPTY) onPick?.({ value: item.value, code: item.code, label: item.label })
     onChange(item.value === EMPTY ? undefined : item.value)
     setOpenState(false)
   }
@@ -240,14 +251,16 @@ function ComboboxView({
     }
   }
 
-  const display =
-    selected?.label ??
-    (value === undefined
-      ? emptyLabel
-      : resolving
-        ? t('combobox.loading')
-        : // 取不到 label 时直接显示值
-          value)
+  const display = selected ? (
+    <OptionLabel code={selected.code} label={selected.label} />
+  ) : value === undefined ? (
+    emptyLabel
+  ) : resolving ? (
+    t('combobox.loading')
+  ) : (
+    // 取不到 label 时直接显示值
+    value
+  )
 
   return (
     // modal：在 Dialog 中使用时列表也能用滚轮滚动
@@ -332,7 +345,9 @@ function ComboboxView({
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={() => choose(item)}
               >
-                <span className="truncate">{item.label}</span>
+                <span className="min-w-0 truncate">
+                  <OptionLabel code={item.code} label={item.label} codeWidth={width} />
+                </span>
                 {isSelected && <CheckIcon className="absolute right-2 size-4" aria-hidden />}
               </li>
             )

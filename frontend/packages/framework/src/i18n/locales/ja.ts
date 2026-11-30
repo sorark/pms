@@ -10,6 +10,8 @@ const ja = {
     filter: '絞り込み',
     submit: '送信',
     all: 'すべて',
+    /** 「Code：名称」的纯文字形式（optionText） */
+    codeName: '{{code}}：{{name}}',
     pleaseSelect: '選択してください',
     pleaseInput: '{{label}}を入力してください',
     yes: 'はい',

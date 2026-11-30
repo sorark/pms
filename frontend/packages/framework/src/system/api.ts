@@ -66,14 +66,15 @@ const KEYS = {
   audit: ['system-audit'] as const,
 }
 
-/** 用户选项显示为「账号 姓名」，值为用户 ID */
+/** 用户选项：显示为「灰色账号 + 姓名」，值为用户 ID */
 export const userOption = (u: UserOption): Option => ({
   value: u.id,
-  label: `${u.username} ${u.name}`,
+  code: u.username,
+  label: u.name,
 })
 
 /**
- * 选择用户的可搜索下拉框（远程搜索），值为用户 ID：
+ * 选择用户的可搜索下拉框（远程搜索），值为用户 ID，显示为「账号 + 姓名」：
  * { name: 'ownerId', type: 'combobox', remote: userRemoteOptions }
  */
 export const userRemoteOptions: RemoteOptions = {

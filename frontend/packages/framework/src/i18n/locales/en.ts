@@ -10,6 +10,8 @@ const en = {
     filter: 'Filters',
     submit: 'Submit',
     all: 'All',
+    /** 「Code：名称」的纯文字形式（optionText） */
+    codeName: '{{code}}: {{name}}',
     pleaseSelect: 'Select…',
     pleaseInput: 'Enter {{label}}',
     yes: 'Yes',

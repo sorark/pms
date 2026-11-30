@@ -3,7 +3,7 @@ import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
 import { OptionCombobox } from './option-combobox'
-import { matchOption } from './option-match'
+import { codeWidth, matchOption, optionText } from './option-match'
 import type { RemoteOptions } from './schema-form/types'
 
 const options = [
@@ -171,5 +171,32 @@ describe('OptionCombobox 远程搜索', () => {
     await user.click(screen.getByRole('combobox', { name: '负责人' }))
     await user.type(screen.getByPlaceholderText('输入关键字搜索'), 'zzz')
     expect(await screen.findByText('无匹配项')).toBeInTheDocument()
+  })
+})
+
+describe('code（编码 + 名称）', () => {
+  const depts = [
+    { value: 'D001', code: 'D001', label: '开发一部' },
+    { value: 'S01', code: 'S01', label: '营业部' },
+  ]
+
+  it('搜索时匹配 code；纯文字为「Code：名称」；codeWidth 取最长 code', () => {
+    expect(matchOption({ value: 'id-1', code: 'E123', label: '张三' }, 'e12')).toBe(true)
+    expect(optionText(depts[0])).toBe('D001：开发一部')
+    expect(optionText({ label: '无编码' })).toBe('无编码')
+    expect(codeWidth(depts)).toBe(4)
+    expect(codeWidth([{ label: 'x' } as never])).toBeUndefined()
+  })
+
+  it('列表和选中后都显示 code 与名称，code 为灰色，提交 value', async () => {
+    const user = userEvent.setup()
+    const onChange = vi.fn()
+    render(<OptionCombobox aria-label="部门" options={depts} onChange={onChange} />)
+    await user.click(screen.getByRole('combobox', { name: '部门' }))
+    await user.type(screen.getByPlaceholderText('输入关键字搜索'), 's01')
+    const option = screen.getByRole('option', { name: 'S01 营业部' })
+    expect(within(option).getByText('S01')).toHaveClass('text-muted-foreground')
+    await user.click(option)
+    expect(onChange).toHaveBeenLastCalledWith('S01')
   })
 })
