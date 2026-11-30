@@ -92,7 +92,7 @@ export const handlers = [
     const badAmount = checkAmountScale(request, data.creditLimit, currency)
     if (badAmount) return badAmount
     if (db.customers.some((c) => c.email === data.email)) {
-      return mockError(request, MESSAGES.emailExists, 409)
+      return mockError(request, MESSAGES.emailExists, 409, 'email')
     }
     const customer = {
       ...data,
