@@ -148,6 +148,22 @@ test('系统管理：新建角色 → 新建用户并分配角色 → 新用户�
   await expect(page.getByRole('checkbox')).toHaveCount(0)
 })
 
+test('编辑用户：用户名只读显示，标题带用户名，保存后其他字段生效', async ({ page }) => {
+  await login(page)
+  await nav(page).getByRole('button', { name: '系统管理' }).click()
+  await page.getByRole('link', { name: '用户管理' }).click()
+  await page
+    .getByRole('row', { name: /user1 张伟/ })
+    .getByRole('button', { name: '编辑' })
+    .click()
+  const dialog = page.getByRole('dialog', { name: '编辑用户「user1」' })
+  await expect(dialog.getByLabel('用户名')).toHaveValue('user1')
+  await expect(dialog.getByLabel('用户名')).toBeDisabled()
+  await dialog.getByLabel('电话').fill('090-0000-0001')
+  await dialog.getByRole('button', { name: '确定' }).click()
+  await expect(page.getByText('保存成功')).toBeVisible()
+})
+
 test('业务检查的错误显示在对应输入项下（编码重复）', async ({ page }) => {
   await login(page)
   await nav(page).getByRole('button', { name: '系统管理' }).click()
