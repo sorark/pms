@@ -170,6 +170,23 @@ test('编辑用户：用户名只读显示，标题带用户名，保存后其�
   await expect(page.getByText('保存成功')).toBeVisible()
 })
 
+test('编辑角色：编码只读显示，标题带编码', async ({ page }) => {
+  await login(page)
+  await nav(page).getByRole('button', { name: '系统管理' }).click()
+  await page.getByRole('link', { name: '角色管理' }).click()
+  await page
+    .getByRole('row', { name: /编辑/ })
+    .filter({ hasText: '可维护客户' })
+    .getByRole('button', { name: '编辑' })
+    .click()
+  const dialog = page.getByRole('dialog', { name: '编辑角色「editor」' })
+  await expect(dialog.getByLabel('编码')).toHaveValue('editor')
+  await expect(dialog.getByLabel('编码')).toBeDisabled()
+  await dialog.getByLabel('说明').fill('可维护客户')
+  await dialog.getByRole('button', { name: '确定' }).click()
+  await expect(page.getByText('保存成功')).toBeVisible()
+})
+
 test('业务检查的错误显示在对应输入项下（编码重复）', async ({ page }) => {
   await login(page)
   await nav(page).getByRole('button', { name: '系统管理' }).click()

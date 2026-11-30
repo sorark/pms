@@ -2,7 +2,7 @@ import { format } from 'date-fns'
 import { PencilIcon, PlusIcon, Trash2Icon } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { z } from 'zod'
+import { z } from 'zod'
 import { Access } from '../../pro/access'
 import { ConfirmButton } from '../../pro/confirm-button'
 import { DataTable, type DataTableColumnDef } from '../../pro/data-table'
@@ -19,6 +19,9 @@ import { roleCreateSchema, roleUpdateSchema, type Role } from '../types'
 const EMPTY: Role[] = []
 
 /** 角色管理页面（路由 /system/roles，权限 system:role:view） */
+/** 编辑表单：在修改请求之外增加只读显示的编码 */
+const roleEditSchema = roleUpdateSchema.extend({ code: z.string().optional() })
+
 export function RolesPage() {
   const { t } = useTranslation()
   const { data: roles, isFetching } = useRoles()
@@ -51,6 +54,11 @@ export function RolesPage() {
     { name: 'name', label: f('name') },
     { name: 'description', label: f('description'), type: 'textarea' },
     permissionsField(builtIn),
+  ]
+  // 编辑时编码只读（新建后不可修改）：仅用于显示，提交前去掉
+  const editFields = (builtIn: boolean): FieldConfig<z.input<typeof roleEditSchema>>[] => [
+    { name: 'code', label: f('code'), disabled: true },
+    ...(updateFields(builtIn) as FieldConfig<z.input<typeof roleEditSchema>>[]),
   ]
   const createFields: FieldConfig<z.input<typeof roleCreateSchema>>[] = [
     { name: 'code', label: f('code'), description: t('system.role.codeHint') },
@@ -172,19 +180,20 @@ export function RolesPage() {
       )}
       {editingRole && (
         <ModalForm
-          title={t('system.role.edit')}
+          title={t('system.role.editTitle', { name: editingRole.code })}
           open
           onOpenChange={(o) => !o && setEditing(null)}
-          schema={roleUpdateSchema}
-          fields={updateFields(editingRole.builtIn)}
+          schema={roleEditSchema}
+          fields={editFields(editingRole.builtIn)}
           widthClassName="sm:max-w-2xl"
           defaultValues={{
+            code: editingRole.code,
             name: editingRole.name,
             description: editingRole.description ?? '',
             permissions: editingRole.permissions,
             version: editingRole.version,
           }}
-          onSubmit={(values) => update.mutateAsync({ id: editingRole.id, data: values })}
+          onSubmit={({ code: _code, ...data }) => update.mutateAsync({ id: editingRole.id, data })}
         />
       )}
     </PageContainer>
