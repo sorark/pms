@@ -58,4 +58,25 @@ describe('customersApi（MSW）', () => {
     ).rejects.toMatchObject({ status: 409, code: 'error.optimisticLock' })
     expect((await customersApi.detail('1')).name).toBe('A 改的')
   })
+
+  it('乐观锁：删除时版本过期返回 409，数据保留', async () => {
+    useAuthStore.getState().setAuth('mock-token-u-admin', {
+      id: 'u-admin',
+      username: 'admin',
+      name: '管理员',
+      roles: ['admin'],
+      permissions: ['*'],
+    })
+    const c = await customersApi.detail('2')
+    const values = { name: c.name, email: c.email, level: c.level, status: c.status }
+    await customersApi.update('2', { ...values, name: '他人改过', version: c.version })
+    // 用打开列表时的旧 version 删除：409
+    await expect(customersApi.remove('2', c.version)).rejects.toMatchObject({
+      status: 409,
+      code: 'error.optimisticLock',
+    })
+    expect((await customersApi.detail('2')).name).toBe('他人改过')
+    await customersApi.remove('2', c.version + 1)
+    await expect(customersApi.detail('2')).rejects.toMatchObject({ status: 404 })
+  })
 })

@@ -8,7 +8,8 @@ export const customersApi = {
   detail: (id: string) => http.get<Customer>(`/customers/${id}`),
   create: (data: CustomerFormValues) => http.post<Customer>('/customers', data),
   update: (id: string, data: CustomerFormValues) => http.put<Customer>(`/customers/${id}`, data),
-  remove: (id: string) => http.delete<void>(`/customers/${id}`),
+  remove: (id: string, version: number) =>
+    http.delete<void>(`/customers/${id}`, { searchParams: { version } }),
 }
 
 export const customerHooks = createCrudHooks('customers', customersApi)

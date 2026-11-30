@@ -156,6 +156,12 @@ export function checkVersion(
   )
 }
 
+/** 删除请求的 version（查询参数），用于 checkVersion */
+export function versionParam(request: Request): { version: number | null } {
+  const v = new URL(request.url).searchParams.get('version')
+  return { version: v === null ? null : Number(v) }
+}
+
 interface State {
   users: (SysUser & { password: string })[]
   roles: Role[]
@@ -519,6 +525,9 @@ export function createSystemMocks(options: SystemMockOptions = {}) {
       const denied = authorize(request, 'system:user:edit')
       if (denied) return denied
       if (currentUser(request)?.id === params.id) return mockError(request, 'cannotDeleteSelf', 400)
+      const target = state.users.find((u) => u.id === params.id)
+      const conflict = target && checkVersion(request, target, versionParam(request))
+      if (conflict) return conflict
       state.users = state.users.filter((u) => u.id !== params.id)
       return new HttpResponse(null, { status: 204 })
     }),
@@ -571,8 +580,10 @@ export function createSystemMocks(options: SystemMockOptions = {}) {
     http.delete(`${API}/system/roles/:id`, ({ params, request }) => {
       const denied = authorize(request, 'system:role:edit')
       if (denied) return denied
-      if (state.roles.find((r) => r.id === params.id)?.builtIn)
-        return mockError(request, 'roleBuiltIn', 400)
+      const target = state.roles.find((r) => r.id === params.id)
+      const conflict = target && checkVersion(request, target, versionParam(request))
+      if (conflict) return conflict
+      if (target?.builtIn) return mockError(request, 'roleBuiltIn', 400)
       state.roles = state.roles.filter((r) => r.id !== params.id)
       state.users.forEach((u) => (u.roleIds = u.roleIds.filter((id) => id !== params.id)))
       return new HttpResponse(null, { status: 204 })
@@ -608,6 +619,9 @@ export function createSystemMocks(options: SystemMockOptions = {}) {
     http.delete(`${API}/system/depts/:id`, ({ params, request }) => {
       const denied = authorize(request, 'system:dept:edit')
       if (denied) return denied
+      const target = state.depts.find((d) => d.id === params.id)
+      const conflict = target && checkVersion(request, target, versionParam(request))
+      if (conflict) return conflict
       if (state.depts.some((d) => d.parentId === params.id))
         return mockError(request, 'deptHasChildren', 409)
       if (state.users.some((u) => u.deptId === params.id))

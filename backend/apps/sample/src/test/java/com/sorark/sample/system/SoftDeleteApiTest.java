@@ -52,7 +52,7 @@ class SoftDeleteApiTest extends ApiTestSupport {
         var customer = "{\"name\":\"将被删除\",\"email\":\"Reuse@example.com\",\"level\":\"normal\",\"status\":\"active\"}";
         String id = JsonPath.read(body(json(post("/api/customers"), admin, customer)), "$.id");
 
-        mvc.perform(delete("/api/customers/" + id).header(HttpHeaders.AUTHORIZATION, admin))
+        mvc.perform(delete("/api/customers/" + id).param("version", "0").header(HttpHeaders.AUTHORIZATION, admin))
                 .andExpect(status().isNoContent());
         mvc.perform(get("/api/customers/" + id).header(HttpHeaders.AUTHORIZATION, admin))
                 .andExpect(status().isNotFound());
@@ -72,8 +72,11 @@ class SoftDeleteApiTest extends ApiTestSupport {
         var user3 = login("user3", "viewer123");
         var list = body(get("/api/system/users?keyword=user3").header(HttpHeaders.AUTHORIZATION, admin));
         String id = JsonPath.read(list, "$.list[0].id");
+        int version = JsonPath.read(list, "$.list[0].version");
 
-        mvc.perform(delete("/api/system/users/" + id).header(HttpHeaders.AUTHORIZATION, admin))
+        mvc.perform(delete("/api/system/users/" + id)
+                        .param("version", String.valueOf(version))
+                        .header(HttpHeaders.AUTHORIZATION, admin))
                 .andExpect(status().isNoContent());
         assertThat(softDeleted("sys.app_user", id)).isTrue();
         // 已登录的 token 立即失效，也不能再登录
@@ -96,10 +99,14 @@ class SoftDeleteApiTest extends ApiTestSupport {
         var roles = body(get("/api/system/roles").header(HttpHeaders.AUTHORIZATION, admin));
         String editor =
                 JsonPath.<List<String>>read(roles, "$[?(@.code=='editor')].id").getFirst();
+        int editorVersion = JsonPath.<List<Integer>>read(roles, "$[?(@.code=='editor')].version")
+                .getFirst();
         mvc.perform(get("/api/system/users?roleId=" + editor).header(HttpHeaders.AUTHORIZATION, admin))
                 .andExpect(jsonPath("$.total").value(4));
 
-        mvc.perform(delete("/api/system/roles/" + editor).header(HttpHeaders.AUTHORIZATION, admin))
+        mvc.perform(delete("/api/system/roles/" + editor)
+                        .param("version", String.valueOf(editorVersion))
+                        .header(HttpHeaders.AUTHORIZATION, admin))
                 .andExpect(status().isNoContent());
         assertThat(softDeleted("sys.role", editor)).isTrue();
         em.clear();

@@ -101,7 +101,7 @@ export function DeptsPage() {
               danger
               title={t('system.dept.deleteConfirm', { name: row.original.name })}
               description={t('common.irreversible')}
-              onConfirm={() => remove.mutateAsync(row.original.id)}
+              onConfirm={() => remove.mutateAsync(row.original)}
             >
               <Trash2Icon className="text-destructive" />
             </ConfirmButton>

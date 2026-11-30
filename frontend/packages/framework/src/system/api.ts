@@ -25,7 +25,8 @@ export const systemApi = {
     detail: (id: string) => http.get<SysUser>(`/system/users/${id}`),
     create: (data: UserCreateValues) => http.post<SysUser>('/system/users', data),
     update: (id: string, data: UserUpdateValues) => http.put<SysUser>(`/system/users/${id}`, data),
-    remove: (id: string) => http.delete<void>(`/system/users/${id}`),
+    remove: (id: string, version: number) =>
+      http.delete<void>(`/system/users/${id}`, { searchParams: { version } }),
     resetPassword: (id: string, password: string) =>
       http.put<void>(`/system/users/${id}/password`, { password }),
   },
@@ -33,13 +34,15 @@ export const systemApi = {
     list: () => http.get<Role[]>('/system/roles'),
     create: (data: RoleCreateValues) => http.post<Role>('/system/roles', data),
     update: (id: string, data: RoleUpdateValues) => http.put<Role>(`/system/roles/${id}`, data),
-    remove: (id: string) => http.delete<void>(`/system/roles/${id}`),
+    remove: (id: string, version: number) =>
+      http.delete<void>(`/system/roles/${id}`, { searchParams: { version } }),
   },
   depts: {
     list: () => http.get<Dept[]>('/system/depts'),
     create: (data: DeptValues) => http.post<Dept>('/system/depts', data),
     update: (id: string, data: DeptValues) => http.put<Dept>(`/system/depts/${id}`, data),
-    remove: (id: string) => http.delete<void>(`/system/depts/${id}`),
+    remove: (id: string, version: number) =>
+      http.delete<void>(`/system/depts/${id}`, { searchParams: { version } }),
   },
   permissions: () => http.get<PermissionGroup[]>('/system/permissions'),
   audit: {
@@ -111,6 +114,9 @@ function useWrite<A>(
   })
 }
 
+/** 删除时传入列表行（需要 id、version） */
+type Versioned = { id: string; version: number }
+
 const created = () => tr('common.createSuccess')
 const saved = () => tr('common.saveSuccess')
 const deleted = () => tr('common.deleteSuccess')
@@ -122,7 +128,12 @@ export const useUpdateUser = () =>
     [KEYS.users],
     saved,
   )
-export const useRemoveUser = () => useWrite(systemApi.users.remove, [KEYS.users], deleted)
+export const useRemoveUser = () =>
+  useWrite(
+    ({ id, version }: Versioned) => systemApi.users.remove(id, version),
+    [KEYS.users],
+    deleted,
+  )
 export const useResetPassword = () =>
   useWrite(
     ({ id, password }: { id: string; password: string }) =>
@@ -139,7 +150,11 @@ export const useUpdateRole = () =>
     saved,
   )
 export const useRemoveRole = () =>
-  useWrite(systemApi.roles.remove, [KEYS.roles, KEYS.users], deleted)
+  useWrite(
+    ({ id, version }: Versioned) => systemApi.roles.remove(id, version),
+    [KEYS.roles, KEYS.users],
+    deleted,
+  )
 
 export const useCreateDept = () => useWrite(systemApi.depts.create, [KEYS.depts], created)
 export const useUpdateDept = () =>
@@ -148,4 +163,9 @@ export const useUpdateDept = () =>
     [KEYS.depts],
     saved,
   )
-export const useRemoveDept = () => useWrite(systemApi.depts.remove, [KEYS.depts], deleted)
+export const useRemoveDept = () =>
+  useWrite(
+    ({ id, version }: Versioned) => systemApi.depts.remove(id, version),
+    [KEYS.depts],
+    deleted,
+  )

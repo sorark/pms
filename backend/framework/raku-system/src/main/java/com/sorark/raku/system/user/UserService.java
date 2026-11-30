@@ -96,9 +96,10 @@ public class UserService {
     }
 
     @Transactional
-    public void delete(UUID id, UUID currentUserId) {
+    public void delete(UUID id, long version, UUID currentUserId) {
         if (id.equals(currentUserId)) throw ApiException.badRequest("error.cannotDeleteSelf");
         var user = find(id);
+        OptimisticLock.check(version, user.getVersion());
         if (user.isActive() && user.getRoleIds().contains(adminRoleId())) ensureAnotherAdmin();
         repository.delete(user);
     }

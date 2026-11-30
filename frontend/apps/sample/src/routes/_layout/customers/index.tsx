@@ -175,7 +175,7 @@ function CustomersPage() {
               danger
               title={t('customer.deleteConfirm', { name: row.original.name })}
               description={t('common.irreversible')}
-              onConfirm={() => remove.mutateAsync(row.original.id)}
+              onConfirm={() => remove.mutateAsync(row.original)}
             >
               <Trash2Icon className="text-destructive" />
             </ConfirmButton>

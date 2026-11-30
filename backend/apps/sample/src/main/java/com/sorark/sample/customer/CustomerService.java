@@ -59,8 +59,10 @@ public class CustomerService {
     }
 
     @Transactional
-    public void delete(UUID id) {
-        repository.delete(find(id));
+    public void delete(UUID id, long version) {
+        var customer = find(id);
+        OptimisticLock.check(version, customer.getVersion());
+        repository.delete(customer);
     }
 
     private Customer find(UUID id) {

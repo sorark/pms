@@ -1,5 +1,5 @@
 import { delay, http, HttpResponse } from 'msw'
-import { checkVersion, mockError } from '@sorark/raku/mocks'
+import { checkVersion, mockError, versionParam } from '@sorark/raku/mocks'
 import type { CustomerFormValues } from '@/types/customer'
 import { db, system } from '@/mocks/db'
 import { MESSAGES } from '@/mocks/messages'
@@ -125,6 +125,8 @@ export const handlers = [
     if (denied) return denied
     await delay(200)
     const before = db.customers.find((c) => c.id === params.id)
+    const conflict = before && checkVersion(request, before, versionParam(request))
+    if (conflict) return conflict
     db.customers = db.customers.filter((c) => c.id !== params.id)
     if (before) {
       system.audit(request, {
