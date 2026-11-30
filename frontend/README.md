@@ -73,7 +73,7 @@ frontend/
 
 ## 控件分层
 
-1. **设计 token**：`packages/framework/src/styles.css` 中的 CSS 变量，控件只引用语义色（`primary`、`muted`、`destructive`、`success`、`warning`）。各业务系统在自己的 `src/styles.css` 中覆盖 token 即可定制主题（如换主色）。
+1. **设计 token**：`packages/framework/src/styles.css` 中的 CSS 变量，控件只引用语义色（`primary`、`muted`、`destructive`、`success`、`warning`）。各业务系统在自己的 `src/styles.css` 中覆盖 token 即可定制主题（如换主色）。不可输入的输入项（disabled）背景为 `--input-disabled`。
 2. **基础控件 `@sorark/raku/ui/*`**：shadcn 生成，之后视为自有代码。`Button` 已扩展 `loading` 属性。
 3. **业务控件 `@sorark/raku/pro`**：
 

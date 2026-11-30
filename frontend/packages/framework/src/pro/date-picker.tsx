@@ -60,6 +60,7 @@ export function DatePicker({
       <PopoverTrigger asChild>
         <Button
           variant="outline"
+          data-input-control
           disabled={disabled}
           {...a11y}
           className={cn(
@@ -160,6 +161,7 @@ export function DateRangePicker({
       <PopoverTrigger asChild>
         <Button
           variant="outline"
+          data-input-control
           disabled={disabled}
           className={cn(
             'w-full justify-start font-normal',
