@@ -151,7 +151,16 @@
   summary,
   [role='checkbox']:not([data-disabled]) ~ label,
   [role='radio']:not([data-disabled]) ~ label,
-  [role='switch']:not([data-disabled]) ~ label {
+  [role='switch']:not([data-disabled]) ~ label,
+  /* 包住控件的 label（如单选组的每个选项：<label><RadioGroupItem />文字</label>） */
+  label:has([role='checkbox']:not([data-disabled])),
+  label:has([role='radio']:not([data-disabled])),
+  label:has([role='switch']:not([data-disabled])),
+  label:has(input[type='checkbox']:not(:disabled)),
+  label:has(input[type='radio']:not(:disabled)),
+  /* SchemaForm 中 checkbox / switch 字段的标签（点击标签即可切换） */
+  [data-slot='form-item']:has(> [role='checkbox']:not([data-disabled])) > [data-slot='form-label'],
+  [data-slot='form-item']:has(> [role='switch']:not([data-disabled])) > [data-slot='form-label'] {
     cursor: pointer;
   }
 }
