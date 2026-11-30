@@ -6,6 +6,7 @@ import { Switch } from '../../ui/switch'
 import { Textarea } from '../../ui/textarea'
 import { DatePicker } from '../date-picker'
 import { OptionSelect } from '../option-select'
+import { AmountInput } from '../amount-input'
 import type { FieldConfig } from './types'
 
 /** shadcn FormControl 通过 Slot 注入的无障碍属性，需落到真正的控件上 */
@@ -18,10 +19,12 @@ interface ControlA11yProps {
 interface Props extends ControlA11yProps {
   config: FieldConfig
   field: ControllerRenderProps<FieldValues, string>
+  /** amount 类型的币种（由 SchemaForm 按当前表单值算出） */
+  currency?: string
 }
 
 /** 根据字段类型渲染对应控件，新增类型只需在这里加一个 case */
-export function FieldControl({ config, field, ...a11y }: Props) {
+export function FieldControl({ config, field, currency, ...a11y }: Props) {
   const { type = 'input', placeholder, options = [] } = config
   const disabled = config.disabled || field.disabled
   switch (type) {
@@ -46,6 +49,16 @@ export function FieldControl({ config, field, ...a11y }: Props) {
           onChange={(e) =>
             field.onChange(e.target.value === '' ? undefined : e.target.valueAsNumber)
           }
+          disabled={disabled}
+        />
+      )
+    case 'amount':
+      return (
+        <AmountInput
+          placeholder={placeholder}
+          {...field}
+          {...a11y}
+          currency={currency}
           disabled={disabled}
         />
       )

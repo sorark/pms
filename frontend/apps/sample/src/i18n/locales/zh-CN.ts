@@ -46,6 +46,8 @@ const zhCN = {
       level: '等级',
       status: '状态',
       createdAt: '创建时间',
+      creditLimit: '信用额度',
+      currency: '币种',
     },
     levels: {
       key: '重点客户',

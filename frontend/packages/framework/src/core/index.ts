@@ -32,6 +32,7 @@ export {
   MOBILE_QUERY,
   COARSE_POINTER_QUERY,
 } from './hooks/use-media-query'
+export { useMoneySettings, type MoneySettings } from './hooks/use-money-settings'
 export { useResolvedTheme, useThemeEffect } from './hooks/use-theme'
 
 // 类型
@@ -39,4 +40,17 @@ export type { ApiErrorBody, AuditFields, PageParams, PageResult } from './types/
 export type { CurrentUser, LoginParams, LoginResult } from './types/auth'
 export type { AssertEqual } from './types/contract'
 
+export {
+  amountSchema,
+  amountScale,
+  currencyDigits,
+  currencyOptions,
+  formatAmount,
+  isAmount,
+  normalizeAmount,
+  optionalAmountSchema,
+  refineAmountScale,
+  type AmountSchemaOptions,
+  type FormatAmountOptions,
+} from './money'
 export { cn } from '../lib/utils'

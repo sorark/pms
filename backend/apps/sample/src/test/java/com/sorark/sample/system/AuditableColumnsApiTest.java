@@ -38,10 +38,11 @@ class AuditableColumnsApiTest extends ApiTestSupport {
         var admin = adminToken();
         String adminName = JsonPath.read(body(get("/api/auth/me").header(HttpHeaders.AUTHORIZATION, admin)), "$.name");
 
-        var created = body(json(
-                post("/api/customers"),
-                admin,
-                "{\"name\":\"审计字段\",\"email\":\"columns@example.com\",\"level\":\"normal\",\"status\":\"active\"}"));
+        var created = body(
+                json(
+                        post("/api/customers"),
+                        admin,
+                        "{\"name\":\"审计字段\",\"email\":\"columns@example.com\",\"level\":\"normal\",\"status\":\"active\",\"currency\":\"JPY\"}"));
         String id = JsonPath.read(created, "$.id");
         assertThat(JsonPath.<String>read(created, "$.createdByName")).isEqualTo(adminName);
         assertThat(JsonPath.<String>read(created, "$.updatedByName")).isEqualTo(adminName);
@@ -53,7 +54,7 @@ class AuditableColumnsApiTest extends ApiTestSupport {
                 json(
                         put("/api/customers/" + id),
                         user1,
-                        "{\"name\":\"审计字段改\",\"email\":\"columns@example.com\",\"level\":\"key\",\"status\":\"active\",\"version\":0}"));
+                        "{\"name\":\"审计字段改\",\"email\":\"columns@example.com\",\"level\":\"key\",\"status\":\"active\",\"currency\":\"JPY\",\"version\":0}"));
         assertThat(JsonPath.<String>read(updated, "$.createdByName")).isEqualTo(adminName);
         assertThat(JsonPath.<String>read(updated, "$.updatedByName")).isEqualTo("张伟");
         assertThat(instant(updated, "$.updatedAt")).isAfter(instant(updated, "$.createdAt"));

@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next'
 import { z } from 'zod'
 import {
   Access,
+  Amount,
   ConfirmButton,
   DataTable,
   DataTableColumnHeader,
@@ -29,7 +30,8 @@ import {
   DialogTitle,
 } from '@sorark/raku/ui/dialog'
 import { ChangeHistory, SYSTEM_PERMISSIONS, type ChangeLabels } from '@sorark/raku/system'
-import { requirePermission, useAccess } from '@sorark/raku/core'
+import { currencyOptions, requirePermission, useAccess, useMoneySettings } from '@sorark/raku/core'
+import { useLocale } from '@sorark/raku/i18n'
 import { customerHooks } from '@/services/customers'
 import {
   CUSTOMER_LEVELS,
@@ -72,6 +74,8 @@ const toSorting = (sort?: string): SortingState => {
 function CustomersPage() {
   const { t } = useTranslation()
   const can = useAccess()
+  const { lang } = useLocale()
+  const money = useMoneySettings()
   const search = Route.useSearch()
   const navigate = Route.useNavigate()
   const { page = 1, pageSize = 10, sort, keyword, level, status } = search
@@ -107,14 +111,30 @@ function CustomersPage() {
     ]),
   ) as StatusMap<CustomerStatus>
 
-  const f = (key: 'name' | 'email' | 'level' | 'status' | 'createdAt') =>
-    t(`customer.fields.${key}`)
+  const f = (
+    key: 'name' | 'email' | 'level' | 'status' | 'creditLimit' | 'currency' | 'createdAt',
+  ) => t(`customer.fields.${key}`)
 
   const formFields: FieldConfig<CustomerFormValues>[] = [
     { name: 'name', label: f('name') },
     { name: 'email', label: f('email'), placeholder: 'name@example.com' },
     { name: 'level', label: f('level'), type: 'select', options: mapToOptions(levelMap) },
     { name: 'status', label: f('status'), type: 'radio', options: mapToOptions(statusMap) },
+    {
+      name: 'currency',
+      label: f('currency'),
+      type: 'select',
+      options: currencyOptions(money.currencies, lang),
+      // 系统只启用一种币种时不让用户选择（提交默认币种），扩展外币后自动显示
+      hidden: () => !money.multiple,
+    },
+    // 金额：字符串输入，右侧显示当前币种，小数位由 schema 的 refineAmountScale 按币种校验
+    {
+      name: 'creditLimit',
+      label: f('creditLimit'),
+      type: 'amount',
+      currency: (v) => v.currency ?? money.defaultCurrency,
+    },
   ]
 
   const columns: DataTableColumnDef<Customer>[] = [
@@ -137,6 +157,15 @@ function CustomersPage() {
       header: f('status'),
       enableSorting: false,
       cell: ({ row }) => <EnumTag value={row.original.status} map={statusMap} />,
+    },
+    {
+      accessorKey: 'creditLimit',
+      meta: { title: f('creditLimit'), align: 'right' },
+      header: f('creditLimit'),
+      enableSorting: false,
+      cell: ({ row }) => (
+        <Amount value={row.original.creditLimit} currency={row.original.currency} />
+      ),
     },
     {
       accessorKey: 'createdAt',
@@ -202,7 +231,10 @@ function CustomersPage() {
   /** 修改历史中的字段名、枚举值显示为当前语言 */
   const historyLabels: ChangeLabels = {
     fields: Object.fromEntries(
-      (['name', 'email', 'level', 'status'] as const).map((k) => [k, f(k)]),
+      (['name', 'email', 'level', 'status', 'creditLimit', 'currency'] as const).map((k) => [
+        k,
+        f(k),
+      ]),
     ),
     value: (field, value) =>
       field === 'level'
@@ -280,9 +312,17 @@ function CustomersPage() {
                 email: editingCustomer.email,
                 level: editingCustomer.level,
                 status: editingCustomer.status,
+                creditLimit: editingCustomer.creditLimit ?? '',
+                currency: editingCustomer.currency,
                 version: editingCustomer.version,
               }
-            : { name: '', email: '', status: 'active' }
+            : {
+                name: '',
+                email: '',
+                status: 'active',
+                creditLimit: '',
+                currency: money.defaultCurrency,
+              }
         }
         onSubmit={(values) =>
           editingCustomer

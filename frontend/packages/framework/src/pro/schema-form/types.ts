@@ -8,7 +8,16 @@ export interface Option<V extends string = string> {
 }
 
 export type FieldType =
-  'input' | 'password' | 'number' | 'textarea' | 'select' | 'radio' | 'checkbox' | 'switch' | 'date'
+  | 'input'
+  | 'password'
+  | 'number'
+  | 'amount'
+  | 'textarea'
+  | 'select'
+  | 'radio'
+  | 'checkbox'
+  | 'switch'
+  | 'date'
 
 export interface FieldConfig<T extends FieldValues = FieldValues> {
   name: FieldPath<T>
@@ -23,6 +32,11 @@ export interface FieldConfig<T extends FieldValues = FieldValues> {
    * 自定义控件（render）不推断，需要时显式设置。只影响显示，校验仍以 schema 为准。
    */
   required?: boolean
+  /**
+   * amount 类型：币种代码（显示在输入框右侧），可根据当前表单值决定，
+   * 如 currency: (v) => v.currency。小数位校验用 core 的 refineAmountScale
+   */
+  currency?: string | ((values: T) => string | undefined)
   /** 栅格占位：2 列布局下 span=2 占满一行 */
   span?: 1 | 2
   /** 根据当前表单值决定是否显示 */

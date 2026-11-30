@@ -3,6 +3,9 @@ import { CUSTOMER_LEVELS, CUSTOMER_STATUSES, type Customer } from '@/types/custo
 
 const NAMES = ['张伟', '王芳', '李娜', '刘洋', '陈静', '杨磊', '赵敏', '黄磊', '周杰', '吴琳']
 
+/** 与后台演示数据一致：信用额度为日元，每 7 个客户有 1 个未设定 */
+const demoCreditLimit = (i: number) => (i % 7 === 6 ? null : String(1_000_000 * ((i % 10) + 1)))
+
 function seedCustomers(count: number): Customer[] {
   const base = new Date('2026-01-01').getTime()
   return Array.from({ length: count }, (_, i) => ({
@@ -11,6 +14,8 @@ function seedCustomers(count: number): Customer[] {
     email: `customer${i + 1}@example.com`,
     level: CUSTOMER_LEVELS[i % CUSTOMER_LEVELS.length],
     status: CUSTOMER_STATUSES[i % 5 === 0 ? 1 : 0],
+    creditLimit: demoCreditLimit(i),
+    currency: 'JPY',
     version: 0,
     ...seeded(new Date(base + i * 86_400_000 * 3).toISOString()),
   }))
@@ -18,6 +23,8 @@ function seedCustomers(count: number): Customer[] {
 
 /** 登录与系统管理接口由框架模拟；数据与后台演示数据一致（admin/admin123、viewer/viewer123） */
 export const system = createSystemMocks({
+  // 与后台 raku.money.currencies 一致
+  currencies: ['JPY'],
   permissionGroups: [
     {
       code: 'customer',

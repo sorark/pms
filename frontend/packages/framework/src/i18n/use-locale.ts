@@ -1,6 +1,7 @@
 import { enUS, ja, zhCN, type Locale } from 'date-fns/locale'
 import { useTranslation } from 'react-i18next'
 import type { Language } from './config'
+import { formatAmount, type FormatAmountOptions } from '../core/money'
 
 const DATE_LOCALES: Record<Language, Locale> = { 'zh-CN': zhCN, ja, en: enUS }
 
@@ -13,5 +14,8 @@ export function useLocale() {
     dateLocale: DATE_LOCALES[lang] ?? enUS,
     formatNumber: (n: number, opts?: Intl.NumberFormatOptions) =>
       new Intl.NumberFormat(lang, opts).format(n),
+    /** 金额（字符串）按当前语言格式化，见 core/money 的 formatAmount */
+    formatAmount: (value: string | null | undefined, opts?: FormatAmountOptions) =>
+      formatAmount(value, lang, opts),
   }
 }

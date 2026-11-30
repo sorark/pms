@@ -1,4 +1,10 @@
-import type { AssertEqual, CurrentUser, FileInfo, LoginResult } from '@sorark/raku/core'
+import type {
+  AssertEqual,
+  CurrentUser,
+  FileInfo,
+  LoginResult,
+  MoneySettings,
+} from '@sorark/raku/core'
 import type {
   AuditChange,
   AuditLog,
@@ -22,4 +28,5 @@ export const _frameworkContract: [
   AssertEqual<AuditChange, Schemas['AuditChangeResponse']>,
   AssertEqual<FileInfo, Schemas['FileResponse']>,
   AssertEqual<PasswordPolicy, Schemas['PasswordPolicyResponse']>,
-] = [true, true, true, true, true, true, true, true, true, true]
+  AssertEqual<MoneySettings, Schemas['MoneySettings']>,
+] = [true, true, true, true, true, true, true, true, true, true, true]

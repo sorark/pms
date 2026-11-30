@@ -43,6 +43,8 @@ const ja = {
       level: 'ランク',
       status: 'ステータス',
       createdAt: '作成日時',
+      creditLimit: '与信限度額',
+      currency: '通貨',
     },
     levels: {
       key: '重点顧客',

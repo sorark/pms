@@ -14,9 +14,11 @@ import com.sorark.sample.customer.Customer;
 import com.sorark.sample.customer.CustomerLevel;
 import com.sorark.sample.customer.CustomerRepository;
 import com.sorark.sample.customer.CustomerStatus;
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
+import java.util.Currency;
 import java.util.List;
 import java.util.Set;
 import org.slf4j.Logger;
@@ -105,12 +107,21 @@ public class DemoDataInitializer implements ApplicationRunner {
                             NAMES[i % NAMES.length] + (i + 1),
                             "customer" + (i + 1) + "@example.com",
                             LEVELS[i % LEVELS.length],
-                            i % 5 == 0 ? CustomerStatus.INACTIVE : CustomerStatus.ACTIVE)
+                            i % 5 == 0 ? CustomerStatus.INACTIVE : CustomerStatus.ACTIVE,
+                            demoCreditLimit(i),
+                            JPY)
                     .withCreatedAt(base.plus(i * 3L, ChronoUnit.DAYS)));
         }
         customers.saveAll(list);
         log.info("Demo data created: departments, roles (editor, viewer), account viewer, 10 users, 57 customers");
     }
+
+    /** 演示数据的信用额度（日元）：每 7 个客户有 1 个未设定 */
+    private static BigDecimal demoCreditLimit(int i) {
+        return i % 7 == 6 ? null : BigDecimal.valueOf(1_000_000L * (i % 10 + 1));
+    }
+
+    private static final Currency JPY = Currency.getInstance("JPY");
 
     private SysUser user(String username, String password, String name, java.util.UUID deptId, Role role) {
         var u = new SysUser(username, passwordPolicy.encode(password), name, UserStatus.ACTIVE);

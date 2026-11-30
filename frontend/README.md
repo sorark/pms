@@ -90,6 +90,8 @@ frontend/
 | `Access` / `useAccess`                   | 按权限码显示/隐藏                                                                                                                                                                                 |
 | `DatePicker` / `DateRangePicker`         | 日期选择，值为 `yyyy-MM-dd` 字符串；触摸屏上用系统原生日期框                                                                                                                                      |
 | `OptionSelect`                           | 单选下拉框：电脑上为自定义下拉框，触摸屏上为系统原生选择器（`SchemaForm`/`SearchForm` 的 select 已使用）                                                                                          |
+| `Amount`                                 | 金额显示：千分位、按币种的小数位与符号（JPY 0 位）；`SchemaForm` 的 `amount` 字段类型用于输入                                                                                                     |
+| `AmountInput`                            | 金额输入：离开后显示千位分隔符，编辑时为原始数字，值为不带分隔符的字符串（`SchemaForm` 的 `amount` 类型即此控件）                                                                                 |
 | `Descriptions`                           | 详情描述列表                                                                                                                                                                                      |
 | `Upload`                                 | 拖拽/点击选择文件（只选择，不上传）                                                                                                                                                               |
 | `FileUpload`                             | 选择后立即上传到 `/api/files`，显示进度，可下载、移除；值为 `FileInfo[]`（提交时通常只传 id）                                                                                                     |

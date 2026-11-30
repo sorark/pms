@@ -1,12 +1,17 @@
 package com.sorark.sample.customer;
 
+import com.sorark.raku.core.money.Money;
 import com.sorark.raku.system.user.UserNames;
 import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
+import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.Currency;
 import java.util.UUID;
 
 /** 客户接口的请求 / 响应结构，字段与前端 types/customer.ts 对齐。 */
@@ -20,6 +25,9 @@ public final class CustomerDtos {
             String email,
             CustomerLevel level,
             CustomerStatus status,
+            /** 信用额度（JSON 中为字符串，小数位按币种统一） */
+            @Schema(nullable = true) BigDecimal creditLimit,
+            Currency currency,
             long version,
             Instant createdAt,
             @Schema(nullable = true) String createdByName,
@@ -33,6 +41,8 @@ public final class CustomerDtos {
                     c.getEmail(),
                     c.getLevel(),
                     c.getStatus(),
+                    Money.scaled(c.getCreditLimit(), c.getCurrency()),
+                    c.getCurrency(),
                     c.getVersion(),
                     c.getCreatedAt(),
                     names.name(c.getCreatedBy()),
@@ -52,11 +62,20 @@ public final class CustomerDtos {
             @NotNull(message = "{validation.required}") CustomerLevel level,
             @NotNull(message = "{validation.required}") CustomerStatus status,
 
+            /** 可为空；小数位不能超过币种允许的位数（Service 中 Money.requireScale） */
+            @Schema(nullable = true)
+            @DecimalMin(value = "0", message = "{validation.amountMin}")
+            @Digits(integer = 13, fraction = 2, message = "{validation.amount}")
+            BigDecimal creditLimit,
+
+            /** 可省略：省略时为系统默认币种（raku.money.currencies 的第一个） */
+            @Schema(nullable = true) Currency currency,
+
             /** 编辑时必填：读取时的版本号（乐观锁）；新建时为空 */
             @Schema(nullable = true) Long version) {
 
         CustomerRequest normalized() {
-            return new CustomerRequest(name.trim(), email.trim(), level, status, version);
+            return new CustomerRequest(name.trim(), email.trim(), level, status, creditLimit, currency, version);
         }
     }
 

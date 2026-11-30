@@ -35,6 +35,8 @@ export interface DataTableColumnMeta {
    * 典型用法：操作列写入其中各按钮需要的权限，只读用户看不到空的操作列。
    */
   permission?: string | string[]
+  /** 对齐方式：金额、数量等数字列用 'right' */
+  align?: 'left' | 'center' | 'right'
 }
 
 /**

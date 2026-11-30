@@ -4,6 +4,8 @@ import com.sorark.raku.core.api.PageResult;
 import com.sorark.raku.core.api.Pageables;
 import com.sorark.raku.core.error.ApiException;
 import com.sorark.raku.core.error.OptimisticLock;
+import com.sorark.raku.core.money.Currencies;
+import com.sorark.raku.core.money.Money;
 import com.sorark.raku.system.user.UserNames;
 import com.sorark.sample.customer.CustomerDtos.CustomerQuery;
 import com.sorark.sample.customer.CustomerDtos.CustomerRequest;
@@ -26,10 +28,12 @@ public class CustomerService {
 
     private final CustomerRepository repository;
     private final UserNames userNames;
+    private final Currencies currencies;
 
-    public CustomerService(CustomerRepository repository, UserNames userNames) {
+    public CustomerService(CustomerRepository repository, UserNames userNames, Currencies currencies) {
         this.repository = repository;
         this.userNames = userNames;
+        this.currencies = currencies;
     }
 
     public PageResult<CustomerResponse> list(CustomerQuery q) {
@@ -46,8 +50,11 @@ public class CustomerService {
     @Transactional
     public CustomerResponse create(CustomerRequest request) {
         var r = request.normalized();
+        var currency = currencies.resolve(r.currency()); // 省略时为默认币种，未启用的币种 400
+        Money.requireScale(r.creditLimit(), currency);
         if (repository.existsByEmailIgnoreCase(r.email())) throw ApiException.conflict("error.emailExists");
-        return toResponse(repository.save(new Customer(r.name(), r.email(), r.level(), r.status())));
+        return toResponse(
+                repository.save(new Customer(r.name(), r.email(), r.level(), r.status(), r.creditLimit(), currency)));
     }
 
     @Transactional
@@ -55,10 +62,12 @@ public class CustomerService {
         var r = request.normalized();
         var customer = find(id);
         OptimisticLock.check(r.version(), customer.getVersion());
+        var currency = currencies.resolve(r.currency());
+        Money.requireScale(r.creditLimit(), currency);
         if (repository.existsByEmailIgnoreCaseAndIdNot(r.email(), id)) {
             throw ApiException.conflict("error.emailExists");
         }
-        customer.update(r.name(), r.email(), r.level(), r.status());
+        customer.update(r.name(), r.email(), r.level(), r.status(), r.creditLimit(), currency);
         repository.flush(); // 让返回的 version 是更新后的值
         return toResponse(customer);
     }

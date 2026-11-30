@@ -107,7 +107,15 @@ export function SchemaForm<S extends AnySchema>({
                         {config.render ? (
                           config.render(field as never)
                         ) : (
-                          <FieldControl config={config as FieldConfig} field={field as never} />
+                          <FieldControl
+                            config={config as FieldConfig}
+                            field={field as never}
+                            currency={
+                              typeof config.currency === 'function'
+                                ? config.currency(values)
+                                : config.currency
+                            }
+                          />
                         )}
                       </FormControl>
                       {config.description && (

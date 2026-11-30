@@ -28,7 +28,7 @@ describe('示例系统 i18n', () => {
   })
 
   it('切换语言后，zod 校验信息随之变化（含内置信息）', async () => {
-    const input = { name: 'a', email: 'bad', level: undefined, status: 'active' }
+    const input = { name: 'a', email: 'bad', level: undefined, status: 'active', currency: 'JPY' }
     const messages = () =>
       customerFormSchema.safeParse(input).error!.issues.map((i) => [i.path[0], i.message])
 

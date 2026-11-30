@@ -81,9 +81,15 @@ test('客户管理：搜索 → 分页 → 新建 → 编辑 → 删除', async 
   await row.getByRole('button', { name: '编辑' }).click()
   await expect(dialog.getByLabel('名称')).toHaveValue('测试客户')
   await dialog.getByLabel('名称').fill('测试客户改')
+  // 金额：日元不能有小数；全角输入自动转半角
+  await dialog.getByLabel('信用额度').fill('1000.5')
+  await dialog.getByRole('button', { name: '确定' }).click()
+  await expect(dialog.getByText('JPY 的金额最多 0 位小数')).toBeVisible()
+  await dialog.getByLabel('信用额度').fill('１，２３４，５６７')
   await dialog.getByRole('button', { name: '确定' }).click()
   await expect(page.getByText('保存成功')).toBeVisible()
   await expect(page.getByRole('row', { name: /测试客户改/ })).toBeVisible()
+  await expect(page.getByRole('row', { name: /测试客户改/ })).toContainText('1,234,567')
 
   // 删除
   await page

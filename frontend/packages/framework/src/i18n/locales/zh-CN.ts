@@ -74,6 +74,9 @@ const zhCN = {
     input: '请输入{{label}}',
     agree: '请勾选同意',
     passwordMin: '密码至少 {{count}} 位',
+    amount: '请输入正确的金额（整数最多 13 位，小数最多 2 位）',
+    amountMin: '金额不能为负数',
+    amountScale: '{{currency}} 的金额最多 {{count}} 位小数',
   },
   errors: {
     requestFailed: '请求失败（{{status}}）',
