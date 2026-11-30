@@ -153,6 +153,7 @@ const ja = {
       description: 'ロールは権限の集まりです。ユーザーにロールを割り当てると権限が付与されます',
       create: 'ロールを追加',
       edit: 'ロールを編集',
+      editTitle: 'ロール「{{name}}」を編集',
       deleteConfirm:
         'ロール「{{name}}」を削除しますか？このロールを持つユーザーは該当する権限を失います',
       builtIn: '組み込み',

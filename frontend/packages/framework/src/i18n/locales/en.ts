@@ -154,6 +154,7 @@ const en = {
         'A role is a set of permissions; assigning a role to a user grants those permissions',
       create: 'New role',
       edit: 'Edit role',
+      editTitle: 'Edit role "{{name}}"',
       deleteConfirm: 'Delete role "{{name}}"? Users with this role will lose its permissions',
       builtIn: 'Built-in',
       builtInHint: 'The built-in super administrator has all permissions and cannot be changed',

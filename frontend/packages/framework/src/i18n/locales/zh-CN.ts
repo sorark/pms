@@ -155,6 +155,7 @@ const zhCN = {
       description: '角色是一组权限，给用户分配角色即授予相应权限',
       create: '新建角色',
       edit: '编辑角色',
+      editTitle: '编辑角色「{{name}}」',
       deleteConfirm: '删除角色「{{name}}」？拥有该角色的用户将失去相应权限',
       builtIn: '内置',
       builtInHint: '内置的超级管理员拥有全部权限，不可修改',
