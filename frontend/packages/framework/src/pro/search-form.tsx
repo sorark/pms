@@ -1,11 +1,13 @@
-import { RotateCcwIcon, SearchIcon } from 'lucide-react'
+import { RotateCcwIcon, SearchIcon, SlidersHorizontalIcon } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '../ui/button'
 import { Input } from '../ui/input'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select'
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '../ui/sheet'
+import { useIsMobile } from '../core/hooks/use-media-query'
 import { cn } from '../lib/utils'
 import { DatePicker } from './date-picker'
+import { OptionSelect } from './option-select'
 import type { Option } from './schema-form/types'
 
 export interface SearchField {
@@ -27,11 +29,14 @@ interface SearchFormProps {
   className?: string
 }
 
-const ALL = '__all'
-
-/** 列表页筛选栏。值由外部控制，推荐与路由 search params 双向绑定 */
+/**
+ * 列表页筛选栏。值由外部控制，推荐与路由 search params 双向绑定。
+ * 手机上只显示第一个文本框和「筛选」按钮，其他条件放在从底部弹出的面板中。
+ */
 export function SearchForm({ fields, values = {}, onSearch, onReset, className }: SearchFormProps) {
   const { t } = useTranslation()
+  const mobile = useIsMobile()
+  const [sheetOpen, setSheetOpen] = useState(false)
   const [draft, setDraft] = useState<Values>(values)
   // 外部值（如 URL）变化时重置草稿：渲染期比较，避免 effect 里 setState
   const valuesKey = JSON.stringify(values)
@@ -45,14 +50,121 @@ export function SearchForm({ fields, values = {}, onSearch, onReset, className }
 
   const submit = (e: FormEvent) => {
     e.preventDefault()
+    setSheetOpen(false)
     onSearch(draft)
   }
 
   const reset = () => {
     const empty = Object.fromEntries(fields.map((f) => [f.name, undefined]))
     setDraft(empty)
+    setSheetOpen(false)
     if (onReset) onReset()
     else onSearch(empty)
+  }
+
+  const renderField = (f: SearchField) => (
+    <label key={f.name} className="grid w-full gap-1.5 text-sm sm:w-52">
+      <span className="text-muted-foreground">{f.label}</span>
+      {f.type === 'select' ? (
+        <OptionSelect
+          aria-label={f.label}
+          value={draft[f.name]}
+          onChange={(v) => set(f.name, v)}
+          options={f.options ?? []}
+          emptyLabel={t('common.all')}
+        />
+      ) : f.type === 'date' ? (
+        <DatePicker
+          value={draft[f.name]}
+          onChange={(v) => set(f.name, v)}
+          placeholder={f.placeholder}
+        />
+      ) : (
+        <Input
+          value={draft[f.name] ?? ''}
+          placeholder={f.placeholder ?? t('common.pleaseInput', { label: f.label })}
+          onChange={(e) => set(f.name, e.target.value)}
+        />
+      )}
+    </label>
+  )
+
+  const buttons = (
+    <div className="flex gap-2">
+      <Button type="submit">
+        <SearchIcon />
+        {t('common.search')}
+      </Button>
+      <Button type="button" variant="outline" onClick={reset}>
+        <RotateCcwIcon />
+        {t('common.reset')}
+      </Button>
+    </div>
+  )
+
+  if (mobile) {
+    // 第一个文本框常驻，其余条件进底部面板
+    const primary = fields.find((f) => !f.type || f.type === 'input')
+    const rest = fields.filter((f) => f !== primary)
+    const active = rest.filter((f) => values[f.name]).length
+    return (
+      <>
+        <form role="search" onSubmit={submit} className={cn('flex gap-2', className)}>
+          {primary && (
+            <Input
+              type="search"
+              enterKeyHint="search"
+              aria-label={primary.label}
+              className="flex-1"
+              value={draft[primary.name] ?? ''}
+              placeholder={primary.placeholder ?? t('common.pleaseInput', { label: primary.label })}
+              onChange={(e) => set(primary.name, e.target.value)}
+            />
+          )}
+          {primary && (
+            <Button type="submit" size="icon" aria-label={t('common.search')}>
+              <SearchIcon />
+            </Button>
+          )}
+          {rest.length > 0 && (
+            <Button
+              type="button"
+              variant="outline"
+              className={cn(!primary && 'flex-1')}
+              onClick={() => setSheetOpen(true)}
+            >
+              <SlidersHorizontalIcon />
+              {t('common.filter')}
+              {active > 0 && (
+                <span className="rounded-full bg-primary px-1.5 text-xs text-primary-foreground">
+                  {active}
+                </span>
+              )}
+            </Button>
+          )}
+        </form>
+        <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
+          <SheetContent
+            side="bottom"
+            className="max-h-[85dvh] overflow-y-auto rounded-t-xl"
+            // 不自动聚焦，避免一打开就弹出键盘
+            onOpenAutoFocus={(e) => e.preventDefault()}
+          >
+            <SheetHeader>
+              <SheetTitle>{t('common.filter')}</SheetTitle>
+              <SheetDescription className="sr-only">{t('common.filter')}</SheetDescription>
+            </SheetHeader>
+            <form
+              onSubmit={submit}
+              className="grid gap-4 px-4 pb-[max(1rem,env(safe-area-inset-bottom))]"
+            >
+              {rest.map(renderField)}
+              <div className="grid grid-cols-2 gap-2 [&>*]:contents">{buttons}</div>
+            </form>
+          </SheetContent>
+        </Sheet>
+      </>
+    )
   }
 
   return (
@@ -61,51 +173,8 @@ export function SearchForm({ fields, values = {}, onSearch, onReset, className }
       onSubmit={submit}
       className={cn('flex flex-wrap items-end gap-3 rounded-lg border bg-card p-4', className)}
     >
-      {fields.map((f) => (
-        <label key={f.name} className="grid w-full gap-1.5 text-sm sm:w-52">
-          <span className="text-muted-foreground">{f.label}</span>
-          {f.type === 'select' ? (
-            <Select
-              value={draft[f.name] ?? ALL}
-              onValueChange={(v) => set(f.name, v === ALL ? undefined : v)}
-            >
-              <SelectTrigger className="w-full" aria-label={f.label}>
-                <SelectValue placeholder={f.placeholder ?? t('common.all')} />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value={ALL}>{t('common.all')}</SelectItem>
-                {f.options?.map((o) => (
-                  <SelectItem key={o.value} value={o.value}>
-                    {o.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          ) : f.type === 'date' ? (
-            <DatePicker
-              value={draft[f.name]}
-              onChange={(v) => set(f.name, v)}
-              placeholder={f.placeholder}
-            />
-          ) : (
-            <Input
-              value={draft[f.name] ?? ''}
-              placeholder={f.placeholder ?? t('common.pleaseInput', { label: f.label })}
-              onChange={(e) => set(f.name, e.target.value)}
-            />
-          )}
-        </label>
-      ))}
-      <div className="flex gap-2">
-        <Button type="submit">
-          <SearchIcon />
-          {t('common.search')}
-        </Button>
-        <Button type="button" variant="outline" onClick={reset}>
-          <RotateCcwIcon />
-          {t('common.reset')}
-        </Button>
-      </div>
+      {fields.map(renderField)}
+      {buttons}
     </form>
   )
 }

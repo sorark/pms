@@ -21,6 +21,7 @@ import {
   SheetTitle,
   SheetTrigger,
 } from '../ui/sheet'
+import { cn } from '../lib/utils'
 import { SchemaForm, type SchemaFormProps } from './schema-form'
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -101,7 +102,8 @@ export function ModalForm<S extends AnySchema>({
           </DialogDescription>
         </DialogHeader>
         {isOpen && <SchemaForm {...formProps} id={formId} onSubmit={handle} />}
-        <DialogFooter>
+        {/* 手机全屏时按钮固定在底部，左右各占一半 */}
+        <DialogFooter className="max-md:sticky max-md:bottom-0 max-md:-mx-4 max-md:mt-auto max-md:-mb-4 max-md:grid max-md:grid-cols-2 max-md:border-t max-md:bg-background max-md:px-4 max-md:pt-3 max-md:pb-[max(0.75rem,env(safe-area-inset-bottom))]">
           <Button variant="outline" onClick={() => setOpen(false)} disabled={submitting}>
             {cancelText ?? t('common.cancel')}
           </Button>
@@ -135,7 +137,7 @@ export function DrawerForm<S extends AnySchema>({
   return (
     <Sheet open={isOpen} onOpenChange={(o) => !submitting && setOpen(o)}>
       {trigger && <SheetTrigger asChild>{trigger}</SheetTrigger>}
-      <SheetContent className={widthClassName}>
+      <SheetContent className={cn('max-md:w-full', widthClassName)}>
         <SheetHeader>
           <SheetTitle>{title}</SheetTitle>
           <SheetDescription className={description ? undefined : 'sr-only'}>

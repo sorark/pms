@@ -25,6 +25,13 @@ export { getAuth, hasPermission, useAuthStore } from './stores/auth'
 export { useAccess } from './hooks/use-access'
 export { useDebounce } from './hooks/use-debounce'
 export { useDisclosure } from './hooks/use-disclosure'
+export {
+  useMediaQuery,
+  useIsMobile,
+  useCoarsePointer,
+  MOBILE_QUERY,
+  COARSE_POINTER_QUERY,
+} from './hooks/use-media-query'
 export { useResolvedTheme, useThemeEffect } from './hooks/use-theme'
 
 // 类型

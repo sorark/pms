@@ -13,6 +13,8 @@ import { Checkbox } from '../../ui/checkbox'
 import { Skeleton } from '../../ui/skeleton'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../../ui/table'
 import { cn } from '../../lib/utils'
+import { useIsMobile } from '../../core/hooks/use-media-query'
+import { DataTableCards, DataTableSortSelect } from './data-table-cards'
 import { DataTablePagination } from './data-table-pagination'
 import { DataTableViewOptions } from './data-table-view-options'
 import { dataTableFeatures, type DataTableColumnDef } from './features'
@@ -47,6 +49,11 @@ export interface DataTableProps<TData extends RowData> {
   /** 显示“列设置”按钮 */
   columnToggle?: boolean
   emptyText?: ReactNode
+  /**
+   * 手机上（宽度 < 768px）的显示方式：默认 'cards' 每行一张卡片；
+   * 'table' 保持表格（横向滚动），适合列很少的表。卡片内容由列的 meta.mobile 控制。
+   */
+  mobileLayout?: 'cards' | 'table'
   className?: string
 }
 
@@ -69,9 +76,11 @@ export function DataTable<TData extends RowData>({
   toolbar,
   columnToggle = true,
   emptyText,
+  mobileLayout = 'cards',
   className,
 }: DataTableProps<TData>) {
   const { t } = useTranslation()
+  const cards = useIsMobile() && mobileLayout === 'cards'
   const serverSide = total !== undefined
   const [innerSorting, setInnerSorting] = useState<SortingState>([])
   const [columnVisibility, setColumnVisibility] = useState<ColumnVisibilityState>({})
@@ -144,66 +153,79 @@ export function DataTable<TData extends RowData>({
 
   return (
     <div className={cn('space-y-3', className)}>
-      {(toolbar || columnToggle) && (
-        <div className="flex items-center justify-between gap-2">
+      {(toolbar || columnToggle || cards) && (
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">{toolbar}</div>
-          {columnToggle && <DataTableViewOptions table={table} />}
+          {cards ? (
+            <DataTableSortSelect table={table} />
+          ) : (
+            columnToggle && <DataTableViewOptions table={table} />
+          )}
         </div>
       )}
-      <div className="overflow-hidden rounded-lg border bg-card">
-        <Table>
-          <TableHeader className="bg-muted/50">
-            {table.getHeaderGroups().map((hg) => (
-              <TableRow key={hg.id}>
-                {hg.headers.map((header) => (
-                  <TableHead
-                    key={header.id}
-                    style={{ width: header.column.columnDef.meta?.width }}
-                    className="whitespace-nowrap"
+      {cards ? (
+        <DataTableCards
+          table={table}
+          loading={loading}
+          emptyText={emptyText}
+          selectable={selectable}
+        />
+      ) : (
+        <div className="overflow-hidden rounded-lg border bg-card">
+          <Table>
+            <TableHeader className="bg-muted/50">
+              {table.getHeaderGroups().map((hg) => (
+                <TableRow key={hg.id}>
+                  {hg.headers.map((header) => (
+                    <TableHead
+                      key={header.id}
+                      style={{ width: header.column.columnDef.meta?.width }}
+                      className="whitespace-nowrap"
+                    >
+                      {header.isPlaceholder
+                        ? null
+                        : flexRender(header.column.columnDef.header, header.getContext())}
+                    </TableHead>
+                  ))}
+                </TableRow>
+              ))}
+            </TableHeader>
+            <TableBody>
+              {loading && !data.length ? (
+                Array.from({ length: 5 }).map((_, i) => (
+                  <TableRow key={i}>
+                    {Array.from({ length: colCount }).map((_, j) => (
+                      <TableCell key={j}>
+                        <Skeleton className="h-5 w-full" />
+                      </TableCell>
+                    ))}
+                  </TableRow>
+                ))
+              ) : table.getRowModel().rows.length ? (
+                table.getRowModel().rows.map((row) => (
+                  <TableRow
+                    key={row.id}
+                    data-state={row.getIsSelected() && 'selected'}
+                    className={cn(loading && 'opacity-60')}
                   >
-                    {header.isPlaceholder
-                      ? null
-                      : flexRender(header.column.columnDef.header, header.getContext())}
-                  </TableHead>
-                ))}
-              </TableRow>
-            ))}
-          </TableHeader>
-          <TableBody>
-            {loading && !data.length ? (
-              Array.from({ length: 5 }).map((_, i) => (
-                <TableRow key={i}>
-                  {Array.from({ length: colCount }).map((_, j) => (
-                    <TableCell key={j}>
-                      <Skeleton className="h-5 w-full" />
-                    </TableCell>
-                  ))}
+                    {row.getVisibleCells().map((cell) => (
+                      <TableCell key={cell.id}>
+                        {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                      </TableCell>
+                    ))}
+                  </TableRow>
+                ))
+              ) : (
+                <TableRow>
+                  <TableCell colSpan={colCount} className="h-32 text-center text-muted-foreground">
+                    {emptyText ?? t('table.empty')}
+                  </TableCell>
                 </TableRow>
-              ))
-            ) : table.getRowModel().rows.length ? (
-              table.getRowModel().rows.map((row) => (
-                <TableRow
-                  key={row.id}
-                  data-state={row.getIsSelected() && 'selected'}
-                  className={cn(loading && 'opacity-60')}
-                >
-                  {row.getVisibleCells().map((cell) => (
-                    <TableCell key={cell.id}>
-                      {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                    </TableCell>
-                  ))}
-                </TableRow>
-              ))
-            ) : (
-              <TableRow>
-                <TableCell colSpan={colCount} className="h-32 text-center text-muted-foreground">
-                  {emptyText ?? t('table.empty')}
-                </TableCell>
-              </TableRow>
-            )}
-          </TableBody>
-        </Table>
-      </div>
+              )}
+            </TableBody>
+          </Table>
+        </div>
+      )}
       <DataTablePagination
         table={table}
         total={total ?? data.length}

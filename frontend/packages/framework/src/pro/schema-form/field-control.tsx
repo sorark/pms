@@ -1,12 +1,11 @@
-import { useTranslation } from 'react-i18next'
 import type { ControllerRenderProps, FieldValues } from 'react-hook-form'
 import { Checkbox } from '../../ui/checkbox'
 import { Input } from '../../ui/input'
 import { RadioGroup, RadioGroupItem } from '../../ui/radio-group'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../../ui/select'
 import { Switch } from '../../ui/switch'
 import { Textarea } from '../../ui/textarea'
 import { DatePicker } from '../date-picker'
+import { OptionSelect } from '../option-select'
 import type { FieldConfig } from './types'
 
 /** shadcn FormControl 通过 Slot 注入的无障碍属性，需落到真正的控件上 */
@@ -23,7 +22,6 @@ interface Props extends ControlA11yProps {
 
 /** 根据字段类型渲染对应控件，新增类型只需在这里加一个 case */
 export function FieldControl({ config, field, ...a11y }: Props) {
-  const { t } = useTranslation()
   const { type = 'input', placeholder, options = [] } = config
   const disabled = config.disabled || field.disabled
   switch (type) {
@@ -53,18 +51,15 @@ export function FieldControl({ config, field, ...a11y }: Props) {
       )
     case 'select':
       return (
-        <Select value={field.value ?? ''} onValueChange={field.onChange} disabled={disabled}>
-          <SelectTrigger className="w-full" onBlur={field.onBlur} {...a11y}>
-            <SelectValue placeholder={placeholder ?? t('common.pleaseSelect')} />
-          </SelectTrigger>
-          <SelectContent>
-            {options.map((o) => (
-              <SelectItem key={o.value} value={o.value} disabled={o.disabled}>
-                {o.label}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+        <OptionSelect
+          value={field.value || undefined}
+          onChange={(v) => field.onChange(v ?? '')}
+          onBlur={field.onBlur}
+          options={options}
+          placeholder={placeholder}
+          disabled={disabled}
+          {...a11y}
+        />
       )
     case 'radio':
       return (
