@@ -1,6 +1,6 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
-import { http, isOptimisticLockError } from '../core/request'
+import { http, isOptimisticLockError, type RequestOptions } from '../core/request'
 import type { PageResult } from '../core/types/api'
 import type { Option, RemoteOptions } from '../pro/schema-form/types'
 import { tr } from '../i18n/translate'
@@ -26,8 +26,8 @@ export const systemApi = {
   users: {
     list: (query: UserQuery) => http.get<PageResult<SysUser>>('/system/users', query),
     detail: (id: string) => http.get<SysUser>(`/system/users/${id}`),
-    options: (query: UserOptionQuery, signal?: AbortSignal) =>
-      http.get<UserOption[]>('/system/users/options', query, { signal }),
+    options: (query: UserOptionQuery, opts?: RequestOptions) =>
+      http.get<UserOption[]>('/system/users/options', query, opts),
     create: (data: UserCreateValues) => http.post<SysUser>('/system/users', data),
     update: (id: string, data: UserUpdateValues) => http.put<SysUser>(`/system/users/${id}`, data),
     remove: (id: string, version: number) =>
@@ -79,10 +79,13 @@ export const userOption = (u: UserOption): Option => ({
  */
 export const userRemoteOptions: RemoteOptions = {
   queryKey: [...KEYS.users, 'options'],
+  // 搜索失败由下拉框内显示「加载失败」，不再弹出提示
   search: (keyword, signal) =>
-    systemApi.users.options({ keyword }, signal).then((list) => list.map(userOption)),
+    systemApi.users
+      .options({ keyword }, { signal, showError: false })
+      .then((list) => list.map(userOption)),
   resolve: (id, signal) =>
-    systemApi.users.options({ ids: [id] }, signal).then((list) => list.map(userOption)[0]),
+    systemApi.users.options({ ids: [id] }, { signal }).then((list) => list.map(userOption)[0]),
 }
 
 export const useUsers = (query: UserQuery) =>

@@ -21,7 +21,10 @@ export interface Option<V extends string = string> {
 export interface RemoteOptions {
   /** 查询缓存的 key，同一数据源用同一个，如 ['users', 'options'] */
   queryKey: readonly unknown[]
-  /** 按关键字查询选项；keyword 为空时返回默认列表（如前 20 条） */
+  /**
+   * 按关键字查询选项；keyword 为空时返回默认列表（如前 20 条）。
+   * 失败时下拉框内显示「加载失败」，请求建议传 showError: false，避免再弹出提示
+   */
   search: (keyword: string, signal: AbortSignal) => Promise<Option[]>
   /**
    * 按值取选项，用于显示不在搜索结果中的当前值（编辑表单回显、URL 中的筛选条件）。
