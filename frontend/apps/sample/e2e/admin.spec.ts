@@ -159,6 +159,12 @@ test('编辑用户：用户名只读显示，标题带用户名，保存后其�
   const dialog = page.getByRole('dialog', { name: '编辑用户「user1」' })
   await expect(dialog.getByLabel('用户名')).toHaveValue('user1')
   await expect(dialog.getByLabel('用户名')).toBeDisabled()
+  // 不可输入：背景加深、文字不半透明
+  const style = await dialog
+    .getByLabel('用户名')
+    .evaluate((el) => [getComputedStyle(el).backgroundColor, getComputedStyle(el).opacity])
+  expect(style[0]).not.toBe('rgba(0, 0, 0, 0)')
+  expect(style[1]).toBe('1')
   await dialog.getByLabel('电话').fill('090-0000-0001')
   await dialog.getByRole('button', { name: '确定' }).click()
   await expect(page.getByText('保存成功')).toBeVisible()
