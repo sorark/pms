@@ -11,6 +11,9 @@ import { tr, zodMsg } from '../i18n/translate'
 /** 整数最多 13 位、小数最多 2 位（对应数据库 numeric(15,2)），允许负号 */
 const AMOUNT_RE = /^-?\d{1,13}(\.\d{1,2})?$/
 
+/** 是否为合法的金额字符串（整数最多 13 位、小数最多 2 位） */
+export const isAmount = (value: string) => AMOUNT_RE.test(value)
+
 /** 币种的小数位数（JPY → 0，USD → 2）；未知币种按 2 位 */
 export function currencyDigits(currency: string): number {
   try {

@@ -46,6 +46,7 @@ export {
   currencyDigits,
   currencyOptions,
   formatAmount,
+  isAmount,
   normalizeAmount,
   optionalAmountSchema,
   refineAmountScale,

@@ -120,3 +120,33 @@ describe('SchemaForm 必填标识', () => {
     expect(mark('名称')).toBeFalsy()
   })
 })
+
+describe('SchemaForm 金额字段', () => {
+  it('离开后显示千位分隔符，编辑时为原始数字，提交的值不带分隔符', async () => {
+    const user = userEvent.setup()
+    const onSubmit = vi.fn()
+    render(
+      <SchemaForm
+        schema={z.object({ amount: z.string(), currency: z.string() })}
+        defaultValues={{ amount: '', currency: 'USD' }}
+        fields={[{ name: 'amount', label: '金额', type: 'amount', currency: (v) => v.currency }]}
+        onSubmit={onSubmit}
+        footer={<button type="submit">提交</button>}
+      />,
+    )
+    const input = screen.getByRole('textbox', { name: '金额' })
+    await user.type(input, '１２３４５６７.５')
+    expect(input).toHaveValue('１２３４５６７.５')
+    await user.tab()
+    expect(input).toHaveValue('1,234,567.50')
+    await user.click(input)
+    expect(input).toHaveValue('1234567.5')
+    await user.click(screen.getByRole('button', { name: '提交' }))
+    await waitFor(() =>
+      expect(onSubmit).toHaveBeenCalledWith(
+        { amount: '1234567.5', currency: 'USD' },
+        expect.anything(),
+      ),
+    )
+  })
+})
