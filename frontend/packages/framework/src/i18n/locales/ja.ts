@@ -49,6 +49,11 @@ const ja = {
     sortAsc: '{{title}}（昇順）',
     sortDesc: '{{title}}（降順）',
   },
+  form: {
+    next: '確認へ',
+    back: '修正する',
+    confirmHint: '以下の内容をご確認のうえ、「{{action}}」を押してください。',
+  },
   combobox: {
     searchPlaceholder: 'キーワードで検索',
     empty: '該当する項目がありません',

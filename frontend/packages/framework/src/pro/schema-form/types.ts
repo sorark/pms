@@ -72,6 +72,11 @@ export interface FieldConfig<T extends FieldValues = FieldValues> {
   span?: 1 | 2
   /** 根据当前表单值决定是否显示 */
   hidden?: (values: T) => boolean
+  /**
+   * 确认画面（ModalForm 的 confirm）中的显示。默认按类型显示（选项名称、是/否、金额等）；
+   * render 自定义控件的值不是文字时提供
+   */
+  preview?: (value: unknown, values: T) => ReactNode
   /** 完全自定义控件，field 为 RHF 的 ControllerRenderProps */
   render?: (field: {
     value: unknown

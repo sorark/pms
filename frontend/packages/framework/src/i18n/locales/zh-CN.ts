@@ -51,6 +51,12 @@ const zhCN = {
     sortAsc: '{{title}}（升序）',
     sortDesc: '{{title}}（降序）',
   },
+  /** 表单的确认步骤（ModalForm / DrawerForm 的 confirm） */
+  form: {
+    next: '下一步',
+    back: '返回修改',
+    confirmHint: '请确认以下内容，无误后点击「{{action}}」。',
+  },
   combobox: {
     searchPlaceholder: '输入关键字搜索',
     empty: '无匹配项',
