@@ -40,6 +40,13 @@ export interface OptionComboboxProps {
 
 const NO_OPTIONS: Option[] = []
 
+/** 与控件关联的 <label for=id> 的文字（表单中由 FormControl 传入 id） */
+function labelOf(id: string | undefined): string | undefined {
+  if (!id) return undefined
+  const label = [...document.querySelectorAll('label')].find((l) => l.htmlFor === id)
+  return label?.textContent?.trim() || undefined
+}
+
 /** 空值选项在列表中的内部标识 */
 const EMPTY = Symbol('empty')
 type Item = {
@@ -171,6 +178,8 @@ function ComboboxView({
   const listId = useId()
   const [active, setActive] = useState(0)
   const listRef = useRef<HTMLUListElement>(null)
+  // 弹出列表的名称（读屏用）：aria-label，或表单中关联的 <label> 的文字
+  const [fieldLabel, setFieldLabel] = useState<string>()
 
   const { items, truncated, width } = useMemo(() => {
     const matched = keyword && filterLocally ? options.filter((o) => filter(o, keyword)) : options
@@ -191,6 +200,7 @@ function ComboboxView({
     onOpenChange(next)
     if (!next) onKeywordChange('')
     else {
+      setFieldLabel(a11y['aria-label'] ?? labelOf(a11y.id))
       // 关闭时已清空关键字，items 即完整列表；打开时定位到当前选中项
       const index = Math.max(
         0,
@@ -323,7 +333,7 @@ function ComboboxView({
           ref={listRef}
           id={listId}
           role="listbox"
-          aria-label={a11y['aria-label']}
+          aria-label={fieldLabel}
           aria-busy={searching || undefined}
           className="max-h-72 overflow-y-auto p-1"
         >

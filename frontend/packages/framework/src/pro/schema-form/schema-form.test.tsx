@@ -189,6 +189,8 @@ describe('SchemaForm 金额字段', () => {
       />,
     )
     await user.click(screen.getByRole('combobox', { name: /部门/ }))
+    // 弹出的列表以字段标签命名（读屏）
+    expect(screen.getByRole('listbox', { name: '部门' })).toBeInTheDocument()
     await user.type(screen.getByPlaceholderText('输入关键字搜索'), 'd002')
     await user.keyboard('{Enter}')
     expect(screen.getByRole('combobox', { name: /部门/ })).toHaveTextContent('D002 开发二部')

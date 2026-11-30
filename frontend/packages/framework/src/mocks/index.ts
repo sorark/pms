@@ -209,6 +209,8 @@ export function versionParam(request: Request): { version: number | null } {
 
 interface State {
   users: (SysUser & { password: string })[]
+  /** 已删除的用户（后台为逻辑删除）：只用于按 ID 回显姓名 */
+  deletedUsers: SysUser[]
   roles: Role[]
   depts: Dept[]
   auditLogs: AuditLog[]
@@ -280,6 +282,7 @@ export function createSystemMocks(options: SystemMockOptions = {}) {
   const groups = [...SYSTEM_GROUPS, ...(options.permissionGroups ?? [])]
   const state: State = {
     users: [],
+    deletedUsers: [],
     roles: [],
     depts: [],
     auditLogs: [],
@@ -289,6 +292,7 @@ export function createSystemMocks(options: SystemMockOptions = {}) {
 
   function reset() {
     const base = new Date('2026-01-01').getTime()
+    state.deletedUsers = []
     state.auditLogs = []
     state.auditChanges = []
     state.files = new Map()
@@ -530,7 +534,8 @@ export function createSystemMocks(options: SystemMockOptions = {}) {
       const limit = Math.min(Math.max(Number(url.searchParams.get('limit') ?? 20), 1), 50)
       const byUsername = (a: SysUser, b: SysUser) => a.username.localeCompare(b.username)
       const list = ids?.length
-        ? state.users.filter((u) => ids.includes(u.id)).sort(byUsername)
+        ? // 回显已选的值：已删除的用户也返回（与后台一致）
+          [...state.users, ...state.deletedUsers].filter((u) => ids.includes(u.id)).sort(byUsername)
         : state.users
             .filter(
               (u) =>
@@ -635,6 +640,7 @@ export function createSystemMocks(options: SystemMockOptions = {}) {
       const conflict = target && checkVersion(request, target, versionParam(request))
       if (conflict) return conflict
       state.users = state.users.filter((u) => u.id !== params.id)
+      if (target) state.deletedUsers.push(publicUser(target))
       return new HttpResponse(null, { status: 204 })
     }),
 

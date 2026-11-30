@@ -177,6 +177,21 @@ describe('OptionCombobox 远程搜索', () => {
     expect(onChange).toHaveBeenLastCalledWith('u3')
   })
 
+  it('搜索失败时在列表中提示', async () => {
+    const remote: RemoteOptions = {
+      queryKey: ['test-failing'],
+      search: () => Promise.reject(new Error('boom')),
+    }
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    render(
+      <QueryClientProvider client={client}>
+        <OptionCombobox aria-label="负责人" remote={remote} onChange={() => {}} />
+      </QueryClientProvider>,
+    )
+    await userEvent.setup().click(screen.getByRole('combobox', { name: '负责人' }))
+    expect(await screen.findByText('加载失败')).toBeInTheDocument()
+  })
+
   it('无匹配项时提示', async () => {
     const { user } = setup()
     await user.click(screen.getByRole('combobox', { name: '负责人' }))
