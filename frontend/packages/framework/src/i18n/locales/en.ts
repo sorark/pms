@@ -126,7 +126,6 @@ const en = {
       title: 'Users',
       description: 'Manage sign-in accounts, their departments and roles',
       create: 'New user',
-      edit: 'Edit user',
       editTitle: 'Edit user "{{name}}"',
       deleteConfirm: 'Delete user "{{name}}"?',
       resetPassword: 'Reset password',
@@ -153,7 +152,6 @@ const en = {
       description:
         'A role is a set of permissions; assigning a role to a user grants those permissions',
       create: 'New role',
-      edit: 'Edit role',
       editTitle: 'Edit role "{{name}}"',
       deleteConfirm: 'Delete role "{{name}}"? Users with this role will lose its permissions',
       builtIn: 'Built-in',

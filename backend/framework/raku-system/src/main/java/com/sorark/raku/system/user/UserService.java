@@ -15,7 +15,6 @@ import com.sorark.raku.system.user.UserDtos.UserResponse;
 import com.sorark.raku.system.user.UserDtos.UserUpdateRequest;
 import java.time.Clock;
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
@@ -23,6 +22,7 @@ import java.util.UUID;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
+import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -38,6 +38,7 @@ public class UserService {
     private final PasswordPolicy passwordPolicy;
     private final Clock clock;
     private final UserNames userNames;
+    private final JdbcClient jdbc;
 
     public UserService(
             SysUserRepository repository,
@@ -45,13 +46,15 @@ public class UserService {
             DeptRepository depts,
             PasswordPolicy passwordPolicy,
             Clock clock,
-            UserNames userNames) {
+            UserNames userNames,
+            JdbcClient jdbc) {
         this.repository = repository;
         this.roles = roles;
         this.depts = depts;
         this.passwordPolicy = passwordPolicy;
         this.clock = clock;
         this.userNames = userNames;
+        this.jdbc = jdbc;
     }
 
     public PageResult<UserResponse> list(UserQuery q) {
@@ -70,10 +73,11 @@ public class UserService {
     public List<UserOption> options(UserOptionQuery q) {
         if (q.ids() != null && !q.ids().isEmpty()) {
             if (q.ids().size() > OPTION_LIMIT_MAX) throw ApiException.badRequest("error.badRequest");
-            return repository.findAllById(q.ids()).stream()
-                    .sorted(Comparator.comparing(SysUser::getUsername))
-                    .map(UserOption::from)
-                    .toList();
+            // 回显已选的值：已删除的用户也要显示（JPA 查询会排除逻辑删除的数据，所以用原生 SQL）
+            return jdbc.sql("select id, username, name from sys.app_user where id in (:ids) order by username")
+                    .param("ids", q.ids())
+                    .query(UserOption.class)
+                    .list();
         }
         var limit = Math.clamp(q.limit() == null ? OPTION_LIMIT_DEFAULT : q.limit(), 1, OPTION_LIMIT_MAX);
         Specification<SysUser> spec = (root, query, cb) -> cb.equal(root.get("status"), UserStatus.ACTIVE);

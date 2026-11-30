@@ -111,7 +111,7 @@ public final class UserDtos {
     }
 
     /**
-     * 用户选项查询：keyword 按账号或姓名模糊匹配启用中的用户；ids 按 ID 取（用于回显已选的值，不限状态）。
+     * 用户选项查询：keyword 按账号或姓名模糊匹配启用中的用户；ids 按 ID 取（用于回显已选的值，不限状态，已删除的用户也返回）。
      * 两者都不传时返回启用中的前 limit 个用户。
      */
     public record UserOptionQuery(String keyword, List<UUID> ids, Integer limit) {}
