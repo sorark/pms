@@ -52,6 +52,10 @@ describe('customersApi（MSW）', () => {
     // A 先保存成功，version + 1
     const saved = await customersApi.update('1', { ...values, name: 'A 改的', version: c.version })
     expect(saved.version).toBe(c.version + 1)
+    // 更新人、更新时间由 mock 自动填写（与后台一致）
+    expect(c.updatedByName).toBeNull()
+    expect(saved.updatedByName).toBe('管理员')
+    expect(saved.createdAt).toBe(c.createdAt)
     // B 用旧 version 保存：409
     await expect(
       customersApi.update('1', { ...values, name: 'B 改的', version: c.version }),

@@ -38,7 +38,8 @@ public class EntityChangeListener
                 PostDeleteEventListener,
                 PostCollectionUpdateEventListener {
 
-    private static final Set<String> ALWAYS_IGNORED = Set.of("createdAt", "updatedAt", "version");
+    private static final Set<String> ALWAYS_IGNORED =
+            Set.of("createdAt", "createdBy", "updatedAt", "updatedBy", "version");
 
     private final JsonMapper json;
     private final Map<Class<?>, Meta> metas = new ConcurrentHashMap<>();

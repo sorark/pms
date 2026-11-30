@@ -1,5 +1,6 @@
 package com.sorark.sample.customer;
 
+import com.sorark.raku.system.user.UserNames;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
@@ -20,9 +21,12 @@ public final class CustomerDtos {
             CustomerLevel level,
             CustomerStatus status,
             long version,
-            Instant createdAt) {
+            Instant createdAt,
+            @Schema(nullable = true) String createdByName,
+            Instant updatedAt,
+            @Schema(nullable = true) String updatedByName) {
 
-        static CustomerResponse from(Customer c) {
+        static CustomerResponse from(Customer c, UserNames.Lookup names) {
             return new CustomerResponse(
                     c.getId(),
                     c.getName(),
@@ -30,7 +34,10 @@ public final class CustomerDtos {
                     c.getLevel(),
                     c.getStatus(),
                     c.getVersion(),
-                    c.getCreatedAt());
+                    c.getCreatedAt(),
+                    names.name(c.getCreatedBy()),
+                    c.getUpdatedAt(),
+                    names.name(c.getUpdatedBy()));
         }
     }
 

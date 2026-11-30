@@ -1,15 +1,14 @@
 package com.sorark.raku.system.dept;
 
+import com.sorark.raku.system.audit.AuditableEntity;
 import com.sorark.raku.system.audit.Audited;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
-import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
 import jakarta.persistence.Version;
-import java.time.Instant;
 import java.util.UUID;
 import org.hibernate.annotations.SoftDelete;
 import org.hibernate.annotations.SoftDeleteType;
@@ -19,7 +18,7 @@ import org.hibernate.annotations.SoftDeleteType;
 @SoftDelete(strategy = SoftDeleteType.TIMESTAMP, columnName = "deleted_at") // 逻辑删除，见 V4 迁移
 @Audited("dept")
 @Table(schema = "sys", name = "dept")
-public class Dept {
+public class Dept extends AuditableEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
@@ -37,20 +36,12 @@ public class Dept {
     @Column(nullable = false)
     private int sort;
 
-    @Column(nullable = false, updatable = false)
-    private Instant createdAt;
-
     protected Dept() {}
 
     public Dept(UUID parentId, String name, int sort) {
         this.parentId = parentId;
         this.name = name;
         this.sort = sort;
-    }
-
-    @PrePersist
-    void prePersist() {
-        if (createdAt == null) createdAt = Instant.now();
     }
 
     public void update(UUID parentId, String name, int sort) {
@@ -73,10 +64,6 @@ public class Dept {
 
     public int getSort() {
         return sort;
-    }
-
-    public Instant getCreatedAt() {
-        return createdAt;
     }
 
     public long getVersion() {

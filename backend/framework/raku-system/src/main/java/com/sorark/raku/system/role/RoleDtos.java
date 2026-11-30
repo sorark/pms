@@ -1,5 +1,6 @@
 package com.sorark.raku.system.role;
 
+import com.sorark.raku.system.user.UserNames;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -22,9 +23,12 @@ public final class RoleDtos {
             boolean builtIn,
             List<String> permissions,
             long version,
-            Instant createdAt) {
+            Instant createdAt,
+            @Schema(nullable = true) String createdByName,
+            Instant updatedAt,
+            @Schema(nullable = true) String updatedByName) {
 
-        static RoleResponse from(Role r) {
+        static RoleResponse from(Role r, UserNames.Lookup names) {
             return new RoleResponse(
                     r.getId(),
                     r.getCode(),
@@ -33,7 +37,10 @@ public final class RoleDtos {
                     r.isBuiltIn(),
                     r.getPermissions().stream().sorted().toList(),
                     r.getVersion(),
-                    r.getCreatedAt());
+                    r.getCreatedAt(),
+                    names.name(r.getCreatedBy()),
+                    r.getUpdatedAt(),
+                    names.name(r.getUpdatedBy()));
         }
     }
 

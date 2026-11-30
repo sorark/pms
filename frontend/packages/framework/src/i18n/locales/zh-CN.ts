@@ -25,6 +25,8 @@ const zhCN = {
     saveSuccess: '保存成功',
     deleteSuccess: '删除成功',
     irreversible: '删除后不可恢复',
+    lastUpdated: '最后更新',
+    systemOperator: '系统',
   },
   table: {
     empty: '暂无数据',

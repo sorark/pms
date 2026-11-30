@@ -7,6 +7,7 @@ import com.sorark.raku.system.role.RoleDtos.RoleCreateRequest;
 import com.sorark.raku.system.role.RoleDtos.RoleResponse;
 import com.sorark.raku.system.role.RoleDtos.RoleUpdateRequest;
 import com.sorark.raku.system.user.SysUserRepository;
+import com.sorark.raku.system.user.UserNames;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -20,29 +21,32 @@ public class RoleService {
     private final RoleRepository repository;
     private final PermissionRegistry registry;
     private final SysUserRepository users;
+    private final UserNames userNames;
 
-    public RoleService(RoleRepository repository, PermissionRegistry registry, SysUserRepository users) {
+    public RoleService(
+            RoleRepository repository, PermissionRegistry registry, SysUserRepository users, UserNames userNames) {
         this.repository = repository;
         this.registry = registry;
         this.users = users;
+        this.userNames = userNames;
     }
 
     /** 角色数量有限，不分页 */
     public List<RoleResponse> list() {
-        return repository.findAllByOrderByBuiltInDescCreatedAtAsc().stream()
-                .map(RoleResponse::from)
-                .toList();
+        var roles = repository.findAllByOrderByBuiltInDescCreatedAtAsc();
+        var names = userNames.of(roles);
+        return roles.stream().map(r -> RoleResponse.from(r, names)).toList();
     }
 
     public RoleResponse get(UUID id) {
-        return RoleResponse.from(find(id));
+        return toResponse(find(id));
     }
 
     @Transactional
     public RoleResponse create(RoleCreateRequest r) {
         if (repository.existsByCode(r.code())) throw ApiException.conflict("error.roleCodeExists");
         var role = new Role(r.code(), r.name().trim(), trimToNull(r.description()), validPermissions(r.permissions()));
-        return RoleResponse.from(repository.save(role));
+        return toResponse(repository.save(role));
     }
 
     @Transactional
@@ -51,7 +55,7 @@ public class RoleService {
         OptimisticLock.check(r.version(), role.getVersion());
         role.update(r.name().trim(), trimToNull(r.description()), validPermissions(r.permissions()));
         repository.flush(); // 让返回的 version 是更新后的值
-        return RoleResponse.from(role);
+        return toResponse(role);
     }
 
     @Transactional
@@ -61,6 +65,10 @@ public class RoleService {
         if (role.isBuiltIn()) throw ApiException.badRequest("error.roleBuiltIn");
         users.removeRoleFromAllUsers(id);
         repository.delete(role); // 逻辑删除
+    }
+
+    private RoleResponse toResponse(Role role) {
+        return RoleResponse.from(role, userNames.of(role));
     }
 
     /** 只接受已注册的权限码；* 只能属于内置超级管理员 */

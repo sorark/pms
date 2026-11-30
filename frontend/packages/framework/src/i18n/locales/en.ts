@@ -23,6 +23,8 @@ const en = {
     saveSuccess: 'Saved successfully',
     deleteSuccess: 'Deleted successfully',
     irreversible: 'This action cannot be undone',
+    lastUpdated: 'Last updated',
+    systemOperator: 'System',
   },
   table: {
     empty: 'No data',

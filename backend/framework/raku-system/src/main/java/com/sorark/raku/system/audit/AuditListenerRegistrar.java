@@ -6,7 +6,7 @@ import org.hibernate.event.service.spi.EventListenerRegistry;
 import org.hibernate.event.spi.EventType;
 import org.springframework.beans.factory.InitializingBean;
 
-/** 把 {@link EntityChangeListener} 注册到 Hibernate。 */
+/** 把 {@link EntityChangeListener}（字段级变更记录）和 {@link AuditFieldsListener}（更新时间 / 更新人）注册到 Hibernate。 */
 public class AuditListenerRegistrar implements InitializingBean {
 
     private final EntityManagerFactory emf;
@@ -26,5 +26,6 @@ public class AuditListenerRegistrar implements InitializingBean {
         registry.appendListeners(EventType.POST_UPDATE, listener);
         registry.appendListeners(EventType.POST_DELETE, listener);
         registry.appendListeners(EventType.POST_COLLECTION_UPDATE, listener);
+        registry.appendListeners(EventType.PRE_UPDATE, new AuditFieldsListener());
     }
 }

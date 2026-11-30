@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { tr, zodMsg } from '../i18n/translate'
-import type { PageParams } from '../core/types/api'
+import type { AuditFields, PageParams } from '../core/types/api'
 import { getPasswordMinLength } from './password-policy'
 
 /** 密码：最短长度取自后台规则（见 usePasswordPolicy） */
@@ -17,7 +17,7 @@ const passwordField = () =>
 export const USER_STATUSES = ['active', 'disabled'] as const
 export type UserStatus = (typeof USER_STATUSES)[number]
 
-export interface SysUser {
+export interface SysUser extends AuditFields {
   id: string
   username: string
   name: string
@@ -31,10 +31,9 @@ export interface SysUser {
   lastLoginAt?: string | null
   /** 乐观锁版本号：编辑时原样提交 */
   version: number
-  createdAt: string
 }
 
-export interface Role {
+export interface Role extends AuditFields {
   id: string
   code: string
   name: string
@@ -43,16 +42,14 @@ export interface Role {
   builtIn: boolean
   permissions: string[]
   version: number
-  createdAt: string
 }
 
-export interface Dept {
+export interface Dept extends AuditFields {
   id: string
   parentId?: string | null
   name: string
   sort: number
   version: number
-  createdAt: string
 }
 
 export interface PermissionGroup {

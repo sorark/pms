@@ -7,6 +7,7 @@
  * 本系统接口里用 system.authorize(request, 'xxx:edit') 校验登录与权限。
  */
 import { delay, http, HttpResponse } from 'msw'
+import type { AuditFields } from '../core/types/api'
 import type { CurrentUser } from '../core/types/auth'
 import type { FileInfo } from '../core/files'
 import type {
@@ -200,7 +201,7 @@ function diff(before?: object | null, after?: object | null): FieldChange[] {
   const keys = new Set([...Object.keys(before ?? {}), ...Object.keys(after ?? {})])
   const out: FieldChange[] = []
   for (const k of keys) {
-    if (['id', 'createdAt', 'password', 'locked', 'lastLoginAt'].includes(k)) continue
+    if (AUDIT_SKIP.includes(k)) continue
     const o = fmt((before as Record<string, unknown> | null)?.[k])
     const n = fmt((after as Record<string, unknown> | null)?.[k])
     if (JSON.stringify(o) !== JSON.stringify(n)) out.push({ field: k, old: o, new: n })
@@ -209,6 +210,24 @@ function diff(before?: object | null, after?: object | null): FieldChange[] {
 }
 
 const now = () => new Date().toISOString()
+
+/** 不记入修改历史的字段（与后台一致） */
+const AUDIT_SKIP = [
+  'id',
+  'version',
+  'createdAt',
+  'createdByName',
+  'updatedAt',
+  'updatedByName',
+  'password',
+  'locked',
+  'lastLoginAt',
+]
+
+/** 初始化数据：没有操作人 */
+export function seeded(createdAt: string = now()): AuditFields {
+  return { createdAt, createdByName: null, updatedAt: createdAt, updatedByName: null }
+}
 let seq = 0
 const newId = (prefix: string) => `${prefix}-${Date.now().toString(36)}-${++seq}`
 
@@ -238,7 +257,7 @@ export function createSystemMocks(options: SystemMockOptions = {}) {
         name: d.name,
         sort: i,
         version: 0,
-        createdAt: now(),
+        ...seeded(),
       })
     }
     state.roles = [
@@ -250,7 +269,7 @@ export function createSystemMocks(options: SystemMockOptions = {}) {
         builtIn: true,
         permissions: ['*'],
         version: 0,
-        createdAt: now(),
+        ...seeded(),
       },
       ...(options.roles ?? []).map((r) => ({
         id: `r-${r.code}`,
@@ -260,7 +279,7 @@ export function createSystemMocks(options: SystemMockOptions = {}) {
         builtIn: false,
         permissions: r.permissions,
         version: 0,
-        createdAt: now(),
+        ...seeded(),
       })),
     ]
     const accounts = [
@@ -286,7 +305,7 @@ export function createSystemMocks(options: SystemMockOptions = {}) {
       locked: false,
       lastLoginAt: null,
       version: 0,
-      createdAt: new Date(base + i * 86_400_000).toISOString(),
+      ...seeded(new Date(base + i * 86_400_000).toISOString()),
     }))
   }
   reset()
@@ -314,6 +333,18 @@ export function createSystemMocks(options: SystemMockOptions = {}) {
   function currentUser(request: Request) {
     const token = request.headers.get('Authorization')?.replace('Bearer ', '')
     return state.users.find((u) => u.status === 'active' && tokenOf(u.id) === token)
+  }
+
+  /** 新建时的创建 / 更新信息（操作人为当前登录用户） */
+  function created(request: Request): AuditFields {
+    const at = now()
+    const name = currentUser(request)?.name ?? null
+    return { createdAt: at, createdByName: name, updatedAt: at, updatedByName: name }
+  }
+
+  /** 修改时的更新信息 */
+  function touched(request: Request): Pick<AuditFields, 'updatedAt' | 'updatedByName'> {
+    return { updatedAt: now(), updatedByName: currentUser(request)?.name ?? null }
   }
 
   /** 校验登录与权限；通过返回 null，否则返回 401/403 响应 */
@@ -471,7 +502,7 @@ export function createSystemMocks(options: SystemMockOptions = {}) {
     http.post(`${API}/system/users`, async ({ request }) => {
       const denied = authorize(request, 'system:user:edit')
       if (denied) return denied
-      const data = (await request.json()) as Omit<SysUser, 'id' | 'locked' | 'createdAt'> & {
+      const data = (await request.json()) as Omit<SysUser, 'id' | 'locked' | keyof AuditFields> & {
         password: string
       }
       if (state.users.some((u) => u.username.toLowerCase() === data.username.toLowerCase())) {
@@ -483,7 +514,7 @@ export function createSystemMocks(options: SystemMockOptions = {}) {
         locked: false,
         lastLoginAt: null,
         version: 0,
-        createdAt: now(),
+        ...created(request),
       }
       state.users.unshift(user)
       audit(request, {
@@ -503,7 +534,7 @@ export function createSystemMocks(options: SystemMockOptions = {}) {
       const conflict = checkVersion(request, user, body)
       if (conflict) return conflict
       const before = publicUser({ ...user })
-      Object.assign(user, body, { version: user.version + 1 })
+      Object.assign(user, body, { version: user.version + 1 }, touched(request))
       audit(request, {
         action: 'user.update',
         targetType: 'user',
@@ -548,7 +579,13 @@ export function createSystemMocks(options: SystemMockOptions = {}) {
       >
       if (state.roles.some((r) => r.code === data.code))
         return mockError(request, 'roleCodeExists', 409)
-      const role: Role = { ...data, id: newId('r'), builtIn: false, version: 0, createdAt: now() }
+      const role: Role = {
+        ...data,
+        id: newId('r'),
+        builtIn: false,
+        version: 0,
+        ...created(request),
+      }
       state.roles.push(role)
       audit(request, { action: 'role.create', targetType: 'role', targetId: role.id, after: role })
       return HttpResponse.json(role, { status: 201 })
@@ -567,6 +604,7 @@ export function createSystemMocks(options: SystemMockOptions = {}) {
       const before = { ...role }
       Object.assign(role, role.builtIn ? { ...data, permissions: role.permissions } : data, {
         version: role.version + 1,
+        ...touched(request),
       })
       audit(request, {
         action: 'role.update',
@@ -597,10 +635,10 @@ export function createSystemMocks(options: SystemMockOptions = {}) {
       const denied = authorize(request, 'system:dept:edit')
       if (denied) return denied
       const dept: Dept = {
-        ...((await request.json()) as Omit<Dept, 'id' | 'createdAt'>),
+        ...((await request.json()) as Omit<Dept, 'id' | keyof AuditFields>),
         id: newId('d'),
         version: 0,
-        createdAt: now(),
+        ...created(request),
       }
       state.depts.push(dept)
       return HttpResponse.json(dept, { status: 201 })
@@ -613,7 +651,7 @@ export function createSystemMocks(options: SystemMockOptions = {}) {
       const body = (await request.json()) as Partial<Dept>
       const conflict = checkVersion(request, dept, body)
       if (conflict) return conflict
-      Object.assign(dept, body, { version: dept.version + 1 })
+      Object.assign(dept, body, { version: dept.version + 1 }, touched(request))
       return HttpResponse.json(dept)
     }),
     http.delete(`${API}/system/depts/:id`, ({ params, request }) => {
@@ -724,5 +762,5 @@ export function createSystemMocks(options: SystemMockOptions = {}) {
     }),
   ]
 
-  return { handlers, reset, authorize, currentUser, audit, state }
+  return { handlers, reset, authorize, currentUser, audit, created, touched, state }
 }

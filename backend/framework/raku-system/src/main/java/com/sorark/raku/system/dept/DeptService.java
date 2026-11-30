@@ -5,6 +5,7 @@ import com.sorark.raku.core.error.OptimisticLock;
 import com.sorark.raku.system.dept.DeptDtos.DeptRequest;
 import com.sorark.raku.system.dept.DeptDtos.DeptResponse;
 import com.sorark.raku.system.user.SysUserRepository;
+import com.sorark.raku.system.user.UserNames;
 import java.util.HashMap;
 import java.util.List;
 import java.util.UUID;
@@ -17,22 +18,24 @@ public class DeptService {
 
     private final DeptRepository repository;
     private final SysUserRepository users;
+    private final UserNames userNames;
 
-    public DeptService(DeptRepository repository, SysUserRepository users) {
+    public DeptService(DeptRepository repository, SysUserRepository users, UserNames userNames) {
         this.repository = repository;
         this.users = users;
+        this.userNames = userNames;
     }
 
     public List<DeptResponse> list() {
-        return repository.findAllByOrderBySortAscNameAsc().stream()
-                .map(DeptResponse::from)
-                .toList();
+        var depts = repository.findAllByOrderBySortAscNameAsc();
+        var names = userNames.of(depts);
+        return depts.stream().map(d -> DeptResponse.from(d, names)).toList();
     }
 
     @Transactional
     public DeptResponse create(DeptRequest r) {
         if (r.parentId() != null) find(r.parentId());
-        return DeptResponse.from(repository.save(new Dept(r.parentId(), r.name().trim(), r.sort())));
+        return toResponse(repository.save(new Dept(r.parentId(), r.name().trim(), r.sort())));
     }
 
     @Transactional
@@ -45,7 +48,7 @@ public class DeptService {
         }
         dept.update(r.parentId(), r.name().trim(), r.sort());
         repository.flush(); // 让返回的 version 是更新后的值
-        return DeptResponse.from(dept);
+        return toResponse(dept);
     }
 
     @Transactional
@@ -55,6 +58,10 @@ public class DeptService {
         if (repository.existsByParentId(id)) throw ApiException.conflict("error.deptHasChildren");
         if (users.existsByDeptId(id)) throw ApiException.conflict("error.deptHasUsers");
         repository.delete(dept);
+    }
+
+    private DeptResponse toResponse(Dept dept) {
+        return DeptResponse.from(dept, userNames.of(dept));
     }
 
     /** 防止把部门移动到自己或自己的下级下面，形成环 */
