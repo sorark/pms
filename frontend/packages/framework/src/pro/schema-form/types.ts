@@ -9,6 +9,23 @@ export interface Option<V extends string = string> {
   keywords?: string[]
 }
 
+/**
+ * 可搜索下拉框的远程搜索。数据量大、不便一次取全时使用，由后台按关键字筛选并限制条数。
+ */
+export interface RemoteOptions {
+  /** 查询缓存的 key，同一数据源用同一个，如 ['users', 'options'] */
+  queryKey: readonly unknown[]
+  /** 按关键字查询选项；keyword 为空时返回默认列表（如前 20 条） */
+  search: (keyword: string, signal: AbortSignal) => Promise<Option[]>
+  /**
+   * 按值取选项，用于显示不在搜索结果中的当前值（编辑表单回显、URL 中的筛选条件）。
+   * 不提供或取不到时直接显示值本身
+   */
+  resolve?: (value: string, signal: AbortSignal) => Promise<Option | undefined>
+  /** 输入停止多久后查询（毫秒），默认 300 */
+  debounce?: number
+}
+
 export type FieldType =
   | 'input'
   | 'password'
@@ -29,6 +46,8 @@ export interface FieldConfig<T extends FieldValues = FieldValues> {
   placeholder?: string
   description?: ReactNode
   options?: Option[]
+  /** combobox 类型：远程搜索选项（设置后忽略 options） */
+  remote?: RemoteOptions
   disabled?: boolean
   /**
    * 必填标识（标签前的红色 *）。默认按 zod schema 推断：空值校验不通过即为必填；

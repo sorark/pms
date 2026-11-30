@@ -2,6 +2,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import { toast } from 'sonner'
 import { http, isOptimisticLockError } from '../core/request'
 import type { PageResult } from '../core/types/api'
+import type { Option, RemoteOptions } from '../pro/schema-form/types'
 import { tr } from '../i18n/translate'
 import type {
   AuditChange,
@@ -15,6 +16,8 @@ import type {
   RoleUpdateValues,
   SysUser,
   UserCreateValues,
+  UserOption,
+  UserOptionQuery,
   UserQuery,
   UserUpdateValues,
 } from './types'
@@ -23,6 +26,8 @@ export const systemApi = {
   users: {
     list: (query: UserQuery) => http.get<PageResult<SysUser>>('/system/users', query),
     detail: (id: string) => http.get<SysUser>(`/system/users/${id}`),
+    options: (query: UserOptionQuery, signal?: AbortSignal) =>
+      http.get<UserOption[]>('/system/users/options', query, { signal }),
     create: (data: UserCreateValues) => http.post<SysUser>('/system/users', data),
     update: (id: string, data: UserUpdateValues) => http.put<SysUser>(`/system/users/${id}`, data),
     remove: (id: string, version: number) =>
@@ -59,6 +64,24 @@ const KEYS = {
   depts: ['system-depts'] as const,
   permissions: ['system-permissions'] as const,
   audit: ['system-audit'] as const,
+}
+
+/** 用户选项显示为「账号 姓名」，值为用户 ID */
+export const userOption = (u: UserOption): Option => ({
+  value: u.id,
+  label: `${u.username} ${u.name}`,
+})
+
+/**
+ * 选择用户的可搜索下拉框（远程搜索），值为用户 ID：
+ * { name: 'ownerId', type: 'combobox', remote: userRemoteOptions }
+ */
+export const userRemoteOptions: RemoteOptions = {
+  queryKey: [...KEYS.users, 'options'],
+  search: (keyword, signal) =>
+    systemApi.users.options({ keyword }, signal).then((list) => list.map(userOption)),
+  resolve: (id, signal) =>
+    systemApi.users.options({ ids: [id] }, signal).then((list) => list.map(userOption)[0]),
 }
 
 export const useUsers = (query: UserQuery) =>

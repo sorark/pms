@@ -19,6 +19,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@sora
 import type { AppMessages } from '@/i18n/locales/zh-CN'
 import { prefectureLabel, prefectureOptions } from '@/data/prefectures'
 import { tr, zodMsg } from '@sorark/raku/i18n'
+import { userRemoteOptions } from '@sorark/raku/system'
 
 export const Route = createFileRoute('/_layout/examples/form')({
   component: FormExamplePage,
@@ -39,6 +40,8 @@ const schema = z.object({
   ),
   // 可搜索下拉框：选项显示「编码 名称」，值只是编码
   region: z.string().optional(),
+  // 远程搜索：输入后由后台查询用户，显示「账号 姓名」，值为用户 ID
+  ownerId: z.string().optional(),
   budget: z.number(zodMsg('validation.number')).min(0).optional(),
   publishAt: z.string().optional(),
   priority: z.enum(PRIORITIES),
@@ -118,6 +121,12 @@ function FormExamplePage() {
                   label: field('region'),
                   type: 'combobox',
                   options: prefectureOptions,
+                },
+                {
+                  name: 'ownerId',
+                  label: field('owner'),
+                  type: 'combobox',
+                  remote: userRemoteOptions,
                 },
                 { name: 'budget', label: field('budget'), type: 'number', placeholder: '0' },
                 { name: 'publishAt', label: field('publishAt'), type: 'date' },

@@ -51,6 +51,8 @@ const en = {
     searchPlaceholder: 'Search…',
     empty: 'No matches',
     truncated: 'Showing the first {{count}} items. Type to narrow down',
+    loading: 'Loading…',
+    loadFailed: 'Failed to load',
   },
   date: {
     pick: 'Pick a date',

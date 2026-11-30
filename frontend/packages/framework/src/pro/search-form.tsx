@@ -9,7 +9,7 @@ import { cn } from '../lib/utils'
 import { DatePicker } from './date-picker'
 import { OptionSelect } from './option-select'
 import { OptionCombobox } from './option-combobox'
-import type { Option } from './schema-form/types'
+import type { Option, RemoteOptions } from './schema-form/types'
 
 export interface SearchField {
   name: string
@@ -17,6 +17,8 @@ export interface SearchField {
   type?: 'input' | 'select' | 'combobox' | 'date'
   placeholder?: string
   options?: Option[]
+  /** combobox 类型：远程搜索选项 */
+  remote?: RemoteOptions
 }
 
 type Values = Record<string, string | undefined>
@@ -79,7 +81,8 @@ export function SearchForm({ fields, values = {}, onSearch, onReset, className }
           aria-label={f.label}
           value={draft[f.name]}
           onChange={(v) => set(f.name, v)}
-          options={f.options ?? []}
+          options={f.options}
+          remote={f.remote}
           emptyLabel={t('common.all')}
         />
       ) : f.type === 'date' ? (

@@ -13,6 +13,7 @@ import type {
   PermissionGroup,
   Role,
   SysUser,
+  UserOption,
 } from '@sorark/raku/system'
 import type { Schemas } from '.'
 
@@ -29,4 +30,5 @@ export const _frameworkContract: [
   AssertEqual<FileInfo, Schemas['FileResponse']>,
   AssertEqual<PasswordPolicy, Schemas['PasswordPolicyResponse']>,
   AssertEqual<MoneySettings, Schemas['MoneySettings']>,
-] = [true, true, true, true, true, true, true, true, true, true, true]
+  AssertEqual<UserOption, Schemas['UserOption']>,
+] = [true, true, true, true, true, true, true, true, true, true, true, true]

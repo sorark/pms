@@ -33,6 +33,21 @@ export interface SysUser extends AuditFields {
   version: number
 }
 
+/** 选择用户用的选项（/system/users/options），登录用户即可取得 */
+export interface UserOption {
+  id: string
+  username: string
+  name: string
+}
+
+export interface UserOptionQuery {
+  keyword?: string
+  /** 按 ID 取（回显已选的值） */
+  ids?: string[]
+  /** 最多条数，默认 20，上限 50 */
+  limit?: number
+}
+
 export interface Role extends AuditFields {
   id: string
   code: string
