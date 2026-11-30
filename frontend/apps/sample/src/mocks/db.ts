@@ -1,4 +1,4 @@
-import { createSystemMocks } from '@sorark/raku/mocks'
+import { createSystemMocks, seeded } from '@sorark/raku/mocks'
 import { CUSTOMER_LEVELS, CUSTOMER_STATUSES, type Customer } from '@/types/customer'
 
 const NAMES = ['张伟', '王芳', '李娜', '刘洋', '陈静', '杨磊', '赵敏', '黄磊', '周杰', '吴琳']
@@ -12,7 +12,7 @@ function seedCustomers(count: number): Customer[] {
     level: CUSTOMER_LEVELS[i % CUSTOMER_LEVELS.length],
     status: CUSTOMER_STATUSES[i % 5 === 0 ? 1 : 0],
     version: 0,
-    createdAt: new Date(base + i * 86_400_000 * 3).toISOString(),
+    ...seeded(new Date(base + i * 86_400_000 * 3).toISOString()),
   }))
 }
 

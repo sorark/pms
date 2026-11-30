@@ -1,5 +1,6 @@
 package com.sorark.sample.customer;
 
+import com.sorark.raku.system.audit.AuditableEntity;
 import com.sorark.raku.system.audit.Audited;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -8,7 +9,6 @@ import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
-import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
 import jakarta.persistence.Version;
 import java.time.Instant;
@@ -21,7 +21,7 @@ import org.hibernate.annotations.SoftDeleteType;
 @SoftDelete(strategy = SoftDeleteType.TIMESTAMP, columnName = "deleted_at") // 逻辑删除，见 V4 迁移
 @Audited("customer")
 @Table(name = "customer")
-public class Customer {
+public class Customer extends AuditableEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
@@ -45,9 +45,6 @@ public class Customer {
     @Column(nullable = false, length = 20)
     private CustomerStatus status;
 
-    @Column(nullable = false, updatable = false)
-    private Instant createdAt;
-
     protected Customer() {}
 
     public Customer(String name, String email, CustomerLevel level, CustomerStatus status) {
@@ -55,11 +52,6 @@ public class Customer {
         this.email = email;
         this.level = level;
         this.status = status;
-    }
-
-    @PrePersist
-    void prePersist() {
-        if (createdAt == null) createdAt = Instant.now();
     }
 
     public void update(String name, String email, CustomerLevel level, CustomerStatus status) {
@@ -70,7 +62,7 @@ public class Customer {
     }
 
     public Customer withCreatedAt(Instant createdAt) {
-        this.createdAt = createdAt;
+        initCreatedAt(createdAt);
         return this;
     }
 
@@ -92,10 +84,6 @@ public class Customer {
 
     public CustomerStatus getStatus() {
         return status;
-    }
-
-    public Instant getCreatedAt() {
-        return createdAt;
     }
 
     public long getVersion() {

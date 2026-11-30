@@ -24,35 +24,40 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional(readOnly = true)
 public class UserService {
 
-    private static final Set<String> SORTABLE = Set.of("username", "name", "createdAt", "lastLoginAt");
+    private static final Set<String> SORTABLE = Set.of("username", "name", "createdAt", "updatedAt", "lastLoginAt");
 
     private final SysUserRepository repository;
     private final RoleRepository roles;
     private final DeptRepository depts;
     private final PasswordPolicy passwordPolicy;
     private final Clock clock;
+    private final UserNames userNames;
 
     public UserService(
             SysUserRepository repository,
             RoleRepository roles,
             DeptRepository depts,
             PasswordPolicy passwordPolicy,
-            Clock clock) {
+            Clock clock,
+            UserNames userNames) {
         this.repository = repository;
         this.roles = roles;
         this.depts = depts;
         this.passwordPolicy = passwordPolicy;
         this.clock = clock;
+        this.userNames = userNames;
     }
 
     public PageResult<UserResponse> list(UserQuery q) {
         var pageable = Pageables.of(q.page(), q.pageSize(), q.sort(), SORTABLE);
         var now = clock.instant();
-        return PageResult.of(repository.findAll(spec(q), pageable), u -> UserResponse.from(u, now));
+        var page = repository.findAll(spec(q), pageable);
+        var names = userNames.of(page.getContent());
+        return PageResult.of(page, u -> UserResponse.from(u, now, names));
     }
 
     public UserResponse get(UUID id) {
-        return UserResponse.from(find(id), clock.instant());
+        return toResponse(find(id));
     }
 
     @Transactional
@@ -69,7 +74,7 @@ public class UserService {
                         r.deptId(),
                         r.roleIds(),
                         r.status());
-        return UserResponse.from(repository.save(user), clock.instant());
+        return toResponse(repository.save(user));
     }
 
     @Transactional
@@ -87,7 +92,11 @@ public class UserService {
         user.update(
                 r.name().trim(), blankToNull(r.email()), blankToNull(r.phone()), r.deptId(), r.roleIds(), r.status());
         repository.flush(); // 让返回的 version 是更新后的值
-        return UserResponse.from(user, clock.instant());
+        return toResponse(user);
+    }
+
+    private UserResponse toResponse(SysUser user) {
+        return UserResponse.from(user, clock.instant(), userNames.of(user));
     }
 
     @Transactional

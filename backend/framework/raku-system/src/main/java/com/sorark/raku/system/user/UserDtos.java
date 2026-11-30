@@ -27,9 +27,12 @@ public final class UserDtos {
             boolean locked,
             @Schema(nullable = true) Instant lastLoginAt,
             long version,
-            Instant createdAt) {
+            Instant createdAt,
+            @Schema(nullable = true) String createdByName,
+            Instant updatedAt,
+            @Schema(nullable = true) String updatedByName) {
 
-        static UserResponse from(SysUser u, Instant now) {
+        static UserResponse from(SysUser u, Instant now, UserNames.Lookup names) {
             return new UserResponse(
                     u.getId(),
                     u.getUsername(),
@@ -42,7 +45,10 @@ public final class UserDtos {
                     u.isLocked(now),
                     u.getLastLoginAt(),
                     u.getVersion(),
-                    u.getCreatedAt());
+                    u.getCreatedAt(),
+                    names.name(u.getCreatedBy()),
+                    u.getUpdatedAt(),
+                    names.name(u.getUpdatedBy()));
         }
     }
 

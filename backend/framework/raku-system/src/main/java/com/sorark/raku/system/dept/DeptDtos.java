@@ -1,5 +1,6 @@
 package com.sorark.raku.system.dept;
 
+import com.sorark.raku.system.user.UserNames;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
@@ -12,11 +13,27 @@ public final class DeptDtos {
 
     /** 部门（扁平列表，前端按 parentId 组装成树） */
     public record DeptResponse(
-            UUID id, @Schema(nullable = true) UUID parentId, String name, int sort, long version, Instant createdAt) {
+            UUID id,
+            @Schema(nullable = true) UUID parentId,
+            String name,
+            int sort,
+            long version,
+            Instant createdAt,
+            @Schema(nullable = true) String createdByName,
+            Instant updatedAt,
+            @Schema(nullable = true) String updatedByName) {
 
-        static DeptResponse from(Dept d) {
+        static DeptResponse from(Dept d, UserNames.Lookup names) {
             return new DeptResponse(
-                    d.getId(), d.getParentId(), d.getName(), d.getSort(), d.getVersion(), d.getCreatedAt());
+                    d.getId(),
+                    d.getParentId(),
+                    d.getName(),
+                    d.getSort(),
+                    d.getVersion(),
+                    d.getCreatedAt(),
+                    names.name(d.getCreatedBy()),
+                    d.getUpdatedAt(),
+                    names.name(d.getUpdatedBy()));
         }
     }
 

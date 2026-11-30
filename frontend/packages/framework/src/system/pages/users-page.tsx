@@ -15,6 +15,7 @@ import type { FieldConfig } from '../../pro/schema-form'
 import { SearchForm } from '../../pro/search-form'
 import { mapToOptions, type StatusMap } from '../../pro/status-map'
 import { EnumTag, StatusTag } from '../../pro/status-tag'
+import { UpdatedInfo } from '../../pro/updated-info'
 import { Button } from '../../ui/button'
 import {
   useCreateUser,
@@ -176,6 +177,16 @@ export function UsersPage() {
       meta: { title: f('createdAt') },
       header: ({ column }) => <DataTableColumnHeader column={column} title={f('createdAt')} />,
       cell: ({ row }) => formatTime(row.original.createdAt),
+    },
+    {
+      accessorKey: 'updatedAt',
+      meta: { title: t('common.lastUpdated') },
+      header: ({ column }) => (
+        <DataTableColumnHeader column={column} title={t('common.lastUpdated')} />
+      ),
+      cell: ({ row }) => (
+        <UpdatedInfo at={row.original.updatedAt} by={row.original.updatedByName} />
+      ),
     },
     {
       id: 'actions',

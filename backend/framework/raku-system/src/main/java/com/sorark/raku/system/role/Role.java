@@ -1,5 +1,6 @@
 package com.sorark.raku.system.role;
 
+import com.sorark.raku.system.audit.AuditableEntity;
 import com.sorark.raku.system.audit.Audited;
 import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;
@@ -10,10 +11,8 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
-import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
 import jakarta.persistence.Version;
-import java.time.Instant;
 import java.util.Collection;
 import java.util.HashSet;
 import java.util.Set;
@@ -26,7 +25,7 @@ import org.hibernate.annotations.SoftDeleteType;
 @SoftDelete(strategy = SoftDeleteType.TIMESTAMP, columnName = "deleted_at") // 逻辑删除，见 V4 迁移
 @Audited("role")
 @Table(schema = "sys", name = "role")
-public class Role {
+public class Role extends AuditableEntity {
 
     public static final String ADMIN_CODE = "admin";
 
@@ -55,9 +54,6 @@ public class Role {
     @Column(name = "permission", nullable = false, length = 100)
     private Set<String> permissions = new HashSet<>();
 
-    @Column(nullable = false, updatable = false)
-    private Instant createdAt;
-
     protected Role() {}
 
     public Role(String code, String name, String description, Collection<String> permissions) {
@@ -75,11 +71,6 @@ public class Role {
     /** 超级管理员角色：拥有全部权限 */
     public static Role superAdmin(String name) {
         return new Role(ADMIN_CODE, name, null, Set.of("*"), true);
-    }
-
-    @PrePersist
-    void prePersist() {
-        if (createdAt == null) createdAt = Instant.now();
     }
 
     public void update(String name, String description, Collection<String> permissions) {
@@ -110,10 +101,6 @@ public class Role {
 
     public Set<String> getPermissions() {
         return Set.copyOf(permissions);
-    }
-
-    public Instant getCreatedAt() {
-        return createdAt;
     }
 
     public long getVersion() {

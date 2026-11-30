@@ -53,10 +53,11 @@ export const handlers = [
     )
     if (sort) {
       const [field, dir] = sort.split('.') as [keyof (typeof list)[number], string]
-      list = [...list].sort(
-        (a, b) =>
-          (a[field] > b[field] ? 1 : a[field] < b[field] ? -1 : 0) * (dir === 'desc' ? -1 : 1),
-      )
+      list = [...list].sort((a, b) => {
+        const x = a[field] ?? ''
+        const y = b[field] ?? ''
+        return (x > y ? 1 : x < y ? -1 : 0) * (dir === 'desc' ? -1 : 1)
+      })
     }
     return HttpResponse.json({
       list: list.slice((page - 1) * pageSize, page * pageSize),
@@ -87,7 +88,7 @@ export const handlers = [
       ...data,
       id: String(db.nextId++),
       version: 0,
-      createdAt: new Date().toISOString(),
+      ...system.created(request),
     }
     db.customers.unshift(customer)
     system.audit(request, {
@@ -109,7 +110,12 @@ export const handlers = [
     const before = db.customers[idx]
     const conflict = checkVersion(request, before, data)
     if (conflict) return conflict
-    db.customers[idx] = { ...before, ...data, version: before.version + 1 }
+    db.customers[idx] = {
+      ...before,
+      ...data,
+      version: before.version + 1,
+      ...system.touched(request),
+    }
     system.audit(request, {
       action: 'customer.update',
       targetType: 'customer',

@@ -15,6 +15,7 @@ import {
   ModalForm,
   PageContainer,
   SearchForm,
+  UpdatedInfo,
   type DataTableColumnDef,
   type FieldConfig,
   type StatusMap,
@@ -141,6 +142,16 @@ function CustomersPage() {
       meta: { title: f('createdAt') },
       header: ({ column }) => <DataTableColumnHeader column={column} title={f('createdAt')} />,
       cell: ({ row }) => format(new Date(row.original.createdAt), 'yyyy-MM-dd HH:mm'),
+    },
+    {
+      accessorKey: 'updatedAt',
+      meta: { title: t('common.lastUpdated') },
+      header: ({ column }) => (
+        <DataTableColumnHeader column={column} title={t('common.lastUpdated')} />
+      ),
+      cell: ({ row }) => (
+        <UpdatedInfo at={row.original.updatedAt} by={row.original.updatedByName} />
+      ),
     },
     {
       id: 'actions',

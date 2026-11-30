@@ -23,6 +23,8 @@ const ja = {
     saveSuccess: '保存しました',
     deleteSuccess: '削除しました',
     irreversible: '削除すると元に戻せません',
+    lastUpdated: '最終更新',
+    systemOperator: 'システム',
   },
   table: {
     empty: 'データがありません',

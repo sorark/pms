@@ -28,7 +28,7 @@ export { useDisclosure } from './hooks/use-disclosure'
 export { useResolvedTheme, useThemeEffect } from './hooks/use-theme'
 
 // 类型
-export type { ApiErrorBody, PageParams, PageResult } from './types/api'
+export type { ApiErrorBody, AuditFields, PageParams, PageResult } from './types/api'
 export type { CurrentUser, LoginParams, LoginResult } from './types/auth'
 export type { AssertEqual } from './types/contract'
 

@@ -392,6 +392,10 @@ export interface components {
             version: number;
             /** Format: date-time */
             createdAt: string;
+            createdByName?: string | null;
+            /** Format: date-time */
+            updatedAt: string;
+            updatedByName?: string | null;
         };
         PasswordResetRequest: {
             password: string;
@@ -415,6 +419,10 @@ export interface components {
             version: number;
             /** Format: date-time */
             createdAt: string;
+            createdByName?: string | null;
+            /** Format: date-time */
+            updatedAt: string;
+            updatedByName?: string | null;
         };
         DeptRequest: {
             /** Format: uuid */
@@ -437,6 +445,10 @@ export interface components {
             version: number;
             /** Format: date-time */
             createdAt: string;
+            createdByName?: string | null;
+            /** Format: date-time */
+            updatedAt: string;
+            updatedByName?: string | null;
         };
         CustomerRequest: {
             name: string;
@@ -462,6 +474,10 @@ export interface components {
             version: number;
             /** Format: date-time */
             createdAt: string;
+            createdByName?: string | null;
+            /** Format: date-time */
+            updatedAt: string;
+            updatedByName?: string | null;
         };
         PasswordChangeRequest: {
             oldPassword: string;

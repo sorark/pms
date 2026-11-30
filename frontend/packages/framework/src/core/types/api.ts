@@ -1,3 +1,14 @@
+/**
+ * 创建 / 更新信息（后台 AuditableEntity 自动填写）。业务实体类型由 OpenAPI 生成时已包含这些字段，
+ * 框架的系统管理类型（用户、角色、部门）通过 extends 使用。操作人为空表示系统处理（如初始化数据）。
+ */
+export interface AuditFields {
+  createdAt: string
+  createdByName?: string | null
+  updatedAt: string
+  updatedByName?: string | null
+}
+
 /** 分页请求参数 */
 export interface PageParams {
   page: number

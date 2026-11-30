@@ -1,6 +1,7 @@
 package com.sorark.raku.system.user;
 
 import com.sorark.raku.system.audit.AuditIgnore;
+import com.sorark.raku.system.audit.AuditableEntity;
 import com.sorark.raku.system.audit.Audited;
 import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;
@@ -13,7 +14,6 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
-import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
 import jakarta.persistence.Version;
 import java.time.Duration;
@@ -31,7 +31,7 @@ import org.hibernate.annotations.SoftDeleteType;
 @SoftDelete(strategy = SoftDeleteType.TIMESTAMP, columnName = "deleted_at") // 逻辑删除，见 V4 迁移
 @Audited("user")
 @Table(schema = "sys", name = "app_user")
-public class SysUser {
+public class SysUser extends AuditableEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
@@ -85,9 +85,6 @@ public class SysUser {
     @OptimisticLock(excluded = true) // 登录、改密码不影响他人编辑资料
     private Instant passwordChangedAt;
 
-    @Column(nullable = false, updatable = false)
-    private Instant createdAt;
-
     protected SysUser() {}
 
     public SysUser(String username, String passwordHash, String name, UserStatus status) {
@@ -96,11 +93,6 @@ public class SysUser {
         this.name = name;
         this.status = status;
         this.passwordChangedAt = Instant.now();
-    }
-
-    @PrePersist
-    void prePersist() {
-        if (createdAt == null) createdAt = Instant.now();
     }
 
     public SysUser update(
@@ -150,7 +142,7 @@ public class SysUser {
 
     /** 演示数据等需要指定创建时间时使用 */
     public SysUser withCreatedAt(Instant createdAt) {
-        this.createdAt = createdAt;
+        initCreatedAt(createdAt);
         return this;
     }
 
@@ -200,10 +192,6 @@ public class SysUser {
 
     public Instant getPasswordChangedAt() {
         return passwordChangedAt;
-    }
-
-    public Instant getCreatedAt() {
-        return createdAt;
     }
 
     public long getVersion() {

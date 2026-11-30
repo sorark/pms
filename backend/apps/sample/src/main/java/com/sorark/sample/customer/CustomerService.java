@@ -4,6 +4,7 @@ import com.sorark.raku.core.api.PageResult;
 import com.sorark.raku.core.api.Pageables;
 import com.sorark.raku.core.error.ApiException;
 import com.sorark.raku.core.error.OptimisticLock;
+import com.sorark.raku.system.user.UserNames;
 import com.sorark.sample.customer.CustomerDtos.CustomerQuery;
 import com.sorark.sample.customer.CustomerDtos.CustomerRequest;
 import com.sorark.sample.customer.CustomerDtos.CustomerResponse;
@@ -21,28 +22,32 @@ import org.springframework.transaction.annotation.Transactional;
 public class CustomerService {
 
     /** 允许排序的字段白名单，防止任意字段排序 */
-    private static final Set<String> SORTABLE = Set.of("name", "email", "createdAt");
+    private static final Set<String> SORTABLE = Set.of("name", "email", "createdAt", "updatedAt");
 
     private final CustomerRepository repository;
+    private final UserNames userNames;
 
-    public CustomerService(CustomerRepository repository) {
+    public CustomerService(CustomerRepository repository, UserNames userNames) {
         this.repository = repository;
+        this.userNames = userNames;
     }
 
     public PageResult<CustomerResponse> list(CustomerQuery q) {
         var pageable = Pageables.of(q.page(), q.pageSize(), q.sort(), SORTABLE);
-        return PageResult.of(repository.findAll(spec(q), pageable), CustomerResponse::from);
+        var page = repository.findAll(spec(q), pageable);
+        var names = userNames.of(page.getContent()); // 创建人、更新人姓名（一次查询）
+        return PageResult.of(page, c -> CustomerResponse.from(c, names));
     }
 
     public CustomerResponse get(UUID id) {
-        return CustomerResponse.from(find(id));
+        return toResponse(find(id));
     }
 
     @Transactional
     public CustomerResponse create(CustomerRequest request) {
         var r = request.normalized();
         if (repository.existsByEmailIgnoreCase(r.email())) throw ApiException.conflict("error.emailExists");
-        return CustomerResponse.from(repository.save(new Customer(r.name(), r.email(), r.level(), r.status())));
+        return toResponse(repository.save(new Customer(r.name(), r.email(), r.level(), r.status())));
     }
 
     @Transactional
@@ -55,7 +60,7 @@ public class CustomerService {
         }
         customer.update(r.name(), r.email(), r.level(), r.status());
         repository.flush(); // 让返回的 version 是更新后的值
-        return CustomerResponse.from(customer);
+        return toResponse(customer);
     }
 
     @Transactional
@@ -63,6 +68,10 @@ public class CustomerService {
         var customer = find(id);
         OptimisticLock.check(version, customer.getVersion());
         repository.delete(customer);
+    }
+
+    private CustomerResponse toResponse(Customer customer) {
+        return CustomerResponse.from(customer, userNames.of(customer));
     }
 
     private Customer find(UUID id) {
