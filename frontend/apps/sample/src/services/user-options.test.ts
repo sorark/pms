@@ -14,6 +14,9 @@ describe('用户选项 mock（与后台一致）', () => {
       username: 'leaver',
       password: 'leaver-pass',
       name: '离职者',
+      email: null,
+      phone: null,
+      deptId: null,
       roleIds: [],
       status: 'active',
     })
