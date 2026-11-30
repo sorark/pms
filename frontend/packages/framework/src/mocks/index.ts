@@ -508,6 +508,27 @@ export function createSystemMocks(options: SystemMockOptions = {}) {
       return HttpResponse.json(tree)
     }),
 
+    http.get(`${API}/system/users/options`, async ({ request }) => {
+      const denied = authorize(request)
+      if (denied) return denied
+      await delay(200)
+      const url = new URL(request.url)
+      const ids = url.searchParams.get('ids')?.split(',').filter(Boolean)
+      const keyword = url.searchParams.get('keyword')?.trim().toLowerCase()
+      const limit = Math.min(Math.max(Number(url.searchParams.get('limit') ?? 20), 1), 50)
+      const byUsername = (a: SysUser, b: SysUser) => a.username.localeCompare(b.username)
+      const list = ids?.length
+        ? state.users.filter((u) => ids.includes(u.id)).sort(byUsername)
+        : state.users
+            .filter(
+              (u) =>
+                u.status === 'active' &&
+                (!keyword || [u.username, u.name].some((v) => v.toLowerCase().includes(keyword))),
+            )
+            .sort(byUsername)
+            .slice(0, limit)
+      return HttpResponse.json(list.map(({ id, username, name }) => ({ id, username, name })))
+    }),
     http.get(`${API}/system/users`, async ({ request }) => {
       const denied = authorize(request, 'system:user:view')
       if (denied) return denied

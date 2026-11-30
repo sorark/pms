@@ -4,10 +4,13 @@ import com.sorark.raku.core.api.PageResult;
 import com.sorark.raku.system.audit.AuditLog;
 import com.sorark.raku.system.user.UserDtos.PasswordResetRequest;
 import com.sorark.raku.system.user.UserDtos.UserCreateRequest;
+import com.sorark.raku.system.user.UserDtos.UserOption;
+import com.sorark.raku.system.user.UserDtos.UserOptionQuery;
 import com.sorark.raku.system.user.UserDtos.UserQuery;
 import com.sorark.raku.system.user.UserDtos.UserResponse;
 import com.sorark.raku.system.user.UserDtos.UserUpdateRequest;
 import jakarta.validation.Valid;
+import java.util.List;
 import java.util.UUID;
 import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.http.HttpStatus;
@@ -39,6 +42,16 @@ public class UserController {
     @PreAuthorize("hasAuthority('system:user:view')")
     public PageResult<UserResponse> list(@ParameterObject UserQuery query) {
         return service.list(query);
+    }
+
+    /**
+     * 选择用户用的选项（如业务表单中的「负责人」）。只返回账号和姓名，登录用户即可调用，
+     * 不需要用户管理权限。
+     */
+    @GetMapping("/options")
+    @PreAuthorize("isAuthenticated()")
+    public List<UserOption> options(@ParameterObject UserOptionQuery query) {
+        return service.options(query);
     }
 
     @GetMapping("/{id}")

@@ -51,6 +51,8 @@ const ja = {
     searchPlaceholder: 'キーワードで検索',
     empty: '該当する項目がありません',
     truncated: '先頭の {{count}} 件のみ表示しています。キーワードで絞り込んでください',
+    loading: '読み込み中…',
+    loadFailed: '読み込みに失敗しました',
   },
   date: {
     pick: '日付を選択',

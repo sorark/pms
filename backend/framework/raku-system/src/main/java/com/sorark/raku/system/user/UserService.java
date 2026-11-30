@@ -8,14 +8,20 @@ import com.sorark.raku.system.dept.DeptRepository;
 import com.sorark.raku.system.role.Role;
 import com.sorark.raku.system.role.RoleRepository;
 import com.sorark.raku.system.user.UserDtos.UserCreateRequest;
+import com.sorark.raku.system.user.UserDtos.UserOption;
+import com.sorark.raku.system.user.UserDtos.UserOptionQuery;
 import com.sorark.raku.system.user.UserDtos.UserQuery;
 import com.sorark.raku.system.user.UserDtos.UserResponse;
 import com.sorark.raku.system.user.UserDtos.UserUpdateRequest;
 import java.time.Clock;
 import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import java.util.UUID;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -54,6 +60,37 @@ public class UserService {
         var page = repository.findAll(spec(q), pageable);
         var names = userNames.of(page.getContent());
         return PageResult.of(page, u -> UserResponse.from(u, now, names));
+    }
+
+    /** 选项最多返回条数 */
+    static final int OPTION_LIMIT_MAX = 50;
+
+    private static final int OPTION_LIMIT_DEFAULT = 20;
+
+    public List<UserOption> options(UserOptionQuery q) {
+        if (q.ids() != null && !q.ids().isEmpty()) {
+            if (q.ids().size() > OPTION_LIMIT_MAX) throw ApiException.badRequest("error.badRequest");
+            return repository.findAllById(q.ids()).stream()
+                    .sorted(Comparator.comparing(SysUser::getUsername))
+                    .map(UserOption::from)
+                    .toList();
+        }
+        var limit = Math.clamp(q.limit() == null ? OPTION_LIMIT_DEFAULT : q.limit(), 1, OPTION_LIMIT_MAX);
+        Specification<SysUser> spec = (root, query, cb) -> cb.equal(root.get("status"), UserStatus.ACTIVE);
+        if (q.keyword() != null && !q.keyword().isBlank()) {
+            var like = "%" + escapeLike(q.keyword().trim().toLowerCase(Locale.ROOT)) + "%";
+            spec = spec.and((root, query, cb) -> cb.or(
+                    cb.like(cb.lower(root.get("username")), like, '\\'),
+                    cb.like(cb.lower(root.get("name")), like, '\\')));
+        }
+        return repository
+                .findAll(spec, PageRequest.of(0, limit, Sort.by("username")))
+                .map(UserOption::from)
+                .getContent();
+    }
+
+    private static String escapeLike(String s) {
+        return s.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
     }
 
     public UserResponse get(UUID id) {

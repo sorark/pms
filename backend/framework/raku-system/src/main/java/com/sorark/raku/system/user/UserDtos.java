@@ -101,4 +101,18 @@ public final class UserDtos {
      */
     public record UserQuery(
             Integer page, Integer pageSize, String keyword, String status, UUID deptId, UUID roleId, String sort) {}
+
+    /** 选择用户的下拉框选项（可搜索下拉框的远程搜索） */
+    public record UserOption(UUID id, String username, String name) {
+
+        static UserOption from(SysUser u) {
+            return new UserOption(u.getId(), u.getUsername(), u.getName());
+        }
+    }
+
+    /**
+     * 用户选项查询：keyword 按账号或姓名模糊匹配启用中的用户；ids 按 ID 取（用于回显已选的值，不限状态）。
+     * 两者都不传时返回启用中的前 limit 个用户。
+     */
+    public record UserOptionQuery(String keyword, List<UUID> ids, Integer limit) {}
 }

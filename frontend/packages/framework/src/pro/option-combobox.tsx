@@ -1,17 +1,21 @@
-import { CheckIcon, ChevronDownIcon, SearchIcon } from 'lucide-react'
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { CheckIcon, ChevronDownIcon, Loader2Icon, SearchIcon } from 'lucide-react'
 import { useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useDebounce } from '../core/hooks/use-debounce'
 import { cn } from '../lib/utils'
 import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover'
 import { matchOption } from './option-match'
-import type { Option } from './schema-form/types'
+import type { Option, RemoteOptions } from './schema-form/types'
 
 export interface OptionComboboxProps {
   value?: string
   /** 选中「空」选项时为 undefined */
   onChange: (value?: string) => void
-  /** 选项。label 不是纯文本（如带图标）时，用 keywords 提供可搜索的文字 */
-  options: Option[]
+  /** 选项（在前端筛选）。label 不是纯文本（如带图标）时，用 keywords 提供可搜索的文字 */
+  options?: Option[]
+  /** 远程搜索：输入关键字后由后台查询选项，用于数据量大、不便一次取全的场合。设置后忽略 options 与 filter */
+  remote?: RemoteOptions
   placeholder?: string
   /** 设置后在最前面增加一个空值选项（如「全部」） */
   emptyLabel?: string
@@ -33,6 +37,8 @@ export interface OptionComboboxProps {
   'aria-invalid'?: boolean
 }
 
+const NO_OPTIONS: Option[] = []
+
 /** 空值选项在列表中的内部标识 */
 const EMPTY = Symbol('empty')
 type Item = { key: string; value: string | typeof EMPTY; label: ReactNode; disabled?: boolean }
@@ -41,10 +47,109 @@ type Item = { key: string; value: string | typeof EMPTY; label: ReactNode; disab
  * 可输入关键字搜索的单选下拉框，用于选项较多（几十到上千条）的场合，如按编码或名称选人员、部门。
  * 用法与 OptionSelect 相同：value 是提交的值，label 只用于显示（如「编码 名称」）。
  */
-export function OptionCombobox({
+export function OptionCombobox({ remote, options, ...props }: OptionComboboxProps) {
+  // 远程搜索依赖 React Query；本地选项时不需要 QueryClientProvider
+  return remote ? (
+    <RemoteCombobox {...props} remote={remote} />
+  ) : (
+    <LocalCombobox {...props} options={options ?? NO_OPTIONS} />
+  )
+}
+
+type BaseProps = Omit<OptionComboboxProps, 'options' | 'remote'>
+
+function LocalCombobox({ options, ...props }: BaseProps & { options: Option[] }) {
+  const [open, setOpen] = useState(false)
+  const [keyword, setKeyword] = useState('')
+  return (
+    <ComboboxView
+      {...props}
+      options={options}
+      filterLocally
+      selected={options.find((o) => o.value === props.value)}
+      open={open}
+      onOpenChange={setOpen}
+      keyword={keyword}
+      onKeywordChange={setKeyword}
+    />
+  )
+}
+
+function RemoteCombobox({ remote, ...props }: BaseProps & { remote: RemoteOptions }) {
+  const { value } = props
+  const [open, setOpen] = useState(false)
+  const [keyword, setKeyword] = useState('')
+  // 最后一次选中的选项：搜索结果变化后仍能显示它的 label
+  const [picked, setPicked] = useState<Option>()
+
+  // 输入停止后再查询，结果按关键字缓存
+  const debounced = useDebounce(keyword.trim(), remote.debounce ?? 300)
+  const search = useQuery({
+    queryKey: [...remote.queryKey, 'search', debounced],
+    queryFn: ({ signal }) => remote.search(debounced, signal),
+    enabled: open,
+    placeholderData: keepPreviousData,
+    staleTime: 30_000,
+  })
+  const options = search.data ?? NO_OPTIONS
+
+  const known =
+    options.find((o) => o.value === value) ?? (picked?.value === value ? picked : undefined)
+  // 当前值不在已知选项中（如编辑表单回显、URL 中的筛选条件）时按值取 label
+  const resolved = useQuery({
+    queryKey: [...remote.queryKey, 'resolve', value],
+    queryFn: ({ signal }) => remote.resolve!(value!, signal).then((o) => o ?? null),
+    enabled: !!remote.resolve && value !== undefined && !known,
+    staleTime: 5 * 60_000,
+  })
+
+  return (
+    <ComboboxView
+      {...props}
+      options={options}
+      filterLocally={false}
+      selected={known ?? resolved.data ?? undefined}
+      resolving={resolved.isFetching}
+      searching={search.isFetching || debounced !== keyword.trim()}
+      failed={search.isError}
+      onPick={setPicked}
+      open={open}
+      onOpenChange={setOpen}
+      keyword={keyword}
+      onKeywordChange={setKeyword}
+    />
+  )
+}
+
+interface ViewProps extends BaseProps {
+  options: Option[]
+  /** true：按 filter 在前端筛选；false：options 已由后台筛选 */
+  filterLocally: boolean
+  selected?: Option
+  resolving?: boolean
+  searching?: boolean
+  failed?: boolean
+  onPick?: (option: Option) => void
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  keyword: string
+  onKeywordChange: (keyword: string) => void
+}
+
+function ComboboxView({
   value,
   onChange,
   options,
+  filterLocally,
+  selected,
+  resolving,
+  searching,
+  failed,
+  onPick,
+  open,
+  onOpenChange,
+  keyword,
+  onKeywordChange,
   placeholder,
   emptyLabel,
   searchPlaceholder,
@@ -54,18 +159,14 @@ export function OptionCombobox({
   className,
   onBlur,
   ...a11y
-}: OptionComboboxProps) {
+}: ViewProps) {
   const { t } = useTranslation()
   const listId = useId()
-  const [open, setOpen] = useState(false)
-  const [keyword, setKeyword] = useState('')
   const [active, setActive] = useState(0)
   const listRef = useRef<HTMLUListElement>(null)
 
-  const selected = options.find((o) => o.value === value)
-
   const { items, truncated } = useMemo(() => {
-    const matched = keyword ? options.filter((o) => filter(o, keyword)) : options
+    const matched = keyword && filterLocally ? options.filter((o) => filter(o, keyword)) : options
     const list: Item[] = matched
       .slice(0, maxVisible)
       .map((o) => ({ key: o.value, value: o.value, label: o.label, disabled: o.disabled }))
@@ -73,11 +174,11 @@ export function OptionCombobox({
       list.unshift({ key: '__empty', value: EMPTY, label: emptyLabel })
     }
     return { items: list, truncated: matched.length > maxVisible }
-  }, [options, keyword, filter, maxVisible, emptyLabel])
+  }, [options, filterLocally, keyword, filter, maxVisible, emptyLabel])
 
   const setOpenState = (next: boolean) => {
-    setOpen(next)
-    if (!next) setKeyword('')
+    onOpenChange(next)
+    if (!next) onKeywordChange('')
     else {
       // 关闭时已清空关键字，items 即完整列表；打开时定位到当前选中项
       const index = Math.max(
@@ -107,6 +208,7 @@ export function OptionCombobox({
 
   const choose = (item: Item | undefined) => {
     if (!item || item.disabled) return
+    if (item.value !== EMPTY) onPick?.({ value: item.value, label: item.label })
     onChange(item.value === EMPTY ? undefined : item.value)
     setOpenState(false)
   }
@@ -139,7 +241,13 @@ export function OptionCombobox({
   }
 
   const display =
-    selected?.label ?? (value === undefined && emptyLabel !== undefined ? emptyLabel : undefined)
+    selected?.label ??
+    (value === undefined
+      ? emptyLabel
+      : resolving
+        ? t('combobox.loading')
+        : // 取不到 label 时直接显示值
+          value)
 
   return (
     // modal：在 Dialog 中使用时列表也能用滚轮滚动
@@ -173,7 +281,11 @@ export function OptionCombobox({
         onCloseAutoFocus={() => onBlur?.()}
       >
         <div className="flex items-center gap-2 border-b px-3">
-          <SearchIcon className="size-4 shrink-0 opacity-50" aria-hidden />
+          {searching ? (
+            <Loader2Icon className="size-4 shrink-0 animate-spin opacity-50" aria-hidden />
+          ) : (
+            <SearchIcon className="size-4 shrink-0 opacity-50" aria-hidden />
+          )}
           <input
             role="combobox"
             aria-expanded
@@ -185,7 +297,7 @@ export function OptionCombobox({
             className="h-9 w-full bg-transparent py-2 text-sm outline-none placeholder:text-muted-foreground"
             value={keyword}
             onChange={(e) => {
-              setKeyword(e.target.value)
+              onKeywordChange(e.target.value)
               setActive(0)
               if (listRef.current) listRef.current.scrollTop = 0
             }}
@@ -197,6 +309,7 @@ export function OptionCombobox({
           id={listId}
           role="listbox"
           aria-label={a11y['aria-label']}
+          aria-busy={searching || undefined}
           className="max-h-72 overflow-y-auto p-1"
         >
           {items.map((item, index) => {
@@ -226,8 +339,12 @@ export function OptionCombobox({
           })}
         </ul>
         {items.length === 0 && (
-          <p className="px-3 pb-4 text-center text-sm text-muted-foreground">
-            {t('combobox.empty')}
+          <p className="px-3 pb-4 text-center text-sm text-muted-foreground" role="status">
+            {searching
+              ? t('combobox.loading')
+              : failed
+                ? t('combobox.loadFailed')
+                : t('combobox.empty')}
           </p>
         )}
         {truncated && (

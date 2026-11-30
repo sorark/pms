@@ -53,6 +53,8 @@ const zhCN = {
     searchPlaceholder: '输入关键字搜索',
     empty: '无匹配项',
     truncated: '仅显示前 {{count}} 项，请输入关键字缩小范围',
+    loading: '加载中…',
+    loadFailed: '加载失败',
   },
   date: {
     pick: '选择日期',

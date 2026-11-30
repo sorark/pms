@@ -82,6 +82,7 @@ export function FieldControl({ config, field, currency, ...a11y }: Props) {
           onChange={(v) => field.onChange(v ?? '')}
           onBlur={field.onBlur}
           options={options}
+          remote={config.remote}
           placeholder={placeholder}
           disabled={disabled}
           {...a11y}

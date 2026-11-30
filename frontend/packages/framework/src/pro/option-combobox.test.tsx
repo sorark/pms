@@ -1,8 +1,10 @@
-import { render, screen, within } from '@testing-library/react'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
 import { OptionCombobox } from './option-combobox'
 import { matchOption } from './option-match'
+import type { RemoteOptions } from './schema-form/types'
 
 const options = [
   { value: 'D001', label: 'D001 开发一部' },
@@ -99,5 +101,75 @@ describe('OptionCombobox', () => {
     await user.click(screen.getByRole('combobox', { name: '编码' }))
     expect(screen.getAllByRole('option')).toHaveLength(10)
     expect(screen.getByText('仅显示前 10 项，请输入关键字缩小范围')).toBeInTheDocument()
+  })
+})
+
+describe('OptionCombobox 远程搜索', () => {
+  const users = [
+    { value: 'u1', label: 'admin 管理员' },
+    { value: 'u2', label: 'user1 张伟' },
+    { value: 'u3', label: 'user2 王芳' },
+  ]
+
+  function setup(initial?: string) {
+    const search = vi.fn(async (keyword: string) =>
+      users.filter((u) => !keyword || u.label.includes(keyword)),
+    )
+    const resolve = vi.fn(async (value: string) => users.find((u) => u.value === value))
+    const remote: RemoteOptions = { queryKey: ['test-users'], search, resolve, debounce: 10 }
+    const onChange = vi.fn()
+    function Wrapper() {
+      const [value, setValue] = useState(initial)
+      return (
+        <OptionCombobox
+          aria-label="负责人"
+          remote={remote}
+          value={value}
+          onChange={(v) => {
+            setValue(v)
+            onChange(v)
+          }}
+        />
+      )
+    }
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    render(
+      <QueryClientProvider client={client}>
+        <Wrapper />
+      </QueryClientProvider>,
+    )
+    return { search, resolve, onChange, user: userEvent.setup() }
+  }
+
+  it('打开时查询默认列表，输入后按关键字查询，选中后显示 label、提交 value', async () => {
+    const { search, resolve, onChange, user } = setup()
+    expect(search).not.toHaveBeenCalled()
+    await user.click(screen.getByRole('combobox', { name: '负责人' }))
+    expect(await screen.findAllByRole('option')).toHaveLength(3)
+    expect(search).toHaveBeenLastCalledWith('', expect.any(AbortSignal))
+
+    await user.type(screen.getByPlaceholderText('输入关键字搜索'), '王芳')
+    await waitFor(() => expect(screen.getAllByRole('option')).toHaveLength(1))
+    expect(search).toHaveBeenLastCalledWith('王芳', expect.any(AbortSignal))
+    await user.click(screen.getByRole('option', { name: 'user2 王芳' }))
+
+    expect(onChange).toHaveBeenLastCalledWith('u3')
+    expect(screen.getByRole('combobox', { name: '负责人' })).toHaveTextContent('user2 王芳')
+    expect(resolve).not.toHaveBeenCalled()
+  })
+
+  it('当前值不在搜索结果中时用 resolve 取 label（编辑表单回显）', async () => {
+    const { resolve } = setup('u2')
+    await waitFor(() =>
+      expect(screen.getByRole('combobox', { name: '负责人' })).toHaveTextContent('user1 张伟'),
+    )
+    expect(resolve).toHaveBeenCalledWith('u2', expect.any(AbortSignal))
+  })
+
+  it('无匹配项时提示', async () => {
+    const { user } = setup()
+    await user.click(screen.getByRole('combobox', { name: '负责人' }))
+    await user.type(screen.getByPlaceholderText('输入关键字搜索'), 'zzz')
+    expect(await screen.findByText('无匹配项')).toBeInTheDocument()
   })
 })
