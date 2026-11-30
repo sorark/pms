@@ -137,10 +137,21 @@ export function langOf(request: Request): Lang {
   return lang.startsWith('zh') ? 'zh-CN' : lang.startsWith('ja') ? 'ja' : 'en'
 }
 
-/** 本地化的错误响应 */
-export function mockError(request: Request, message: Localized | MockMessageKey, status: number) {
-  const text = typeof message === 'string' ? MESSAGES[message] : message
-  return HttpResponse.json({ message: text[langOf(request)] }, { status })
+/**
+ * 本地化的错误响应。field：错误所属的输入项（与后台 ApiException.withField 一致），
+ * 响应带 fieldErrors，表单把信息显示在该字段下
+ */
+export function mockError(
+  request: Request,
+  message: Localized | MockMessageKey,
+  status: number,
+  field?: string,
+) {
+  const text = (typeof message === 'string' ? MESSAGES[message] : message)[langOf(request)]
+  return HttpResponse.json(
+    field ? { message: text, fieldErrors: { [field]: text } } : { message: text },
+    { status },
+  )
 }
 
 /**
@@ -491,7 +502,8 @@ export function createSystemMocks(options: SystemMockOptions = {}) {
       const user = currentUser(request)
       if (!user) return mockError(request, 'sessionExpired', 401)
       const body = (await request.json()) as { oldPassword: string; newPassword: string }
-      if (body.oldPassword !== user.password) return mockError(request, 'oldPasswordIncorrect', 400)
+      if (body.oldPassword !== user.password)
+        return mockError(request, 'oldPasswordIncorrect', 400, 'oldPassword')
       user.password = body.newPassword
       return new HttpResponse(null, { status: 204 })
     }),
@@ -569,7 +581,7 @@ export function createSystemMocks(options: SystemMockOptions = {}) {
         password: string
       }
       if (state.users.some((u) => u.username.toLowerCase() === data.username.toLowerCase())) {
-        return mockError(request, 'usernameExists', 409)
+        return mockError(request, 'usernameExists', 409, 'username')
       }
       const user = {
         ...data,
@@ -641,7 +653,7 @@ export function createSystemMocks(options: SystemMockOptions = {}) {
         'code' | 'name' | 'description' | 'permissions'
       >
       if (state.roles.some((r) => r.code === data.code))
-        return mockError(request, 'roleCodeExists', 409)
+        return mockError(request, 'roleCodeExists', 409, 'code')
       const role: Role = {
         ...data,
         id: newId('r'),

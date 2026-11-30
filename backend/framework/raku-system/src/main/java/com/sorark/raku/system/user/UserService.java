@@ -100,7 +100,8 @@ public class UserService {
     @Transactional
     public UserResponse create(UserCreateRequest r) {
         var username = r.username().trim();
-        if (repository.existsByUsernameIgnoreCase(username)) throw ApiException.conflict("error.usernameExists");
+        if (repository.existsByUsernameIgnoreCase(username))
+            throw ApiException.conflict("error.usernameExists").withField("username");
         validateRefs(r.deptId(), r.roleIds());
         var user = new SysUser(
                         username, passwordPolicy.encode(r.password()), r.name().trim(), r.status())
@@ -151,8 +152,10 @@ public class UserService {
     }
 
     private void validateRefs(UUID deptId, Set<UUID> roleIds) {
-        if (deptId != null && !depts.existsById(deptId)) throw ApiException.badRequest("error.deptNotFound");
-        if (roles.findAllByIdIn(roleIds).size() != roleIds.size()) throw ApiException.badRequest("error.roleNotFound");
+        if (deptId != null && !depts.existsById(deptId))
+            throw ApiException.badRequest("error.deptNotFound").withField("deptId");
+        if (roles.findAllByIdIn(roleIds).size() != roleIds.size())
+            throw ApiException.badRequest("error.roleNotFound").withField("roleIds");
     }
 
     /** 系统中至少保留一个启用的超级管理员 */

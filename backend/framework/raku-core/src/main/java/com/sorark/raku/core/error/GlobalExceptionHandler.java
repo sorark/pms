@@ -3,6 +3,7 @@ package com.sorark.raku.core.error;
 import com.sorark.raku.core.api.ErrorResponse;
 import com.sorark.raku.core.i18n.Messages;
 import java.util.LinkedHashMap;
+import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.core.Ordered;
@@ -36,7 +37,10 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(ApiException.class)
     ResponseEntity<ErrorResponse> handleApi(ApiException e) {
-        return respond(e.status(), e.code(), e.args());
+        if (e.field() == null) return respond(e.status(), e.code(), e.args());
+        remember(e.code());
+        var message = messages.get(e.code(), e.args());
+        return ResponseEntity.status(e.status()).body(new ErrorResponse(message, e.code(), Map.of(e.field(), message)));
     }
 
     /** @Valid 校验失败：message 取第一个错误，fieldErrors 列出所有字段 */

@@ -44,7 +44,8 @@ public class RoleService {
 
     @Transactional
     public RoleResponse create(RoleCreateRequest r) {
-        if (repository.existsByCode(r.code())) throw ApiException.conflict("error.roleCodeExists");
+        if (repository.existsByCode(r.code()))
+            throw ApiException.conflict("error.roleCodeExists").withField("code");
         var role = new Role(r.code(), r.name().trim(), trimToNull(r.description()), validPermissions(r.permissions()));
         return toResponse(repository.save(role));
     }
@@ -74,7 +75,8 @@ public class RoleService {
     /** 只接受已注册的权限码；* 只能属于内置超级管理员 */
     private Set<String> validPermissions(Set<String> permissions) {
         for (var p : permissions) {
-            if (!registry.allCodes().contains(p)) throw ApiException.badRequest("error.permissionUnknown");
+            if (!registry.allCodes().contains(p))
+                throw ApiException.badRequest("error.permissionUnknown").withField("permissions");
         }
         return permissions;
     }
