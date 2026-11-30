@@ -37,14 +37,14 @@ class AuditApiTest extends ApiTestSupport {
                         .header(HttpHeaders.AUTHORIZATION, admin)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(
-                                "{\"name\":\"审计客户\",\"email\":\"audit@example.com\",\"level\":\"normal\",\"status\":\"active\"}"));
+                                "{\"name\":\"审计客户\",\"email\":\"audit@example.com\",\"level\":\"normal\",\"status\":\"active\",\"currency\":\"JPY\"}"));
         String id = JsonPath.read(created, "$.id");
         mvc.perform(
                         put("/api/customers/" + id)
                                 .header(HttpHeaders.AUTHORIZATION, admin)
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(
-                                        "{\"name\":\"审计客户改\",\"email\":\"audit@example.com\",\"level\":\"key\",\"status\":\"active\",\"version\":0}"))
+                                        "{\"name\":\"审计客户改\",\"email\":\"audit@example.com\",\"level\":\"key\",\"status\":\"active\",\"currency\":\"JPY\",\"version\":0}"))
                 .andExpect(status().isOk());
         mvc.perform(delete("/api/customers/" + id).param("version", "1").header(HttpHeaders.AUTHORIZATION, admin))
                 .andExpect(status().isNoContent());
@@ -80,7 +80,7 @@ class AuditApiTest extends ApiTestSupport {
                                 .header(HttpHeaders.AUTHORIZATION, viewer)
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(
-                                        "{\"name\":\"越权\",\"email\":\"deny@example.com\",\"level\":\"key\",\"status\":\"active\"}"))
+                                        "{\"name\":\"越权\",\"email\":\"deny@example.com\",\"level\":\"key\",\"status\":\"active\",\"currency\":\"JPY\"}"))
                 .andExpect(status().isForbidden());
         mvc.perform(post("/api/auth/login")
                         .contentType(MediaType.APPLICATION_JSON)

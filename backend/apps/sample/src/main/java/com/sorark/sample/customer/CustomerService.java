@@ -4,6 +4,7 @@ import com.sorark.raku.core.api.PageResult;
 import com.sorark.raku.core.api.Pageables;
 import com.sorark.raku.core.error.ApiException;
 import com.sorark.raku.core.error.OptimisticLock;
+import com.sorark.raku.core.money.Money;
 import com.sorark.raku.system.user.UserNames;
 import com.sorark.sample.customer.CustomerDtos.CustomerQuery;
 import com.sorark.sample.customer.CustomerDtos.CustomerRequest;
@@ -46,8 +47,10 @@ public class CustomerService {
     @Transactional
     public CustomerResponse create(CustomerRequest request) {
         var r = request.normalized();
+        Money.requireScale(r.creditLimit(), r.currency());
         if (repository.existsByEmailIgnoreCase(r.email())) throw ApiException.conflict("error.emailExists");
-        return toResponse(repository.save(new Customer(r.name(), r.email(), r.level(), r.status())));
+        return toResponse(repository.save(
+                new Customer(r.name(), r.email(), r.level(), r.status(), r.creditLimit(), r.currency())));
     }
 
     @Transactional
@@ -55,10 +58,11 @@ public class CustomerService {
         var r = request.normalized();
         var customer = find(id);
         OptimisticLock.check(r.version(), customer.getVersion());
+        Money.requireScale(r.creditLimit(), r.currency());
         if (repository.existsByEmailIgnoreCaseAndIdNot(r.email(), id)) {
             throw ApiException.conflict("error.emailExists");
         }
-        customer.update(r.name(), r.email(), r.level(), r.status());
+        customer.update(r.name(), r.email(), r.level(), r.status(), r.creditLimit(), r.currency());
         repository.flush(); // 让返回的 version 是更新后的值
         return toResponse(customer);
     }

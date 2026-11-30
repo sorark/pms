@@ -14,9 +14,11 @@ import com.sorark.sample.customer.Customer;
 import com.sorark.sample.customer.CustomerLevel;
 import com.sorark.sample.customer.CustomerRepository;
 import com.sorark.sample.customer.CustomerStatus;
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
+import java.util.Currency;
 import java.util.List;
 import java.util.Set;
 import org.slf4j.Logger;
@@ -105,11 +107,33 @@ public class DemoDataInitializer implements ApplicationRunner {
                             NAMES[i % NAMES.length] + (i + 1),
                             "customer" + (i + 1) + "@example.com",
                             LEVELS[i % LEVELS.length],
-                            i % 5 == 0 ? CustomerStatus.INACTIVE : CustomerStatus.ACTIVE)
+                            i % 5 == 0 ? CustomerStatus.INACTIVE : CustomerStatus.ACTIVE,
+                            demoCreditLimit(i),
+                            DEMO_CURRENCIES[i % DEMO_CURRENCIES.length])
                     .withCreatedAt(base.plus(i * 3L, ChronoUnit.DAYS)));
         }
         customers.saveAll(list);
         log.info("Demo data created: departments, roles (editor, viewer), account viewer, 10 users, 57 customers");
+    }
+
+    /** 演示用币种：以日元为主，夹杂外币 */
+    private static final Currency[] DEMO_CURRENCIES = {
+        Currency.getInstance("JPY"),
+        Currency.getInstance("JPY"),
+        Currency.getInstance("USD"),
+        Currency.getInstance("JPY"),
+        Currency.getInstance("CNY")
+    };
+
+    /** 每 7 个客户有 1 个未设定额度；按币种给出不同量级和小数位 */
+    private static BigDecimal demoCreditLimit(int i) {
+        if (i % 7 == 6) return null;
+        var currency = DEMO_CURRENCIES[i % DEMO_CURRENCIES.length];
+        return switch (currency.getCurrencyCode()) {
+            case "JPY" -> BigDecimal.valueOf(1_000_000L * (i % 10 + 1));
+            case "USD" -> new BigDecimal("12500.50").multiply(BigDecimal.valueOf(i % 4 + 1));
+            default -> new BigDecimal("80000.25").multiply(BigDecimal.valueOf(i % 3 + 1));
+        };
     }
 
     private SysUser user(String username, String password, String name, java.util.UUID deptId, Role role) {

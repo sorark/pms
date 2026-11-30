@@ -49,7 +49,8 @@ class SoftDeleteApiTest extends ApiTestSupport {
     @Test
     void deletedCustomerIsHiddenButKeptAndEmailCanBeReused() throws Exception {
         var admin = adminToken();
-        var customer = "{\"name\":\"将被删除\",\"email\":\"Reuse@example.com\",\"level\":\"normal\",\"status\":\"active\"}";
+        var customer =
+                "{\"name\":\"将被删除\",\"email\":\"Reuse@example.com\",\"level\":\"normal\",\"status\":\"active\",\"currency\":\"JPY\"}";
         String id = JsonPath.read(body(json(post("/api/customers"), admin, customer)), "$.id");
 
         mvc.perform(delete("/api/customers/" + id).param("version", "0").header(HttpHeaders.AUTHORIZATION, admin))
@@ -118,7 +119,7 @@ class SoftDeleteApiTest extends ApiTestSupport {
                                 .header(HttpHeaders.AUTHORIZATION, login("user1", "viewer123"))
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(
-                                        "{\"name\":\"无权\",\"email\":\"x@example.com\",\"level\":\"key\",\"status\":\"active\"}"))
+                                        "{\"name\":\"无权\",\"email\":\"x@example.com\",\"level\":\"key\",\"status\":\"active\",\"currency\":\"JPY\"}"))
                 .andExpect(status().isForbidden());
         // 角色编码可以再次使用
         mvc.perform(json(post("/api/system/roles"), admin, "{\"code\":\"editor\",\"name\":\"新编辑\",\"permissions\":[]}"))

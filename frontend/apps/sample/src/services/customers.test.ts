@@ -33,6 +33,7 @@ describe('customersApi（MSW）', () => {
       email: 'new@example.com',
       level: 'normal',
       status: 'active',
+      currency: 'JPY',
     })
     expect(created.id).toBeTruthy()
     const after = await customersApi.list({ page: 1, pageSize: 10, keyword: '新客户' })
@@ -48,7 +49,14 @@ describe('customersApi（MSW）', () => {
       permissions: ['*'],
     })
     const c = await customersApi.detail('1')
-    const values = { name: c.name, email: c.email, level: c.level, status: c.status }
+    const values = {
+      name: c.name,
+      email: c.email,
+      level: c.level,
+      status: c.status,
+      creditLimit: c.creditLimit,
+      currency: c.currency,
+    }
     // A 先保存成功，version + 1
     const saved = await customersApi.update('1', { ...values, name: 'A 改的', version: c.version })
     expect(saved.version).toBe(c.version + 1)
@@ -72,7 +80,14 @@ describe('customersApi（MSW）', () => {
       permissions: ['*'],
     })
     const c = await customersApi.detail('2')
-    const values = { name: c.name, email: c.email, level: c.level, status: c.status }
+    const values = {
+      name: c.name,
+      email: c.email,
+      level: c.level,
+      status: c.status,
+      creditLimit: c.creditLimit,
+      currency: c.currency,
+    }
     await customersApi.update('2', { ...values, name: '他人改过', version: c.version })
     // 用打开列表时的旧 version 删除：409
     await expect(customersApi.remove('2', c.version)).rejects.toMatchObject({
@@ -82,5 +97,31 @@ describe('customersApi（MSW）', () => {
     expect((await customersApi.detail('2')).name).toBe('他人改过')
     await customersApi.remove('2', c.version + 1)
     await expect(customersApi.detail('2')).rejects.toMatchObject({ status: 404 })
+  })
+
+  it('金额：按币种统一小数位，JPY 带小数返回 400', async () => {
+    useAuthStore.getState().setAuth('mock-token-u-admin', {
+      id: 'u-admin',
+      username: 'admin',
+      name: '管理员',
+      roles: ['admin'],
+      permissions: ['*'],
+    })
+    const base = { name: '金额客户', level: 'key', status: 'active' } as const
+    const usd = await customersApi.create({
+      ...base,
+      email: 'usd@example.com',
+      creditLimit: '1234.5',
+      currency: 'USD',
+    })
+    expect(usd.creditLimit).toBe('1234.50')
+    await expect(
+      customersApi.create({
+        ...base,
+        email: 'jpy@example.com',
+        creditLimit: '100.5',
+        currency: 'JPY',
+      }),
+    ).rejects.toMatchObject({ status: 400, code: 'error.amountScale' })
   })
 })

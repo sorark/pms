@@ -458,6 +458,13 @@ export interface components {
             level: "key" | "normal" | "potential";
             /** @enum {string} */
             status: "active" | "inactive";
+            /**
+             * Format: decimal
+             * @example 12345.67
+             */
+            creditLimit?: string | null;
+            /** @example JPY */
+            currency: string;
             /** Format: int64 */
             version?: number | null;
         };
@@ -470,6 +477,13 @@ export interface components {
             level: "key" | "normal" | "potential";
             /** @enum {string} */
             status: "active" | "inactive";
+            /**
+             * Format: decimal
+             * @example 12345.67
+             */
+            creditLimit?: string | null;
+            /** @example JPY */
+            currency: string;
             /** Format: int64 */
             version: number;
             /** Format: date-time */

@@ -42,6 +42,8 @@ const en = {
       level: 'Level',
       status: 'Status',
       createdAt: 'Created',
+      creditLimit: 'Credit limit',
+      currency: 'Currency',
     },
     levels: {
       key: 'Key account',

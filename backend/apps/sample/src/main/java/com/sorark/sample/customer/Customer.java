@@ -11,7 +11,9 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import jakarta.persistence.Version;
+import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.Currency;
 import java.util.UUID;
 import org.hibernate.annotations.SoftDelete;
 import org.hibernate.annotations.SoftDeleteType;
@@ -45,20 +47,38 @@ public class Customer extends AuditableEntity {
     @Column(nullable = false, length = 20)
     private CustomerStatus status;
 
+    /** 信用额度（可为空），小数位由 currency 决定，见 Money */
+    @Column(precision = 15, scale = 2)
+    private BigDecimal creditLimit;
+
+    @Column(nullable = false, length = 3)
+    private Currency currency;
+
     protected Customer() {}
 
-    public Customer(String name, String email, CustomerLevel level, CustomerStatus status) {
-        this.name = name;
-        this.email = email;
-        this.level = level;
-        this.status = status;
+    public Customer(
+            String name,
+            String email,
+            CustomerLevel level,
+            CustomerStatus status,
+            BigDecimal creditLimit,
+            Currency currency) {
+        update(name, email, level, status, creditLimit, currency);
     }
 
-    public void update(String name, String email, CustomerLevel level, CustomerStatus status) {
+    public void update(
+            String name,
+            String email,
+            CustomerLevel level,
+            CustomerStatus status,
+            BigDecimal creditLimit,
+            Currency currency) {
         this.name = name;
         this.email = email;
         this.level = level;
         this.status = status;
+        this.creditLimit = creditLimit;
+        this.currency = currency;
     }
 
     public Customer withCreatedAt(Instant createdAt) {
@@ -84,6 +104,14 @@ public class Customer extends AuditableEntity {
 
     public CustomerStatus getStatus() {
         return status;
+    }
+
+    public BigDecimal getCreditLimit() {
+        return creditLimit;
+    }
+
+    public Currency getCurrency() {
+        return currency;
     }
 
     public long getVersion() {

@@ -19,7 +19,7 @@ import org.springframework.http.MediaType;
 class CustomerApiTest extends ApiTestSupport {
 
     private static final String NEW_CUSTOMER =
-            "{\"name\":\"测试客户\",\"email\":\"new@example.com\",\"level\":\"key\",\"status\":\"active\"}";
+            "{\"name\":\"测试客户\",\"email\":\"new@example.com\",\"level\":\"key\",\"status\":\"active\",\"currency\":\"JPY\"}";
 
     @Test
     void listSupportsPagingFilteringAndSorting() throws Exception {
@@ -81,11 +81,13 @@ class CustomerApiTest extends ApiTestSupport {
 
     @Test
     void validationErrorsAreLocalized() throws Exception {
-        mvc.perform(post("/api/customers")
-                        .header(HttpHeaders.AUTHORIZATION, adminToken())
-                        .header(HttpHeaders.ACCEPT_LANGUAGE, "zh-CN")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"name\":\"a\",\"email\":\"bad\",\"level\":\"key\",\"status\":\"active\"}"))
+        mvc.perform(
+                        post("/api/customers")
+                                .header(HttpHeaders.AUTHORIZATION, adminToken())
+                                .header(HttpHeaders.ACCEPT_LANGUAGE, "zh-CN")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(
+                                        "{\"name\":\"a\",\"email\":\"bad\",\"level\":\"key\",\"status\":\"active\",\"currency\":\"JPY\"}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.fieldErrors.name").value("2-20 个字符"))
                 .andExpect(jsonPath("$.fieldErrors.email").value("邮箱格式不正确"));
@@ -114,5 +116,71 @@ class CustomerApiTest extends ApiTestSupport {
                         .content(NEW_CUSTOMER))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.message").value("権限がありません"));
+    }
+
+    private String customer(String email, String creditLimit, String currency) {
+        return "{\"name\":\"金额客户\",\"email\":\"" + email + "\",\"level\":\"key\",\"status\":\"active\","
+                + "\"creditLimit\":" + creditLimit + ",\"currency\":\"" + currency + "\"}";
+    }
+
+    @Test
+    void moneyIsStringWithCurrencyScale() throws Exception {
+        var token = adminToken();
+        // USD：2 位小数，响应中金额为字符串
+        mvc.perform(post("/api/customers")
+                        .header(HttpHeaders.AUTHORIZATION, token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(customer("usd@example.com", "\"1234.5\"", "USD")))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.creditLimit").value("1234.50"))
+                .andExpect(jsonPath("$.currency").value("USD"));
+
+        // JPY：没有小数位；数字形式的请求也可以，响应统一为字符串且不带 .00
+        mvc.perform(post("/api/customers")
+                        .header(HttpHeaders.AUTHORIZATION, token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(customer("jpy@example.com", "1000000", "JPY")))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.creditLimit").value("1000000"));
+
+        // JPY 带小数：400
+        mvc.perform(post("/api/customers")
+                        .header(HttpHeaders.AUTHORIZATION, token)
+                        .header(HttpHeaders.ACCEPT_LANGUAGE, "zh-CN")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(customer("bad@example.com", "\"1000.5\"", "JPY")))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("error.amountScale"))
+                .andExpect(jsonPath("$.message").value("JPY 的金额最多 0 位小数"));
+
+        // 负数、超过 13 位整数：字段校验错误
+        mvc.perform(post("/api/customers")
+                        .header(HttpHeaders.AUTHORIZATION, token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(customer("neg@example.com", "\"-1\"", "JPY")))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.fieldErrors.creditLimit").exists());
+        mvc.perform(post("/api/customers")
+                        .header(HttpHeaders.AUTHORIZATION, token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(customer("big@example.com", "\"12345678901234\"", "JPY")))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.fieldErrors.creditLimit").exists());
+
+        // 不存在的币种：400
+        mvc.perform(post("/api/customers")
+                        .header(HttpHeaders.AUTHORIZATION, token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(customer("xxx@example.com", "\"1\"", "XYZ")))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void openApiDescribesMoneyAsString() throws Exception {
+        mvc.perform(get("/v3/api-docs"))
+                .andExpect(jsonPath("$.components.schemas.CustomerResponse.properties.creditLimit.type")
+                        .value(org.hamcrest.Matchers.hasItem("string")))
+                .andExpect(jsonPath("$.components.schemas.CustomerResponse.properties.currency.type")
+                        .value("string"));
     }
 }
