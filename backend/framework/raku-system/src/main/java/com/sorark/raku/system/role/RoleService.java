@@ -55,8 +55,9 @@ public class RoleService {
     }
 
     @Transactional
-    public void delete(UUID id) {
+    public void delete(UUID id, long version) {
         var role = find(id);
+        OptimisticLock.check(version, role.getVersion());
         if (role.isBuiltIn()) throw ApiException.badRequest("error.roleBuiltIn");
         users.removeRoleFromAllUsers(id);
         repository.delete(role); // 逻辑删除

@@ -106,7 +106,9 @@ class SystemManagementApiTest extends ApiTestSupport {
         var admin = adminToken();
         var me = body(get("/api/auth/me").header(HttpHeaders.AUTHORIZATION, admin));
         String adminId = JsonPath.read(me, "$.id");
-        mvc.perform(delete("/api/system/users/" + adminId).header(HttpHeaders.AUTHORIZATION, admin))
+        mvc.perform(delete("/api/system/users/" + adminId)
+                        .param("version", "0")
+                        .header(HttpHeaders.AUTHORIZATION, admin))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("error.cannotDeleteSelf"));
         int adminVersion = JsonPath.read(
@@ -122,7 +124,9 @@ class SystemManagementApiTest extends ApiTestSupport {
     @Test
     void roleRules() throws Exception {
         var admin = adminToken();
-        mvc.perform(delete("/api/system/roles/" + roleId(admin, "admin")).header(HttpHeaders.AUTHORIZATION, admin))
+        mvc.perform(delete("/api/system/roles/" + roleId(admin, "admin"))
+                        .param("version", "0")
+                        .header(HttpHeaders.AUTHORIZATION, admin))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("error.roleBuiltIn"));
         mvc.perform(json(
@@ -149,6 +153,8 @@ class SystemManagementApiTest extends ApiTestSupport {
                 .getFirst();
         String dev = JsonPath.<java.util.List<String>>read(depts, "$[?(@.name=='研发部')].id")
                 .getFirst();
+        int headVersion = JsonPath.<java.util.List<Integer>>read(depts, "$[?(@.name=='总部')].version")
+                .getFirst();
 
         var created = body(
                 json(post("/api/system/depts"), admin, "{\"parentId\":\"" + dev + "\",\"name\":\"前端组\",\"sort\":1}"));
@@ -161,10 +167,12 @@ class SystemManagementApiTest extends ApiTestSupport {
                         "{\"parentId\":\"" + team + "\",\"name\":\"研发部\",\"sort\":1,\"version\":0}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("error.deptParentInvalid"));
-        mvc.perform(delete("/api/system/depts/" + head).header(HttpHeaders.AUTHORIZATION, admin))
+        mvc.perform(delete("/api/system/depts/" + head)
+                        .param("version", String.valueOf(headVersion))
+                        .header(HttpHeaders.AUTHORIZATION, admin))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("error.deptHasChildren"));
-        mvc.perform(delete("/api/system/depts/" + team).header(HttpHeaders.AUTHORIZATION, admin))
+        mvc.perform(delete("/api/system/depts/" + team).param("version", "0").header(HttpHeaders.AUTHORIZATION, admin))
                 .andExpect(status().isNoContent());
     }
 

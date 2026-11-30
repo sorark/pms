@@ -9,7 +9,8 @@ export interface CrudApi<T, Q, F> {
   detail?: (id: string) => Promise<T>
   create?: (data: F) => Promise<T>
   update?: (id: string, data: F) => Promise<T>
-  remove?: (id: string) => Promise<void>
+  /** 删除时带上读取时的 version，已被他人修改则返回 409 */
+  remove?: (id: string, version: number) => Promise<void>
 }
 
 /**
@@ -70,10 +71,15 @@ export function createCrudHooks<T, Q, F>(resource: string, api: CrudApi<T, Q, F>
     useRemove: () => {
       const qc = useQueryClient()
       return useMutation({
-        mutationFn: (id: string) => need('remove')(id),
+        /** 传入列表行即可（需要 id、version） */
+        mutationFn: ({ id, version }: { id: string; version: number }) =>
+          need('remove')(id, version),
         onSuccess: () => {
           toast.success(tr('common.deleteSuccess'))
           return qc.invalidateQueries({ queryKey: keys.all })
+        },
+        onError: (e) => {
+          if (isOptimisticLockError(e)) return qc.invalidateQueries({ queryKey: keys.all })
         },
       })
     },

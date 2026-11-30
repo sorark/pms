@@ -49,8 +49,9 @@ public class DeptService {
     }
 
     @Transactional
-    public void delete(UUID id) {
+    public void delete(UUID id, long version) {
         var dept = find(id);
+        OptimisticLock.check(version, dept.getVersion());
         if (repository.existsByParentId(id)) throw ApiException.conflict("error.deptHasChildren");
         if (users.existsByDeptId(id)) throw ApiException.conflict("error.deptHasUsers");
         repository.delete(dept);

@@ -670,7 +670,9 @@ export interface operations {
     };
     delete: {
         parameters: {
-            query?: never;
+            query: {
+                version: number;
+            };
             header?: never;
             path: {
                 id: string;
@@ -762,7 +764,9 @@ export interface operations {
     };
     delete_1: {
         parameters: {
-            query?: never;
+            query: {
+                version: number;
+            };
             header?: never;
             path: {
                 id: string;
@@ -808,7 +812,9 @@ export interface operations {
     };
     delete_2: {
         parameters: {
-            query?: never;
+            query: {
+                version: number;
+            };
             header?: never;
             path: {
                 id: string;
@@ -876,7 +882,9 @@ export interface operations {
     };
     delete_3: {
         parameters: {
-            query?: never;
+            query: {
+                version: number;
+            };
             header?: never;
             path: {
                 id: string;

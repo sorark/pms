@@ -21,6 +21,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -74,7 +75,7 @@ public class UserController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @PreAuthorize("hasAuthority('system:user:edit')")
     @AuditLog(value = "user.delete", target = "user")
-    public void delete(@PathVariable UUID id, @AuthenticationPrincipal Jwt jwt) {
-        service.delete(id, UUID.fromString(jwt.getSubject()));
+    public void delete(@PathVariable UUID id, @RequestParam long version, @AuthenticationPrincipal Jwt jwt) {
+        service.delete(id, version, UUID.fromString(jwt.getSubject()));
     }
 }

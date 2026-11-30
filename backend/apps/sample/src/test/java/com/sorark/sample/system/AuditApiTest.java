@@ -46,7 +46,7 @@ class AuditApiTest extends ApiTestSupport {
                                 .content(
                                         "{\"name\":\"审计客户改\",\"email\":\"audit@example.com\",\"level\":\"key\",\"status\":\"active\",\"version\":0}"))
                 .andExpect(status().isOk());
-        mvc.perform(delete("/api/customers/" + id).header(HttpHeaders.AUTHORIZATION, admin))
+        mvc.perform(delete("/api/customers/" + id).param("version", "1").header(HttpHeaders.AUTHORIZATION, admin))
                 .andExpect(status().isNoContent());
 
         // 三条操作日志，新建时自动取到新客户的 ID
@@ -123,7 +123,8 @@ class AuditApiTest extends ApiTestSupport {
                     .andExpect(jsonPath("$[0].changes[0].old", contains("customer:view")))
                     .andExpect(jsonPath("$[0].changes[0].new", contains("customer:edit", "customer:view")));
         } finally {
-            mvc.perform(delete("/api/system/roles/" + id).header(HttpHeaders.AUTHORIZATION, admin));
+            mvc.perform(
+                    delete("/api/system/roles/" + id).param("version", "1").header(HttpHeaders.AUTHORIZATION, admin));
         }
     }
 

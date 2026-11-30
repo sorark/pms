@@ -63,7 +63,16 @@ class CustomerApiTest extends ApiTestSupport {
                 .andExpect(jsonPath("$.name").value("改名客户"))
                 .andExpect(jsonPath("$.version").value(1));
 
+        // 删除也检查版本：缺少版本 400，版本过期（已被他人修改）409，数据保留
         mvc.perform(delete("/api/customers/" + id).header(HttpHeaders.AUTHORIZATION, token))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("error.badRequest"));
+        mvc.perform(delete("/api/customers/" + id).param("version", "0").header(HttpHeaders.AUTHORIZATION, token))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("error.optimisticLock"));
+        mvc.perform(get("/api/customers/" + id).header(HttpHeaders.AUTHORIZATION, token))
+                .andExpect(status().isOk());
+        mvc.perform(delete("/api/customers/" + id).param("version", "1").header(HttpHeaders.AUTHORIZATION, token))
                 .andExpect(status().isNoContent());
         mvc.perform(get("/api/customers/" + id).header(HttpHeaders.AUTHORIZATION, token))
                 .andExpect(status().isNotFound())
