@@ -19,12 +19,15 @@ export function PageContainer({
   className,
 }: PageContainerProps) {
   return (
-    <div className={cn('space-y-4', className)}>
+    <div className={cn('space-y-3 sm:space-y-4', className)}>
       {(title || extra) && (
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="space-y-1">
             {title && <h1 className="text-xl font-semibold tracking-tight">{title}</h1>}
-            {description && <p className="text-sm text-muted-foreground">{description}</p>}
+            {/* 手机上隐藏说明，节省首屏空间 */}
+            {description && (
+              <p className="hidden text-sm text-muted-foreground sm:block">{description}</p>
+            )}
           </div>
           {extra && <div className="flex items-center gap-2">{extra}</div>}
         </div>

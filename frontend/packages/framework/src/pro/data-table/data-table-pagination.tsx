@@ -33,7 +33,7 @@ export function DataTablePagination<TData extends RowData>({
         {t('table.total', { total })}
       </div>
       <div className="flex items-center gap-4">
-        <div className="flex items-center gap-2">
+        <div className="hidden items-center gap-2 sm:flex">
           <span className="hidden sm:inline">{t('table.perPage')}</span>
           <Select
             value={String(pageSize)}
@@ -56,6 +56,7 @@ export function DataTablePagination<TData extends RowData>({
           <Button
             variant="outline"
             size="icon-sm"
+            className="hidden sm:inline-flex"
             aria-label={t('table.firstPage')}
             onClick={() => table.setPageIndex(0)}
             disabled={!table.getCanPreviousPage()}
@@ -83,6 +84,7 @@ export function DataTablePagination<TData extends RowData>({
           <Button
             variant="outline"
             size="icon-sm"
+            className="hidden sm:inline-flex"
             aria-label={t('table.lastPage')}
             onClick={() => table.setPageIndex(pageCount - 1)}
             disabled={!table.getCanNextPage()}

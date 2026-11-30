@@ -139,7 +139,8 @@ function CustomersPage() {
     },
     {
       accessorKey: 'createdAt',
-      meta: { title: f('createdAt') },
+      // 手机上（卡片模式）不显示，卡片更紧凑
+      meta: { title: f('createdAt'), mobile: 'hidden' },
       header: ({ column }) => <DataTableColumnHeader column={column} title={f('createdAt')} />,
       cell: ({ row }) => format(new Date(row.original.createdAt), 'yyyy-MM-dd HH:mm'),
     },

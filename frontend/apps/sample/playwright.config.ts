@@ -10,7 +10,11 @@ export default defineConfig({
     trace: 'on-first-retry',
     locale: 'zh-CN',
   },
-  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
+  projects: [
+    { name: 'chromium', use: { ...devices['Desktop Chrome'] }, testIgnore: /mobile\.spec/ },
+    // 手机（Chromium 模拟 Pixel 7：窄屏 + 触摸屏）
+    { name: 'mobile', use: { ...devices['Pixel 7'] }, testMatch: /mobile\.spec/ },
+  ],
   webServer: {
     command: 'pnpm dev --port 5173 --strictPort',
     url: 'http://localhost:5173',

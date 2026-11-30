@@ -2,6 +2,7 @@
 
 import * as React from 'react'
 import { cn } from '../lib/utils'
+import { useCoarsePointer } from '../core/hooks/use-media-query'
 import { useTranslation } from 'react-i18next'
 import { XIcon } from 'lucide-react'
 import { Dialog as DialogPrimitive } from 'radix-ui'
@@ -44,19 +45,35 @@ function DialogContent({
   className,
   children,
   showCloseButton = true,
+  fullScreenOnMobile = true,
+  onOpenAutoFocus,
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Content> & {
   showCloseButton?: boolean
+  /** 手机上（宽度 < 768px）全屏显示，内容过长时整体滚动（raku 扩展） */
+  fullScreenOnMobile?: boolean
 }) {
   const { t } = useTranslation()
+  const coarse = useCoarsePointer()
   return (
     <DialogPortal data-slot="dialog-portal">
       <DialogOverlay />
       <DialogPrimitive.Content
         data-slot="dialog-content"
+        data-mobile={fullScreenOnMobile ? 'fullscreen' : undefined}
+        onOpenAutoFocus={(e) => {
+          onOpenAutoFocus?.(e)
+          // 触摸屏上不自动聚焦第一个输入框，避免打开即弹出键盘遮住内容
+          if (coarse && !e.defaultPrevented) {
+            e.preventDefault()
+            ;(e.currentTarget as HTMLElement).focus()
+          }
+        }}
         className={cn(
           'fixed top-[50%] left-[50%] z-50 grid w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] gap-4 rounded-lg border bg-background p-6 shadow-lg duration-200 outline-none data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 sm:max-w-lg',
           className,
+          fullScreenOnMobile &&
+            'max-md:inset-0 max-md:flex max-md:h-dvh max-md:max-w-none! max-md:translate-x-0 max-md:translate-y-0 max-md:flex-col max-md:overflow-y-auto max-md:rounded-none max-md:border-0 max-md:px-4 max-md:py-4 max-md:data-[state=closed]:zoom-out-100 max-md:data-[state=open]:zoom-in-100',
         )}
         {...props}
       >

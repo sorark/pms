@@ -61,3 +61,55 @@ describe('DataTable', () => {
     expect(onSelectionChange).toHaveBeenLastCalledWith([rows[1]])
   })
 })
+
+describe('DataTable 手机卡片模式', () => {
+  const original = window.matchMedia
+  beforeEach(() => {
+    window.matchMedia = ((query: string) => ({
+      ...original(query),
+      matches: query.includes('max-width'),
+    })) as typeof window.matchMedia
+  })
+  afterEach(() => {
+    window.matchMedia = original
+  })
+
+  interface Item {
+    id: string
+    name: string
+    email: string
+    secret: string
+  }
+  const items: Item[] = [{ id: '1', name: '甲', email: 'a@example.com', secret: 'x' }]
+  const cols: DataTableColumnDef<Item>[] = [
+    { accessorKey: 'name', header: '名称', enableSorting: true },
+    { accessorKey: 'email', header: '邮箱' },
+    { accessorKey: 'secret', header: '内部', meta: { mobile: 'hidden' } },
+    { id: 'actions', header: '操作', cell: () => <button>编辑</button> },
+  ]
+
+  it('每行一张卡片：标题、列名：值、底部操作；hidden 列不显示', () => {
+    render(<DataTable columns={cols} data={items} />)
+    expect(screen.queryByRole('table')).not.toBeInTheDocument()
+    const card = screen.getByRole('listitem')
+    expect(within(card).getByText('甲')).toBeInTheDocument()
+    expect(within(card).getByText('邮箱')).toBeInTheDocument()
+    expect(within(card).getByText('a@example.com')).toBeInTheDocument()
+    expect(within(card).queryByText('内部')).not.toBeInTheDocument()
+    expect(within(card).queryByText('名称')).not.toBeInTheDocument()
+    expect(within(card).getByRole('button', { name: '编辑' })).toBeInTheDocument()
+  })
+
+  it('没有表头时用下拉框排序', async () => {
+    const user = userEvent.setup()
+    const onSortingChange = vi.fn()
+    render(<DataTable columns={cols} data={items} sorting={[]} onSortingChange={onSortingChange} />)
+    await user.selectOptions(screen.getByRole('combobox', { name: '排序' }), '名称（降序）')
+    expect(onSortingChange).toHaveBeenLastCalledWith([{ id: 'name', desc: true }])
+  })
+
+  it("mobileLayout='table' 时保持表格", () => {
+    render(<DataTable columns={cols} data={items} mobileLayout="table" />)
+    expect(screen.getByRole('table')).toBeInTheDocument()
+  })
+})
