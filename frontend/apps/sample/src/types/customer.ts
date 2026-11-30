@@ -14,10 +14,6 @@ export const CUSTOMER_STATUSES = ['active', 'inactive'] as const
 export type CustomerLevel = (typeof CUSTOMER_LEVELS)[number]
 export type CustomerStatus = (typeof CUSTOMER_STATUSES)[number]
 
-/** 可选币种（ISO 4217）。业务时区在日本，默认日元 */
-export const CURRENCIES = ['JPY', 'USD', 'CNY'] as const
-export const DEFAULT_CURRENCY = 'JPY'
-
 /** 客户（与后台 CustomerResponse 一致，由 OpenAPI 生成） */
 export type Customer = Schemas['CustomerResponse']
 
@@ -40,7 +36,12 @@ export const customerFormSchema = z
     status: z.enum(CUSTOMER_STATUSES),
     /** 信用额度：字符串金额，可空 */
     creditLimit: optionalAmountSchema(),
-    currency: z.string().regex(/^[A-Z]{3}$/),
+    /** 币种：只启用一种时表单不显示，提交默认币种；省略时后台也取默认币种 */
+    currency: z
+      .string()
+      .regex(/^[A-Z]{3}$/)
+      .nullable()
+      .optional(),
     /** 编辑时为读取时的 version（乐观锁），新建时不传 */
     version: z.number().nullable().optional(),
   })

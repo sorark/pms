@@ -276,6 +276,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/settings/money": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["money"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/files/{id}": {
         parameters: {
             query?: never;
@@ -464,7 +480,7 @@ export interface components {
              */
             creditLimit?: string | null;
             /** @example JPY */
-            currency: string;
+            currency?: string | null;
             /** Format: int64 */
             version?: number | null;
         };
@@ -609,6 +625,11 @@ export interface components {
             field: string;
             old?: string[] | null;
             new?: string[] | null;
+        };
+        MoneySettings: {
+            currencies: string[];
+            /** @example JPY */
+            defaultCurrency?: string | null;
         };
         Card: {
             key: string;
@@ -1329,6 +1350,26 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["AuditChangeResponse"][];
+                };
+            };
+        };
+    };
+    money: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MoneySettings"];
                 };
             };
         };

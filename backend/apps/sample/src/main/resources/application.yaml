@@ -26,6 +26,9 @@ server:
     include-message: never
 
 raku:
+  money:
+    # 启用的币种（第一个为默认）。只有一种时前端不显示币种选择；扩展外币时追加，如 [JPY, USD, CNY]
+    currencies: [JPY]
   system:
     # 业务时区：按日期查询 / 汇总时刻数据（如操作日志的起止日期）时，「一天」按此时区划分。
     # 服务器（容器）一般为 UTC，必须明确指定；可用环境变量 RAKU_SYSTEM_TIME_ZONE 覆盖

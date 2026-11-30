@@ -87,14 +87,17 @@ export const handlers = [
     if (denied) return denied
     await delay(300)
     const data = (await request.json()) as CustomerFormValues
-    const badAmount = checkAmountScale(request, data.creditLimit, data.currency)
+    const currency = system.resolveCurrency(request, data.currency)
+    if (currency instanceof Response) return currency
+    const badAmount = checkAmountScale(request, data.creditLimit, currency)
     if (badAmount) return badAmount
     if (db.customers.some((c) => c.email === data.email)) {
       return mockError(request, MESSAGES.emailExists, 409)
     }
     const customer = {
       ...data,
-      creditLimit: scaledAmount(data.creditLimit, data.currency),
+      creditLimit: scaledAmount(data.creditLimit, currency),
+      currency,
       id: String(db.nextId++),
       version: 0,
       ...system.created(request),
@@ -119,12 +122,15 @@ export const handlers = [
     const before = db.customers[idx]
     const conflict = checkVersion(request, before, data)
     if (conflict) return conflict
-    const badAmount = checkAmountScale(request, data.creditLimit, data.currency)
+    const currency = system.resolveCurrency(request, data.currency)
+    if (currency instanceof Response) return currency
+    const badAmount = checkAmountScale(request, data.creditLimit, currency)
     if (badAmount) return badAmount
     db.customers[idx] = {
       ...before,
       ...data,
-      creditLimit: scaledAmount(data.creditLimit, data.currency),
+      creditLimit: scaledAmount(data.creditLimit, currency),
+      currency,
       version: before.version + 1,
       ...system.touched(request),
     }

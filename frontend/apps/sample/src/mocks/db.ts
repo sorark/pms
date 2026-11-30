@@ -1,17 +1,10 @@
 import { createSystemMocks, seeded } from '@sorark/raku/mocks'
 import { CUSTOMER_LEVELS, CUSTOMER_STATUSES, type Customer } from '@/types/customer'
 
-/** 与后台演示数据一致：以日元为主，夹杂外币；每 7 个有 1 个未设定额度 */
-const DEMO_CURRENCIES = ['JPY', 'JPY', 'USD', 'JPY', 'CNY']
-function demoCreditLimit(i: number, currency: string): string | null {
-  if (i % 7 === 6) return null
-  if (currency === 'JPY') return String(1_000_000 * ((i % 10) + 1))
-  // 演示数据用整数分计算，避免浮点误差
-  const cents = currency === 'USD' ? 1_250_050 * ((i % 4) + 1) : 8_000_025 * ((i % 3) + 1)
-  return `${Math.floor(cents / 100)}.${String(cents % 100).padStart(2, '0')}`
-}
-
 const NAMES = ['张伟', '王芳', '李娜', '刘洋', '陈静', '杨磊', '赵敏', '黄磊', '周杰', '吴琳']
+
+/** 与后台演示数据一致：信用额度为日元，每 7 个客户有 1 个未设定 */
+const demoCreditLimit = (i: number) => (i % 7 === 6 ? null : String(1_000_000 * ((i % 10) + 1)))
 
 function seedCustomers(count: number): Customer[] {
   const base = new Date('2026-01-01').getTime()
@@ -21,8 +14,8 @@ function seedCustomers(count: number): Customer[] {
     email: `customer${i + 1}@example.com`,
     level: CUSTOMER_LEVELS[i % CUSTOMER_LEVELS.length],
     status: CUSTOMER_STATUSES[i % 5 === 0 ? 1 : 0],
-    creditLimit: demoCreditLimit(i, DEMO_CURRENCIES[i % DEMO_CURRENCIES.length]),
-    currency: DEMO_CURRENCIES[i % DEMO_CURRENCIES.length],
+    creditLimit: demoCreditLimit(i),
+    currency: 'JPY',
     version: 0,
     ...seeded(new Date(base + i * 86_400_000 * 3).toISOString()),
   }))
@@ -30,6 +23,8 @@ function seedCustomers(count: number): Customer[] {
 
 /** 登录与系统管理接口由框架模拟；数据与后台演示数据一致（admin/admin123、viewer/viewer123） */
 export const system = createSystemMocks({
+  // 与后台 raku.money.currencies 一致
+  currencies: ['JPY'],
   permissionGroups: [
     {
       code: 'customer',

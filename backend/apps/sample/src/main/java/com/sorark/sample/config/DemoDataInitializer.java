@@ -109,32 +109,19 @@ public class DemoDataInitializer implements ApplicationRunner {
                             LEVELS[i % LEVELS.length],
                             i % 5 == 0 ? CustomerStatus.INACTIVE : CustomerStatus.ACTIVE,
                             demoCreditLimit(i),
-                            DEMO_CURRENCIES[i % DEMO_CURRENCIES.length])
+                            JPY)
                     .withCreatedAt(base.plus(i * 3L, ChronoUnit.DAYS)));
         }
         customers.saveAll(list);
         log.info("Demo data created: departments, roles (editor, viewer), account viewer, 10 users, 57 customers");
     }
 
-    /** 演示用币种：以日元为主，夹杂外币 */
-    private static final Currency[] DEMO_CURRENCIES = {
-        Currency.getInstance("JPY"),
-        Currency.getInstance("JPY"),
-        Currency.getInstance("USD"),
-        Currency.getInstance("JPY"),
-        Currency.getInstance("CNY")
-    };
-
-    /** 每 7 个客户有 1 个未设定额度；按币种给出不同量级和小数位 */
+    /** 演示数据的信用额度（日元）：每 7 个客户有 1 个未设定 */
     private static BigDecimal demoCreditLimit(int i) {
-        if (i % 7 == 6) return null;
-        var currency = DEMO_CURRENCIES[i % DEMO_CURRENCIES.length];
-        return switch (currency.getCurrencyCode()) {
-            case "JPY" -> BigDecimal.valueOf(1_000_000L * (i % 10 + 1));
-            case "USD" -> new BigDecimal("12500.50").multiply(BigDecimal.valueOf(i % 4 + 1));
-            default -> new BigDecimal("80000.25").multiply(BigDecimal.valueOf(i % 3 + 1));
-        };
+        return i % 7 == 6 ? null : BigDecimal.valueOf(1_000_000L * (i % 10 + 1));
     }
+
+    private static final Currency JPY = Currency.getInstance("JPY");
 
     private SysUser user(String username, String password, String name, java.util.UUID deptId, Role role) {
         var u = new SysUser(username, passwordPolicy.encode(password), name, UserStatus.ACTIVE);

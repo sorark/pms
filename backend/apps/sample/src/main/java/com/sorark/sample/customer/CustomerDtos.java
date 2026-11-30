@@ -68,7 +68,8 @@ public final class CustomerDtos {
             @Digits(integer = 13, fraction = 2, message = "{validation.amount}")
             BigDecimal creditLimit,
 
-            @NotNull(message = "{validation.required}") Currency currency,
+            /** 可省略：省略时为系统默认币种（raku.money.currencies 的第一个） */
+            @Schema(nullable = true) Currency currency,
 
             /** 编辑时必填：读取时的版本号（乐观锁）；新建时为空 */
             @Schema(nullable = true) Long version) {

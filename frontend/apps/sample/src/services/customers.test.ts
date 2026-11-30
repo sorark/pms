@@ -99,7 +99,7 @@ describe('customersApi（MSW）', () => {
     await expect(customersApi.detail('2')).rejects.toMatchObject({ status: 404 })
   })
 
-  it('金额：按币种统一小数位，JPY 带小数返回 400', async () => {
+  it('金额：只启用 JPY，省略币种取默认；外币和带小数返回 400', async () => {
     useAuthStore.getState().setAuth('mock-token-u-admin', {
       id: 'u-admin',
       username: 'admin',
@@ -108,20 +108,17 @@ describe('customersApi（MSW）', () => {
       permissions: ['*'],
     })
     const base = { name: '金额客户', level: 'key', status: 'active' } as const
-    const usd = await customersApi.create({
+    const jpy = await customersApi.create({
       ...base,
-      email: 'usd@example.com',
-      creditLimit: '1234.5',
-      currency: 'USD',
+      email: 'jpy@example.com',
+      creditLimit: '1000000.00',
     })
-    expect(usd.creditLimit).toBe('1234.50')
+    expect(jpy).toMatchObject({ creditLimit: '1000000', currency: 'JPY' })
     await expect(
-      customersApi.create({
-        ...base,
-        email: 'jpy@example.com',
-        creditLimit: '100.5',
-        currency: 'JPY',
-      }),
+      customersApi.create({ ...base, email: 'usd@example.com', creditLimit: '1', currency: 'USD' }),
+    ).rejects.toMatchObject({ status: 400, code: 'error.currencyNotAllowed' })
+    await expect(
+      customersApi.create({ ...base, email: 'dec@example.com', creditLimit: '100.5' }),
     ).rejects.toMatchObject({ status: 400, code: 'error.amountScale' })
   })
 })
