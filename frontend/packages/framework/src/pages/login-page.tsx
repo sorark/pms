@@ -78,6 +78,7 @@ export function LoginPage({ title, hint, logo, redirectTo, defaultValues }: Logi
         <CardContent>
           <SchemaForm
             schema={loginSchema}
+            requiredMark={false}
             defaultValues={defaultValues}
             fields={[
               { name: 'username', label: t('auth.username') },

@@ -66,3 +66,57 @@ describe('SchemaForm', () => {
     expect(screen.getByLabelText('邮箱')).toHaveAttribute('aria-invalid', 'true')
   })
 })
+
+describe('SchemaForm 必填标识', () => {
+  const s = z.object({
+    name: z.string().trim().min(1, '必填'),
+    memo: z.string().optional(),
+    level: z.enum(['a', 'b']),
+    count: z.number().optional(),
+    tags: z.array(z.string()),
+  })
+  const mark = (label: string) =>
+    screen.getByText(label).closest('label')?.hasAttribute('data-required')
+
+  it('按 schema 推断必填，required 可覆盖；校验失败时标签不变红', async () => {
+    const user = userEvent.setup()
+    render(
+      <SchemaForm
+        schema={s}
+        defaultValues={{ name: '', tags: [] }}
+        fields={[
+          { name: 'name', label: '名称' },
+          { name: 'memo', label: '备注' },
+          { name: 'level', label: '等级', type: 'radio', options: [{ value: 'a', label: 'A' }] },
+          { name: 'count', label: '数量', type: 'number' },
+          { name: 'tags', label: '标签', required: true, render: () => <span /> },
+        ]}
+        onSubmit={vi.fn()}
+        footer={<button type="submit">提交</button>}
+      />,
+    )
+    expect(mark('名称')).toBeTruthy()
+    expect(mark('等级')).toBeTruthy()
+    expect(mark('标签')).toBeTruthy()
+    expect(mark('备注')).toBeFalsy()
+    expect(mark('数量')).toBeFalsy()
+    expect(screen.getByRole('textbox', { name: '名称' })).toHaveAttribute('aria-required', 'true')
+
+    await user.click(screen.getByRole('button', { name: '提交' }))
+    expect(await screen.findByText('必填')).toBeInTheDocument()
+    expect(screen.getByText('名称').closest('label')).not.toHaveClass('text-destructive')
+    expect(screen.getByRole('textbox', { name: '名称' })).toHaveAttribute('aria-invalid', 'true')
+  })
+
+  it('requiredMark={false} 时不显示', () => {
+    render(
+      <SchemaForm
+        schema={s}
+        requiredMark={false}
+        fields={[{ name: 'name', label: '名称' }]}
+        onSubmit={vi.fn()}
+      />,
+    )
+    expect(mark('名称')).toBeFalsy()
+  })
+})

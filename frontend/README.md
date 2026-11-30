@@ -77,22 +77,22 @@ frontend/
 2. **基础控件 `@sorark/raku/ui/*`**：shadcn 生成，之后视为自有代码。`Button` 已扩展 `loading` 属性。
 3. **业务控件 `@sorark/raku/pro`**：
 
-| 控件                                     | 用途                                                                                                     |
-| ---------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| `DataTable`                              | 表格：客户端/服务端分页、排序、行选择、列显隐、加载/空态；手机上为卡片列表（列的 `meta.mobile` 控制）    |
-| `DataTableColumnHeader`                  | 可排序表头                                                                                               |
-| `SearchForm`                             | 列表筛选栏，配合路由 search params 使用；手机上只显示关键字，其他条件在底部面板                          |
-| `SchemaForm`                             | 配置驱动表单（input/password/number/textarea/select/radio/checkbox/switch/date/自定义 render），zod 校验 |
-| `ModalForm` / `DrawerForm`               | 弹窗/抽屉表单：提交自动 loading，成功自动关闭，失败保持打开；手机上全屏，按钮固定在底部                  |
-| `ConfirmButton`                          | 二次确认，等待异步操作完成                                                                               |
-| `PageContainer`                          | 页面标题、说明、操作区                                                                                   |
-| `StatusTag` / `EnumTag` / `mapToOptions` | 状态标签；一份 `StatusMap` 同时生成标签和下拉选项                                                        |
-| `Access` / `useAccess`                   | 按权限码显示/隐藏                                                                                        |
-| `DatePicker` / `DateRangePicker`         | 日期选择，值为 `yyyy-MM-dd` 字符串；触摸屏上用系统原生日期框                                             |
-| `OptionSelect`                           | 单选下拉框：电脑上为自定义下拉框，触摸屏上为系统原生选择器（`SchemaForm`/`SearchForm` 的 select 已使用） |
-| `Descriptions`                           | 详情描述列表                                                                                             |
-| `Upload`                                 | 拖拽/点击选择文件（只选择，不上传）                                                                      |
-| `FileUpload`                             | 选择后立即上传到 `/api/files`，显示进度，可下载、移除；值为 `FileInfo[]`（提交时通常只传 id）            |
+| 控件                                     | 用途                                                                                                                                                                                              |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `DataTable`                              | 表格：客户端/服务端分页、排序、行选择、列显隐、加载/空态；手机上为卡片列表（列的 `meta.mobile` 控制）                                                                                             |
+| `DataTableColumnHeader`                  | 可排序表头                                                                                                                                                                                        |
+| `SearchForm`                             | 列表筛选栏，配合路由 search params 使用；手机上只显示关键字，其他条件在底部面板                                                                                                                   |
+| `SchemaForm`                             | 配置驱动表单（input/password/number/textarea/select/radio/checkbox/switch/date/自定义 render），zod 校验；必填项标签前显示红色 `*`（按 schema 自动推断，`required` 可覆盖），校验失败时标签不变红 |
+| `ModalForm` / `DrawerForm`               | 弹窗/抽屉表单：提交自动 loading，成功自动关闭，失败保持打开；手机上全屏，按钮固定在底部                                                                                                           |
+| `ConfirmButton`                          | 二次确认，等待异步操作完成                                                                                                                                                                        |
+| `PageContainer`                          | 页面标题、说明、操作区                                                                                                                                                                            |
+| `StatusTag` / `EnumTag` / `mapToOptions` | 状态标签；一份 `StatusMap` 同时生成标签和下拉选项                                                                                                                                                 |
+| `Access` / `useAccess`                   | 按权限码显示/隐藏                                                                                                                                                                                 |
+| `DatePicker` / `DateRangePicker`         | 日期选择，值为 `yyyy-MM-dd` 字符串；触摸屏上用系统原生日期框                                                                                                                                      |
+| `OptionSelect`                           | 单选下拉框：电脑上为自定义下拉框，触摸屏上为系统原生选择器（`SchemaForm`/`SearchForm` 的 select 已使用）                                                                                          |
+| `Descriptions`                           | 详情描述列表                                                                                                                                                                                      |
+| `Upload`                                 | 拖拽/点击选择文件（只选择，不上传）                                                                                                                                                               |
+| `FileUpload`                             | 选择后立即上传到 `/api/files`，显示进度，可下载、移除；值为 `FileInfo[]`（提交时通常只传 id）                                                                                                     |
 
 4. **业务专属组件**：放在各系统的 `src/components/`，基于框架组件组合。不要复制框架组件再修改；第二个系统也需要时，移入框架。
 
