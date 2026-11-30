@@ -136,6 +136,10 @@ test('系统管理：新建角色 → 新建用户并分配角色 → 新用户�
   await page.getByRole('link', { name: '客户管理' }).click()
   await expect(page.getByText('共 57 条')).toBeVisible()
   await expect(page.getByRole('button', { name: '新建客户' })).toHaveCount(0)
+  // 只读：没有操作列和多选框
+  await expect(page.getByRole('columnheader', { name: '操作' })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: '编辑' })).toHaveCount(0)
+  await expect(page.getByRole('checkbox')).toHaveCount(0)
 })
 
 test('操作日志：修改客户后，可在修改历史和操作日志中看到前后对比', async ({ page }) => {
