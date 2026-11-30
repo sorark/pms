@@ -226,6 +226,18 @@ test('可搜索下拉框：输入编码或名称筛选，键盘选择', async ({
   await expect(region).toHaveText('27 大阪府')
 })
 
+test('可搜索下拉框（远程搜索）：按账号或姓名查询用户', async ({ page }) => {
+  await login(page)
+  await nav(page).getByRole('button', { name: '组件示例' }).click()
+  await page.getByRole('link', { name: '表单控件' }).click()
+  const owner = page.getByRole('combobox', { name: '负责人' })
+  await owner.click()
+  await page.getByPlaceholder('输入关键字搜索').fill('view')
+  await expect(page.getByRole('option')).toHaveCount(1)
+  await page.getByRole('option', { name: 'viewer 访客' }).click()
+  await expect(owner).toHaveText('viewer 访客')
+})
+
 test('只读账号看不到编辑按钮', async ({ page }) => {
   await login(page, 'viewer', 'viewer123')
   await page.goto('/customers')

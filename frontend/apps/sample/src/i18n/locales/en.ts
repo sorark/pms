@@ -76,6 +76,7 @@ const en = {
       titlePlaceholder: 'Project title',
       category: 'Category',
       region: 'Region',
+      owner: 'Owner',
       budget: 'Budget',
       publishAt: 'Publish date',
       priority: 'Priority',

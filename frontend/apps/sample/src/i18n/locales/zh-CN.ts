@@ -80,6 +80,7 @@ const zhCN = {
       titlePlaceholder: '项目标题',
       category: '分类',
       region: '地区',
+      owner: '负责人',
       budget: '预算（元）',
       publishAt: '发布日期',
       priority: '优先级',
