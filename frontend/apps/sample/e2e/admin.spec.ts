@@ -63,12 +63,23 @@ test('客户管理：搜索 → 分页 → 新建 → 编辑 → 删除', async 
   // 新建：先触发校验
   await page.getByRole('button', { name: '新建客户' }).click()
   const dialog = page.getByRole('dialog')
-  await dialog.getByRole('button', { name: '确定' }).click()
+  await dialog.getByRole('button', { name: '下一步' }).click()
   await expect(dialog.getByText('至少 2 个字符')).toBeVisible()
   await dialog.getByLabel('名称').fill('测试客户')
-  await dialog.getByLabel('邮箱').fill('e2e@example.com')
   await dialog.getByLabel('等级').click()
   await page.getByRole('option', { name: '重点客户' }).click()
+  // 确认画面：邮箱已被使用时回到输入画面，错误显示在邮箱下
+  await dialog.getByLabel('邮箱').fill('customer1@example.com')
+  await dialog.getByRole('button', { name: '下一步' }).click()
+  await expect(dialog.getByText('请确认以下内容')).toBeVisible()
+  await expect(dialog.getByRole('definition').filter({ hasText: '重点客户' })).toBeVisible()
+  await expect(dialog.getByLabel('名称')).toBeHidden()
+  await dialog.getByRole('button', { name: '确定' }).click()
+  await expect(dialog.getByLabel('邮箱')).toBeFocused()
+  await expect(dialog.getByText('邮箱已存在')).toBeVisible()
+  await dialog.getByLabel('邮箱').fill('e2e@example.com')
+  await dialog.getByRole('button', { name: '下一步' }).click()
+  await expect(dialog.getByRole('definition').filter({ hasText: 'e2e@example.com' })).toBeVisible()
   await dialog.getByRole('button', { name: '确定' }).click()
   await expect(page.getByText('创建成功')).toBeVisible()
   await expect(dialog).toBeHidden()
@@ -354,7 +365,7 @@ test.describe('多语言', () => {
 
     // 校验信息跟随语言
     await page.getByRole('button', { name: '顧客を追加' }).click()
-    await page.getByRole('dialog').getByRole('button', { name: 'OK' }).click()
+    await page.getByRole('dialog').getByRole('button', { name: '確認へ' }).click()
     await expect(page.getByText('2 文字以上で入力してください')).toBeVisible()
     await page.keyboard.press('Escape')
 

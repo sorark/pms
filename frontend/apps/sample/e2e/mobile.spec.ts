@@ -40,6 +40,8 @@ test('手机：客户管理的查看、筛选、新建、编辑、删除', async
   await dialog.getByLabel('名称').fill('手机客户')
   await dialog.getByLabel('邮箱').fill('mobile@example.com')
   await dialog.getByLabel('等级').selectOption({ label: '重点客户' })
+  await dialog.getByRole('button', { name: '下一步' }).click()
+  await expect(dialog.getByText('请确认以下内容')).toBeVisible()
   await dialog.getByRole('button', { name: '确定' }).click()
   await expect(page.getByText('创建成功')).toBeVisible()
 

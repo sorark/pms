@@ -1,4 +1,4 @@
-import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
 import { CheckIcon, ChevronDownIcon, Loader2Icon, SearchIcon } from 'lucide-react'
 import { useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -382,4 +382,23 @@ function ComboboxView({
       </PopoverContent>
     </Popover>
   )
+}
+
+/**
+ * 远程选项的显示（如确认画面）：先从下拉框的搜索缓存中找，找不到时用 resolve 按值取，都取不到显示值本身。
+ */
+export function RemoteOptionLabel({ remote, value }: { remote: RemoteOptions; value: string }) {
+  const queryClient = useQueryClient()
+  const cached = queryClient
+    .getQueriesData<Option[]>({ queryKey: [...remote.queryKey, 'search'] })
+    .flatMap(([, data]) => data ?? [])
+    .find((o) => o.value === value)
+  const resolved = useQuery({
+    queryKey: [...remote.queryKey, 'resolve', value],
+    queryFn: ({ signal }) => remote.resolve!(value, signal).then((o) => o ?? null),
+    enabled: !!remote.resolve && !cached,
+    staleTime: 5 * 60_000,
+  })
+  const option = cached ?? resolved.data
+  return option ? <OptionLabel code={option.code} label={option.label} /> : <>{value}</>
 }

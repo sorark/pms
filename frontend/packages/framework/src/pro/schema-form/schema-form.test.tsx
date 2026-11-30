@@ -64,6 +64,7 @@ describe('SchemaForm', () => {
     await user.click(screen.getByRole('button', { name: '提交' }))
     expect(await screen.findByText('邮箱已被使用')).toBeInTheDocument()
     expect(screen.getByLabelText('邮箱')).toHaveAttribute('aria-invalid', 'true')
+    await waitFor(() => expect(screen.getByLabelText('邮箱')).toHaveFocus())
   })
 })
 

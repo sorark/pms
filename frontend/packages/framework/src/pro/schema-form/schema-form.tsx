@@ -22,6 +22,7 @@ import {
 } from '../../ui/form'
 import { cn } from '../../lib/utils'
 import { FieldControl } from './field-control'
+import { FormPreview } from './form-preview'
 import type { FieldConfig } from './types'
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -39,6 +40,11 @@ export interface SchemaFormProps<S extends AnySchema> {
   className?: string
   /** 是否显示必填标识（红色 *），默认 true；登录页等简单表单可关闭 */
   requiredMark?: boolean
+  /**
+   * 只读显示当前输入的内容（确认画面），输入控件隐藏但保留输入值；提交仍会校验并调用 onSubmit。
+   * 一般不直接用，由 ModalForm / DrawerForm 的 confirm 控制
+   */
+  preview?: boolean
   /** 表单底部（按钮区），可拿到 form 实例 */
   footer?: ReactNode | ((form: UseFormReturn<z.input<S>, unknown, z.output<S>>) => ReactNode)
 }
@@ -58,6 +64,7 @@ export function SchemaForm<S extends AnySchema>({
   className,
   footer,
   requiredMark = true,
+  preview = false,
 }: SchemaFormProps<S>) {
   const form = useForm<z.input<S>, unknown, z.output<S>>({
     resolver: zodResolver(schema),
@@ -89,7 +96,8 @@ export function SchemaForm<S extends AnySchema>({
         })}
         className={cn('space-y-4', className)}
       >
-        <div className={cn('grid gap-4', columns === 2 && 'sm:grid-cols-2')}>
+        {preview && <FormPreview fields={fields} values={values} columns={columns} />}
+        <div className={cn('grid gap-4', columns === 2 && 'sm:grid-cols-2')} hidden={preview}>
           {fields
             .filter((f) => !f.hidden?.(values))
             .map((config) => (

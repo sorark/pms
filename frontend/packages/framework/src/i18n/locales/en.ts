@@ -49,6 +49,11 @@ const en = {
     sortAsc: '{{title}} (ascending)',
     sortDesc: '{{title}} (descending)',
   },
+  form: {
+    next: 'Review',
+    back: 'Back to edit',
+    confirmHint: 'Please review the details below, then click "{{action}}".',
+  },
   combobox: {
     searchPlaceholder: 'Search…',
     empty: 'No matches',
