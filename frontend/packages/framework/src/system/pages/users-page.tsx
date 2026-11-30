@@ -49,7 +49,7 @@ const toSorting = (sort?: string): SortingState => {
   const [id, dir] = sort.split('.')
   return [{ id, desc: dir === 'desc' }]
 }
-const formatTime = (v?: string | null) => (v ? format(new Date(v), 'yyyy-MM-dd HH:mm') : '-')
+const formatTime = (v?: string | null) => (v ? format(new Date(v), 'yyyy-MM-dd HH:mm:ss') : '-')
 
 /** 用户管理页面（路由 /system/users，权限 system:user:view） */
 export function UsersPage() {

@@ -101,7 +101,7 @@ export function RolesPage() {
       accessorKey: 'createdAt',
       meta: { title: t('system.user.fields.createdAt') },
       header: t('system.user.fields.createdAt'),
-      cell: ({ row }) => format(new Date(row.original.createdAt), 'yyyy-MM-dd HH:mm'),
+      cell: ({ row }) => format(new Date(row.original.createdAt), 'yyyy-MM-dd HH:mm:ss'),
     },
     {
       id: 'actions',
