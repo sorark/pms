@@ -79,7 +79,7 @@ public class AuthService {
     public void changePassword(UUID userId, String oldPassword, String newPassword) {
         var user = users.findById(userId).orElseThrow(() -> ApiException.notFound("error.userNotFound"));
         if (!passwordPolicy.matches(oldPassword, user.getPasswordHash())) {
-            throw ApiException.badRequest("error.oldPasswordIncorrect");
+            throw ApiException.badRequest("error.oldPasswordIncorrect").withField("oldPassword");
         }
         user.changePassword(passwordPolicy.encode(newPassword));
     }

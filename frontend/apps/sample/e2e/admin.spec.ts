@@ -148,6 +148,21 @@ test('系统管理：新建角色 → 新建用户并分配角色 → 新用户�
   await expect(page.getByRole('checkbox')).toHaveCount(0)
 })
 
+test('业务检查的错误显示在对应输入项下（编码重复）', async ({ page }) => {
+  await login(page)
+  await nav(page).getByRole('button', { name: '系统管理' }).click()
+  await page.getByRole('link', { name: '角色管理' }).click()
+  await page.getByRole('button', { name: '新建角色' }).click()
+  const dialog = page.getByRole('dialog')
+  await dialog.getByLabel('编码').fill('editor')
+  await dialog.getByLabel('名称').fill('重复')
+  await dialog.getByRole('button', { name: '确定' }).click()
+  // 显示在「编码」下（aria-describedby 指向错误信息），不弹出提示
+  await expect(dialog.getByLabel('编码')).toHaveAccessibleDescription(/角色编码已存在/)
+  await expect(dialog.getByLabel('编码')).toHaveAttribute('aria-invalid', 'true')
+  await expect(page.locator('[data-sonner-toast]')).toHaveCount(0)
+})
+
 test('操作日志：修改客户后，可在修改历史和操作日志中看到前后对比', async ({ page }) => {
   // 每次运行用不同的新名字（连真实后台重复运行时也能产生变更）
   const newName = `张伟${Date.now() % 100000}`

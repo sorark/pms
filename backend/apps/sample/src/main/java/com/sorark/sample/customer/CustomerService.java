@@ -52,7 +52,8 @@ public class CustomerService {
         var r = request.normalized();
         var currency = currencies.resolve(r.currency()); // 省略时为默认币种，未启用的币种 400
         Money.requireScale(r.creditLimit(), currency);
-        if (repository.existsByEmailIgnoreCase(r.email())) throw ApiException.conflict("error.emailExists");
+        if (repository.existsByEmailIgnoreCase(r.email()))
+            throw ApiException.conflict("error.emailExists").withField("email");
         return toResponse(
                 repository.save(new Customer(r.name(), r.email(), r.level(), r.status(), r.creditLimit(), currency)));
     }
@@ -65,7 +66,7 @@ public class CustomerService {
         var currency = currencies.resolve(r.currency());
         Money.requireScale(r.creditLimit(), currency);
         if (repository.existsByEmailIgnoreCaseAndIdNot(r.email(), id)) {
-            throw ApiException.conflict("error.emailExists");
+            throw ApiException.conflict("error.emailExists").withField("email");
         }
         customer.update(r.name(), r.email(), r.level(), r.status(), r.creditLimit(), currency);
         repository.flush(); // 让返回的 version 是更新后的值

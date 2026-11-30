@@ -34,7 +34,7 @@ public class DeptService {
 
     @Transactional
     public DeptResponse create(DeptRequest r) {
-        if (r.parentId() != null) find(r.parentId());
+        requireParent(r.parentId());
         return toResponse(repository.save(new Dept(r.parentId(), r.name().trim(), r.sort())));
     }
 
@@ -43,8 +43,9 @@ public class DeptService {
         var dept = find(id);
         OptimisticLock.check(r.version(), dept.getVersion());
         if (r.parentId() != null) {
-            find(r.parentId());
-            if (isSelfOrDescendant(id, r.parentId())) throw ApiException.badRequest("error.deptParentInvalid");
+            requireParent(r.parentId());
+            if (isSelfOrDescendant(id, r.parentId()))
+                throw ApiException.badRequest("error.deptParentInvalid").withField("parentId");
         }
         dept.update(r.parentId(), r.name().trim(), r.sort());
         repository.flush(); // 让返回的 version 是更新后的值
@@ -72,6 +73,13 @@ public class DeptService {
             if (cur.equals(id)) return true;
         }
         return false;
+    }
+
+    /** 上级部门必须存在（输入项错误，显示在「上级部门」下） */
+    private void requireParent(UUID parentId) {
+        if (parentId != null && !repository.existsById(parentId)) {
+            throw ApiException.badRequest("error.deptNotFound").withField("parentId");
+        }
     }
 
     private Dept find(UUID id) {
