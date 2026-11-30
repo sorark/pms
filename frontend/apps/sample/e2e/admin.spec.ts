@@ -238,6 +238,18 @@ test('可搜索下拉框（远程搜索）：按账号或姓名查询用户', as
   await expect(owner).toHaveText('viewer 访客')
 })
 
+test('单选、复选、开关的文字标签显示手形光标', async ({ page }) => {
+  await login(page)
+  await nav(page).getByRole('button', { name: '组件示例' }).click()
+  await page.getByRole('link', { name: '表单控件' }).click()
+  const cursor = (text: string) =>
+    page.getByText(text, { exact: true }).evaluate((el) => getComputedStyle(el).cursor)
+  expect(await cursor('高')).toBe('pointer') // 单选选项
+  expect(await cursor('我已阅读并同意相关条款')).toBe('pointer') // 复选框字段标签
+  expect(await cursor('公开')).toBe('pointer') // 开关字段标签
+  expect(await cursor('标题')).not.toBe('pointer') // 文本框标签不变
+})
+
 test('只读账号看不到编辑按钮', async ({ page }) => {
   await login(page, 'viewer', 'viewer123')
   await page.goto('/customers')
