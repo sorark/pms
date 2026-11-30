@@ -6,6 +6,7 @@ import { Switch } from '../../ui/switch'
 import { Textarea } from '../../ui/textarea'
 import { DatePicker } from '../date-picker'
 import { OptionSelect } from '../option-select'
+import { OptionCombobox } from '../option-combobox'
 import { AmountInput } from '../amount-input'
 import type { FieldConfig } from './types'
 
@@ -65,6 +66,18 @@ export function FieldControl({ config, field, currency, ...a11y }: Props) {
     case 'select':
       return (
         <OptionSelect
+          value={field.value || undefined}
+          onChange={(v) => field.onChange(v ?? '')}
+          onBlur={field.onBlur}
+          options={options}
+          placeholder={placeholder}
+          disabled={disabled}
+          {...a11y}
+        />
+      )
+    case 'combobox':
+      return (
+        <OptionCombobox
           value={field.value || undefined}
           onChange={(v) => field.onChange(v ?? '')}
           onBlur={field.onBlur}

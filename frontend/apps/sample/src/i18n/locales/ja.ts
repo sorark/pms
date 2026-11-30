@@ -77,6 +77,7 @@ const ja = {
       title: 'タイトル',
       titlePlaceholder: 'プロジェクト名',
       category: 'カテゴリ',
+      region: '地域',
       budget: '予算（円）',
       publishAt: '公開日',
       priority: '優先度',

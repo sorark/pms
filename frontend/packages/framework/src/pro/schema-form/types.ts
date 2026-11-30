@@ -5,6 +5,8 @@ export interface Option<V extends string = string> {
   label: ReactNode
   value: V
   disabled?: boolean
+  /** 可搜索下拉框（combobox）中额外参与匹配的文字，如读音、别名；label 不是纯文本时用它提供搜索文字 */
+  keywords?: string[]
 }
 
 export type FieldType =
@@ -14,6 +16,7 @@ export type FieldType =
   | 'amount'
   | 'textarea'
   | 'select'
+  | 'combobox'
   | 'radio'
   | 'checkbox'
   | 'switch'

@@ -17,6 +17,7 @@ import {
 import { Button } from '@sorark/raku/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@sorark/raku/ui/card'
 import type { AppMessages } from '@/i18n/locales/zh-CN'
+import { prefectureLabel, prefectureOptions } from '@/data/prefectures'
 import { tr, zodMsg } from '@sorark/raku/i18n'
 
 export const Route = createFileRoute('/_layout/examples/form')({
@@ -36,6 +37,8 @@ const schema = z.object({
     CATEGORIES,
     zodMsg('validation.select', () => ({ label: tr('examples.fields.category') })),
   ),
+  // 可搜索下拉框：选项显示「编码 名称」，值只是编码
+  region: z.string().optional(),
   budget: z.number(zodMsg('validation.number')).min(0).optional(),
   publishAt: z.string().optional(),
   priority: z.enum(PRIORITIES),
@@ -110,6 +113,12 @@ function FormExamplePage() {
                   type: 'select',
                   options: categoryOptions,
                 },
+                {
+                  name: 'region',
+                  label: field('region'),
+                  type: 'combobox',
+                  options: prefectureOptions,
+                },
                 { name: 'budget', label: field('budget'), type: 'number', placeholder: '0' },
                 { name: 'publishAt', label: field('publishAt'), type: 'date' },
                 {
@@ -172,6 +181,10 @@ function FormExamplePage() {
                     {
                       label: field('category'),
                       value: t(`examples.categories.${result.category}`),
+                    },
+                    {
+                      label: field('region'),
+                      value: prefectureLabel(result.region),
                     },
                     { label: field('budget'), value: result.budget },
                     { label: field('publishAt'), value: result.publishAt },

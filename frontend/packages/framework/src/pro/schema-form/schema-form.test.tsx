@@ -165,4 +165,35 @@ describe('SchemaForm 金额字段', () => {
     expect(display()).toBeNull()
     expect(input).toHaveValue('1000.5')
   })
+
+  it('combobox 类型：显示「编码 名称」，提交编码', async () => {
+    const onSubmit = vi.fn()
+    const user = userEvent.setup()
+    render(
+      <SchemaForm
+        schema={z.object({ dept: z.string().min(1, '请选择部门') })}
+        defaultValues={{ dept: '' }}
+        fields={[
+          {
+            name: 'dept',
+            label: '部门',
+            type: 'combobox',
+            options: [
+              { value: 'D001', label: 'D001 开发一部' },
+              { value: 'D002', label: 'D002 开发二部' },
+            ],
+          },
+        ]}
+        onSubmit={onSubmit}
+        footer={<button type="submit">提交</button>}
+      />,
+    )
+    await user.click(screen.getByRole('combobox', { name: /部门/ }))
+    await user.type(screen.getByPlaceholderText('输入关键字搜索'), 'd002')
+    await user.keyboard('{Enter}')
+    expect(screen.getByRole('combobox', { name: /部门/ })).toHaveTextContent('D002 开发二部')
+    await user.click(screen.getByRole('button', { name: '提交' }))
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1))
+    expect(onSubmit.mock.calls[0][0]).toEqual({ dept: 'D002' })
+  })
 })

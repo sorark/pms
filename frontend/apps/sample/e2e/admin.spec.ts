@@ -209,6 +209,23 @@ test('文件上传：选择后立即上传，可下载，不允许的类型会�
   await expect(page.getByRole('button', { name: '下载 run.exe' })).toHaveCount(0)
 })
 
+test('可搜索下拉框：输入编码或名称筛选，键盘选择', async ({ page }) => {
+  await login(page)
+  await nav(page).getByRole('button', { name: '组件示例' }).click()
+  await page.getByRole('link', { name: '表单控件' }).click()
+  const region = page.getByRole('combobox', { name: '地区' })
+  await region.click()
+  await page.getByPlaceholder('输入关键字搜索').fill('東京')
+  await expect(page.getByRole('option')).toHaveCount(1)
+  await page.keyboard.press('Enter')
+  await expect(region).toHaveText('13 東京都')
+
+  await region.click()
+  await page.getByPlaceholder('输入关键字搜索').fill('２７')
+  await page.getByRole('option', { name: '27 大阪府' }).click()
+  await expect(region).toHaveText('27 大阪府')
+})
+
 test('只读账号看不到编辑按钮', async ({ page }) => {
   await login(page, 'viewer', 'viewer123')
   await page.goto('/customers')

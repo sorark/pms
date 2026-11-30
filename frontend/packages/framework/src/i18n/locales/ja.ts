@@ -47,6 +47,11 @@ const ja = {
     sortAsc: '{{title}}（昇順）',
     sortDesc: '{{title}}（降順）',
   },
+  combobox: {
+    searchPlaceholder: 'キーワードで検索',
+    empty: '該当する項目がありません',
+    truncated: '先頭の {{count}} 件のみ表示しています。キーワードで絞り込んでください',
+  },
   date: {
     pick: '日付を選択',
     pickRange: '期間を選択',
