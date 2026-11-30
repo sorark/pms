@@ -8,12 +8,13 @@ import { useIsMobile } from '../core/hooks/use-media-query'
 import { cn } from '../lib/utils'
 import { DatePicker } from './date-picker'
 import { OptionSelect } from './option-select'
+import { OptionCombobox } from './option-combobox'
 import type { Option } from './schema-form/types'
 
 export interface SearchField {
   name: string
   label: string
-  type?: 'input' | 'select' | 'date'
+  type?: 'input' | 'select' | 'combobox' | 'date'
   placeholder?: string
   options?: Option[]
 }
@@ -67,6 +68,14 @@ export function SearchForm({ fields, values = {}, onSearch, onReset, className }
       <span className="text-muted-foreground">{f.label}</span>
       {f.type === 'select' ? (
         <OptionSelect
+          aria-label={f.label}
+          value={draft[f.name]}
+          onChange={(v) => set(f.name, v)}
+          options={f.options ?? []}
+          emptyLabel={t('common.all')}
+        />
+      ) : f.type === 'combobox' ? (
+        <OptionCombobox
           aria-label={f.label}
           value={draft[f.name]}
           onChange={(v) => set(f.name, v)}

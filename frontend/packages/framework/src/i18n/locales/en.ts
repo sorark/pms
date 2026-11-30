@@ -47,6 +47,11 @@ const en = {
     sortAsc: '{{title}} (ascending)',
     sortDesc: '{{title}} (descending)',
   },
+  combobox: {
+    searchPlaceholder: 'Search…',
+    empty: 'No matches',
+    truncated: 'Showing the first {{count}} items. Type to narrow down',
+  },
   date: {
     pick: 'Pick a date',
     pickRange: 'Pick a date range',

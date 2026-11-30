@@ -1,0 +1,241 @@
+import { CheckIcon, ChevronDownIcon, SearchIcon } from 'lucide-react'
+import { useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
+import { cn } from '../lib/utils'
+import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover'
+import { matchOption } from './option-match'
+import type { Option } from './schema-form/types'
+
+export interface OptionComboboxProps {
+  value?: string
+  /** 选中「空」选项时为 undefined */
+  onChange: (value?: string) => void
+  /** 选项。label 不是纯文本（如带图标）时，用 keywords 提供可搜索的文字 */
+  options: Option[]
+  placeholder?: string
+  /** 设置后在最前面增加一个空值选项（如「全部」） */
+  emptyLabel?: string
+  /** 搜索框占位文字 */
+  searchPlaceholder?: string
+  /**
+   * 最多显示多少个匹配项（默认 100），超出时提示继续输入关键字。
+   * 选项上千时避免一次渲染过多 DOM。
+   */
+  maxVisible?: number
+  /** 自定义匹配规则。默认：忽略大小写、全角半角，匹配 value、label 文字和 keywords */
+  filter?: (option: Option, keyword: string) => boolean
+  disabled?: boolean
+  className?: string
+  onBlur?: () => void
+  id?: string
+  'aria-label'?: string
+  'aria-describedby'?: string
+  'aria-invalid'?: boolean
+}
+
+/** 空值选项在列表中的内部标识 */
+const EMPTY = Symbol('empty')
+type Item = { key: string; value: string | typeof EMPTY; label: ReactNode; disabled?: boolean }
+
+/**
+ * 可输入关键字搜索的单选下拉框，用于选项较多（几十到上千条）的场合，如按编码或名称选人员、部门。
+ * 用法与 OptionSelect 相同：value 是提交的值，label 只用于显示（如「编码 名称」）。
+ */
+export function OptionCombobox({
+  value,
+  onChange,
+  options,
+  placeholder,
+  emptyLabel,
+  searchPlaceholder,
+  maxVisible = 100,
+  filter = matchOption,
+  disabled,
+  className,
+  onBlur,
+  ...a11y
+}: OptionComboboxProps) {
+  const { t } = useTranslation()
+  const listId = useId()
+  const [open, setOpen] = useState(false)
+  const [keyword, setKeyword] = useState('')
+  const [active, setActive] = useState(0)
+  const listRef = useRef<HTMLUListElement>(null)
+
+  const selected = options.find((o) => o.value === value)
+
+  const { items, truncated } = useMemo(() => {
+    const matched = keyword ? options.filter((o) => filter(o, keyword)) : options
+    const list: Item[] = matched
+      .slice(0, maxVisible)
+      .map((o) => ({ key: o.value, value: o.value, label: o.label, disabled: o.disabled }))
+    if (emptyLabel !== undefined && !keyword) {
+      list.unshift({ key: '__empty', value: EMPTY, label: emptyLabel })
+    }
+    return { items: list, truncated: matched.length > maxVisible }
+  }, [options, keyword, filter, maxVisible, emptyLabel])
+
+  const setOpenState = (next: boolean) => {
+    setOpen(next)
+    if (!next) setKeyword('')
+    else {
+      // 关闭时已清空关键字，items 即完整列表；打开时定位到当前选中项
+      const index = Math.max(
+        0,
+        items.findIndex((i) => (value === undefined ? i.value === EMPTY : i.value === value)),
+      )
+      setActive(index)
+      requestAnimationFrame(() => scrollTo(index))
+    }
+  }
+
+  const scrollTo = (index: number) => {
+    listRef.current
+      ?.querySelector<HTMLElement>(`[data-index="${index}"]`)
+      ?.scrollIntoView({ block: 'nearest' })
+  }
+
+  const move = (from: number, step: 1 | -1) => {
+    for (let i = from + step; i >= 0 && i < items.length; i += step) {
+      if (!items[i].disabled) {
+        setActive(i)
+        scrollTo(i)
+        return
+      }
+    }
+  }
+
+  const choose = (item: Item | undefined) => {
+    if (!item || item.disabled) return
+    onChange(item.value === EMPTY ? undefined : item.value)
+    setOpenState(false)
+  }
+
+  const onKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
+    switch (e.key) {
+      case 'ArrowDown':
+        e.preventDefault()
+        move(active, 1)
+        break
+      case 'ArrowUp':
+        e.preventDefault()
+        move(active, -1)
+        break
+      case 'Home':
+        e.preventDefault()
+        move(-1, 1)
+        break
+      case 'End':
+        e.preventDefault()
+        move(items.length, -1)
+        break
+      case 'Enter':
+        // 输入法确认候选词时不选择
+        if (e.nativeEvent.isComposing) return
+        e.preventDefault()
+        choose(items[active])
+        break
+    }
+  }
+
+  const display =
+    selected?.label ?? (value === undefined && emptyLabel !== undefined ? emptyLabel : undefined)
+
+  return (
+    // modal：在 Dialog 中使用时列表也能用滚轮滚动
+    <Popover open={open} onOpenChange={setOpenState} modal>
+      <PopoverTrigger asChild>
+        <button
+          type="button"
+          role="combobox"
+          aria-expanded={open}
+          aria-controls={open ? listId : undefined}
+          aria-haspopup="listbox"
+          disabled={disabled}
+          onBlur={() => {
+            if (!open) onBlur?.()
+          }}
+          className={cn(
+            'flex h-9 w-full items-center justify-between gap-2 rounded-md border border-input bg-transparent px-3 py-2 text-sm whitespace-nowrap shadow-xs transition-[color,box-shadow] outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:bg-input/30 dark:hover:bg-input/50 dark:aria-invalid:ring-destructive/40',
+            className,
+          )}
+          {...a11y}
+        >
+          <span className={cn('truncate', display === undefined && 'text-muted-foreground')}>
+            {display ?? placeholder ?? t('common.pleaseSelect')}
+          </span>
+          <ChevronDownIcon className="size-4 shrink-0 opacity-50" aria-hidden />
+        </button>
+      </PopoverTrigger>
+      <PopoverContent
+        align="start"
+        className="w-(--radix-popover-trigger-width) min-w-48 p-0"
+        onCloseAutoFocus={() => onBlur?.()}
+      >
+        <div className="flex items-center gap-2 border-b px-3">
+          <SearchIcon className="size-4 shrink-0 opacity-50" aria-hidden />
+          <input
+            role="combobox"
+            aria-expanded
+            aria-controls={listId}
+            aria-autocomplete="list"
+            aria-activedescendant={items[active] ? `${listId}-${active}` : undefined}
+            aria-label={searchPlaceholder ?? t('combobox.searchPlaceholder')}
+            placeholder={searchPlaceholder ?? t('combobox.searchPlaceholder')}
+            className="h-9 w-full bg-transparent py-2 text-sm outline-none placeholder:text-muted-foreground"
+            value={keyword}
+            onChange={(e) => {
+              setKeyword(e.target.value)
+              setActive(0)
+              if (listRef.current) listRef.current.scrollTop = 0
+            }}
+            onKeyDown={onKeyDown}
+          />
+        </div>
+        <ul
+          ref={listRef}
+          id={listId}
+          role="listbox"
+          aria-label={a11y['aria-label']}
+          className="max-h-72 overflow-y-auto p-1"
+        >
+          {items.map((item, index) => {
+            const isSelected = item.value === EMPTY ? value === undefined : item.value === value
+            return (
+              <li
+                key={item.key}
+                id={`${listId}-${index}`}
+                data-index={index}
+                role="option"
+                aria-selected={isSelected}
+                aria-disabled={item.disabled || undefined}
+                data-active={index === active || undefined}
+                className={cn(
+                  'relative flex cursor-default items-center gap-2 rounded-sm py-1.5 pr-8 pl-2 text-sm select-none data-[active]:bg-accent data-[active]:text-accent-foreground',
+                  item.disabled && 'pointer-events-none opacity-50',
+                )}
+                onMouseMove={() => index !== active && setActive(index)}
+                // 不让点击夺走搜索框的焦点
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => choose(item)}
+              >
+                <span className="truncate">{item.label}</span>
+                {isSelected && <CheckIcon className="absolute right-2 size-4" aria-hidden />}
+              </li>
+            )
+          })}
+        </ul>
+        {items.length === 0 && (
+          <p className="px-3 pb-4 text-center text-sm text-muted-foreground">
+            {t('combobox.empty')}
+          </p>
+        )}
+        {truncated && (
+          <p className="border-t px-3 py-2 text-xs text-muted-foreground">
+            {t('combobox.truncated', { count: maxVisible })}
+          </p>
+        )}
+      </PopoverContent>
+    </Popover>
+  )
+}
