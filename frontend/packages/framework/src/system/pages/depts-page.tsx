@@ -71,7 +71,7 @@ export function DeptsPage() {
       id: 'actions',
       header: t('common.actions'),
       enableHiding: false,
-      meta: { width: 140 },
+      meta: { width: 140, permission: SYSTEM_PERMISSIONS.deptEdit },
       cell: ({ row }) => (
         <Access
           permission={SYSTEM_PERMISSIONS.deptEdit}

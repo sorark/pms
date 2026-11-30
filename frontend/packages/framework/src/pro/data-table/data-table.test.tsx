@@ -2,6 +2,7 @@ import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { DataTableColumnDef } from './features'
 import { DataTable } from './data-table'
+import { useAuthStore } from '../../core/stores/auth'
 
 interface Row {
   id: string
@@ -111,5 +112,33 @@ describe('DataTable 手机卡片模式', () => {
   it("mobileLayout='table' 时保持表格", () => {
     render(<DataTable columns={cols} data={items} mobileLayout="table" />)
     expect(screen.getByRole('table')).toBeInTheDocument()
+  })
+})
+
+describe('DataTable 列权限', () => {
+  const cols: DataTableColumnDef<Row>[] = [
+    { accessorKey: 'name', header: '名称' },
+    {
+      id: 'actions',
+      header: '操作',
+      meta: { permission: ['x:edit', 'audit:view'] },
+      cell: () => '…',
+    },
+  ]
+  const login = (permissions: string[]) =>
+    useAuthStore
+      .getState()
+      .setAuth('t', { id: 'u', username: 'u', name: 'u', roles: [], permissions })
+
+  it('没有任一权限时不显示该列', () => {
+    login(['x:view'])
+    render(<DataTable columns={cols} data={rows.slice(0, 1)} />)
+    expect(screen.queryByRole('columnheader', { name: '操作' })).not.toBeInTheDocument()
+  })
+
+  it('拥有其中任一权限即显示', () => {
+    login(['audit:view'])
+    render(<DataTable columns={cols} data={rows.slice(0, 1)} />)
+    expect(screen.getByRole('columnheader', { name: '操作' })).toBeInTheDocument()
   })
 })

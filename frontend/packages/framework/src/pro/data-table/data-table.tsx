@@ -14,6 +14,7 @@ import { Skeleton } from '../../ui/skeleton'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../../ui/table'
 import { cn } from '../../lib/utils'
 import { useIsMobile } from '../../core/hooks/use-media-query'
+import { useAccess } from '../../core/hooks/use-access'
 import { DataTableCards, DataTableSortSelect } from './data-table-cards'
 import { DataTablePagination } from './data-table-pagination'
 import { DataTableViewOptions } from './data-table-view-options'
@@ -81,6 +82,12 @@ export function DataTable<TData extends RowData>({
 }: DataTableProps<TData>) {
   const { t } = useTranslation()
   const cards = useIsMobile() && mobileLayout === 'cards'
+  const can = useAccess()
+  // 无权限的列（如只读用户的操作列）不显示
+  const permitted = columns.filter((c) => {
+    const p = c.meta?.permission
+    return !p || (Array.isArray(p) ? p : [p]).some((x) => can(x))
+  })
   const serverSide = total !== undefined
   const [innerSorting, setInnerSorting] = useState<SortingState>([])
   const [columnVisibility, setColumnVisibility] = useState<ColumnVisibilityState>({})
@@ -124,7 +131,7 @@ export function DataTable<TData extends RowData>({
   const table = useTable({
     features: dataTableFeatures,
     data,
-    columns: selectable ? [selectColumn, ...columns] : columns,
+    columns: selectable ? [selectColumn, ...permitted] : permitted,
     getRowId,
     state: { sorting, columnVisibility, rowSelection, pagination: paginationState },
     onSortingChange: (updater) => {
