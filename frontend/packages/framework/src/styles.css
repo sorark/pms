@@ -30,6 +30,8 @@
   --warning: oklch(0.75 0.16 75);
   --border: oklch(0.922 0 0);
   --input: oklch(0.922 0 0);
+  /* 不可输入的输入项的背景 */
+  --input-disabled: oklch(0.93 0 0);
   --ring: oklch(0.488 0.217 264.4);
   --chart-1: oklch(0.488 0.217 264.4);
   --chart-2: oklch(0.6 0.118 184.704);
@@ -66,6 +68,7 @@
   --warning: oklch(0.8 0.15 80);
   --border: oklch(1 0 0 / 10%);
   --input: oklch(1 0 0 / 15%);
+  --input-disabled: oklch(1 0 0 / 12%);
   --ring: oklch(0.62 0.19 264.4);
   --chart-1: oklch(0.62 0.19 264.4);
   --chart-2: oklch(0.696 0.17 162.48);
@@ -163,4 +166,21 @@
   [data-slot='form-item']:has(> [role='switch']:not([data-disabled])) > [data-slot='form-label'] {
     cursor: pointer;
   }
+}
+
+/*
+ * 不可输入的输入项（文本框、多行文本、下拉框、可搜索下拉框、日期、金额）：背景加深，
+ * 文字不再半透明，保持可读（如编辑时只读显示的用户名）。颜色改 --input-disabled。
+ * 不放在 @layer 中，以覆盖控件自身的 bg-transparent / opacity-50。按元素匹配（FormControl 会覆盖 data-slot），
+ * 按钮形式的输入项（日期）加 data-input-control。
+ */
+:is(
+  input:not([type='checkbox'], [type='radio'], [type='file'], [type='range'], [type='color']),
+  textarea,
+  select,
+  button[role='combobox'],
+  [data-input-control]
+):disabled {
+  background-color: var(--input-disabled);
+  opacity: 1;
 }
