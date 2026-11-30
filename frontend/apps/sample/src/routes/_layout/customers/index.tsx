@@ -305,6 +305,8 @@ function CustomersPage() {
         onOpenChange={(o) => !o && setEditing(null)}
         schema={customerFormSchema}
         fields={formFields}
+        // 示例：新建时先显示确认画面再提交（编辑不需要）。是否需要确认画面按业务规格决定
+        confirm={!editingCustomer}
         defaultValues={
           editingCustomer
             ? {
