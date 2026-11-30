@@ -107,7 +107,7 @@ export function RolesPage() {
       id: 'actions',
       header: t('common.actions'),
       enableHiding: false,
-      meta: { width: 100 },
+      meta: { width: 100, permission: SYSTEM_PERMISSIONS.roleEdit },
       cell: ({ row }) => (
         <Access
           permission={SYSTEM_PERMISSIONS.roleEdit}

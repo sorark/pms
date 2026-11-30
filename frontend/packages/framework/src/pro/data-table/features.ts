@@ -30,6 +30,11 @@ export interface DataTableColumnMeta {
    * 不设置时显示为「列名：值」
    */
   mobile?: 'title' | 'actions' | 'hidden'
+  /**
+   * 列的显示权限：拥有其中**任一**权限时才显示该列（表格和手机卡片都适用）。
+   * 典型用法：操作列写入其中各按钮需要的权限，只读用户看不到空的操作列。
+   */
+  permission?: string | string[]
 }
 
 /**

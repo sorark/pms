@@ -29,7 +29,7 @@ import {
   DialogTitle,
 } from '@sorark/raku/ui/dialog'
 import { ChangeHistory, SYSTEM_PERMISSIONS, type ChangeLabels } from '@sorark/raku/system'
-import { requirePermission } from '@sorark/raku/core'
+import { requirePermission, useAccess } from '@sorark/raku/core'
 import { customerHooks } from '@/services/customers'
 import {
   CUSTOMER_LEVELS,
@@ -71,6 +71,7 @@ const toSorting = (sort?: string): SortingState => {
 
 function CustomersPage() {
   const { t } = useTranslation()
+  const can = useAccess()
   const search = Route.useSearch()
   const navigate = Route.useNavigate()
   const { page = 1, pageSize = 10, sort, keyword, level, status } = search
@@ -158,7 +159,8 @@ function CustomersPage() {
       id: 'actions',
       header: t('common.actions'),
       enableHiding: false,
-      meta: { width: 140 },
+      // 只读用户（没有其中任一权限）不显示操作列
+      meta: { width: 140, permission: [SYSTEM_PERMISSIONS.auditView, 'customer:edit'] },
       cell: ({ row }) => (
         <div className="flex gap-1">
           <Access permission={SYSTEM_PERMISSIONS.auditView}>
@@ -253,7 +255,8 @@ function CustomersPage() {
             page: undefined,
           })
         }
-        selectable
+        // 多选用于批量操作，只读用户不显示
+        selectable={can('customer:edit')}
         onSelectionChange={setSelected}
         toolbar={
           selected.length > 0 && (
