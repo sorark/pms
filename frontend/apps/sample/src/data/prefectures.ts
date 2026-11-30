@@ -1,4 +1,6 @@
-/** 都道府県（JIS X 0401 编码）。可搜索下拉框（type: 'combobox'）的示例数据：显示「编码 名称」，提交编码 */
+import { optionText } from '@sorark/raku/pro'
+
+/** 都道府県（JIS X 0401 编码）。可搜索下拉框（type: 'combobox'）的示例数据：显示「灰色编码 + 名称」，提交编码 */
 export const PREFECTURES = [
   ['01', '北海道'],
   ['02', '青森県'],
@@ -51,8 +53,12 @@ export const PREFECTURES = [
 
 export const prefectureOptions = PREFECTURES.map(([code, name]) => ({
   value: code,
-  label: `${code} ${name}`,
+  code,
+  label: name,
 }))
 
-export const prefectureLabel = (code?: string) =>
-  prefectureOptions.find((o) => o.value === code)?.label
+/** 纯文字「13：東京都」（结果显示用） */
+export const prefectureLabel = (code?: string) => {
+  const option = prefectureOptions.find((o) => o.value === code)
+  return option && optionText(option)
+}
