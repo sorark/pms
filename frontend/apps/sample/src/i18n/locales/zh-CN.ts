@@ -74,6 +74,11 @@ const zhCN = {
     openDrawer: '打开抽屉表单',
     submitted: '已提交：{{name}}',
     validated: '校验通过',
+    /** 项目间检查的示例 */
+    crossCheck: {
+      endBeforePublish: '结束日期不能早于发布日期',
+      contactRequired: '联系电话和联系邮箱至少填写一项',
+    },
     newProject: '新建项目',
     allFieldTypes: '所有字段类型示例',
     result: '提交结果',
@@ -90,6 +95,9 @@ const zhCN = {
       owner: '负责人',
       budget: '预算（元）',
       publishAt: '发布日期',
+      endAt: '结束日期',
+      phone: '联系电话',
+      contactEmail: '联系邮箱',
       priority: '优先级',
       public: '公开',
       publicHint: '公开后所有人可见',

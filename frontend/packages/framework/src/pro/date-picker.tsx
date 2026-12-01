@@ -49,7 +49,8 @@ export function DatePicker({
         value={value ?? ''}
         onChange={(e) => onChange?.(e.target.value || undefined)}
         disabled={disabled}
-        aria-label={placeholder ?? t('date.pick')}
+        // 表单中由 <label for=id> 命名；单独使用时才用占位文字作为名称
+        aria-label={a11y.id ? undefined : (placeholder ?? t('date.pick'))}
         className={cn('block appearance-none', !value && 'text-muted-foreground', className)}
         {...a11y}
       />
