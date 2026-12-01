@@ -5,7 +5,16 @@ async function login(page: Page, username = 'admin', password = 'admin123') {
   await page.getByLabel('用户名').fill(username)
   await page.getByLabel('密码').fill(password)
   await page.getByRole('button', { name: '登录' }).click()
-  if (password !== 'wrong-pass') await expect(page).toHaveURL(/\/dashboard/)
+  if (password !== 'wrong-pass') await loggedIn(page)
+}
+
+/**
+ * 登录完成：URL 先变为 /dashboard，页面随后才切换。等主导航显示后再操作，
+ * 否则可能点到登录页上的同名按钮（如「切换语言」），页面切换时菜单随之消失
+ */
+async function loggedIn(page: Page) {
+  await expect(page).toHaveURL(/\/dashboard/)
+  await expect(page.getByRole('navigation', { name: '主导航' })).toBeVisible()
 }
 
 const nav = (page: Page) => page.getByRole('navigation', { name: '主导航' })
@@ -18,7 +27,7 @@ async function relogin(page: Page, username: string, password: string) {
   await page.getByLabel('用户名').fill(username)
   await page.getByLabel('密码').fill(password)
   await page.getByRole('button', { name: '登录' }).click()
-  await expect(page).toHaveURL(/\/dashboard/)
+  await loggedIn(page)
 }
 
 test('未登录访问后台会跳转登录页，登录后回到原页面', async ({ page }) => {
