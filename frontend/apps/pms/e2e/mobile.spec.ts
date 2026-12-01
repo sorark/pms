@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 
-/** 手机（窄屏 + 触摸屏）：卡片列表、全屏抽屉表单、原生日期框 */
+/** 手机（窄屏 + 触摸屏）：卡片列表、新建页面、原生日期框 */
 test('手机：社员一览为卡片，新建社员（原生日期框）', async ({ page }) => {
   await page.goto('/login')
   await page.getByLabel('用户名').fill('admin')
@@ -16,17 +16,20 @@ test('手机：社员一览为卡片，新建社员（原生日期框）', async
     true,
   )
 
-  await page.getByRole('button', { name: '新建社员' }).click()
-  const drawer = page.getByRole('dialog', { name: '新建社员' })
-  await drawer.getByLabel('社员编码').fill('E9002')
-  await drawer.getByLabel('姓名', { exact: true }).fill('手机 三郎')
-  await drawer.getByLabel('姓名（片假名）').fill('ｹｲﾀｲ ｻﾌﾞﾛｳ')
-  await drawer.getByLabel('入职日').fill('2026-04-01')
-  await drawer.getByLabel('离职日').fill('2026-03-31')
-  await drawer.getByRole('button', { name: '确定' }).click()
-  await expect(drawer.getByText('离职日不能早于入职日')).toBeVisible()
-  await drawer.getByLabel('离职日').fill('')
-  await drawer.getByRole('button', { name: '确定' }).click()
+  await page.getByRole('link', { name: '新建社员' }).click()
+  await expect(page.getByRole('heading', { name: '新建社员' })).toBeVisible()
+  await page.getByLabel('社员编码').fill('E9002')
+  await page.getByLabel('姓名', { exact: true }).fill('手机 三郎')
+  await page.getByLabel('姓名（片假名）').fill('ｹｲﾀｲ ｻﾌﾞﾛｳ')
+  await page.getByLabel('入职日').fill('2026-04-01')
+  await page.getByLabel('离职日').fill('2026-03-31')
+  await page.getByRole('button', { name: '保存' }).click()
+  await expect(page.getByText('离职日不能早于入职日')).toBeVisible()
+  await page.getByLabel('离职日').fill('')
+  await page.getByRole('button', { name: '保存' }).click()
   await expect(page.getByText('创建成功')).toBeVisible()
-  await expect(page.getByText('共 17 条')).toBeVisible()
+  await expect(page.getByRole('heading', { name: '手机 三郎' })).toBeVisible()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(
+    true,
+  )
 })

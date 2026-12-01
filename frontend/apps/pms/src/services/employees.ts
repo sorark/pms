@@ -11,7 +11,8 @@ import type {
 
 export const employeesApi = {
   list: (query: EmployeeQuery) => http.get<PageResult<Employee>>('/employees', query),
-  detail: (id: string) => http.get<Employee>(`/employees/${id}`),
+  /** 不存在（已删除、链接错误）时由画面显示提示，不弹出错误 */
+  detail: (id: string) => http.get<Employee>(`/employees/${id}`, undefined, { showError: false }),
   create: (data: EmployeeFormValues) => http.post<Employee>('/employees', data),
   update: (id: string, data: EmployeeFormValues) => http.put<Employee>(`/employees/${id}`, data),
   remove: (id: string, version: number) =>

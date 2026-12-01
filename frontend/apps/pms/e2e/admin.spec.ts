@@ -30,16 +30,21 @@ test('登录后进入社员一览；按部门筛选包含下级部门', async ({
   await expect(page.getByText('共 12 条')).toBeVisible()
 })
 
-test('新建社员：平假名自动转为片假名，退职日早于入职日时显示在退职日下', async ({ page }) => {
+test('新建社员（独立页面）：平假名自动转为片假名，退职日早于入职日时显示在退职日下', async ({
+  page,
+}) => {
   await login(page)
-  await page.getByRole('button', { name: '新建社员' }).click()
-  const drawer = page.getByRole('dialog', { name: '新建社员' })
-  await drawer.getByLabel('社员编码').fill('E9001')
-  await drawer.getByLabel('姓名', { exact: true }).fill('新人 次郎')
-  await drawer.getByLabel('姓名（片假名）').fill('しんじん じろう')
+  await page.getByRole('link', { name: '新建社员' }).click()
+  await expect(page).toHaveURL(/\/employees\/new/)
+  await expect(page.getByRole('heading', { name: '新建社员' })).toBeVisible()
+  // 表单按分组显示
+  const basic = page.getByRole('region', { name: '基本信息' })
+  await basic.getByLabel('社员编码').fill('E9001')
+  await basic.getByLabel('姓名', { exact: true }).fill('新人 次郎')
+  await basic.getByLabel('姓名（片假名）').fill('しんじん じろう')
   // 日历中选择本月 10 日入职、5 日离职
   const pick = async (label: string, day: string) => {
-    await drawer.getByLabel(label).click()
+    await page.getByLabel(label).click()
     await page
       .getByRole('dialog')
       .last()
@@ -49,16 +54,42 @@ test('新建社员：平假名自动转为片假名，退职日早于入职日�
   }
   await pick('入职日', '10')
   await pick('离职日', '5')
-  await drawer.getByRole('button', { name: '确定' }).click()
-  await expect(drawer.getByText('离职日不能早于入职日')).toBeVisible()
+  await page.getByRole('button', { name: '保存' }).click()
+  await expect(page.getByText('离职日不能早于入职日')).toBeVisible()
 
-  // 清除离职日后可以保存
-  await drawer.getByRole('button', { name: '清除日期' }).last().click()
-  await drawer.getByRole('button', { name: '确定' }).click()
+  // 清除离职日后可以保存，保存后进入详细页面
+  await page.getByRole('button', { name: '清除日期' }).last().click()
+  await page.getByRole('button', { name: '保存' }).click()
   await expect(page.getByText('创建成功')).toBeVisible()
+  await expect(page.getByRole('heading', { name: '新人 次郎' })).toBeVisible()
+  await expect(page.getByText('E9001 · シンジン ジロウ')).toBeVisible()
+
+  // 面包屑的「社员」可以返回一览
+  await page
+    .getByRole('navigation', { name: 'breadcrumb' })
+    .getByRole('link', { name: '社员' })
+    .click()
   await page.getByPlaceholder('编码、姓名、片假名、罗马字、邮箱').fill('E9001')
   await page.getByRole('button', { name: '查询' }).click()
   await expect(page.getByRole('row', { name: /新人 次郎/ })).toContainText('シンジン ジロウ')
+})
+
+test('编辑社员后返回详细页面，修改历史中可以看到变更', async ({ page }) => {
+  await login(page)
+  await page
+    .getByRole('row', { name: /山田 太郎/ })
+    .getByRole('link', { name: '编辑' })
+    .click()
+  await expect(page.getByRole('heading', { name: '编辑社员「山田 太郎」' })).toBeVisible()
+  await page.getByLabel('电话号码').fill('03-1111-2222')
+  await page.getByRole('button', { name: '保存' }).click()
+  await expect(page.getByText('保存成功')).toBeVisible()
+  await expect(page.getByRole('heading', { name: '山田 太郎' })).toBeVisible()
+  await expect(page.getByText('03-1111-2222')).toBeVisible()
+
+  await page.getByRole('tab', { name: '修改历史' }).click()
+  await expect(page).toHaveURL(/tab=history/)
+  await expect(page.getByText('03-1111-2222')).toBeVisible()
 })
 
 test('部门：新建下级部门，有下级的部门不能删除', async ({ page }) => {
@@ -89,21 +120,23 @@ test('部门：新建下级部门，有下级的部门不能删除', async ({ pa
 test('只读用户：可以查看社员详细，不能新建和编辑', async ({ page }) => {
   await login(page, 'viewer', 'viewer123')
   await expect(page.getByText('共 16 条')).toBeVisible()
-  await expect(page.getByRole('button', { name: '新建社员' })).toHaveCount(0)
+  await expect(page.getByRole('link', { name: '新建社员' })).toHaveCount(0)
   await expect(page.getByRole('columnheader', { name: '操作' })).toHaveCount(0)
-  await page.getByRole('button', { name: /山田 太郎/ }).click()
-  const detail = page.getByRole('dialog', { name: '山田 太郎' })
-  await expect(detail).toContainText('Taro Yamada')
-  await expect(detail).toContainText('開発本部')
+  await page.getByRole('link', { name: /山田 太郎/ }).click()
+  await expect(page.getByRole('heading', { name: '山田 太郎' })).toBeVisible()
+  await expect(page.getByText('Taro Yamada')).toBeVisible()
+  await expect(page.getByText('開発本部')).toBeVisible()
+  await expect(page.getByRole('link', { name: '编辑' })).toHaveCount(0)
+  await expect(page.getByRole('tab', { name: '修改历史' })).toHaveCount(0)
 })
 
 test('从社员画面创建登录账号，用新账号登录', async ({ page }) => {
   await login(page)
   await page.getByPlaceholder('编码、姓名、片假名、罗马字、邮箱').fill('E0003')
   await page.getByRole('button', { name: '查询' }).click()
-  const row = page.getByRole('row', { name: /鈴木 一郎/ })
-  await expect(row).toBeVisible()
-  await row.getByRole('button', { name: '创建登录账号' }).click()
+  await page.getByRole('link', { name: /鈴木 一郎/ }).click()
+  await expect(page.getByRole('heading', { name: '鈴木 一郎' })).toBeVisible()
+  await page.getByRole('button', { name: '创建登录账号' }).click()
 
   const dialog = page.getByRole('dialog', { name: '为「鈴木 一郎」创建登录账号' })
   // 用户名默认取公司邮箱的 @ 前部分
@@ -115,8 +148,8 @@ test('从社员画面创建登录账号，用新账号登录', async ({ page }) 
   await dialog.getByLabel('初始密码').fill('suzuki-pass')
   await dialog.getByRole('button', { name: '确定' }).click()
   await expect(page.getByText('已创建登录账号')).toBeVisible()
-  await expect(row).toContainText('ichiro.suzuki')
-  await expect(row.getByRole('button', { name: '创建登录账号' })).toHaveCount(0)
+  await expect(page.getByText('ichiro.suzuki', { exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: '创建登录账号' })).toHaveCount(0)
 
   // 退出后用新账号登录（mock 模式下刷新页面会重置数据，所以不用 page.goto）
   await page.getByRole('button', { name: '用户菜单' }).click()
@@ -125,5 +158,5 @@ test('从社员画面创建登录账号，用新账号登录', async ({ page }) 
   await page.getByLabel('密码').fill('suzuki-pass')
   await page.getByRole('button', { name: '登录' }).click()
   await expect(page.getByRole('heading', { name: '社员管理' })).toBeVisible()
-  await expect(page.getByRole('button', { name: '新建社员' })).toHaveCount(0)
+  await expect(page.getByRole('link', { name: '新建社员' })).toHaveCount(0)
 })
