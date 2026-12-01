@@ -130,7 +130,10 @@ backend/
   - 抛出 `ApiException` 视为业务错误（不重试）；其他异常按 `maxAttempts()` 重试（间隔 `raku.system.job.retry-delay`），最终失败时只显示通用信息，详情在服务器日志。
   - 定时任务：`raku.system.job.schedules: [{type, cron}]`（时区为 `raku.system.time-zone`），到时刻生成一条任务，多台服务器也只生成一条；停机期间错过的时刻不补做。
   - 任务名称的文案 key 为 `job.type.<type>`。`raku.system.job.enabled=false` 时本服务器不执行任务（集成测试中用 `JobWorker.runPending()` 同步执行）。
-  - 查询 / 取消：`/api/jobs`（自己的任务；他人的需要 `system:job:view` / `system:job:edit`）。发送邮件需要 `spring-boot-starter-mail`（新增依赖，使用时再加）。
+  - 查询 / 取消：`/api/jobs`（自己的任务；他人的需要 `system:job:view` / `system:job:edit`）。发送邮件见下一项。
+- **发送邮件**（`raku-system` 的 `mail`）：`MailService.send(MailRequest.of(收件人, 标题, 正文))`，作为后台任务发送（调用方不等待 SMTP；在业务事务中调用时提交后才发送），连接失败等按 `raku.system.mail.max-attempts`（默认 3）重试，结果在任务中心查看。SMTP 用 Spring Boot 的 `spring.mail.*`，发件人 `raku.system.mail.from`；未配置时任务失败并提示。
+  - 本地开发：`compose.yaml` 中的 Mailpit 接收邮件（不会真正发出），在 http://localhost:8025 查看。PostgreSQL 已在运行时后台不会再拉起其他服务，请执行一次 `docker compose up -d`。
+  - 生产：环境变量 `MAIL_HOST`、`MAIL_PORT`、`MAIL_FROM`，需要认证时 `SPRING_MAIL_USERNAME` / `SPRING_MAIL_PASSWORD`（如 Amazon SES 的 SMTP 接口）。
 
 在业务系统中新增一个模块：在 `com.sorark.<系统>.<模块>` 下按 `customer/` 的结构建 实体 / Repository / Service / Controller / Dtos，写 Flyway 迁移脚本，接口加 `@PreAuthorize`，在本系统的 `PermissionProvider` 中登记新权限码，然后补集成测试（详见 `.claude/skills/crud-module`）。
 

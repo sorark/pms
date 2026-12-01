@@ -40,6 +40,12 @@ const HEADERS: Record<Lang, string[]> = {
 const T = {
   exportTitle: { 'zh-CN': '客户导出', ja: '顧客エクスポート', en: 'Customer export' },
   importTitle: { 'zh-CN': '客户导入', ja: '顧客インポート', en: 'Customer import' },
+  mailTitle: { 'zh-CN': '发送邮件', ja: 'メール送信', en: 'Send email' },
+  mailSent: (to: string): Localized => ({
+    'zh-CN': `已发送给 ${to}`,
+    ja: `${to} に送信しました`,
+    en: `Sent to ${to}`,
+  }),
   exported: (n: number): Localized => ({
     'zh-CN': `已导出 ${n} 件客户`,
     ja: `${n} 件の顧客をエクスポートしました`,
@@ -163,6 +169,20 @@ export const jobHandlers = [
             : undefined,
         }
       },
+    })
+  }),
+
+  // 发送邮件（mock 不真正发送）
+  http.post(`${API}/customers/:id/mail`, ({ params, request }) => {
+    const denied = system.authorize(request, 'customer:edit')
+    if (denied) return denied
+    const customer = db.customers.find((c) => c.id === params.id)
+    if (!customer) return mockError(request, 'notFound', 404)
+    return system.submitJob(request, {
+      type: 'raku.mail',
+      title: T.mailTitle,
+      durationMs: 800,
+      run: (lang) => ({ message: T.mailSent(customer.email)[lang] }),
     })
   }),
 ]

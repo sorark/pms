@@ -6,7 +6,7 @@ import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
-/** 测试用的任务：异常重试、执行中取消。 */
+/** 测试用的任务（异常重试、执行中取消）与邮件发送（不连接 SMTP）。 */
 @TestConfiguration(proxyBeanMethods = false)
 public class TestJobs {
 
@@ -55,5 +55,10 @@ public class TestJobs {
                 throw new AssertionError("should have been cancelled");
             }
         };
+    }
+
+    @Bean
+    RecordingMailSender mailSender() {
+        return new RecordingMailSender();
     }
 }

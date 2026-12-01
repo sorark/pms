@@ -4,8 +4,11 @@ import com.sorark.raku.core.api.PageResult;
 import com.sorark.raku.system.audit.AuditLog;
 import com.sorark.raku.system.job.JobDtos.JobResponse;
 import com.sorark.raku.system.job.JobService;
+import com.sorark.raku.system.mail.MailRequest;
+import com.sorark.raku.system.mail.MailService;
 import com.sorark.sample.customer.CustomerDtos.CustomerExportRequest;
 import com.sorark.sample.customer.CustomerDtos.CustomerImportRequest;
+import com.sorark.sample.customer.CustomerDtos.CustomerMailRequest;
 import com.sorark.sample.customer.CustomerDtos.CustomerQuery;
 import com.sorark.sample.customer.CustomerDtos.CustomerRequest;
 import com.sorark.sample.customer.CustomerDtos.CustomerResponse;
@@ -31,10 +34,12 @@ public class CustomerController {
 
     private final CustomerService service;
     private final JobService jobs;
+    private final MailService mail;
 
-    public CustomerController(CustomerService service, JobService jobs) {
+    public CustomerController(CustomerService service, JobService jobs, MailService mail) {
         this.service = service;
         this.jobs = jobs;
+        this.mail = mail;
     }
 
     @GetMapping
@@ -59,6 +64,16 @@ public class CustomerController {
     @AuditLog(value = "customer.import", target = "job")
     public JobResponse importCsv(@Valid @RequestBody CustomerImportRequest request) {
         return jobs.submit(CustomerImportJob.TYPE, request);
+    }
+
+    /** 给客户发送邮件：在后台发送，失败时自动重试，结果在任务中心查看 */
+    @PostMapping("/{id}/mail")
+    @ResponseStatus(HttpStatus.ACCEPTED)
+    @PreAuthorize("hasAuthority('customer:edit')")
+    @AuditLog(value = "customer.mail", target = "customer")
+    public JobResponse sendMail(@PathVariable UUID id, @Valid @RequestBody CustomerMailRequest request) {
+        var customer = service.get(id);
+        return mail.send(MailRequest.of(customer.email(), request.subject(), request.text()));
     }
 
     @GetMapping("/{id}")

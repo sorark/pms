@@ -4,6 +4,7 @@ import { format } from 'date-fns'
 import {
   DownloadIcon,
   HistoryIcon,
+  MailIcon,
   PencilIcon,
   PlusIcon,
   Trash2Icon,
@@ -84,6 +85,20 @@ const STATUS_COLORS = { active: 'success', inactive: 'error' } as const
 
 const EMPTY: Customer[] = []
 
+const customerMailSchema = z.object({
+  subject: z
+    .string()
+    .trim()
+    .min(1, zodMsg('validation.required'))
+    .max(200, zodMsg('validation.maxLength', { count: 200 })),
+  text: z
+    .string()
+    .trim()
+    .min(1, zodMsg('validation.required'))
+    .max(5000, zodMsg('validation.maxLength', { count: 5000 })),
+})
+type CustomerMailValues = z.infer<typeof customerMailSchema>
+
 const importSchema = z.object({
   files: z.array(z.custom<FileInfo>()).length(1, zodMsg('customer.importFileRequired')),
 })
@@ -120,6 +135,11 @@ function CustomersPage() {
   const [selected, setSelected] = useState<Customer[]>([])
   const [historyOf, setHistoryOf] = useState<Customer | null>(null)
   const [importing, setImporting] = useState(false)
+  const [mailing, setMailing] = useState<Customer | null>(null)
+  // 邮件在后台发送（失败自动重试），结果在任务中心查看
+  const sendMail = useSubmitJob((v: { id: string; data: CustomerMailValues }) =>
+    customersApi.sendMail(v.id, v.data),
+  )
   const exportJob = useSubmitJob(customersApi.export)
   // 导入完成时，框架会刷新页面上的数据（列表中出现导入的客户）
   const importJob = useSubmitJob(customersApi.import)
@@ -216,7 +236,7 @@ function CustomersPage() {
       header: t('common.actions'),
       enableHiding: false,
       // 只读用户（没有其中任一权限）不显示操作列
-      meta: { width: 140, permission: [SYSTEM_PERMISSIONS.auditView, 'customer:edit'] },
+      meta: { width: 180, permission: [SYSTEM_PERMISSIONS.auditView, 'customer:edit'] },
       cell: ({ row }) => (
         <div className="flex gap-1">
           <Access permission={SYSTEM_PERMISSIONS.auditView}>
@@ -230,6 +250,14 @@ function CustomersPage() {
             </Button>
           </Access>
           <Access permission="customer:edit">
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              aria-label={t('customer.sendMail')}
+              onClick={() => setMailing(row.original)}
+            >
+              <MailIcon />
+            </Button>
             <Button
               variant="ghost"
               size="icon-sm"
@@ -398,6 +426,20 @@ function CustomersPage() {
         ]}
         submitText={t('customer.import')}
         onSubmit={({ files }) => importJob.mutateAsync(files[0].id)}
+      />
+      <ModalForm
+        title={t('customer.sendMail')}
+        description={mailing ? `${mailing.name} <${mailing.email}>` : undefined}
+        open={mailing !== null}
+        onOpenChange={(o) => !o && setMailing(null)}
+        schema={customerMailSchema}
+        defaultValues={{ subject: '', text: '' }}
+        fields={[
+          { name: 'subject', label: t('customer.mail.subject') },
+          { name: 'text', label: t('customer.mail.text'), type: 'textarea' },
+        ]}
+        submitText={t('customer.mail.send')}
+        onSubmit={(data) => sendMail.mutateAsync({ id: mailing!.id, data })}
       />
       <Dialog open={historyOf !== null} onOpenChange={(o) => !o && setHistoryOf(null)}>
         <DialogContent className="sm:max-w-2xl">

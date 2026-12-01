@@ -38,6 +38,8 @@ const ja = {
     importDescription:
       'CSV ファイル（UTF-8）：1 行目は見出しで、列は名称、メールアドレス、ランク、ステータス、与信限度額の順です。ランク・ステータスはコード（key、active など）で、エクスポートファイルと同じ形式です。',
     importFile: 'CSV ファイル',
+    sendMail: 'メール送信',
+    mail: { subject: '件名', text: '本文', send: '送信' },
     importFileRequired: 'インポートするファイルを選択してください',
     edit: '顧客を編集',
     deleteConfirm: '顧客「{{name}}」を削除しますか？',

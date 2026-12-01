@@ -15,6 +15,10 @@ spring:
     open-in-view: false
     hibernate:
       ddl-auto: validate # 表结构只由 Flyway 管理
+  # 发送邮件的 SMTP 服务器。本地开发为 compose.yaml 中的 Mailpit（收到的邮件在 http://localhost:8025 查看）
+  mail:
+    host: ${MAIL_HOST:localhost}
+    port: ${MAIL_PORT:1025}
   messages:
     basename: messages
     encoding: UTF-8
@@ -37,6 +41,8 @@ raku:
     bootstrap-admin-password: ${APP_DEMO_ADMIN_PASSWORD:admin123}
     # 选择用户的下拉框（负责人等）谁可以用：框架默认只有 system:user:view；本系统允许所有登录用户（空字符串）
     user-options-permission: ""
+    mail:
+      from: ${MAIL_FROM:no-reply@example.com}
     job:
       # 定时任务（时区为上面的 time-zone）：到时刻生成一条任务，多台服务器也只执行一次
       schedules:

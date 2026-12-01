@@ -97,4 +97,12 @@ public final class CustomerDtos {
     /** 导入：先用 POST /api/files 上传 CSV，再提交文件 ID */
     public record CustomerImportRequest(
             @NotNull(message = "{validation.required}") UUID fileId) {}
+
+    /** 给客户发送邮件（收件人为客户的邮箱） */
+    public record CustomerMailRequest(
+            @NotBlank(message = "{validation.required}") @Size(max = 200, message = "{validation.size}")
+            String subject,
+
+            @NotBlank(message = "{validation.required}") @Size(max = 5000, message = "{validation.size}")
+            String text) {}
 }

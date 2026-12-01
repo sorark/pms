@@ -16,6 +16,9 @@ export const customersApi = {
     http.post<Job>('/customers/export', filters),
   /** 导入 CSV（后台任务）：先上传文件，再提交文件 ID */
   import: (fileId: string) => http.post<Job>('/customers/import', { fileId }),
+  /** 给客户发送邮件（后台任务） */
+  sendMail: (id: string, data: { subject: string; text: string }) =>
+    http.post<Job>(`/customers/${id}/mail`, data),
 }
 
 export const customerHooks = createCrudHooks('customers', customersApi)

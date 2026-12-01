@@ -302,6 +302,26 @@ test('后台任务：导出完成后通知并下载；导入在后台登录，�
   await expect(page.getByRole('row', { name: /客户导出.*已导出 57 件客户/ })).toBeVisible()
 })
 
+test('发送邮件：在后台发送，完成后通知', async ({ page }) => {
+  await login(page)
+  await nav(page).getByRole('button', { name: '业务示例' }).click()
+  await page.getByRole('link', { name: '客户管理' }).click()
+  await page
+    .getByRole('row', { name: /customer1@example\.com/ })
+    .getByRole('button', { name: '发送邮件' })
+    .click()
+  const dialog = page.getByRole('dialog', { name: '发送邮件' })
+  await expect(dialog.getByText('张伟1 <customer1@example.com>')).toBeVisible()
+  await dialog.getByRole('button', { name: '发送' }).click()
+  await expect(dialog.getByText('必填').first()).toBeVisible()
+  await dialog.getByLabel('标题').fill('报价单')
+  await dialog.getByLabel('正文').fill('您好，附上报价。')
+  await dialog.getByRole('button', { name: '发送' }).click()
+  await expect(dialog).toBeHidden()
+  await expect(page.getByText('「发送邮件」已开始在后台处理')).toBeVisible()
+  await expect(page.getByText('已发送给 customer1@example.com')).toBeVisible({ timeout: 10_000 })
+})
+
 test('文件上传：选择后立即上传，可下载，不允许的类型会提示', async ({ page }) => {
   await login(page)
   await nav(page).getByRole('button', { name: '组件示例' }).click()
