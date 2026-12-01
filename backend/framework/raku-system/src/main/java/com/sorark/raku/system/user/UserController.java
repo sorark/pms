@@ -1,6 +1,8 @@
 package com.sorark.raku.system.user;
 
 import com.sorark.raku.core.api.PageResult;
+import com.sorark.raku.core.error.ApiException;
+import com.sorark.raku.system.RakuSystemProperties;
 import com.sorark.raku.system.audit.AuditLog;
 import com.sorark.raku.system.user.UserDtos.PasswordResetRequest;
 import com.sorark.raku.system.user.UserDtos.UserCreateRequest;
@@ -15,6 +17,7 @@ import java.util.UUID;
 import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -33,9 +36,11 @@ import org.springframework.web.bind.annotation.RestController;
 public class UserController {
 
     private final UserService service;
+    private final RakuSystemProperties properties;
 
-    public UserController(UserService service) {
+    public UserController(UserService service, RakuSystemProperties properties) {
         this.service = service;
+        this.properties = properties;
     }
 
     @GetMapping
@@ -45,12 +50,16 @@ public class UserController {
     }
 
     /**
-     * 选择用户用的选项（如业务表单中的「负责人」）。只返回账号和姓名，登录用户即可调用，
-     * 不需要用户管理权限。
+     * 选择用户用的选项（如业务表单中的「负责人」）。只返回账号和姓名。
+     * 需要的权限由 raku.system.user-options-permission 决定（默认 system:user:view；空字符串为登录即可）。
      */
     @GetMapping("/options")
     @PreAuthorize("isAuthenticated()")
-    public List<UserOption> options(@ParameterObject UserOptionQuery query) {
+    public List<UserOption> options(@ParameterObject UserOptionQuery query, Authentication auth) {
+        var required = properties.userOptionsPermission();
+        if (!required.isBlank() && auth.getAuthorities().stream().noneMatch(a -> required.equals(a.getAuthority()))) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "error.forbidden");
+        }
         return service.options(query);
     }
 

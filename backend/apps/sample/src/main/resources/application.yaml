@@ -35,6 +35,8 @@ raku:
     time-zone: Asia/Tokyo
     # 首次启动（还没有任何用户）时用此密码创建超级管理员 admin；之后修改需在系统里改密码或清空数据库
     bootstrap-admin-password: ${APP_DEMO_ADMIN_PASSWORD:admin123}
+    # 选择用户的下拉框（负责人等）谁可以用：框架默认只有 system:user:view；本系统允许所有登录用户（空字符串）
+    user-options-permission: ""
     job:
       # 定时任务（时区为上面的 time-zone）：到时刻生成一条任务，多台服务器也只执行一次
       schedules:

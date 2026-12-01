@@ -23,7 +23,7 @@ class UserOptionsApiTest extends ApiTestSupport {
 
     @Test
     void anyLoggedInUserCanSearchByUsernameOrName() throws Exception {
-        // viewer 没有用户管理权限，也能取选项
+        // viewer 没有用户管理权限；本系统配置 user-options-permission 为空，登录即可取选项
         var viewer = login("viewer", "viewer123");
         mvc.perform(get("/api/system/users").header(HttpHeaders.AUTHORIZATION, viewer))
                 .andExpect(status().isForbidden());

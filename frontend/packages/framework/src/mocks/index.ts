@@ -43,6 +43,11 @@ export interface SystemMockOptions {
   users?: { username: string; password: string; name: string; roles: string[]; dept?: string }[]
   /** 启用的币种（与后台 raku.money.currencies 一致），第一个为默认；默认不限制 */
   currencies?: string[]
+  /**
+   * 选择用户的下拉框选项需要的权限码（与后台 raku.system.user-options-permission 一致），
+   * 默认 system:user:view；空字符串为登录即可
+   */
+  userOptionsPermission?: string
   /** 接口前缀，默认匹配任意域名下的 /api（MSW 路径写法：星号加 /api） */
   apiBase?: string
 }
@@ -569,7 +574,7 @@ export function createSystemMocks(options: SystemMockOptions = {}) {
     }),
 
     http.get(`${API}/system/users/options`, async ({ request }) => {
-      const denied = authorize(request)
+      const denied = authorize(request, options.userOptionsPermission ?? 'system:user:view')
       if (denied) return denied
       await delay(200)
       const url = new URL(request.url)
