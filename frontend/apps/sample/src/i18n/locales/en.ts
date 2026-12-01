@@ -31,6 +31,13 @@ const en = {
     title: 'Customers',
     description: 'Sample business module: customer CRUD (shows the standard crud-module pattern)',
     create: 'New customer',
+    export: 'Export',
+    import: 'Import',
+    importTitle: 'Import customers',
+    importDescription:
+      'CSV file (UTF-8): the first row is a header, columns are name, email, level, status, credit limit. Use codes for level and status (e.g. key, active), the same format as the export file.',
+    importFile: 'CSV file',
+    importFileRequired: 'Select a file to import',
     edit: 'Edit customer',
     deleteConfirm: 'Delete customer "{{name}}"?',
     selected: '{{count}} selected',

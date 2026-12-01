@@ -14,6 +14,7 @@ import { Route as R403RouteImport } from './routes/403'
 import { Route as LayoutRouteImport } from './routes/_layout'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as LayoutDashboardRouteImport } from './routes/_layout/dashboard'
+import { Route as LayoutJobsRouteImport } from './routes/_layout/jobs'
 import { Route as LayoutCustomersIndexRouteImport } from './routes/_layout/customers/index'
 import { Route as LayoutExamplesFormRouteImport } from './routes/_layout/examples/form'
 import { Route as LayoutSystemAuditLogsRouteImport } from './routes/_layout/system/audit-logs'
@@ -43,6 +44,11 @@ const LoginRoute = LoginRouteImport.update({
 const LayoutDashboardRoute = LayoutDashboardRouteImport.update({
   id: '/dashboard',
   path: '/dashboard',
+  getParentRoute: () => LayoutRoute,
+} as any)
+const LayoutJobsRoute = LayoutJobsRouteImport.update({
+  id: '/jobs',
+  path: '/jobs',
   getParentRoute: () => LayoutRoute,
 } as any)
 const LayoutCustomersIndexRoute = LayoutCustomersIndexRouteImport.update({
@@ -81,6 +87,7 @@ export interface FileRoutesByFullPath {
   '/403': typeof R403Route
   '/login': typeof LoginRoute
   '/dashboard': typeof LayoutDashboardRoute
+  '/jobs': typeof LayoutJobsRoute
   '/examples/form': typeof LayoutExamplesFormRoute
   '/system/audit-logs': typeof LayoutSystemAuditLogsRoute
   '/system/depts': typeof LayoutSystemDeptsRoute
@@ -93,6 +100,7 @@ export interface FileRoutesByTo {
   '/403': typeof R403Route
   '/login': typeof LoginRoute
   '/dashboard': typeof LayoutDashboardRoute
+  '/jobs': typeof LayoutJobsRoute
   '/examples/form': typeof LayoutExamplesFormRoute
   '/system/audit-logs': typeof LayoutSystemAuditLogsRoute
   '/system/depts': typeof LayoutSystemDeptsRoute
@@ -107,6 +115,7 @@ export interface FileRoutesById {
   '/_layout': typeof LayoutRouteWithChildren
   '/login': typeof LoginRoute
   '/_layout/dashboard': typeof LayoutDashboardRoute
+  '/_layout/jobs': typeof LayoutJobsRoute
   '/_layout/examples/form': typeof LayoutExamplesFormRoute
   '/_layout/system/audit-logs': typeof LayoutSystemAuditLogsRoute
   '/_layout/system/depts': typeof LayoutSystemDeptsRoute
@@ -121,6 +130,7 @@ export interface FileRouteTypes {
     | '/403'
     | '/login'
     | '/dashboard'
+    | '/jobs'
     | '/examples/form'
     | '/system/audit-logs'
     | '/system/depts'
@@ -133,6 +143,7 @@ export interface FileRouteTypes {
     | '/403'
     | '/login'
     | '/dashboard'
+    | '/jobs'
     | '/examples/form'
     | '/system/audit-logs'
     | '/system/depts'
@@ -146,6 +157,7 @@ export interface FileRouteTypes {
     | '/_layout'
     | '/login'
     | '/_layout/dashboard'
+    | '/_layout/jobs'
     | '/_layout/examples/form'
     | '/_layout/system/audit-logs'
     | '/_layout/system/depts'
@@ -198,6 +210,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LayoutDashboardRouteImport
       parentRoute: typeof LayoutRoute
     }
+    '/_layout/jobs': {
+      id: '/_layout/jobs'
+      path: '/jobs'
+      fullPath: '/jobs'
+      preLoaderRoute: typeof LayoutJobsRouteImport
+      parentRoute: typeof LayoutRoute
+    }
     '/_layout/customers/': {
       id: '/_layout/customers/'
       path: '/customers'
@@ -245,6 +264,7 @@ declare module '@tanstack/react-router' {
 
 interface LayoutRouteChildren {
   LayoutDashboardRoute: typeof LayoutDashboardRoute
+  LayoutJobsRoute: typeof LayoutJobsRoute
   LayoutExamplesFormRoute: typeof LayoutExamplesFormRoute
   LayoutSystemAuditLogsRoute: typeof LayoutSystemAuditLogsRoute
   LayoutSystemDeptsRoute: typeof LayoutSystemDeptsRoute
@@ -255,6 +275,7 @@ interface LayoutRouteChildren {
 
 const LayoutRouteChildren: LayoutRouteChildren = {
   LayoutDashboardRoute: LayoutDashboardRoute,
+  LayoutJobsRoute: LayoutJobsRoute,
   LayoutExamplesFormRoute: LayoutExamplesFormRoute,
   LayoutSystemAuditLogsRoute: LayoutSystemAuditLogsRoute,
   LayoutSystemDeptsRoute: LayoutSystemDeptsRoute,

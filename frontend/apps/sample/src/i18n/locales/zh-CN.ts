@@ -35,6 +35,13 @@ const zhCN = {
     title: '客户管理',
     description: '示例业务模块：客户的增删改查（演示 crud-module 的标准写法）',
     create: '新建客户',
+    export: '导出',
+    import: '导入',
+    importTitle: '导入客户',
+    importDescription:
+      'CSV 文件（UTF-8）：第 1 行为表头，列依次为名称、邮箱、等级、状态、信用额度。等级、状态用编码（如 key、active），与导出文件的格式相同。',
+    importFile: 'CSV 文件',
+    importFileRequired: '请选择要导入的文件',
     edit: '编辑客户',
     deleteConfirm: '删除客户「{{name}}」？',
     selected: '已选择 {{count}} 项',

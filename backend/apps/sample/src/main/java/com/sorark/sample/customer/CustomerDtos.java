@@ -87,4 +87,14 @@ public final class CustomerDtos {
      */
     public record CustomerQuery(
             Integer page, Integer pageSize, String keyword, String level, String status, String sort) {}
+
+    /** 导出：与列表相同的筛选条件（不分页） */
+    public record CustomerExportRequest(
+            @Schema(nullable = true) String keyword,
+            @Schema(nullable = true) String level,
+            @Schema(nullable = true) String status) {}
+
+    /** 导入：先用 POST /api/files 上传 CSV，再提交文件 ID */
+    public record CustomerImportRequest(
+            @NotNull(message = "{validation.required}") UUID fileId) {}
 }
