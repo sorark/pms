@@ -1,16 +1,19 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useEffect, type ReactNode } from 'react'
+import { CircleAlertIcon } from 'lucide-react'
+import { useEffect, useRef, type ReactNode } from 'react'
 import {
   useForm,
+  useFormState,
   useWatch,
   type DefaultValues,
+  type FieldErrors,
   type FieldPath,
   type FieldValues,
   type UseFormReturn,
 } from 'react-hook-form'
 import { toast } from 'sonner'
 import type { z } from 'zod'
-import { ApiError } from '../../core/request'
+import { ApiError, isOptimisticLockError } from '../../core/request'
 import {
   Form,
   FormControl,
@@ -81,6 +84,22 @@ export function SchemaForm<S extends AnySchema>({
   // 用于 hidden 联动；useWatch 兼容 React Compiler
   const values = useWatch({ control: form.control }) as z.input<S>
 
+  // 表单级错误：不属于任何显示中的输入项（项目间检查不指定 path、后台未指定字段的业务错误等）
+  const { errors, submitCount } = useFormState({ control: form.control })
+  const formErrors = formLevelMessages(errors, visibleNames(fields, values))
+  const alertRef = useRef<HTMLDivElement>(null)
+  const hasFormErrors = formErrors.length > 0
+  // 修改某一项时 RHF 只重新校验该项：有表单级的校验错误时重新校验整个表单，改正后错误随即消失
+  const hasSchemaFormError = '' in errors
+  const valuesKey = JSON.stringify(values)
+  useEffect(() => {
+    if (hasSchemaFormError) void form.trigger()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [valuesKey])
+  useEffect(() => {
+    if (hasFormErrors) alertRef.current?.scrollIntoView?.({ block: 'nearest' })
+  }, [hasFormErrors, submitCount])
+
   return (
     <Form {...form}>
       <form
@@ -90,12 +109,31 @@ export function SchemaForm<S extends AnySchema>({
           try {
             await onSubmit(v, form)
           } catch (e) {
-            // 后台返回的字段错误显示到对应字段下；其他错误已由请求层提示
-            showServerFieldErrors(form, e, visibleNames(fields, values))
+            // 后台返回的字段错误显示到对应字段下；业务错误显示在表单上方
+            showServerErrors(form, e, visibleNames(fields, values))
           }
         })}
         className={cn('space-y-4', className)}
       >
+        {hasFormErrors && (
+          <div
+            ref={alertRef}
+            role="alert"
+            data-slot="form-errors"
+            className="flex scroll-mt-20 gap-2 rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive"
+          >
+            <CircleAlertIcon className="mt-0.5 size-4 shrink-0" aria-hidden />
+            {formErrors.length === 1 ? (
+              <p>{formErrors[0]}</p>
+            ) : (
+              <ul className="list-disc space-y-0.5 pl-4">
+                {formErrors.map((m) => (
+                  <li key={m}>{m}</li>
+                ))}
+              </ul>
+            )}
+          </div>
+        )}
         {preview && <FormPreview fields={fields} values={values} columns={columns} />}
         <div className={cn('grid gap-4', columns === 2 && 'sm:grid-cols-2')} hidden={preview}>
           {fields
@@ -162,22 +200,53 @@ function visibleNames<T extends FieldValues>(fields: FieldConfig<T>[], values: T
   return new Set<string>(fields.filter((f) => !f.hidden?.(values)).map((f) => f.name))
 }
 
-/** 把 ApiError.fieldErrors 设置到表单字段上；表单中没有的字段，用提示框显示 */
-function showServerFieldErrors<T extends FieldValues>(
+/** 后台返回的业务错误（输入有误、冲突等）显示在表单上方；权限、网络、乐观锁等仍由请求层统一提示 */
+const FORM_ERROR_STATUSES = [400, 409, 422]
+
+/**
+ * 后台错误：fieldErrors 中显示中的字段显示到该字段下，其余（及未指定字段的业务错误）显示在表单上方，
+ * 并关闭请求层弹出的同一信息的提示，避免重复。
+ */
+function showServerErrors<T extends FieldValues>(
   form: UseFormReturn<T, unknown, unknown>,
   error: unknown,
   names: Set<string>,
 ) {
-  if (!(error instanceof ApiError) || !error.fieldErrors) return
+  if (!(error instanceof ApiError)) return
   const others: string[] = []
-  let first = true
-  for (const [name, message] of Object.entries(error.fieldErrors)) {
-    if (names.has(name)) {
-      form.setError(name as FieldPath<T>, { type: 'server', message }, { shouldFocus: first })
-      first = false
-    } else {
-      others.push(message)
+  if (error.fieldErrors) {
+    let first = true
+    for (const [name, message] of Object.entries(error.fieldErrors)) {
+      if (names.has(name)) {
+        form.setError(name as FieldPath<T>, { type: 'server', message }, { shouldFocus: first })
+        first = false
+      } else {
+        others.push(message)
+      }
     }
+  } else if (FORM_ERROR_STATUSES.includes(error.status) && !isOptimisticLockError(error)) {
+    others.push(error.message)
+    toast.dismiss(error.message) // 请求层的提示以信息为 id
   }
-  if (others.length) toast.error(others[0])
+  others.forEach((message, i) =>
+    form.setError(`root.server${i}` as FieldPath<T>, { type: 'server', message }),
+  )
+}
+
+/** 表单级错误信息：root（后台）、''（zod 未指定 path）、不在显示中的字段的错误 */
+function formLevelMessages(errors: FieldErrors, names: Set<string>): string[] {
+  const messages: string[] = []
+  const collect = (e: unknown) => {
+    if (!e || typeof e !== 'object') return
+    const { message } = e as { message?: unknown }
+    if (typeof message === 'string' && message) messages.push(message)
+    else
+      for (const v of Object.values(e))
+        if (v && typeof v === 'object' && !('nodeName' in v)) collect(v)
+  }
+  for (const [key, value] of Object.entries(errors)) {
+    if (key === 'root') Object.values(value ?? {}).forEach(collect)
+    else if (!names.has(key)) collect(value)
+  }
+  return [...new Set(messages)]
 }
