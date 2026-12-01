@@ -76,6 +76,16 @@ const ja = {
       company: 'BP・個人事業主の契約元',
       retireDate: '退職日の翌日から退職扱いになります',
     },
+    account: {
+      create: 'ログインアカウントを作成',
+      title: '「{{name}}」のログインアカウントを作成',
+      description:
+        '氏名・メール・電話番号は社員情報から設定されます。作成後は「ユーザー管理」で変更・無効化できます',
+      username: 'ユーザー名',
+      password: '初期パスワード',
+      roles: 'ロール',
+      created: 'ログインアカウントを作成しました',
+    },
     types: { regular: '正社員', contract: '契約社員', freelance: '個人事業主', partner: 'BP' },
     genders: { male: '男性', female: '女性', other: 'その他' },
     statuses: { active: '在籍', retired: '退職' },

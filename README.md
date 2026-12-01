@@ -123,7 +123,7 @@ backend/
 └─ apps/pms/                        com.sorark.pms
    ├─ dept/        部署（树形）
    ├─ position/    役職
-   ├─ employee/    社員（可关联登录账号 sys.app_user）
+   ├─ employee/    社員（可关联登录账号 sys.app_user；可从社員画面创建账号，需要 employee:edit + system:user:edit）
    ├─ config/      开发用演示数据
    └─ PmsPermissions.java     本系统的权限码
 ```

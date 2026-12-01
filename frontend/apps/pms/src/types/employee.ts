@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import type { AssertEqual, PageParams } from '@sorark/raku/core'
 import { tr, zodMsg } from '@sorark/raku/i18n'
+import { userCreateSchema } from '@sorark/raku/system'
 import type { Schemas } from '@/api'
 import { codeSchema, nameSchema } from './dept'
 
@@ -117,6 +118,16 @@ export const _contractCheck: [
   AssertEqual<EmployeeStatus, Employee['status']>,
   AssertEqual<EmployeeFormValues, Schemas['EmployeeRequest']>,
 ] = [true, true, true, true]
+
+/** 从社員画面创建登录账号：用户名、初始密码、角色的规则与「用户管理」相同（姓名、邮箱取自社員） */
+export const employeeAccountSchema = userCreateSchema
+  .pick({ username: true, password: true, roleIds: true })
+  .extend({ version: z.number() })
+export type EmployeeAccountValues = z.output<typeof employeeAccountSchema>
+
+export const _accountContractCheck: [
+  AssertEqual<EmployeeAccountValues, Schemas['EmployeeAccountRequest']>,
+] = [true]
 
 export interface EmployeeQuery extends Partial<PageParams> {
   /** 社員コード、氏名、カナ、ローマ字、メール */

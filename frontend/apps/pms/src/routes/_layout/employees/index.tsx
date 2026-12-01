@@ -1,10 +1,10 @@
 import { createFileRoute } from '@tanstack/react-router'
 import type { SortingState } from '@tanstack/react-table'
-import { HistoryIcon, PencilIcon, PlusIcon, Trash2Icon } from 'lucide-react'
+import { HistoryIcon, KeyRoundIcon, PencilIcon, PlusIcon, Trash2Icon } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { z } from 'zod'
-import { requirePermission } from '@sorark/raku/core'
+import { requirePermission, useAccess } from '@sorark/raku/core'
 import {
   Access,
   ConfirmButton,
@@ -13,6 +13,7 @@ import {
   Descriptions,
   DrawerForm,
   EnumTag,
+  ModalForm,
   mapToOptions,
   PageContainer,
   SearchForm,
@@ -21,7 +22,14 @@ import {
   type FieldConfig,
   type StatusMap,
 } from '@sorark/raku/pro'
-import { SYSTEM_PERMISSIONS, userRemoteOptions, type ChangeLabels } from '@sorark/raku/system'
+import {
+  CheckboxList,
+  SYSTEM_PERMISSIONS,
+  usePasswordPolicy,
+  useRoles,
+  userRemoteOptions,
+  type ChangeLabels,
+} from '@sorark/raku/system'
 import { Button } from '@sorark/raku/ui/button'
 import {
   Sheet,
@@ -31,13 +39,14 @@ import {
   SheetTitle,
 } from '@sorark/raku/ui/sheet'
 import { HistoryDialog } from '@/components/history-dialog'
-import { employeeHooks } from '@/services/employees'
+import { employeeHooks, useCreateAccount } from '@/services/employees'
 import { useDepts, usePositions } from '@/services/organization'
 import { deptOptions } from '@/types/dept'
 import {
   EMPLOYEE_STATUSES,
   EMPLOYEE_TYPES,
   GENDERS,
+  employeeAccountSchema,
   employeeFormSchema,
   type Employee,
   type EmployeeFormInput,
@@ -134,6 +143,14 @@ function EmployeesPage() {
   /** null = 关闭；'new' = 新建；Employee = 编辑 */
   const [editing, setEditing] = useState<Employee | 'new' | null>(null)
   const [viewing, setViewing] = useState<Employee | null>(null)
+  /** 创建登录账号的对象 */
+  const [accountFor, setAccountFor] = useState<Employee | null>(null)
+  const createAccount = useCreateAccount()
+  // 账号可以分配角色：需要社員编辑和用户编辑两种权限
+  const can = useAccess()
+  const canCreateAccount = can(['employee:edit', SYSTEM_PERMISSIONS.userEdit])
+  const { data: roles = [] } = useRoles({ enabled: canCreateAccount })
+  usePasswordPolicy()
   const [historyOf, setHistoryOf] = useState<Employee | null>(null)
 
   const setSearch = (patch: Partial<EmployeeSearch>) =>
@@ -291,7 +308,7 @@ function EmployeesPage() {
       header: t('common.actions'),
       enableHiding: false,
       meta: {
-        width: 140,
+        width: 180,
         mobile: 'actions',
         permission: [SYSTEM_PERMISSIONS.auditView, 'employee:edit'],
       },
@@ -307,6 +324,17 @@ function EmployeesPage() {
               <HistoryIcon />
             </Button>
           </Access>
+          {canCreateAccount && !row.original.userId && (
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              aria-label={t('employee.account.create')}
+              title={t('employee.account.create')}
+              onClick={() => setAccountFor(row.original)}
+            >
+              <KeyRoundIcon />
+            </Button>
+          )}
           <Access permission="employee:edit">
             <Button
               variant="ghost"
@@ -510,7 +538,26 @@ function EmployeesPage() {
                   { label: f.postalCode, value: e.postalCode ?? '-' },
                   { label: f.nearestStation, value: e.nearestStation ?? '-' },
                   { label: f.address, value: e.address ?? '-', span: 2 },
-                  { label: f.user, value: e.username ?? '-' },
+                  {
+                    label: f.user,
+                    value:
+                      e.username ??
+                      (canCreateAccount ? (
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => {
+                            setViewing(null)
+                            setAccountFor(e)
+                          }}
+                        >
+                          <KeyRoundIcon />
+                          {t('employee.account.create')}
+                        </Button>
+                      ) : (
+                        '-'
+                      )),
+                  },
                   {
                     label: t('common.lastUpdated'),
                     value: <UpdatedInfo at={e.updatedAt} by={e.updatedByName} />,
@@ -526,6 +573,38 @@ function EmployeesPage() {
           )}
         </SheetContent>
       </Sheet>
+
+      {/* 创建登录账号：姓名、邮箱、电话取自社員 */}
+      <ModalForm
+        title={t('employee.account.title', { name: accountFor?.name ?? '' })}
+        description={t('employee.account.description')}
+        open={accountFor !== null}
+        onOpenChange={(o) => !o && setAccountFor(null)}
+        schema={employeeAccountSchema}
+        fields={[
+          { name: 'username', label: t('employee.account.username') },
+          { name: 'password', label: t('employee.account.password'), type: 'password' },
+          {
+            name: 'roleIds',
+            label: t('employee.account.roles'),
+            render: (field) => (
+              <CheckboxList
+                options={roles.map((r) => ({ value: r.id, label: r.name }))}
+                value={(field.value as string[]) ?? []}
+                onChange={(v) => field.onChange(v)}
+              />
+            ),
+          },
+        ]}
+        defaultValues={{
+          // 默认用公司邮箱的 @ 前部分，没有时用社員コード
+          username: accountFor?.email?.split('@')[0] ?? accountFor?.code.toLowerCase() ?? '',
+          password: '',
+          roleIds: [],
+          version: accountFor?.version ?? 0,
+        }}
+        onSubmit={(data) => createAccount.mutateAsync({ id: accountFor!.id, data })}
+      />
 
       <HistoryDialog
         entityType="employee"

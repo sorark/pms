@@ -96,3 +96,34 @@ test('只读用户：可以查看社员详细，不能新建和编辑', async ({
   await expect(detail).toContainText('Taro Yamada')
   await expect(detail).toContainText('開発本部')
 })
+
+test('从社员画面创建登录账号，用新账号登录', async ({ page }) => {
+  await login(page)
+  await page.getByPlaceholder('编码、姓名、片假名、罗马字、邮箱').fill('E0003')
+  await page.getByRole('button', { name: '查询' }).click()
+  const row = page.getByRole('row', { name: /鈴木 一郎/ })
+  await expect(row).toBeVisible()
+  await row.getByRole('button', { name: '创建登录账号' }).click()
+
+  const dialog = page.getByRole('dialog', { name: '为「鈴木 一郎」创建登录账号' })
+  // 用户名默认取公司邮箱的 @ 前部分
+  await expect(dialog.getByLabel('用户名')).toHaveValue('ichiro.suzuki')
+  await dialog.getByLabel('初始密码').fill('short')
+  await dialog.getByLabel('閲覧者').check()
+  await dialog.getByRole('button', { name: '确定' }).click()
+  await expect(dialog.getByText(/密码至少/)).toBeVisible()
+  await dialog.getByLabel('初始密码').fill('suzuki-pass')
+  await dialog.getByRole('button', { name: '确定' }).click()
+  await expect(page.getByText('已创建登录账号')).toBeVisible()
+  await expect(row).toContainText('ichiro.suzuki')
+  await expect(row.getByRole('button', { name: '创建登录账号' })).toHaveCount(0)
+
+  // 退出后用新账号登录（mock 模式下刷新页面会重置数据，所以不用 page.goto）
+  await page.getByRole('button', { name: '用户菜单' }).click()
+  await page.getByRole('menuitem', { name: '退出登录' }).click()
+  await page.getByLabel('用户名').fill('ichiro.suzuki')
+  await page.getByLabel('密码').fill('suzuki-pass')
+  await page.getByRole('button', { name: '登录' }).click()
+  await expect(page.getByRole('heading', { name: '社员管理' })).toBeVisible()
+  await expect(page.getByRole('button', { name: '新建社员' })).toHaveCount(0)
+})

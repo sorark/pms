@@ -43,4 +43,19 @@ export const MESSAGES = {
     ja: 'このアカウントは既に他の社員に紐付けられています',
     en: 'This account is already linked to another employee',
   },
+  accountExists: {
+    'zh-CN': '该社员已有登录账号',
+    ja: 'この社員には既にログインアカウントがあります',
+    en: 'This employee already has a sign-in account',
+  },
+  usernameExists: {
+    'zh-CN': '用户名已存在',
+    ja: 'このユーザー名は既に使用されています',
+    en: 'Username already exists',
+  },
+  passwordTooShort: {
+    'zh-CN': '密码至少 8 位',
+    ja: 'パスワードは 8 文字以上で入力してください',
+    en: 'Password must be at least 8 characters',
+  },
 }
