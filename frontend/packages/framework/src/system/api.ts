@@ -76,6 +76,7 @@ export const userOption = (u: UserOption): Option => ({
 /**
  * 选择用户的可搜索下拉框（远程搜索），值为用户 ID，显示为「账号 + 姓名」：
  * { name: 'ownerId', type: 'combobox', remote: userRemoteOptions }
+ * 谁可以使用由后台 raku.system.user-options-permission 决定（默认 system:user:view），没有权限时下拉框显示「加载失败」
  */
 export const userRemoteOptions: RemoteOptions = {
   queryKey: [...KEYS.users, 'options'],

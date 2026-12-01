@@ -25,6 +25,8 @@ function seedCustomers(count: number): Customer[] {
 export const system = createSystemMocks({
   // 与后台 raku.money.currencies 一致
   currencies: ['JPY'],
+  // 与后台 raku.system.user-options-permission 一致：所有登录用户都可以选择负责人
+  userOptionsPermission: '',
   permissionGroups: [
     {
       code: 'customer',

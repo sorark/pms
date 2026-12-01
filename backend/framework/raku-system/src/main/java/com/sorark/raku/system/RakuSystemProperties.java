@@ -16,6 +16,8 @@ import org.springframework.util.unit.DataSize;
  * @param lockDuration 锁定时长
  * @param passwordMinLength 密码最短长度
  * @param timeZone 按日期查询（如操作日志的起止日期）时使用的时区，默认为服务器时区
+ * @param userOptionsPermission 选择用户的下拉框选项（/api/system/users/options，只返回账号与姓名）需要的权限码。
+ *     默认 system:user:view（只有能查看用户管理的人）；普通用户也要选择负责人等时，设为空字符串（登录即可）或业务系统的权限码
  * @param file 文件上传
  * @param job 异步任务
  */
@@ -26,6 +28,7 @@ public record RakuSystemProperties(
         @DefaultValue("15m") Duration lockDuration,
         @DefaultValue("8") int passwordMinLength,
         ZoneId timeZone,
+        @DefaultValue("system:user:view") String userOptionsPermission,
         @DefaultValue File file,
         @DefaultValue Job job) {
 
