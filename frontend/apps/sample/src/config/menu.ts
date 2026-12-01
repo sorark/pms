@@ -23,7 +23,7 @@ export const menu: MenuItem<MenuKey>[] = [
       { title: 'menu.customers', to: '/customers', icon: ContactIcon, permission: 'customer:view' },
     ],
   },
-  // 框架提供的系统管理：用户、角色、部门
+  // 框架提供的系统管理：用户、角色、操作日志
   { title: 'system.menu.group', icon: SettingsIcon, children: systemMenuItems },
   {
     title: 'menu.examples',

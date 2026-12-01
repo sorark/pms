@@ -25,16 +25,12 @@ class FieldErrorApiTest extends ApiTestSupport {
     void notExistingReferenceIsReportedOnTheField() throws Exception {
         postJson(
                         "/api/system/users",
-                        "{\"username\":\"someone\",\"password\":\"someone-pass\",\"name\":\"某人\",\"deptId\":\""
-                                + UUID.randomUUID() + "\",\"roleIds\":[],\"status\":\"active\"}")
+                        "{\"username\":\"someone\",\"password\":\"someone-pass\",\"name\":\"某人\",\"roleIds\":[\""
+                                + UUID.randomUUID() + "\"],\"status\":\"active\"}")
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.code").value("error.deptNotFound"))
-                .andExpect(jsonPath("$.message").value("部门不存在"))
-                .andExpect(jsonPath("$.fieldErrors.deptId").value("部门不存在"));
-
-        postJson("/api/system/depts", "{\"parentId\":\"" + UUID.randomUUID() + "\",\"name\":\"x\",\"sort\":1}")
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.fieldErrors.parentId").value("部门不存在"));
+                .andExpect(jsonPath("$.code").value("error.roleNotFound"))
+                .andExpect(jsonPath("$.message").value("角色不存在"))
+                .andExpect(jsonPath("$.fieldErrors.roleIds").value("角色不存在"));
     }
 
     @Test

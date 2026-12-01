@@ -1,7 +1,5 @@
 package com.sorark.sample.config;
 
-import com.sorark.raku.system.dept.Dept;
-import com.sorark.raku.system.dept.DeptRepository;
 import com.sorark.raku.system.permission.SystemPermissions;
 import com.sorark.raku.system.role.Role;
 import com.sorark.raku.system.role.RoleRepository;
@@ -48,7 +46,6 @@ public class DemoDataInitializer implements ApplicationRunner {
     private final CustomerRepository customers;
     private final SysUserRepository users;
     private final RoleRepository roles;
-    private final DeptRepository depts;
     private final PasswordPolicy passwordPolicy;
     private final String viewerPassword;
 
@@ -57,13 +54,11 @@ public class DemoDataInitializer implements ApplicationRunner {
             CustomerRepository customers,
             SysUserRepository users,
             RoleRepository roles,
-            DeptRepository depts,
             PasswordPolicy passwordPolicy,
             @Value("${app.demo-data.viewer-password}") String viewerPassword) {
         this.customers = customers;
         this.users = users;
         this.roles = roles;
-        this.depts = depts;
         this.passwordPolicy = passwordPolicy;
         this.viewerPassword = viewerPassword;
     }
@@ -72,10 +67,6 @@ public class DemoDataInitializer implements ApplicationRunner {
     @Transactional
     public void run(ApplicationArguments args) {
         if (customers.count() > 0) return;
-
-        var head = depts.save(new Dept(null, "总部", 0));
-        var dev = depts.save(new Dept(head.getId(), "研发部", 1));
-        var sales = depts.save(new Dept(head.getId(), "销售部", 2));
 
         var editor = roles.save(new Role(
                 "editor",
@@ -86,18 +77,12 @@ public class DemoDataInitializer implements ApplicationRunner {
 
         users.findByUsernameIgnoreCase("admin")
                 .ifPresent(admin -> admin.update(
-                        admin.getName(),
-                        "admin@example.com",
-                        null,
-                        head.getId(),
-                        admin.getRoleIds(),
-                        UserStatus.ACTIVE));
-        users.save(user("viewer", viewerPassword, "访客", sales.getId(), viewer));
+                        admin.getName(), "admin@example.com", null, admin.getRoleIds(), UserStatus.ACTIVE));
+        users.save(user("viewer", viewerPassword, "访客", viewer));
         var base = Instant.parse("2026-01-01T00:00:00Z");
         for (int i = 0; i < 10; i++) {
-            var dept = i % 2 == 0 ? dev : sales;
             var role = i % 3 == 0 ? editor : viewer;
-            users.save(user("user" + (i + 1), viewerPassword, NAMES[i], dept.getId(), role)
+            users.save(user("user" + (i + 1), viewerPassword, NAMES[i], role)
                     .withCreatedAt(base.plus(i, ChronoUnit.DAYS)));
         }
 
@@ -113,7 +98,7 @@ public class DemoDataInitializer implements ApplicationRunner {
                     .withCreatedAt(base.plus(i * 3L, ChronoUnit.DAYS)));
         }
         customers.saveAll(list);
-        log.info("Demo data created: departments, roles (editor, viewer), account viewer, 10 users, 57 customers");
+        log.info("Demo data created: roles (editor, viewer), account viewer, 10 users, 57 customers");
     }
 
     /** 演示数据的信用额度（日元）：每 7 个客户有 1 个未设定 */
@@ -123,9 +108,9 @@ public class DemoDataInitializer implements ApplicationRunner {
 
     private static final Currency JPY = Currency.getInstance("JPY");
 
-    private SysUser user(String username, String password, String name, java.util.UUID deptId, Role role) {
+    private SysUser user(String username, String password, String name, Role role) {
         var u = new SysUser(username, passwordPolicy.encode(password), name, UserStatus.ACTIVE);
-        u.update(name, username + "@example.com", null, deptId, List.of(role.getId()), UserStatus.ACTIVE);
+        u.update(name, username + "@example.com", null, List.of(role.getId()), UserStatus.ACTIVE);
         return u;
     }
 }

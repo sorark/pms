@@ -29,11 +29,11 @@ description: 修改 raku 框架（frontend/packages/framework 或 backend/framew
 | `core/` | 请求、登录态、CRUD hooks、守卫、stores、hooks、类型 | `@sorark/raku/core` |
 | `i18n/` | 多语言初始化、框架文案 | `@sorark/raku/i18n` |
 | `pages/` | 登录、403/404、根布局 | `@sorark/raku/pages` |
-| `system/` | 用户/角色/部门管理页面、接口、菜单 | `@sorark/raku/system` |
+| `system/` | 用户/角色/操作日志/后台任务页面、接口、菜单 | `@sorark/raku/system` |
 | `mocks/` | 框架接口的 MSW 模拟（`createSystemMocks`） | `@sorark/raku/mocks` |
 | `testing/` | 测试辅助 | `@sorark/raku/testing` |
 
-后台：`raku-core`（`com.sorark.raku.core`：错误、分页、多语言、OpenAPI）、`raku-security`（`com.sorark.raku.security`：JWT、401/403）、`raku-system`（`com.sorark.raku.system`：登录、用户、角色权限、部门）。新的大块能力（如审计、文件存储）可以新建模块 `backend/framework/raku-<能力>`，在根 `pom.xml` 的 `<modules>` 与 `dependencyManagement` 中登记。
+后台：`raku-core`（`com.sorark.raku.core`：错误、分页、多语言、OpenAPI）、`raku-security`（`com.sorark.raku.security`：JWT、401/403）、`raku-system`（`com.sorark.raku.system`：登录、用户、角色权限、操作日志、文件、后台任务、邮件）。新的大块能力（如审计、文件存储）可以新建模块 `backend/framework/raku-<能力>`，在根 `pom.xml` 的 `<modules>` 与 `dependencyManagement` 中登记。
 
 ## 3. 编写规则
 
