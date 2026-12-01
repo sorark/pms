@@ -347,6 +347,23 @@ test('文件上传：选择后立即上传，可下载，不允许的类型会�
   await expect(page.getByRole('button', { name: '下载 run.exe' })).toHaveCount(0)
 })
 
+test('项目间检查：不属于某一项的错误显示在表单上方，改正后消失', async ({ page }) => {
+  await login(page)
+  await nav(page).getByRole('button', { name: '组件示例' }).click()
+  await page.getByRole('link', { name: '表单控件' }).click()
+  // 整体的检查（zod 的 refine）在各项单独的检查都通过后才执行：先填好必填项
+  await page.getByLabel('标题').fill('新项目')
+  await page.getByLabel('分类').click()
+  await page.getByRole('option').first().click()
+  await page.getByLabel('我已阅读并同意相关条款').check()
+  await page.getByRole('button', { name: '提交' }).click()
+  const alert = page.locator('[data-slot=form-errors]')
+  await expect(alert).toHaveText('联系电话和联系邮箱至少填写一项')
+  await expect(alert).toBeInViewport()
+  await page.getByLabel('联系电话').fill('090-1234-5678')
+  await expect(alert).toBeHidden()
+})
+
 test('可搜索下拉框：输入编码或名称筛选，键盘选择', async ({ page }) => {
   await login(page)
   await nav(page).getByRole('button', { name: '组件示例' }).click()
