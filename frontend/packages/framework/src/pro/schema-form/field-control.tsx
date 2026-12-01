@@ -73,6 +73,7 @@ export function FieldControl({ config, field, currency, ...rest }: Props) {
           onChange={(v) => field.onChange(v ?? '')}
           onBlur={field.onBlur}
           options={options}
+          emptyLabel={config.emptyLabel}
           placeholder={placeholder}
           disabled={disabled}
           {...a11y}
@@ -86,6 +87,7 @@ export function FieldControl({ config, field, currency, ...rest }: Props) {
           onBlur={field.onBlur}
           options={options}
           remote={config.remote}
+          emptyLabel={config.emptyLabel}
           placeholder={placeholder}
           disabled={disabled}
           {...a11y}

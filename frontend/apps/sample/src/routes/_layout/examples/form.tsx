@@ -141,6 +141,8 @@ function FormExamplePage() {
                   label: field('owner'),
                   type: 'combobox',
                   remote: userRemoteOptions,
+                  // 可不填：选择后可以选「-」清空
+                  emptyLabel: '-',
                 },
                 { name: 'budget', label: field('budget'), type: 'number', placeholder: '0' },
                 { name: 'publishAt', label: field('publishAt'), type: 'date' },

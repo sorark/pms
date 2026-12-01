@@ -199,4 +199,32 @@ describe('SchemaForm 金额字段', () => {
     await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1))
     expect(onSubmit.mock.calls[0][0]).toEqual({ dept: 'D002' })
   })
+
+  it('emptyLabel：可不填的 combobox 选择后可以清空', async () => {
+    const onSubmit = vi.fn()
+    const user = userEvent.setup()
+    render(
+      <SchemaForm
+        schema={z.object({ dept: z.string() })}
+        defaultValues={{ dept: 'D001' }}
+        fields={[
+          {
+            name: 'dept',
+            label: '部门',
+            type: 'combobox',
+            emptyLabel: '-',
+            options: [{ value: 'D001', label: 'D001 开发一部' }],
+          },
+        ]}
+        onSubmit={onSubmit}
+        footer={<button type="submit">提交</button>}
+      />,
+    )
+    await user.click(screen.getByRole('combobox', { name: /部门/ }))
+    await user.click(screen.getByRole('option', { name: '-' }))
+    expect(screen.getByRole('combobox', { name: /部门/ })).toHaveTextContent('-')
+    await user.click(screen.getByRole('button', { name: '提交' }))
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1))
+    expect(onSubmit.mock.calls[0][0]).toEqual({ dept: '' })
+  })
 })

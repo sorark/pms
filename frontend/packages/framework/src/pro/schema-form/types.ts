@@ -55,6 +55,11 @@ export interface FieldConfig<T extends FieldValues = FieldValues> {
   placeholder?: string
   description?: ReactNode
   options?: Option[]
+  /**
+   * select / combobox 类型：「未选择」选项的文字（如 '-'）。设置后可以把已选的值清空（值变为空字符串），
+   * 用于可不填的项目；不设置时选择后无法清空
+   */
+  emptyLabel?: string
   /** combobox 类型：远程搜索选项（设置后忽略 options） */
   remote?: RemoteOptions
   disabled?: boolean
