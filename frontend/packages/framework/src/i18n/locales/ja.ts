@@ -54,6 +54,47 @@ const ja = {
     back: '修正する',
     confirmHint: '以下の内容をご確認のうえ、「{{action}}」を押してください。',
   },
+  job: {
+    center: 'バックグラウンドジョブ',
+    centerActive: 'バックグラウンドジョブ（{{count}} 件処理中）',
+    empty: 'ジョブはありません',
+    viewAll: 'すべて表示',
+    download: 'ダウンロード',
+    cancel: 'ジョブを取消',
+    cancelConfirm: 'このジョブを取り消しますか？処理済みの分は元に戻りません。',
+    cancelRequested: '取消を受け付けました',
+    cancelling: '取消中…',
+    submitted: '「{{title}}」をバックグラウンドで開始しました',
+    submittedHint:
+      'ほかの操作を続けられます。完了したらお知らせします。右上のバックグラウンドジョブでも確認できます',
+    retrying: '失敗しました。後で再試行します（{{attempt}}/{{max}} 回目）',
+    notify: {
+      succeeded: '「{{title}}」が完了しました',
+      failed: '「{{title}}」が失敗しました',
+    },
+    status: {
+      queued: '待機中',
+      running: '処理中',
+      succeeded: '完了',
+      failed: '失敗',
+      cancelled: '取消済み',
+    },
+    page: {
+      title: 'バックグラウンドジョブ',
+      description:
+        'エクスポート・インポートなど、バックグラウンドで実行する処理です。結果ファイルはここからダウンロードできます',
+      all: '全ユーザーのジョブ',
+    },
+    fields: {
+      title: 'ジョブ',
+      status: 'ステータス',
+      result: '結果',
+      createdBy: '登録者',
+      createdAt: '登録日時',
+      finishedAt: '終了日時',
+      scheduled: '定期実行',
+    },
+  },
   combobox: {
     searchPlaceholder: 'キーワードで検索',
     empty: '該当する項目がありません',

@@ -16,13 +16,15 @@ import type {
   AuditLog,
   Dept,
   FieldChange,
+  Job,
+  JobStatus,
   PermissionGroup,
   Role,
   SysUser,
 } from '../system/types'
 
-type Lang = 'zh-CN' | 'ja' | 'en'
-type Localized = Record<Lang, string>
+export type Lang = 'zh-CN' | 'ja' | 'en'
+export type Localized = Record<Lang, string>
 
 export interface MockPermissionGroup {
   code: string
@@ -89,6 +91,16 @@ const MESSAGES = {
     en: 'Current password is incorrect',
   },
   notFound: { 'zh-CN': '数据不存在', ja: 'データが存在しません', en: 'Not found' },
+  jobNotCancellable: {
+    'zh-CN': '任务已经结束',
+    ja: 'ジョブはすでに終了しています',
+    en: 'The job has already finished',
+  },
+  jobFailed: {
+    'zh-CN': '处理中发生错误，请联系管理员',
+    ja: '処理中にエラーが発生しました。管理者に連絡してください',
+    en: 'An error occurred during processing. Please contact the administrator.',
+  },
   usernameExists: {
     'zh-CN': '用户名已存在',
     ja: 'このユーザー名は既に使用されています',
@@ -216,6 +228,36 @@ interface State {
   auditLogs: AuditLog[]
   auditChanges: AuditChange[]
   files: Map<string, { info: FileInfo; blob: Blob }>
+  jobs: MockJob[]
+}
+
+/** 模拟任务的执行结果 */
+export interface MockJobResult {
+  /** 结果说明（提交时的语言） */
+  message?: string
+  /** 结果文件 */
+  file?: { name: string; content: BlobPart; contentType?: string }
+}
+
+/** system.submitJob 的参数 */
+export interface MockJobOptions {
+  type: string
+  /** 任务名称（按查看时的语言显示） */
+  title: Localized
+  /** 模拟的执行时间（毫秒），默认 2000，期间进度逐渐增加 */
+  durationMs?: number
+  /**
+   * 执行（到达执行时间后调用一次），参数为提交时的语言。抛出 Error 时任务失败，错误信息为 Error 的 message
+   */
+  run?: (lang: Lang) => MockJobResult | Promise<MockJobResult>
+}
+
+interface MockJob {
+  job: Omit<Job, 'title'>
+  title: Localized
+  lang: Lang
+  durationMs: number
+  run?: MockJobOptions['run']
 }
 
 const ALLOWED_EXTENSIONS = [
@@ -288,6 +330,7 @@ export function createSystemMocks(options: SystemMockOptions = {}) {
     auditLogs: [],
     auditChanges: [],
     files: new Map(),
+    jobs: [],
   }
 
   function reset() {
@@ -296,6 +339,7 @@ export function createSystemMocks(options: SystemMockOptions = {}) {
     state.auditLogs = []
     state.auditChanges = []
     state.files = new Map()
+    state.jobs = []
     state.depts = []
     for (const [i, d] of (options.depts ?? []).entries()) {
       const parent = state.depts.find((p) => p.name === d.parent)
@@ -791,6 +835,62 @@ export function createSystemMocks(options: SystemMockOptions = {}) {
       )
     }),
 
+    http.get(`${API}/jobs/recent`, async ({ request }) => {
+      const denied = authorize(request)
+      if (denied) return denied
+      const mine = state.jobs.filter((j) => j.job.createdBy === currentUser(request)?.id)
+      await Promise.all(mine.map(advance))
+      return HttpResponse.json({
+        active: mine.filter((j) => j.job.status === 'queued' || j.job.status === 'running').length,
+        list: mine.slice(0, 10).map((j) => jobJson(request, j)),
+      })
+    }),
+    http.get(`${API}/jobs`, async ({ request }) => {
+      const params = new URL(request.url).searchParams
+      const all = params.get('all') === 'true'
+      const denied = authorize(request, all ? 'system:job:view' : undefined)
+      if (denied) return denied
+      const status = params.get('status')
+      const list = state.jobs.filter(
+        (j) =>
+          (all || j.job.createdBy === currentUser(request)?.id) &&
+          (!status || j.job.status === status),
+      )
+      await Promise.all(list.map(advance))
+      const page = Number(params.get('page') ?? 1)
+      const pageSize = Number(params.get('pageSize') ?? 20)
+      return HttpResponse.json({
+        list: list.slice((page - 1) * pageSize, page * pageSize).map((j) => jobJson(request, j)),
+        total: list.length,
+        page,
+        pageSize,
+      })
+    }),
+    http.get(`${API}/jobs/:id`, async ({ params, request }) => {
+      const denied = authorize(request)
+      if (denied) return denied
+      const j = readableJob(request, String(params.id))
+      if (!j) return mockError(request, 'notFound', 404)
+      await advance(j)
+      return HttpResponse.json(jobJson(request, j))
+    }),
+    http.post(`${API}/jobs/:id/cancel`, async ({ params, request }) => {
+      const denied = authorize(request)
+      if (denied) return denied
+      const j = readableJob(request, String(params.id))
+      if (!j) return mockError(request, 'notFound', 404)
+      await advance(j)
+      if (j.job.status === 'queued') {
+        Object.assign(j.job, { status: 'cancelled', cancelRequested: true, finishedAt: now() })
+      } else if (j.job.status === 'running') {
+        j.job.cancelRequested = true
+      } else {
+        return mockError(request, 'jobNotCancellable', 409)
+      }
+      audit(request, { action: 'job.cancel', targetType: 'job', targetId: j.job.id })
+      return HttpResponse.json(jobJson(request, j))
+    }),
+
     http.post(`${API}/files`, async ({ request }) => {
       const denied = authorize(request)
       if (denied) return denied
@@ -866,6 +966,91 @@ export function createSystemMocks(options: SystemMockOptions = {}) {
     return requested
   }
 
+  // ---------- 后台任务 ----------
+
+  const jobJson = (request: Request, j: MockJob): Job => ({
+    ...j.job,
+    title: j.title[langOf(request)],
+  })
+
+  function readableJob(request: Request, id: string) {
+    const j = state.jobs.find((x) => x.job.id === id)
+    if (!j) return undefined
+    const user = currentUser(request)
+    const perms = user ? permissionsOf(user) : []
+    const canViewAll = perms.includes('*') || perms.includes('system:job:view')
+    return j.job.createdBy === user?.id || canViewAll ? j : undefined
+  }
+
+  /** 按经过的时间推进任务（查询时计算，不用定时器）：等待 → 执行中（进度增加）→ 结束 */
+  async function advance(j: MockJob) {
+    const job = j.job
+    const elapsed = Date.now() - new Date(job.createdAt).getTime()
+    const set = (status: JobStatus, patch: Partial<Job> = {}) =>
+      Object.assign(job, { status, finishedAt: now(), ...patch })
+    if (job.status === 'queued' && elapsed >= 300) {
+      Object.assign(job, { status: 'running', startedAt: now(), attempts: 1 })
+    }
+    if (job.status !== 'running') return
+    if (job.cancelRequested) return set('cancelled')
+    job.progress = Math.min(99, Math.floor(((elapsed - 300) / j.durationMs) * 100))
+    if (elapsed < 300 + j.durationMs) return
+    try {
+      const result = (await j.run?.(j.lang)) ?? {}
+      let resultFile: FileInfo | null = null
+      if (result.file) {
+        const blob = new Blob([result.file.content], {
+          type: result.file.contentType ?? 'text/csv',
+        })
+        resultFile = {
+          id: newId('f'),
+          name: result.file.name,
+          contentType: blob.type,
+          size: blob.size,
+          uploadedBy: job.createdBy ?? null,
+          createdAt: now(),
+        }
+        state.files.set(resultFile.id, { info: resultFile, blob })
+      }
+      set('succeeded', { progress: 100, message: result.message ?? null, resultFile })
+    } catch (e) {
+      set('failed', { errorMessage: e instanceof Error ? e.message : MESSAGES.jobFailed[j.lang] })
+    }
+  }
+
+  /**
+   * 提交模拟的后台任务（业务系统的 mock 接口中调用），返回值直接作为响应（202）：
+   * return system.submitJob(request, { type: 'customer.export', title: {...}, run: (lang) => ({ file }) })
+   */
+  function submitJob(request: Request, options: MockJobOptions) {
+    const user = currentUser(request)
+    const j: MockJob = {
+      job: {
+        id: newId('job'),
+        type: options.type,
+        status: 'queued',
+        progress: 0,
+        message: null,
+        resultFile: null,
+        errorMessage: null,
+        attempts: 0,
+        maxAttempts: 1,
+        cancelRequested: false,
+        createdBy: user?.id ?? null,
+        createdByName: user?.name ?? null,
+        createdAt: now(),
+        startedAt: null,
+        finishedAt: null,
+      },
+      title: options.title,
+      lang: langOf(request),
+      durationMs: options.durationMs ?? 2000,
+      run: options.run,
+    }
+    state.jobs.unshift(j)
+    return HttpResponse.json(jobJson(request, j), { status: 202 })
+  }
+
   return {
     handlers,
     reset,
@@ -875,6 +1060,7 @@ export function createSystemMocks(options: SystemMockOptions = {}) {
     created,
     touched,
     resolveCurrency,
+    submitJob,
     state,
   }
 }

@@ -7,8 +7,14 @@ import com.sorark.raku.system.audit.AuditListenerRegistrar;
 import com.sorark.raku.system.audit.AuditWriter;
 import com.sorark.raku.system.audit.EntityChangeListener;
 import com.sorark.raku.system.file.FileAccessPolicy;
+import com.sorark.raku.system.file.FileService;
 import com.sorark.raku.system.file.FileStorage;
 import com.sorark.raku.system.file.LocalFileStorage;
+import com.sorark.raku.system.job.JobHandler;
+import com.sorark.raku.system.job.JobScheduler;
+import com.sorark.raku.system.job.JobService;
+import com.sorark.raku.system.job.JobStore;
+import com.sorark.raku.system.job.JobWorker;
 import com.sorark.raku.system.permission.PermissionProvider;
 import com.sorark.raku.system.permission.PermissionRegistry;
 import com.sorark.raku.system.permission.SystemPermissions;
@@ -27,6 +33,7 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.boot.flyway.autoconfigure.FlywayMigrationStrategy;
 import org.springframework.boot.servlet.MultipartConfigFactory;
+import org.springframework.context.MessageSource;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.ComponentScan;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -48,6 +55,7 @@ import tools.jackson.databind.json.JsonMapper;
  *   <li>权限码由各模块的 {@link PermissionProvider} Bean 声明；每次请求按数据库中的角色计算权限
  *   <li>操作日志（{@code @AuditLog}）与字段级变更（{@code @Audited}）
  *   <li>文件上传：内容存放在 {@link FileStorage}（默认本地磁盘），元数据在 sys.file_object
+ *   <li>异步任务：{@link JobHandler} 声明处理，{@link JobService} 提交，{@link JobWorker} 在后台执行
  * </ul>
  */
 @AutoConfiguration(
@@ -135,6 +143,31 @@ public class RakuSystemAutoConfiguration {
         factory.setMaxFileSize(limit);
         factory.setMaxRequestSize(limit);
         return factory.createMultipartConfig();
+    }
+
+    // ---------- 异步任务 ----------
+
+    @Bean
+    JobStore jobStore(JdbcClient jdbcClient) {
+        return new JobStore(jdbcClient);
+    }
+
+    @Bean
+    JobWorker jobWorker(
+            List<JobHandler<?>> handlers,
+            JobStore store,
+            FileService files,
+            UserAuthorities authorities,
+            MessageSource messageSource,
+            JsonMapper jsonMapper,
+            RakuSystemProperties properties,
+            Clock clock) {
+        return new JobWorker(handlers, store, files, authorities, messageSource, jsonMapper, properties, clock);
+    }
+
+    @Bean
+    JobScheduler jobScheduler(JobService jobs, JobWorker worker, RakuSystemProperties properties, Clock clock) {
+        return new JobScheduler(jobs, worker, properties, clock);
     }
 
     // ---------- 权限 ----------

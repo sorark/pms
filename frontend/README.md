@@ -112,9 +112,19 @@ frontend/
 | `src/styles.css`                  | `@import '@sorark/raku/styles.css'`，之后覆盖主题 token                                                                                      |
 | `src/test/setup.ts`               | `import '@sorark/raku/testing'`                                                                                                              |
 | `src/routes/_layout/system/*.tsx` | 薄路由：`component: UsersPage / RolesPage / DeptsPage`（`@sorark/raku/system`）                                                              |
+| `src/routes/_layout/jobs.tsx`     | 薄路由：`validateSearch: jobSearchSchema`、`component: JobsPage`（顶栏任务中心的「查看全部」）                                               |
 | `src/config/menu.ts`              | `{ title: 'system.menu.group', children: systemMenuItems }` 加入系统管理菜单                                                                 |
 | `src/mocks/db.ts`                 | `createSystemMocks({ permissionGroups, roles, users, depts })`（`@sorark/raku/mocks`），本系统接口用 `system.authorize(request, 'xxx:edit')` |
 | `src/api/contract.ts`             | 用 `AssertEqual` 检查框架约定的登录结构与本系统后台一致                                                                                      |
+
+## 后台任务（导出、导入等耗时处理）
+
+后台在 `JobHandler` 中实现处理，业务接口调用 `JobService.submit` 后立即返回 `Job`（见根 README「后台任务」）。前端：
+
+- 提交：`const exportJob = useSubmitJob(customersApi.export)`（`@sorark/raku/system`），`exportJob.mutate(filters)`。会提示「已开始在后台处理」，用户可以继续操作。
+- 顶栏的任务中心（`AppShell` 自带）：显示处理中的件数和最近的任务（进度、下载结果、取消）。任务结束时弹出通知（完成时可直接下载），同时刷新页面上的数据（导入后列表自动更新）。
+- 任务一览 `/jobs`：`JobsPage`；有 `system:job:view` 权限时可以查看所有人的任务（含定时任务）。
+- mock：`system.submitJob(request, { type, title, durationMs, run: (lang) => ({ message, file }) })` 按经过的时间模拟进度，`run` 抛出 Error 时任务失败。示例见 sample 的 `mocks/jobs.ts`。
 
 ## 新增一个 CRUD 页面
 

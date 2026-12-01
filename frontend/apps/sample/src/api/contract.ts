@@ -9,8 +9,10 @@ import type {
   AuditChange,
   AuditLog,
   Dept,
+  Job,
   PasswordPolicy,
   PermissionGroup,
+  RecentJobs,
   Role,
   SysUser,
   UserOption,
@@ -31,4 +33,6 @@ export const _frameworkContract: [
   AssertEqual<PasswordPolicy, Schemas['PasswordPolicyResponse']>,
   AssertEqual<MoneySettings, Schemas['MoneySettings']>,
   AssertEqual<UserOption, Schemas['UserOption']>,
-] = [true, true, true, true, true, true, true, true, true, true, true, true]
+  AssertEqual<Job, Schemas['JobResponse']>,
+  AssertEqual<RecentJobs, Schemas['RecentJobs']>,
+] = [true, true, true, true, true, true, true, true, true, true, true, true, true, true]

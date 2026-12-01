@@ -62,21 +62,40 @@ public class FileService {
         if (ext.isEmpty() || !properties.file().allowedExtensions().contains(ext)) {
             throw ApiException.badRequest("error.fileTypeNotAllowed");
         }
+        try (var in = file.getInputStream()) {
+            return save(name, ext, in, file.getSize(), FileAccessPolicy.userId(auth));
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    /**
+     * 保存服务器端生成的文件（如异步任务的结果文件），不检查大小上限与扩展名白名单。
+     *
+     * @param owner 所有者（上传者），可为空
+     */
+    @Transactional
+    public FileResponse store(String name, InputStream content, long size, UUID owner) {
+        var safeName = sanitize(name);
+        return save(safeName, extension(safeName), content, size, owner);
+    }
+
+    private FileResponse save(String name, String ext, InputStream content, long size, UUID owner) {
         // 类型按扩展名判断，不信任浏览器提供的 Content-Type
         var contentType = MediaTypeFactory.getMediaType(name)
                 .orElse(MediaType.APPLICATION_OCTET_STREAM)
                 .toString();
-        var key = MONTH.format(clock.instant()) + "/" + UUID.randomUUID() + "." + ext;
+        var key = MONTH.format(clock.instant()) + "/" + UUID.randomUUID() + (ext.isEmpty() ? "" : "." + ext);
         String sha256;
-        try (var in = new DigestInputStream(file.getInputStream(), sha256Digest())) {
-            storage.put(key, in, file.getSize(), contentType);
+        try (var in = new DigestInputStream(content, sha256Digest())) {
+            storage.put(key, in, size, contentType);
             sha256 = HexFormat.of().formatHex(in.getMessageDigest().digest());
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
         try {
-            var saved = repository.save(
-                    new FileObject(key, name, contentType, file.getSize(), sha256, FileAccessPolicy.userId(auth)));
+            // 立即写入：同一事务中随后可能有 SQL 引用该文件（如任务的结果文件）
+            var saved = repository.saveAndFlush(new FileObject(key, name, contentType, size, sha256, owner));
             return FileResponse.from(saved);
         } catch (RuntimeException e) {
             deleteQuietly(key);

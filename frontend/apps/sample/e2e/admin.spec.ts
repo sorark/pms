@@ -249,6 +249,59 @@ test('操作日志：修改客户后，可在修改历史和操作日志中看�
   await expect(page.getByRole('dialog').getByRole('cell', { name: newName })).toBeVisible()
 })
 
+test('后台任务：导出完成后通知并下载；导入在后台登录，错误明细可下载', async ({ page }) => {
+  await login(page)
+  await nav(page).getByRole('button', { name: '业务示例' }).click()
+  await page.getByRole('link', { name: '客户管理' }).click()
+  await expect(page.getByText('共 57 条')).toBeVisible()
+
+  // 导出：提交后可以继续操作，顶栏显示处理中的件数，完成时通知（可直接下载）
+  await page.getByRole('button', { name: '导出' }).click()
+  await expect(page.getByText('「客户导出」已开始在后台处理')).toBeVisible()
+  await expect(page.getByRole('button', { name: '后台任务（1 件处理中）' })).toBeVisible()
+  const done = page.getByRole('listitem').filter({ hasText: '「客户导出」已完成' })
+  await expect(done).toBeVisible({ timeout: 10_000 })
+  await expect(done).toContainText('已导出 57 件客户')
+  const download = page.waitForEvent('download')
+  await done.getByRole('button', { name: '下载' }).click()
+  const file = await download
+  expect(file.suggestedFilename()).toBe('customers.csv')
+  const csv = await (await file.createReadStream()).toArray()
+  expect(Buffer.concat(csv).toString('utf8')).toContain('名称,邮箱,等级,状态')
+
+  // 导入：上传 CSV → 后台逐行登录 → 结果与错误明细
+  await page.getByRole('button', { name: '导入', exact: true }).click()
+  const dialog = page.getByRole('dialog', { name: '导入客户' })
+  await dialog.locator('input[type="file"]').setInputFiles({
+    name: 'customers.csv',
+    mimeType: 'text/csv',
+    buffer: Buffer.from(
+      '名称,邮箱,等级,状态,信用额度\n导入客户,e2e-import@example.com,key,active,1000\n重复,customer1@example.com,key,active,\n',
+    ),
+  })
+  await expect(dialog.getByRole('button', { name: '下载 customers.csv' })).toBeVisible()
+  await dialog.getByRole('button', { name: '导入' }).click()
+  await expect(dialog).toBeHidden()
+  await expect(page.getByText('「客户导入」已完成')).toBeVisible({ timeout: 10_000 })
+  await expect(page.getByText('成功 1 件，失败 1 件')).toBeVisible()
+  // 完成后列表自动刷新
+  await expect(page.getByText('共 58 条')).toBeVisible()
+
+  // 任务中心与任务一览
+  await page.getByRole('button', { name: '后台任务' }).click()
+  const center = page.getByRole('dialog')
+  await expect(center.locator('[data-slot=job-item]')).toHaveCount(2)
+  await expect(
+    center.getByRole('button', { name: '下载 customer-import-errors.csv' }),
+  ).toBeVisible()
+  await center.getByRole('button', { name: '查看全部' }).click()
+  await expect(page).toHaveURL(/\/jobs/)
+  await expect(center).toBeHidden()
+  await expect(page.getByRole('heading', { name: '后台任务' })).toBeVisible()
+  await expect(page.getByRole('row', { name: /客户导入.*成功 1 件，失败 1 件/ })).toBeVisible()
+  await expect(page.getByRole('row', { name: /客户导出.*已导出 57 件客户/ })).toBeVisible()
+})
+
 test('文件上传：选择后立即上传，可下载，不允许的类型会提示', async ({ page }) => {
   await login(page)
   await nav(page).getByRole('button', { name: '组件示例' }).click()

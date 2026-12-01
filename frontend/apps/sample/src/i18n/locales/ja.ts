@@ -32,6 +32,13 @@ const ja = {
     description:
       'サンプル業務モジュール：顧客の登録・編集・削除（crud-module の標準的な書き方の例）',
     create: '顧客を追加',
+    export: 'エクスポート',
+    import: 'インポート',
+    importTitle: '顧客のインポート',
+    importDescription:
+      'CSV ファイル（UTF-8）：1 行目は見出しで、列は名称、メールアドレス、ランク、ステータス、与信限度額の順です。ランク・ステータスはコード（key、active など）で、エクスポートファイルと同じ形式です。',
+    importFile: 'CSV ファイル',
+    importFileRequired: 'インポートするファイルを選択してください',
     edit: '顧客を編集',
     deleteConfirm: '顧客「{{name}}」を削除しますか？',
     selected: '{{count}} 件選択中',

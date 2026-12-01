@@ -2,6 +2,10 @@ package com.sorark.sample.customer;
 
 import com.sorark.raku.core.api.PageResult;
 import com.sorark.raku.system.audit.AuditLog;
+import com.sorark.raku.system.job.JobDtos.JobResponse;
+import com.sorark.raku.system.job.JobService;
+import com.sorark.sample.customer.CustomerDtos.CustomerExportRequest;
+import com.sorark.sample.customer.CustomerDtos.CustomerImportRequest;
 import com.sorark.sample.customer.CustomerDtos.CustomerQuery;
 import com.sorark.sample.customer.CustomerDtos.CustomerRequest;
 import com.sorark.sample.customer.CustomerDtos.CustomerResponse;
@@ -26,15 +30,35 @@ import org.springframework.web.bind.annotation.RestController;
 public class CustomerController {
 
     private final CustomerService service;
+    private final JobService jobs;
 
-    public CustomerController(CustomerService service) {
+    public CustomerController(CustomerService service, JobService jobs) {
         this.service = service;
+        this.jobs = jobs;
     }
 
     @GetMapping
     @PreAuthorize("hasAuthority('customer:view')")
     public PageResult<CustomerResponse> list(@ParameterObject CustomerQuery query) {
         return service.list(query);
+    }
+
+    /** 导出（CSV）：按列表的筛选条件在后台生成文件，完成后在任务中心下载 */
+    @PostMapping("/export")
+    @ResponseStatus(HttpStatus.ACCEPTED)
+    @PreAuthorize("hasAuthority('customer:view')")
+    @AuditLog(value = "customer.export", target = "job")
+    public JobResponse export(@RequestBody CustomerExportRequest request) {
+        return jobs.submit(CustomerExportJob.TYPE, request);
+    }
+
+    /** 导入（CSV）：在后台逐行登录，结果与错误明细在任务中心查看 */
+    @PostMapping("/import")
+    @ResponseStatus(HttpStatus.ACCEPTED)
+    @PreAuthorize("hasAuthority('customer:edit')")
+    @AuditLog(value = "customer.import", target = "job")
+    public JobResponse importCsv(@Valid @RequestBody CustomerImportRequest request) {
+        return jobs.submit(CustomerImportJob.TYPE, request);
     }
 
     @GetMapping("/{id}")

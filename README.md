@@ -112,7 +112,7 @@ backend/
 ├─ framework/
 │  ├─ raku-core/                    com.sorark.raku.core：统一错误、分页（Pageables）、多语言、OpenAPI
 │  ├─ raku-security/                com.sorark.raku.security：JWT、401/403（配置项 raku.security.*）
-│  └─ raku-system/                  com.sorark.raku.system：登录、用户、角色与权限、部门、操作日志、文件（配置项 raku.system.*）
+│  └─ raku-system/                  com.sorark.raku.system：登录、用户、角色与权限、部门、操作日志、文件、后台任务（配置项 raku.system.*）
 └─ apps/sample/                     com.sorark.sample
    ├─ customer/    业务示例：客户管理（实体、仓库、服务、接口）
    ├─ dashboard/   仪表盘
@@ -124,6 +124,13 @@ backend/
 
 - **操作日志**：接口加 `@AuditLog("模块.动作")` 即记录谁、何时、对什么、结果与耗时；实体加 `@Audited` 即在同一事务中记录字段级修改前后值。在「系统管理 → 操作日志」查看，单条数据的修改历史可嵌入业务页面（前端 `ChangeHistory`）。
 - **文件上传**：`/api/files`。默认保存在本地目录 `raku.system.file.local-dir`（默认 `./data/files`），单个文件上限 `raku.system.file.max-size`（默认 20MB），只允许 `raku.system.file.allowed-extensions` 中的扩展名；下载需要登录。上线 AWS 前需提供基于 S3 的 `FileStorage` 实现（ECS 容器的本地磁盘不持久）。
+- **后台任务**（`raku-system` 的 `job`）：导出、导入、定时批处理、发送通知等耗时处理。实现 `JobHandler<参数>` Bean（`type()`、`run(params, ctx)`），在业务接口中检查权限后调用 `JobService.submit(type, params)`，立即返回 `JobResponse`（202）。
+  - 任务保存在 `sys.job`，由各服务器的 `JobWorker` 用 `for update skip locked` 领取执行，多台服务器也只执行一次；服务器重启不丢任务，心跳超时（`raku.system.job.stale-timeout`，默认 5 分钟）的任务被回收。
+  - 以提交人的身份与语言执行（权限、创建人、文案照常），不在事务中执行（需要时调用 Service）。`ctx.progress(done, total)` 报告进度并检查取消，`ctx.writeResult(文件名, out -> ...)` 生成结果文件，`ctx.message(key, args...)` 写结果说明。CSV 用 raku-core 的 `CsvWriter` / `CsvReader`（UTF-8 BOM、防公式注入）。
+  - 抛出 `ApiException` 视为业务错误（不重试）；其他异常按 `maxAttempts()` 重试（间隔 `raku.system.job.retry-delay`），最终失败时只显示通用信息，详情在服务器日志。
+  - 定时任务：`raku.system.job.schedules: [{type, cron}]`（时区为 `raku.system.time-zone`），到时刻生成一条任务，多台服务器也只生成一条；停机期间错过的时刻不补做。
+  - 任务名称的文案 key 为 `job.type.<type>`。`raku.system.job.enabled=false` 时本服务器不执行任务（集成测试中用 `JobWorker.runPending()` 同步执行）。
+  - 查询 / 取消：`/api/jobs`（自己的任务；他人的需要 `system:job:view` / `system:job:edit`）。发送邮件需要 `spring-boot-starter-mail`（新增依赖，使用时再加）。
 
 在业务系统中新增一个模块：在 `com.sorark.<系统>.<模块>` 下按 `customer/` 的结构建 实体 / Repository / Service / Controller / Dtos，写 Flyway 迁移脚本，接口加 `@PreAuthorize`，在本系统的 `PermissionProvider` 中登记新权限码，然后补集成测试（详见 `.claude/skills/crud-module`）。
 

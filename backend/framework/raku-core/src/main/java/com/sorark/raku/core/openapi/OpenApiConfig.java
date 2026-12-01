@@ -10,6 +10,7 @@ import io.swagger.v3.oas.models.security.SecurityScheme;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.Currency;
+import java.util.List;
 import org.springdoc.core.customizers.OpenApiCustomizer;
 import org.springdoc.core.utils.SpringDocUtils;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
@@ -63,15 +64,36 @@ public class OpenApiConfig {
         return openApi -> {
             if (openApi.getComponents() == null || openApi.getComponents().getSchemas() == null) return;
             for (Schema<?> schema : openApi.getComponents().getSchemas().values()) {
-                if (schema.getProperties() == null || schema.getRequired() != null) continue;
-                var required = new ArrayList<String>();
-                schema.getProperties().forEach((name, prop) -> {
-                    boolean nullable = Boolean.TRUE.equals(prop.getNullable())
-                            || (prop.getTypes() != null && prop.getTypes().contains("null"));
-                    if (!nullable) required.add(name);
-                });
-                schema.setRequired(required);
+                if (schema.getProperties() == null) continue;
+                if (schema.getRequired() == null) {
+                    var required = new ArrayList<String>();
+                    schema.getProperties().forEach((name, prop) -> {
+                        boolean nullable = Boolean.TRUE.equals(prop.getNullable())
+                                || (prop.getTypes() != null && prop.getTypes().contains("null"));
+                        if (!nullable) required.add(name);
+                    });
+                    schema.setRequired(required);
+                }
+                schema.getProperties().replaceAll((name, prop) -> nullableRef(prop));
             }
         };
+    }
+
+    /**
+     * 可为空的对象字段（@Schema(nullable = true) 标注的 DTO 类型）：springdoc 输出为
+     * {"type": "null", "$ref": ...}，生成器会忽略 null。改为 anyOf [$ref, null]，前端类型为 X | null。
+     */
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    private static Schema nullableRef(Schema prop) {
+        if (prop.get$ref() == null
+                || prop.getTypes() == null
+                || !prop.getTypes().contains("null")) return prop;
+        var ref = new Schema<>().$ref(prop.get$ref());
+        var nullType = new Schema<>();
+        nullType.addType("null");
+        var wrapped = new Schema<>();
+        wrapped.setAnyOf(List.of(ref, nullType));
+        wrapped.setDescription(prop.getDescription());
+        return wrapped;
     }
 }

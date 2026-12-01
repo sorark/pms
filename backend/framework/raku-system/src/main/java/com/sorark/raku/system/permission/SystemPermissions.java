@@ -17,6 +17,10 @@ public final class SystemPermissions implements PermissionProvider {
     public static final String DEPT_VIEW = "system:dept:view";
     public static final String DEPT_EDIT = "system:dept:edit";
     public static final String AUDIT_VIEW = "system:audit:view";
+    /** 查看所有人的异步任务（含定时任务）；自己提交的任务无需权限 */
+    public static final String JOB_VIEW = "system:job:view";
+    /** 取消他人的异步任务 */
+    public static final String JOB_EDIT = "system:job:edit";
 
     @Override
     public List<PermissionGroup> permissionGroups() {
@@ -36,6 +40,11 @@ public final class SystemPermissions implements PermissionProvider {
                         "permission.system.dept",
                         item(DEPT_VIEW, "permission.view"),
                         item(DEPT_EDIT, "permission.edit")),
-                PermissionGroup.of("system:audit", "permission.system.audit", item(AUDIT_VIEW, "permission.view")));
+                PermissionGroup.of("system:audit", "permission.system.audit", item(AUDIT_VIEW, "permission.view")),
+                PermissionGroup.of(
+                        "system:job",
+                        "permission.system.job",
+                        item(JOB_VIEW, "permission.view"),
+                        item(JOB_EDIT, "permission.edit")));
     }
 }

@@ -1,7 +1,14 @@
 import { createFileRoute } from '@tanstack/react-router'
 import type { SortingState } from '@tanstack/react-table'
 import { format } from 'date-fns'
-import { HistoryIcon, PencilIcon, PlusIcon, Trash2Icon } from 'lucide-react'
+import {
+  DownloadIcon,
+  HistoryIcon,
+  PencilIcon,
+  PlusIcon,
+  Trash2Icon,
+  UploadIcon,
+} from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { z } from 'zod'
@@ -12,6 +19,7 @@ import {
   DataTable,
   DataTableColumnHeader,
   EnumTag,
+  FileUpload,
   mapToOptions,
   ModalForm,
   PageContainer,
@@ -29,10 +37,21 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@sorark/raku/ui/dialog'
-import { ChangeHistory, SYSTEM_PERMISSIONS, type ChangeLabels } from '@sorark/raku/system'
-import { currencyOptions, requirePermission, useAccess, useMoneySettings } from '@sorark/raku/core'
-import { useLocale } from '@sorark/raku/i18n'
-import { customerHooks } from '@/services/customers'
+import {
+  ChangeHistory,
+  SYSTEM_PERMISSIONS,
+  useSubmitJob,
+  type ChangeLabels,
+} from '@sorark/raku/system'
+import {
+  currencyOptions,
+  requirePermission,
+  useAccess,
+  useMoneySettings,
+  type FileInfo,
+} from '@sorark/raku/core'
+import { useLocale, zodMsg } from '@sorark/raku/i18n'
+import { customerHooks, customersApi } from '@/services/customers'
 import {
   CUSTOMER_LEVELS,
   CUSTOMER_STATUSES,
@@ -65,6 +84,10 @@ const STATUS_COLORS = { active: 'success', inactive: 'error' } as const
 
 const EMPTY: Customer[] = []
 
+const importSchema = z.object({
+  files: z.array(z.custom<FileInfo>()).length(1, zodMsg('customer.importFileRequired')),
+})
+
 const toSorting = (sort?: string): SortingState => {
   if (!sort) return []
   const [id, dir] = sort.split('.')
@@ -96,6 +119,10 @@ function CustomersPage() {
   const [editing, setEditing] = useState<Customer | 'new' | null>(null)
   const [selected, setSelected] = useState<Customer[]>([])
   const [historyOf, setHistoryOf] = useState<Customer | null>(null)
+  const [importing, setImporting] = useState(false)
+  const exportJob = useSubmitJob(customersApi.export)
+  // 导入完成时，框架会刷新页面上的数据（列表中出现导入的客户）
+  const importJob = useSubmitJob(customersApi.import)
 
   const setSearch = (patch: Partial<CustomerSearch>) =>
     navigate({ search: (prev) => ({ ...prev, ...patch }), replace: true })
@@ -251,12 +278,27 @@ function CustomersPage() {
       title={t('customer.title')}
       description={t('customer.description')}
       extra={
-        <Access permission="customer:edit">
-          <Button onClick={() => setEditing('new')}>
-            <PlusIcon />
-            {t('customer.create')}
+        <div className="flex flex-wrap gap-2">
+          {/* 导出、导入在后台执行：提交后可以继续操作，完成时通知，结果在顶栏的后台任务中下载 */}
+          <Button
+            variant="outline"
+            loading={exportJob.isPending}
+            onClick={() => exportJob.mutate({ keyword, level, status })}
+          >
+            <DownloadIcon />
+            {t('customer.export')}
           </Button>
-        </Access>
+          <Access permission="customer:edit">
+            <Button variant="outline" onClick={() => setImporting(true)}>
+              <UploadIcon />
+              {t('customer.import')}
+            </Button>
+            <Button onClick={() => setEditing('new')}>
+              <PlusIcon />
+              {t('customer.create')}
+            </Button>
+          </Access>
+        </div>
       }
     >
       <SearchForm
@@ -331,6 +373,31 @@ function CustomersPage() {
             ? update.mutateAsync({ id: editingCustomer.id, data: values })
             : create.mutateAsync(values)
         }
+      />
+      <ModalForm
+        title={t('customer.importTitle')}
+        description={t('customer.importDescription')}
+        open={importing}
+        onOpenChange={setImporting}
+        schema={importSchema}
+        defaultValues={{ files: [] }}
+        fields={[
+          {
+            name: 'files',
+            label: t('customer.importFile'),
+            required: true,
+            render: (field) => (
+              <FileUpload
+                value={field.value as FileInfo[]}
+                onChange={field.onChange}
+                accept=".csv"
+                maxCount={1}
+              />
+            ),
+          },
+        ]}
+        submitText={t('customer.import')}
+        onSubmit={({ files }) => importJob.mutateAsync(files[0].id)}
       />
       <Dialog open={historyOf !== null} onOpenChange={(o) => !o && setHistoryOf(null)}>
         <DialogContent className="sm:max-w-2xl">

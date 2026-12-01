@@ -13,9 +13,10 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 
 /** 集成测试基类：真实 PostgreSQL（Testcontainers）+ 演示数据，每个测试结束后回滚。 */
-@SpringBootTest(properties = "raku.system.file.local-dir=target/test-files")
+// 异步任务不在后台线程执行：测试中用 JobWorker.runPending() 在测试事务内同步执行
+@SpringBootTest(properties = {"raku.system.file.local-dir=target/test-files", "raku.system.job.enabled=false"})
 @AutoConfigureMockMvc
-@Import(TestcontainersConfiguration.class)
+@Import({TestcontainersConfiguration.class, TestJobs.class})
 @Transactional
 public abstract class ApiTestSupport {
 
