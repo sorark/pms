@@ -17,7 +17,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## 常用命令
 
-统一入口（仓库任意目录）：`mise run dev`（前端 + MSW mock）、`mise run dev:api`（后台 :8080，自动拉起 compose.yaml 中的 PostgreSQL）、`mise run dev:web`（前端连真实后台）、`mise run lint`、`mise run test`、`mise run test:e2e`、`mise run build`、`mise run api:gen`、`mise tasks`。
+统一入口（仓库任意目录）：`mise run dev`（sample 前端 + MSW mock）、`mise run dev:api`（sample 后台 :8080，自动拉起 compose.yaml 中的 PostgreSQL）、`mise run dev:web`（前端连真实后台）；PMS 为 `mise run pms:dev` / `pms:api`（:8081，数据库 `backend/apps/pms/compose.yaml` :5433）/ `pms:web`（:5174）/ `pms:api:gen`、`mise run lint`、`mise run test`、`mise run test:e2e`、`mise run build`、`mise run api:gen`、`mise tasks`。
 
 前端（`frontend/` 下）：
 

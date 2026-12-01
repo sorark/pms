@@ -30,7 +30,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * 空库时写入演示数据（与前端 MSW mock 数据一致）：部门、角色（编辑 / 访客）、演示账号 viewer、示例用户、57 个客户。
+ * 空库时写入演示数据（与前端 MSW mock 数据一致）：角色（编辑 / 访客）、演示账号 viewer、示例用户、57 个客户。
  * 超级管理员 admin 由框架的 AdminBootstrap 创建（raku.system.bootstrap-admin-password）。
  * 生产环境设置 APP_DEMO_DATA=false 关闭。
  */

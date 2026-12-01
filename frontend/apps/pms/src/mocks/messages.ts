@@ -1,0 +1,46 @@
+/** 本系统接口的本地化错误信息（与后台 messages*.properties 一致；框架接口的错误由 @sorark/raku/mocks 提供） */
+export const MESSAGES = {
+  codeExists: {
+    'zh-CN': '该编码已被使用',
+    ja: 'このコードは既に使用されています',
+    en: 'This code is already in use',
+  },
+  emailExists: {
+    'zh-CN': '该邮箱已被使用',
+    ja: 'このメールアドレスは既に使用されています',
+    en: 'This email is already in use',
+  },
+  deptNotFound: { 'zh-CN': '部门不存在', ja: '部署が存在しません', en: 'Department not found' },
+  deptHasChildren: {
+    'zh-CN': '请先删除下级部门',
+    ja: '先に下位部署を削除してください',
+    en: 'Delete the sub-departments first',
+  },
+  deptHasEmployees: {
+    'zh-CN': '该部门下还有社员',
+    ja: 'この部署にはまだ社員が所属しています',
+    en: 'This department still has employees',
+  },
+  deptParentInvalid: {
+    'zh-CN': '不能把部门移动到自己或下级部门下',
+    ja: '部署を自身またはその下位部署の配下に移動することはできません',
+    en: 'A department cannot be moved under itself or its sub-departments',
+  },
+  positionNotFound: { 'zh-CN': '职务不存在', ja: '役職が存在しません', en: 'Position not found' },
+  positionInUse: {
+    'zh-CN': '该职务已分配给社员',
+    ja: 'この役職は社員に割り当てられています',
+    en: 'This position is assigned to employees',
+  },
+  employeeNotFound: { 'zh-CN': '社员不存在', ja: '社員が存在しません', en: 'Employee not found' },
+  retireBeforeHire: {
+    'zh-CN': '离职日不能早于入职日',
+    ja: '退職日は入社日以降の日付を入力してください',
+    en: 'The leaving date cannot be earlier than the joining date',
+  },
+  userLinked: {
+    'zh-CN': '该账号已关联到其他社员',
+    ja: 'このアカウントは既に他の社員に紐付けられています',
+    en: 'This account is already linked to another employee',
+  },
+}

@@ -1,0 +1,90 @@
+import type { Widen } from '@sorark/raku/i18n'
+
+/**
+ * PMS 文案（简体中文，基准语言）。框架通用文案（common、table、validation 等）由 @sorark/raku 提供，
+ * 这里只放本系统的文案，顶层 key 不能与框架重名。
+ */
+const zhCN = {
+  app: {
+    name: 'PMS',
+    demoAccounts: '开发用账号 admin / admin123、hr / viewer123（人事）、viewer / viewer123（只读）',
+  },
+  menu: {
+    personnel: '人员管理',
+    employees: '社员',
+    depts: '部门',
+    positions: '职务',
+  },
+  /** 本系统的业务校验文案（与后台 messages 一致） */
+  rules: {
+    codeFormat: '只能包含字母、数字、_ 和 -',
+    range: '请输入 0～9999 的整数',
+    kana: '请输入全角片假名',
+    romaji: "只能包含字母、空格和 . , ' -",
+    phone: '只能包含数字和 + - ( )',
+    postalCode: '请按 123-4567 的格式输入',
+  },
+  dept: {
+    title: '部门管理',
+    description: '组织结构（可分上下级）。按部门查询社员时包含下级部门',
+    create: '新建部门',
+    createChild: '新建下级部门',
+    edit: '编辑部门',
+    deleteConfirm: '删除部门「{{name}}」？',
+    root: '（无，作为最上级）',
+    fields: { code: '部门编码', name: '部门名称', parent: '上级部门', sort: '排序' },
+  },
+  position: {
+    title: '职务管理',
+    description: '社员的职务。排序小的在前（一般按职位从高到低）',
+    create: '新建职务',
+    edit: '编辑职务',
+    deleteConfirm: '删除职务「{{name}}」？',
+    fields: { code: '职务编码', name: '职务名称', sort: '排序' },
+  },
+  employee: {
+    title: '社员管理',
+    description: '正式员工、合同工、个人事业主、BP（合作公司人员）。登录账号可以不关联',
+    create: '新建社员',
+    edit: '编辑社员「{{name}}」',
+    deleteConfirm: '删除社员「{{name}}」？',
+    keyword: '关键字',
+    keywordPlaceholder: '编码、姓名、片假名、罗马字、邮箱',
+    retireBeforeHire: '离职日不能早于入职日',
+    sections: { basic: '基本信息', affiliation: '所属与在职', contact: '联系方式', other: '其他' },
+    fields: {
+      code: '社员编码',
+      type: '社员类别',
+      name: '姓名',
+      nameKana: '姓名（片假名）',
+      nameRomaji: '罗马字',
+      gender: '性别',
+      birthDate: '出生日期',
+      dept: '部门',
+      position: '职务',
+      company: '所属公司',
+      hireDate: '入职日',
+      retireDate: '离职日',
+      status: '在职状态',
+      email: '公司邮箱',
+      phone: '电话号码',
+      postalCode: '邮政编码',
+      address: '住址',
+      nearestStation: '最近车站',
+      user: '登录账号',
+      note: '备注',
+    },
+    hints: {
+      nameKana: '平假名、半角片假名会自动转换',
+      company: 'BP、个人事业主的合同方',
+      retireDate: '离职日之后视为离职',
+    },
+    types: { regular: '正式员工', contract: '合同工', freelance: '个人事业主', partner: 'BP' },
+    genders: { male: '男', female: '女', other: '其他' },
+    statuses: { active: '在职', retired: '离职' },
+  },
+} as const
+
+export default zhCN
+
+export type AppMessages = Widen<typeof zhCN>

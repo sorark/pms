@@ -1,0 +1,350 @@
+import { delay, http, HttpResponse } from 'msw'
+import type { AuditFields } from '@sorark/raku/core'
+import { checkVersion, mockError, versionParam } from '@sorark/raku/mocks'
+import type { Dept, DeptFormValues } from '@/types/dept'
+import type { Employee, EmployeeFormValues } from '@/types/employee'
+import type { Position, PositionFormValues } from '@/types/position'
+import { db, employeeStatus, system } from '@/mocks/db'
+import { MESSAGES } from '@/mocks/messages'
+
+const API = '*/api'
+
+const sameCode = (a: string, b: string) => a.toLowerCase() === b.toLowerCase()
+const newId = (prefix: string) => `${prefix}-new-${db.nextId++}`
+
+/** 部署自身及所有下位部署 */
+function selfAndDescendants(id: string) {
+  const ids = new Set([id])
+  let changed = true
+  while (changed) {
+    changed = false
+    for (const d of db.depts) {
+      if (d.parentId && ids.has(d.parentId) && !ids.has(d.id)) {
+        ids.add(d.id)
+        changed = true
+      }
+    }
+  }
+  return ids
+}
+
+const usernameOf = (userId?: string | null) =>
+  (userId && system.state.users.find((u) => u.id === userId)?.username) || null
+
+/** 与后台 EmployeeService.validate 相同的业务检查 */
+function validateEmployee(request: Request, data: EmployeeFormValues, id?: string) {
+  if (data.retireDate && data.retireDate < data.hireDate)
+    return mockError(request, MESSAGES.retireBeforeHire, 400, 'retireDate')
+  const others = db.employees.filter((e) => e.id !== id)
+  if (others.some((e) => sameCode(e.code, data.code)))
+    return mockError(request, MESSAGES.codeExists, 409, 'code')
+  if (data.email && others.some((e) => e.email && sameCode(e.email, data.email!)))
+    return mockError(request, MESSAGES.emailExists, 409, 'email')
+  if (data.deptId && !db.depts.some((d) => d.id === data.deptId))
+    return mockError(request, MESSAGES.deptNotFound, 400, 'deptId')
+  if (data.positionId && !db.positions.some((p) => p.id === data.positionId))
+    return mockError(request, MESSAGES.positionNotFound, 400, 'positionId')
+  if (data.userId && others.some((e) => e.userId === data.userId))
+    return mockError(request, MESSAGES.userLinked, 409, 'userId')
+  return null
+}
+
+function toEmployee(
+  data: EmployeeFormValues,
+): Omit<Employee, 'id' | 'version' | keyof AuditFields> {
+  return {
+    ...data,
+    nameRomaji: data.nameRomaji ?? null,
+    gender: data.gender ?? null,
+    birthDate: data.birthDate ?? null,
+    deptId: data.deptId ?? null,
+    positionId: data.positionId ?? null,
+    company: data.company ?? null,
+    retireDate: data.retireDate ?? null,
+    email: data.email ?? null,
+    phone: data.phone ?? null,
+    postalCode: data.postalCode ?? null,
+    address: data.address ?? null,
+    nearestStation: data.nearestStation ?? null,
+    userId: data.userId ?? null,
+    note: data.note ?? null,
+    status: employeeStatus(data.retireDate),
+    username: usernameOf(data.userId),
+  }
+}
+
+export const handlers = [
+  // 登录、用户、角色等（框架）
+  ...system.handlers,
+
+  // ---------- 部署 ----------
+  http.get(`${API}/depts`, ({ request }) => {
+    const denied = system.authorize(request)
+    if (denied) return denied
+    return HttpResponse.json(
+      [...db.depts].sort((a, b) => a.sort - b.sort || a.code.localeCompare(b.code)),
+    )
+  }),
+  http.post(`${API}/depts`, async ({ request }) => {
+    const denied = system.authorize(request, 'dept:edit')
+    if (denied) return denied
+    const data = (await request.json()) as DeptFormValues
+    if (data.parentId && !db.depts.some((d) => d.id === data.parentId))
+      return mockError(request, MESSAGES.deptNotFound, 400, 'parentId')
+    if (db.depts.some((d) => sameCode(d.code, data.code)))
+      return mockError(request, MESSAGES.codeExists, 409, 'code')
+    const dept: Dept = {
+      ...data,
+      parentId: data.parentId ?? null,
+      id: newId('d'),
+      version: 0,
+      ...system.created(request),
+    }
+    db.depts.push(dept)
+    system.audit(request, {
+      action: 'dept.create',
+      targetType: 'dept',
+      targetId: dept.id,
+      after: dept,
+    })
+    return HttpResponse.json(dept, { status: 201 })
+  }),
+  http.put(`${API}/depts/:id`, async ({ params, request }) => {
+    const denied = system.authorize(request, 'dept:edit')
+    if (denied) return denied
+    const data = (await request.json()) as DeptFormValues
+    const idx = db.depts.findIndex((d) => d.id === params.id)
+    if (idx < 0) return mockError(request, MESSAGES.deptNotFound, 404)
+    const before = db.depts[idx]
+    const conflict = checkVersion(request, before, data)
+    if (conflict) return conflict
+    if (data.parentId) {
+      if (!db.depts.some((d) => d.id === data.parentId))
+        return mockError(request, MESSAGES.deptNotFound, 400, 'parentId')
+      if (selfAndDescendants(before.id).has(data.parentId))
+        return mockError(request, MESSAGES.deptParentInvalid, 400, 'parentId')
+    }
+    if (db.depts.some((d) => d.id !== before.id && sameCode(d.code, data.code)))
+      return mockError(request, MESSAGES.codeExists, 409, 'code')
+    db.depts[idx] = {
+      ...before,
+      ...data,
+      parentId: data.parentId ?? null,
+      version: before.version + 1,
+      ...system.touched(request),
+    }
+    system.audit(request, {
+      action: 'dept.update',
+      targetType: 'dept',
+      targetId: before.id,
+      before,
+      after: db.depts[idx],
+    })
+    return HttpResponse.json(db.depts[idx])
+  }),
+  http.delete(`${API}/depts/:id`, ({ params, request }) => {
+    const denied = system.authorize(request, 'dept:edit')
+    if (denied) return denied
+    const before = db.depts.find((d) => d.id === params.id)
+    if (!before) return mockError(request, MESSAGES.deptNotFound, 404)
+    const conflict = checkVersion(request, before, versionParam(request))
+    if (conflict) return conflict
+    if (db.depts.some((d) => d.parentId === before.id))
+      return mockError(request, MESSAGES.deptHasChildren, 409)
+    if (db.employees.some((e) => e.deptId === before.id))
+      return mockError(request, MESSAGES.deptHasEmployees, 409)
+    db.depts = db.depts.filter((d) => d.id !== before.id)
+    system.audit(request, {
+      action: 'dept.delete',
+      targetType: 'dept',
+      targetId: before.id,
+      before,
+    })
+    return new HttpResponse(null, { status: 204 })
+  }),
+
+  // ---------- 役職 ----------
+  http.get(`${API}/positions`, ({ request }) => {
+    const denied = system.authorize(request)
+    if (denied) return denied
+    return HttpResponse.json(
+      [...db.positions].sort((a, b) => a.sort - b.sort || a.code.localeCompare(b.code)),
+    )
+  }),
+  http.post(`${API}/positions`, async ({ request }) => {
+    const denied = system.authorize(request, 'position:edit')
+    if (denied) return denied
+    const data = (await request.json()) as PositionFormValues
+    if (db.positions.some((p) => sameCode(p.code, data.code)))
+      return mockError(request, MESSAGES.codeExists, 409, 'code')
+    const position: Position = { ...data, id: newId('p'), version: 0, ...system.created(request) }
+    db.positions.push(position)
+    system.audit(request, {
+      action: 'position.create',
+      targetType: 'position',
+      targetId: position.id,
+      after: position,
+    })
+    return HttpResponse.json(position, { status: 201 })
+  }),
+  http.put(`${API}/positions/:id`, async ({ params, request }) => {
+    const denied = system.authorize(request, 'position:edit')
+    if (denied) return denied
+    const data = (await request.json()) as PositionFormValues
+    const idx = db.positions.findIndex((p) => p.id === params.id)
+    if (idx < 0) return mockError(request, MESSAGES.positionNotFound, 404)
+    const before = db.positions[idx]
+    const conflict = checkVersion(request, before, data)
+    if (conflict) return conflict
+    if (db.positions.some((p) => p.id !== before.id && sameCode(p.code, data.code)))
+      return mockError(request, MESSAGES.codeExists, 409, 'code')
+    db.positions[idx] = {
+      ...before,
+      ...data,
+      version: before.version + 1,
+      ...system.touched(request),
+    }
+    system.audit(request, {
+      action: 'position.update',
+      targetType: 'position',
+      targetId: before.id,
+      before,
+      after: db.positions[idx],
+    })
+    return HttpResponse.json(db.positions[idx])
+  }),
+  http.delete(`${API}/positions/:id`, ({ params, request }) => {
+    const denied = system.authorize(request, 'position:edit')
+    if (denied) return denied
+    const before = db.positions.find((p) => p.id === params.id)
+    if (!before) return mockError(request, MESSAGES.positionNotFound, 404)
+    const conflict = checkVersion(request, before, versionParam(request))
+    if (conflict) return conflict
+    if (db.employees.some((e) => e.positionId === before.id))
+      return mockError(request, MESSAGES.positionInUse, 409)
+    db.positions = db.positions.filter((p) => p.id !== before.id)
+    system.audit(request, {
+      action: 'position.delete',
+      targetType: 'position',
+      targetId: before.id,
+      before,
+    })
+    return new HttpResponse(null, { status: 204 })
+  }),
+
+  // ---------- 社員 ----------
+  http.get(`${API}/employees`, async ({ request }) => {
+    const denied = system.authorize(request, 'employee:view')
+    if (denied) return denied
+    await delay(200)
+    const url = new URL(request.url)
+    const q = (name: string) => url.searchParams.get(name) || undefined
+    const page = Number(q('page') ?? 1)
+    const pageSize = Number(q('pageSize') ?? 10)
+    const keyword = q('keyword')?.toLowerCase()
+    const type = q('type')
+    const deptId = q('deptId')
+    const positionId = q('positionId')
+    const status = q('status')
+    const depts = deptId ? selfAndDescendants(deptId) : null
+    // 在籍状态按今天重新计算（与后台一致）
+    let list = db.employees
+      .map((e) => ({ ...e, status: employeeStatus(e.retireDate) }))
+      .filter(
+        (e) =>
+          (!keyword ||
+            [e.code, e.name, e.nameKana, e.nameRomaji ?? '', e.email ?? ''].some((v) =>
+              v.toLowerCase().includes(keyword),
+            )) &&
+          (!type || e.type === type) &&
+          (!depts || (e.deptId && depts.has(e.deptId))) &&
+          (!positionId || e.positionId === positionId) &&
+          (!status || e.status === status),
+      )
+    const [field, dir] = (q('sort') ?? 'code.asc').split('.') as [keyof Employee, string]
+    list = [...list].sort((a, b) => {
+      const x = String(a[field] ?? '')
+      const y = String(b[field] ?? '')
+      return (x > y ? 1 : x < y ? -1 : a.id.localeCompare(b.id)) * (dir === 'desc' ? -1 : 1)
+    })
+    return HttpResponse.json({
+      list: list.slice((page - 1) * pageSize, page * pageSize),
+      total: list.length,
+      page,
+      pageSize,
+    })
+  }),
+  http.get(`${API}/employees/:id`, ({ params, request }) => {
+    const denied = system.authorize(request, 'employee:view')
+    if (denied) return denied
+    const employee = db.employees.find((e) => e.id === params.id)
+    return employee
+      ? HttpResponse.json(employee)
+      : mockError(request, MESSAGES.employeeNotFound, 404)
+  }),
+  http.post(`${API}/employees`, async ({ request }) => {
+    const denied = system.authorize(request, 'employee:edit')
+    if (denied) return denied
+    await delay(200)
+    const data = (await request.json()) as EmployeeFormValues
+    const invalid = validateEmployee(request, data)
+    if (invalid) return invalid
+    const employee: Employee = {
+      ...toEmployee(data),
+      id: newId('e'),
+      version: 0,
+      ...system.created(request),
+    }
+    db.employees.push(employee)
+    system.audit(request, {
+      action: 'employee.create',
+      targetType: 'employee',
+      targetId: employee.id,
+      after: employee,
+    })
+    return HttpResponse.json(employee, { status: 201 })
+  }),
+  http.put(`${API}/employees/:id`, async ({ params, request }) => {
+    const denied = system.authorize(request, 'employee:edit')
+    if (denied) return denied
+    await delay(200)
+    const data = (await request.json()) as EmployeeFormValues
+    const idx = db.employees.findIndex((e) => e.id === params.id)
+    if (idx < 0) return mockError(request, MESSAGES.employeeNotFound, 404)
+    const before = db.employees[idx]
+    const conflict = checkVersion(request, before, data)
+    if (conflict) return conflict
+    const invalid = validateEmployee(request, data, before.id)
+    if (invalid) return invalid
+    db.employees[idx] = {
+      ...before,
+      ...toEmployee(data),
+      version: before.version + 1,
+      ...system.touched(request),
+    }
+    system.audit(request, {
+      action: 'employee.update',
+      targetType: 'employee',
+      targetId: before.id,
+      before,
+      after: db.employees[idx],
+    })
+    return HttpResponse.json(db.employees[idx])
+  }),
+  http.delete(`${API}/employees/:id`, ({ params, request }) => {
+    const denied = system.authorize(request, 'employee:edit')
+    if (denied) return denied
+    const before = db.employees.find((e) => e.id === params.id)
+    if (!before) return mockError(request, MESSAGES.employeeNotFound, 404)
+    const conflict = checkVersion(request, before, versionParam(request))
+    if (conflict) return conflict
+    db.employees = db.employees.filter((e) => e.id !== before.id)
+    system.audit(request, {
+      action: 'employee.delete',
+      targetType: 'employee',
+      targetId: before.id,
+      before,
+    })
+    return new HttpResponse(null, { status: 204 })
+  }),
+]

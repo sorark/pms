@@ -1,0 +1,191 @@
+package com.sorark.pms.employee;
+
+import com.sorark.pms.dept.DeptRepository;
+import com.sorark.pms.dept.DeptService;
+import com.sorark.pms.employee.EmployeeDtos.EmployeeQuery;
+import com.sorark.pms.employee.EmployeeDtos.EmployeeRequest;
+import com.sorark.pms.employee.EmployeeDtos.EmployeeResponse;
+import com.sorark.pms.position.PositionRepository;
+import com.sorark.raku.core.api.PageResult;
+import com.sorark.raku.core.api.Pageables;
+import com.sorark.raku.core.error.ApiException;
+import com.sorark.raku.core.error.OptimisticLock;
+import com.sorark.raku.system.RakuSystemProperties;
+import com.sorark.raku.system.user.SysUserRepository;
+import com.sorark.raku.system.user.UserNames;
+import java.time.Clock;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.UUID;
+import java.util.function.Supplier;
+import org.springframework.data.jpa.domain.Specification;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+@Transactional(readOnly = true)
+public class EmployeeService {
+
+    /** 允许排序的字段白名单 */
+    private static final Set<String> SORTABLE =
+            Set.of("code", "name", "nameKana", "hireDate", "retireDate", "createdAt", "updatedAt");
+
+    private final EmployeeRepository repository;
+    private final DeptRepository depts;
+    private final DeptService deptService;
+    private final PositionRepository positions;
+    private final SysUserRepository users;
+    private final UserNames userNames;
+    private final RakuSystemProperties system;
+    private final Clock clock;
+
+    public EmployeeService(
+            EmployeeRepository repository,
+            DeptRepository depts,
+            DeptService deptService,
+            PositionRepository positions,
+            SysUserRepository users,
+            UserNames userNames,
+            RakuSystemProperties system,
+            Clock clock) {
+        this.repository = repository;
+        this.depts = depts;
+        this.deptService = deptService;
+        this.positions = positions;
+        this.users = users;
+        this.userNames = userNames;
+        this.system = system;
+        this.clock = clock;
+    }
+
+    public PageResult<EmployeeResponse> list(EmployeeQuery q) {
+        var sort = q.sort() == null || q.sort().isBlank() ? "code.asc" : q.sort();
+        var pageable = Pageables.of(q.page(), q.pageSize(), sort, SORTABLE);
+        var today = today();
+        var page = repository.findAll(spec(q, today), pageable);
+        var names = userNames.of(page.getContent());
+        var usernames = usernames(page.getContent());
+        return PageResult.of(page, e -> EmployeeResponse.from(e, today, usernames.get(e.getUserId()), names));
+    }
+
+    public EmployeeResponse get(UUID id) {
+        return toResponse(find(id));
+    }
+
+    @Transactional
+    public EmployeeResponse create(EmployeeRequest request) {
+        var r = request.normalized();
+        validate(r, null);
+        return toResponse(repository.save(new Employee(r)));
+    }
+
+    @Transactional
+    public EmployeeResponse update(UUID id, EmployeeRequest request) {
+        var r = request.normalized();
+        var employee = find(id);
+        OptimisticLock.check(r.version(), employee.getVersion());
+        validate(r, id);
+        employee.update(r);
+        repository.flush(); // 让返回的 version 是更新后的值
+        return toResponse(employee);
+    }
+
+    @Transactional
+    public void delete(UUID id, long version) {
+        var employee = find(id);
+        OptimisticLock.check(version, employee.getVersion());
+        repository.delete(employee);
+    }
+
+    /** 业务规则检查（各错误显示在对应输入项下）。id 为空表示新建 */
+    private void validate(EmployeeRequest r, UUID id) {
+        if (r.retireDate() != null && r.retireDate().isBefore(r.hireDate()))
+            throw ApiException.badRequest("error.retireBeforeHire").withField("retireDate");
+        if (id == null
+                ? repository.existsByCodeIgnoreCase(r.code())
+                : repository.existsByCodeIgnoreCaseAndIdNot(r.code(), id))
+            throw ApiException.conflict("error.codeExists").withField("code");
+        if (r.email() != null
+                && (id == null
+                        ? repository.existsByEmailIgnoreCase(r.email())
+                        : repository.existsByEmailIgnoreCaseAndIdNot(r.email(), id)))
+            throw ApiException.conflict("error.emailExists").withField("email");
+        if (r.deptId() != null && !depts.existsById(r.deptId()))
+            throw ApiException.badRequest("error.deptNotFound").withField("deptId");
+        if (r.positionId() != null && !positions.existsById(r.positionId()))
+            throw ApiException.badRequest("error.positionNotFound").withField("positionId");
+        if (r.userId() != null) {
+            if (!users.existsById(r.userId()))
+                throw ApiException.badRequest("error.userNotFound").withField("userId");
+            if (id == null ? repository.existsByUserId(r.userId()) : repository.existsByUserIdAndIdNot(r.userId(), id))
+                throw ApiException.conflict("error.userLinked").withField("userId");
+        }
+    }
+
+    private EmployeeResponse toResponse(Employee e) {
+        return EmployeeResponse.from(e, today(), usernames(List.of(e)).get(e.getUserId()), userNames.of(e));
+    }
+
+    private LocalDate today() {
+        return LocalDate.now(clock.withZone(system.zone()));
+    }
+
+    /** 关联账号的用户名（一次查询） */
+    private Map<UUID, String> usernames(Collection<Employee> employees) {
+        var ids = employees.stream()
+                .map(Employee::getUserId)
+                .filter(Objects::nonNull)
+                .toList();
+        var result = new HashMap<UUID, String>(); // userId 可能为 null，不能用 Map.of
+        if (!ids.isEmpty()) users.findAllById(ids).forEach(u -> result.put(u.getId(), u.getUsername()));
+        return result;
+    }
+
+    private Employee find(UUID id) {
+        return repository.findById(id).orElseThrow(() -> ApiException.notFound("error.employeeNotFound"));
+    }
+
+    private Specification<Employee> spec(EmployeeQuery q, LocalDate today) {
+        var specs = new ArrayList<Specification<Employee>>();
+        if (q.keyword() != null && !q.keyword().isBlank()) {
+            var like = "%" + q.keyword().trim().toLowerCase(Locale.ROOT) + "%";
+            specs.add((root, query, cb) -> cb.or(
+                    cb.like(cb.lower(root.get("code")), like),
+                    cb.like(cb.lower(root.get("name")), like),
+                    cb.like(cb.lower(root.get("nameKana")), like),
+                    cb.like(cb.lower(root.get("nameRomaji")), like),
+                    cb.like(cb.lower(root.get("email")), like)));
+        }
+        if (q.type() != null && !q.type().isBlank()) {
+            var type = parseEnum(() -> EmployeeType.from(q.type()));
+            specs.add((root, query, cb) -> cb.equal(root.get("type"), type));
+        }
+        if (q.deptId() != null) {
+            var ids = deptService.selfAndDescendants(q.deptId());
+            specs.add((root, query, cb) -> root.get("deptId").in(ids));
+        }
+        if (q.positionId() != null) specs.add((root, query, cb) -> cb.equal(root.get("positionId"), q.positionId()));
+        if (q.status() != null && !q.status().isBlank()) {
+            var status = parseEnum(() -> EmployeeStatus.from(q.status()));
+            specs.add((root, query, cb) -> status == EmployeeStatus.RETIRED
+                    ? cb.lessThan(root.get("retireDate"), today)
+                    : cb.or(cb.isNull(root.get("retireDate")), cb.greaterThanOrEqualTo(root.get("retireDate"), today)));
+        }
+        return Specification.allOf(specs);
+    }
+
+    private static <E> E parseEnum(Supplier<E> parser) {
+        try {
+            return parser.get();
+        } catch (IllegalArgumentException e) {
+            throw ApiException.badRequest("error.badRequest");
+        }
+    }
+}
