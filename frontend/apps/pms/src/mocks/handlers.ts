@@ -2,7 +2,7 @@ import { delay, http, HttpResponse } from 'msw'
 import type { AuditFields } from '@sorark/raku/core'
 import { checkVersion, mockError, versionParam } from '@sorark/raku/mocks'
 import type { Dept, DeptFormValues } from '@/types/dept'
-import type { Employee, EmployeeFormValues } from '@/types/employee'
+import type { Employee, EmployeeAccountValues, EmployeeFormValues } from '@/types/employee'
 import type { Position, PositionFormValues } from '@/types/position'
 import { db, employeeStatus, system } from '@/mocks/db'
 import { MESSAGES } from '@/mocks/messages'
@@ -324,6 +324,53 @@ export const handlers = [
     }
     system.audit(request, {
       action: 'employee.update',
+      targetType: 'employee',
+      targetId: before.id,
+      before,
+      after: db.employees[idx],
+    })
+    return HttpResponse.json(db.employees[idx])
+  }),
+  http.post(`${API}/employees/:id/account`, async ({ params, request }) => {
+    const denied =
+      system.authorize(request, 'employee:edit') ?? system.authorize(request, 'system:user:edit')
+    if (denied) return denied
+    const data = (await request.json()) as EmployeeAccountValues
+    const idx = db.employees.findIndex((e) => e.id === params.id)
+    if (idx < 0) return mockError(request, MESSAGES.employeeNotFound, 404)
+    const before = db.employees[idx]
+    const conflict = checkVersion(request, before, data)
+    if (conflict) return conflict
+    if (before.userId) return mockError(request, MESSAGES.accountExists, 409)
+    if (system.state.users.some((u) => sameCode(u.username, data.username)))
+      return mockError(request, MESSAGES.usernameExists, 409, 'username')
+    if (data.password.length < 8)
+      return mockError(request, MESSAGES.passwordTooShort, 400, 'password')
+    // 与后台相同：姓名、邮箱、电话取自社員
+    const user = {
+      id: `u-${data.username}`,
+      username: data.username,
+      password: data.password,
+      name: before.name,
+      email: before.email ?? null,
+      phone: before.phone ?? null,
+      roleIds: data.roleIds,
+      status: 'active' as const,
+      locked: false,
+      lastLoginAt: null,
+      version: 0,
+      ...system.created(request),
+    }
+    system.state.users.push(user)
+    db.employees[idx] = {
+      ...before,
+      userId: user.id,
+      username: user.username,
+      version: before.version + 1,
+      ...system.touched(request),
+    }
+    system.audit(request, {
+      action: 'employee.createAccount',
       targetType: 'employee',
       targetId: before.id,
       before,

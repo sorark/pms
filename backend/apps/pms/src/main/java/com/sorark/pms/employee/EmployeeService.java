@@ -2,6 +2,7 @@ package com.sorark.pms.employee;
 
 import com.sorark.pms.dept.DeptRepository;
 import com.sorark.pms.dept.DeptService;
+import com.sorark.pms.employee.EmployeeDtos.EmployeeAccountRequest;
 import com.sorark.pms.employee.EmployeeDtos.EmployeeQuery;
 import com.sorark.pms.employee.EmployeeDtos.EmployeeRequest;
 import com.sorark.pms.employee.EmployeeDtos.EmployeeResponse;
@@ -12,7 +13,10 @@ import com.sorark.raku.core.error.ApiException;
 import com.sorark.raku.core.error.OptimisticLock;
 import com.sorark.raku.system.RakuSystemProperties;
 import com.sorark.raku.system.user.SysUserRepository;
+import com.sorark.raku.system.user.UserDtos.UserCreateRequest;
 import com.sorark.raku.system.user.UserNames;
+import com.sorark.raku.system.user.UserService;
+import com.sorark.raku.system.user.UserStatus;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -42,6 +46,7 @@ public class EmployeeService {
     private final DeptService deptService;
     private final PositionRepository positions;
     private final SysUserRepository users;
+    private final UserService userService;
     private final UserNames userNames;
     private final RakuSystemProperties system;
     private final Clock clock;
@@ -52,6 +57,7 @@ public class EmployeeService {
             DeptService deptService,
             PositionRepository positions,
             SysUserRepository users,
+            UserService userService,
             UserNames userNames,
             RakuSystemProperties system,
             Clock clock) {
@@ -60,6 +66,7 @@ public class EmployeeService {
         this.deptService = deptService;
         this.positions = positions;
         this.users = users;
+        this.userService = userService;
         this.userNames = userNames;
         this.system = system;
         this.clock = clock;
@@ -94,6 +101,37 @@ public class EmployeeService {
         validate(r, id);
         employee.update(r);
         repository.flush(); // 让返回的 version 是更新后的值
+        return toResponse(employee);
+    }
+
+    /**
+     * 创建登录账号并关联到社員（姓名、邮箱、电话取自社員）。用户名重复、密码太短等错误显示在对应输入项下，
+     * 任何一步失败都不会留下账号（同一事务）。
+     */
+    @Transactional
+    public EmployeeResponse createAccount(UUID id, EmployeeAccountRequest r) {
+        var employee = find(id);
+        OptimisticLock.check(r.version(), employee.getVersion());
+        if (employee.getUserId() != null) throw ApiException.conflict("error.accountExists");
+        UUID userId;
+        try {
+            userId = userService
+                    .create(new UserCreateRequest(
+                            r.username(),
+                            r.password(),
+                            employee.getName(),
+                            employee.getEmail(),
+                            employee.getPhone(),
+                            r.roleIds(),
+                            UserStatus.ACTIVE))
+                    .id();
+        } catch (ApiException e) {
+            // 框架的密码策略错误不带字段：显示在「初始密码」下
+            if ("error.passwordTooShort".equals(e.code()) && e.field() == null) throw e.withField("password");
+            throw e;
+        }
+        employee.linkUser(userId);
+        repository.flush();
         return toResponse(employee);
     }
 

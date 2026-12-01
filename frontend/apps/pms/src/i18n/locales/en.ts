@@ -82,6 +82,16 @@ const en = {
       company: 'Contracting company of partner staff and freelancers',
       retireDate: 'Treated as left from the day after',
     },
+    account: {
+      create: 'Create sign-in account',
+      title: 'Create sign-in account for "{{name}}"',
+      description:
+        'Name, email and phone are taken from the employee. You can change or disable the account in Users later',
+      username: 'Username',
+      password: 'Initial password',
+      roles: 'Roles',
+      created: 'Sign-in account created',
+    },
     types: {
       regular: 'Regular',
       contract: 'Contract',

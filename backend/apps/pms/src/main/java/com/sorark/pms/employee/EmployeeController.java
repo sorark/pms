@@ -1,5 +1,6 @@
 package com.sorark.pms.employee;
 
+import com.sorark.pms.employee.EmployeeDtos.EmployeeAccountRequest;
 import com.sorark.pms.employee.EmployeeDtos.EmployeeQuery;
 import com.sorark.pms.employee.EmployeeDtos.EmployeeRequest;
 import com.sorark.pms.employee.EmployeeDtos.EmployeeResponse;
@@ -56,6 +57,14 @@ public class EmployeeController {
     @AuditLog(value = "employee.update", target = "employee")
     public EmployeeResponse update(@PathVariable UUID id, @Valid @RequestBody EmployeeRequest request) {
         return service.update(id, request);
+    }
+
+    /** 创建登录账号并关联（需要社員编辑和用户编辑两种权限：账号可以分配角色） */
+    @PostMapping("/{id}/account")
+    @PreAuthorize("hasAuthority('employee:edit') and hasAuthority('system:user:edit')")
+    @AuditLog(value = "employee.createAccount", target = "employee")
+    public EmployeeResponse createAccount(@PathVariable UUID id, @Valid @RequestBody EmployeeAccountRequest request) {
+        return service.createAccount(id, request);
     }
 
     @DeleteMapping("/{id}")

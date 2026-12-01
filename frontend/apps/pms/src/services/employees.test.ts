@@ -94,4 +94,47 @@ describe('社員 API（mock）', () => {
     await expect(employeesApi.create(data)).rejects.toBeInstanceOf(ApiError)
     await expect(employeesApi.create(data)).rejects.toMatchObject({ status: 403 })
   })
+
+  it('ログインアカウント作成：社員に紐付き、同じユーザー名・短いパスワードは項目のエラー', async () => {
+    const { list } = await employeesApi.list({ keyword: 'E0003' })
+    const e = list[0]
+    await expect(
+      employeesApi.createAccount(e.id, {
+        username: 'Viewer',
+        password: 'long-enough',
+        roleIds: [],
+        version: e.version,
+      }),
+    ).rejects.toMatchObject({ status: 409, fieldErrors: { username: '用户名已存在' } })
+    await expect(
+      employeesApi.createAccount(e.id, {
+        username: 'suzuki',
+        password: 'short',
+        roleIds: [],
+        version: e.version,
+      }),
+    ).rejects.toMatchObject({ status: 400, fieldErrors: { password: '密码至少 8 位' } })
+
+    const linked = await employeesApi.createAccount(e.id, {
+      username: 'suzuki',
+      password: 'long-enough',
+      roleIds: ['r-viewer'],
+      version: e.version,
+    })
+    expect(linked.username).toBe('suzuki')
+    expect(linked.version).toBe(e.version + 1)
+  })
+
+  it('人事担当（ユーザー編集権限なし）はアカウントを作成できない', async () => {
+    loginAs('hr')
+    const { list } = await employeesApi.list({ keyword: 'E0004' })
+    await expect(
+      employeesApi.createAccount(list[0].id, {
+        username: 'takahashi',
+        password: 'long-enough',
+        roleIds: [],
+        version: 0,
+      }),
+    ).rejects.toMatchObject({ status: 403 })
+  })
 })

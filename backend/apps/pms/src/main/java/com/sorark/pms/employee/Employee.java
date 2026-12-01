@@ -133,6 +133,11 @@ public class Employee extends AuditableEntity {
         this.note = r.note();
     }
 
+    /** 关联登录账号（从社員画面创建账号时） */
+    public void linkUser(UUID userId) {
+        this.userId = userId;
+    }
+
     /** 退職日已过（不含当天）为退職 */
     public EmployeeStatus status(LocalDate today) {
         return retireDate != null && retireDate.isBefore(today) ? EmployeeStatus.RETIRED : EmployeeStatus.ACTIVE;

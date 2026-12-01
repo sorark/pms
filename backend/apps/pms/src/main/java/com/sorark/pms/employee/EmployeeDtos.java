@@ -9,6 +9,7 @@ import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.Set;
 import java.util.UUID;
 
 /** 社員接口的请求 / 响应，字段与前端 types/employee.ts 对齐。 */
@@ -174,6 +175,21 @@ public final class EmployeeDtos {
             return s == null || s.isBlank() ? null : s.trim();
         }
     }
+
+    /**
+     * 从社員画面创建登录账号：姓名、邮箱、电话取自社員。
+     *
+     * @param version 社員读取时的版本号（乐观锁；创建后社員关联该账号）
+     */
+    public record EmployeeAccountRequest(
+            @NotBlank(message = "{validation.required}")
+            @Size(min = 3, max = 50, message = "{validation.size}")
+            @Pattern(regexp = "[A-Za-z0-9_.@-]+", message = "{validation.username}")
+            String username,
+
+            @NotBlank(message = "{validation.required}") String password,
+            @NotNull(message = "{validation.required}") Set<UUID> roleIds,
+            @NotNull(message = "{validation.required}") Long version) {}
 
     /**
      * 列表查询参数。
