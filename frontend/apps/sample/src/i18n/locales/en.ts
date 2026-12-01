@@ -70,6 +70,7 @@ const en = {
     drawer: 'Drawer form',
     drawerDescription: 'Use DrawerForm when there are many fields',
     openDrawer: 'Open drawer form',
+    sections: { basic: 'Basics', schedule: 'Schedule and contact', other: 'Other settings' },
     submitted: 'Submitted: {{name}}',
     validated: 'Validation passed',
     crossCheck: {

@@ -9,6 +9,7 @@ const ja = {
     reset: 'リセット',
     filter: '絞り込み',
     submit: '送信',
+    save: '保存',
     all: 'すべて',
     /** 「Code：名称」的纯文字形式（optionText） */
     codeName: '{{code}}：{{name}}',

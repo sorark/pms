@@ -81,6 +81,10 @@ function FormExamplePage() {
   const [range, setRange] = useState<DateRangeValue>()
 
   const field = (k: keyof AppMessages['examples']['fields']) => t(`examples.fields.${k}`)
+  // 长表单按 section 分组显示标题
+  const basic = t('examples.sections.basic')
+  const schedule = t('examples.sections.schedule')
+  const other = t('examples.sections.other')
   const categoryOptions = CATEGORIES.map((v) => ({
     value: v,
     label: t(`examples.categories.${v}`),
@@ -123,20 +127,28 @@ function FormExamplePage() {
               columns={2}
               defaultValues={{ priority: 'medium', public: true }}
               fields={[
-                { name: 'title', label: field('title'), placeholder: field('titlePlaceholder') },
                 {
+                  section: basic,
+                  name: 'title',
+                  label: field('title'),
+                  placeholder: field('titlePlaceholder'),
+                },
+                {
+                  section: basic,
                   name: 'category',
                   label: field('category'),
                   type: 'select',
                   options: categoryOptions,
                 },
                 {
+                  section: basic,
                   name: 'region',
                   label: field('region'),
                   type: 'combobox',
                   options: prefectureOptions,
                 },
                 {
+                  section: basic,
                   name: 'ownerId',
                   label: field('owner'),
                   type: 'combobox',
@@ -144,24 +156,33 @@ function FormExamplePage() {
                   // 可不填：选择后可以选「-」清空
                   emptyLabel: '-',
                 },
-                { name: 'budget', label: field('budget'), type: 'number', placeholder: '0' },
-                { name: 'publishAt', label: field('publishAt'), type: 'date' },
-                { name: 'endAt', label: field('endAt'), type: 'date' },
-                { name: 'phone', label: field('phone') },
-                { name: 'contactEmail', label: field('contactEmail') },
                 {
+                  section: basic,
+                  name: 'budget',
+                  label: field('budget'),
+                  type: 'number',
+                  placeholder: '0',
+                },
+                { section: schedule, name: 'publishAt', label: field('publishAt'), type: 'date' },
+                { section: schedule, name: 'endAt', label: field('endAt'), type: 'date' },
+                { section: schedule, name: 'phone', label: field('phone') },
+                { section: schedule, name: 'contactEmail', label: field('contactEmail') },
+                {
+                  section: other,
                   name: 'priority',
                   label: field('priority'),
                   type: 'radio',
                   options: priorityOptions,
                 },
                 {
+                  section: other,
                   name: 'public',
                   label: field('public'),
                   type: 'switch',
                   description: field('publicHint'),
                 },
                 {
+                  section: other,
                   name: 'remark',
                   label: field('remark'),
                   type: 'textarea',
@@ -169,6 +190,7 @@ function FormExamplePage() {
                   hidden: (v) => !v.public,
                 },
                 {
+                  section: other,
                   name: 'files',
                   label: field('files'),
                   span: 2,
@@ -176,7 +198,7 @@ function FormExamplePage() {
                     <FileUpload value={f.value as FileInfo[]} onChange={f.onChange} maxSize={20} />
                   ),
                 },
-                { name: 'agree', label: field('agree'), type: 'checkbox', span: 2 },
+                { section: other, name: 'agree', label: field('agree'), type: 'checkbox', span: 2 },
               ]}
               onSubmit={(v) => {
                 setResult(v)

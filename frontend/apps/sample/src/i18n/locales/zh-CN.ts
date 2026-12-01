@@ -74,6 +74,7 @@ const zhCN = {
     drawer: '抽屉表单',
     drawerDescription: '字段较多时使用 DrawerForm',
     openDrawer: '打开抽屉表单',
+    sections: { basic: '基本信息', schedule: '日程与联系人', other: '其他设置' },
     submitted: '已提交：{{name}}',
     validated: '校验通过',
     /** 项目间检查的示例 */

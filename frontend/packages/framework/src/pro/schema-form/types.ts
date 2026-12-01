@@ -73,6 +73,11 @@ export interface FieldConfig<T extends FieldValues = FieldValues> {
    * 如 currency: (v) => v.currency。小数位校验用 core 的 refineAmountScale
    */
   currency?: string | ((values: T) => string | undefined)
+  /**
+   * 分组标题：相邻、section 相同的字段归为一组，组前显示标题（长表单在独立页面中按
+   * 「基本信息」「联系方式」等分组时使用）。不设置时不分组
+   */
+  section?: string
   /** 栅格占位：2 列布局下 span=2 占满一行 */
   span?: 1 | 2
   /** 根据当前表单值决定是否显示 */
