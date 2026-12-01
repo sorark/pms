@@ -92,6 +92,29 @@ description = "根据后台 OpenAPI 生成前端接口类型（需先启动后�
 dir = "frontend/apps/sample"
 run = "pnpm api:gen"
 
+# ---------- PMS（前端 :5174、后台 :8081、数据库 :5433，可与 sample 同时运行） ----------
+
+[tasks."pms:dev"]
+description = "PMS：启动前端（MSW 模拟数据，无需后台）"
+dir = "frontend"
+run = "pnpm dev:pms"
+
+[tasks."pms:web"]
+description = "PMS：启动前端并连接本地后台（/api 代理到 :8081）"
+dir = "frontend"
+run = "pnpm dev:pms:api"
+
+[tasks."pms:api"]
+description = "PMS：启动后台（:8081），自动拉起 backend/apps/pms/compose.yaml 中的 PostgreSQL（需 Docker）"
+dir = "backend"
+run = "./mvnw -pl apps/pms -am spring-boot:run"
+run_windows = "mvnw.cmd -pl apps/pms -am spring-boot:run"
+
+[tasks."pms:api:gen"]
+description = "PMS：根据后台 OpenAPI 生成前端接口类型（需先启动 PMS 后台）"
+dir = "frontend/apps/pms"
+run = "pnpm api:gen"
+
 [tasks."build:image"]
 description = "构建示例系统的生产镜像：raku-sample-api、raku-sample-web（需 Docker）"
 run = [

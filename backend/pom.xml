@@ -24,6 +24,7 @@
 		<module>framework/raku-security</module>
 		<module>framework/raku-system</module>
 		<module>apps/sample</module>
+		<module>apps/pms</module>
 	</modules>
 
 	<properties>
