@@ -15,6 +15,12 @@ services:
       test: ['CMD-SHELL', 'pg_isready -U raku -d raku']
       interval: 5s
       retries: 10
+  # 开发用的邮件服务器：接收后台发送的邮件（不会真正发出），在 http://localhost:8025 查看
+  mailpit:
+    image: axllent/mailpit:v1.29
+    ports:
+      - '1025:1025' # SMTP
+      - '8025:8025' # 网页
 
 volumes:
   postgres-data:

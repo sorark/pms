@@ -41,6 +41,8 @@ const zhCN = {
     importDescription:
       'CSV 文件（UTF-8）：第 1 行为表头，列依次为名称、邮箱、等级、状态、信用额度。等级、状态用编码（如 key、active），与导出文件的格式相同。',
     importFile: 'CSV 文件',
+    sendMail: '发送邮件',
+    mail: { subject: '标题', text: '正文', send: '发送' },
     importFileRequired: '请选择要导入的文件',
     edit: '编辑客户',
     deleteConfirm: '删除客户「{{name}}」？',
