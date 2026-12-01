@@ -18,7 +18,6 @@ import { Route as LayoutJobsRouteImport } from './routes/_layout/jobs'
 import { Route as LayoutCustomersIndexRouteImport } from './routes/_layout/customers/index'
 import { Route as LayoutExamplesFormRouteImport } from './routes/_layout/examples/form'
 import { Route as LayoutSystemAuditLogsRouteImport } from './routes/_layout/system/audit-logs'
-import { Route as LayoutSystemDeptsRouteImport } from './routes/_layout/system/depts'
 import { Route as LayoutSystemRolesRouteImport } from './routes/_layout/system/roles'
 import { Route as LayoutSystemUsersRouteImport } from './routes/_layout/system/users'
 
@@ -66,11 +65,6 @@ const LayoutSystemAuditLogsRoute = LayoutSystemAuditLogsRouteImport.update({
   path: '/system/audit-logs',
   getParentRoute: () => LayoutRoute,
 } as any)
-const LayoutSystemDeptsRoute = LayoutSystemDeptsRouteImport.update({
-  id: '/system/depts',
-  path: '/system/depts',
-  getParentRoute: () => LayoutRoute,
-} as any)
 const LayoutSystemRolesRoute = LayoutSystemRolesRouteImport.update({
   id: '/system/roles',
   path: '/system/roles',
@@ -90,7 +84,6 @@ export interface FileRoutesByFullPath {
   '/jobs': typeof LayoutJobsRoute
   '/examples/form': typeof LayoutExamplesFormRoute
   '/system/audit-logs': typeof LayoutSystemAuditLogsRoute
-  '/system/depts': typeof LayoutSystemDeptsRoute
   '/system/roles': typeof LayoutSystemRolesRoute
   '/system/users': typeof LayoutSystemUsersRoute
   '/customers/': typeof LayoutCustomersIndexRoute
@@ -103,7 +96,6 @@ export interface FileRoutesByTo {
   '/jobs': typeof LayoutJobsRoute
   '/examples/form': typeof LayoutExamplesFormRoute
   '/system/audit-logs': typeof LayoutSystemAuditLogsRoute
-  '/system/depts': typeof LayoutSystemDeptsRoute
   '/system/roles': typeof LayoutSystemRolesRoute
   '/system/users': typeof LayoutSystemUsersRoute
   '/customers': typeof LayoutCustomersIndexRoute
@@ -118,7 +110,6 @@ export interface FileRoutesById {
   '/_layout/jobs': typeof LayoutJobsRoute
   '/_layout/examples/form': typeof LayoutExamplesFormRoute
   '/_layout/system/audit-logs': typeof LayoutSystemAuditLogsRoute
-  '/_layout/system/depts': typeof LayoutSystemDeptsRoute
   '/_layout/system/roles': typeof LayoutSystemRolesRoute
   '/_layout/system/users': typeof LayoutSystemUsersRoute
   '/_layout/customers/': typeof LayoutCustomersIndexRoute
@@ -133,7 +124,6 @@ export interface FileRouteTypes {
     | '/jobs'
     | '/examples/form'
     | '/system/audit-logs'
-    | '/system/depts'
     | '/system/roles'
     | '/system/users'
     | '/customers/'
@@ -146,7 +136,6 @@ export interface FileRouteTypes {
     | '/jobs'
     | '/examples/form'
     | '/system/audit-logs'
-    | '/system/depts'
     | '/system/roles'
     | '/system/users'
     | '/customers'
@@ -160,7 +149,6 @@ export interface FileRouteTypes {
     | '/_layout/jobs'
     | '/_layout/examples/form'
     | '/_layout/system/audit-logs'
-    | '/_layout/system/depts'
     | '/_layout/system/roles'
     | '/_layout/system/users'
     | '/_layout/customers/'
@@ -238,13 +226,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LayoutSystemAuditLogsRouteImport
       parentRoute: typeof LayoutRoute
     }
-    '/_layout/system/depts': {
-      id: '/_layout/system/depts'
-      path: '/system/depts'
-      fullPath: '/system/depts'
-      preLoaderRoute: typeof LayoutSystemDeptsRouteImport
-      parentRoute: typeof LayoutRoute
-    }
     '/_layout/system/roles': {
       id: '/_layout/system/roles'
       path: '/system/roles'
@@ -267,7 +248,6 @@ interface LayoutRouteChildren {
   LayoutJobsRoute: typeof LayoutJobsRoute
   LayoutExamplesFormRoute: typeof LayoutExamplesFormRoute
   LayoutSystemAuditLogsRoute: typeof LayoutSystemAuditLogsRoute
-  LayoutSystemDeptsRoute: typeof LayoutSystemDeptsRoute
   LayoutSystemRolesRoute: typeof LayoutSystemRolesRoute
   LayoutSystemUsersRoute: typeof LayoutSystemUsersRoute
   LayoutCustomersIndexRoute: typeof LayoutCustomersIndexRoute
@@ -278,7 +258,6 @@ const LayoutRouteChildren: LayoutRouteChildren = {
   LayoutJobsRoute: LayoutJobsRoute,
   LayoutExamplesFormRoute: LayoutExamplesFormRoute,
   LayoutSystemAuditLogsRoute: LayoutSystemAuditLogsRoute,
-  LayoutSystemDeptsRoute: LayoutSystemDeptsRoute,
   LayoutSystemRolesRoute: LayoutSystemRolesRoute,
   LayoutSystemUsersRoute: LayoutSystemUsersRoute,
   LayoutCustomersIndexRoute: LayoutCustomersIndexRoute,

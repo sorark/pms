@@ -52,7 +52,7 @@ frontend/
 │  │  ├─ core/                  请求、登录态、增删改查、守卫、hooks → @sorark/raku/core
 │  │  ├─ i18n/                  多语言初始化、框架文案  → @sorark/raku/i18n
 │  │  ├─ pages/                 登录页、403/404、根布局 → @sorark/raku/pages
-│  │  ├─ system/                用户/角色/部门管理页面与接口 → @sorark/raku/system
+│  │  ├─ system/                用户/角色/操作日志/后台任务页面与接口 → @sorark/raku/system
 │  │  ├─ mocks/                 登录与系统管理接口的 MSW 模拟 → @sorark/raku/mocks
 │  │  ├─ testing/               测试辅助                → @sorark/raku/testing
 │  │  └─ styles.css             设计 token、基础样式    → @sorark/raku/styles.css
@@ -101,21 +101,21 @@ frontend/
 
 ## 业务系统如何使用框架
 
-| 位置                              | 用法                                                                                                                                         |
-| --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| `src/i18n/index.ts`               | `initI18n({ 'zh-CN': zhCN, ja, en })`：传入本系统文案，与框架文案合并                                                                        |
-| `src/routes/__root.tsx`           | `component: () => <AppRoot />`、`notFoundComponent: NotFoundPage`                                                                            |
-| `src/routes/login.tsx`            | `...loginRouteOptions`，组件渲染 `<LoginPage title=... hint=... />`                                                                          |
-| `src/routes/403.tsx`              | `component: ForbiddenPage`                                                                                                                   |
-| `src/routes/_layout.tsx`          | `beforeLoad: requireAuth`，组件渲染 `<AppShell title=... menu={menu} />`                                                                     |
-| `src/router.tsx`                  | `setUnauthorizedHandler(...)`：接口返回 401 时用路由跳转到登录页                                                                             |
-| `src/styles.css`                  | `@import '@sorark/raku/styles.css'`，之后覆盖主题 token                                                                                      |
-| `src/test/setup.ts`               | `import '@sorark/raku/testing'`                                                                                                              |
-| `src/routes/_layout/system/*.tsx` | 薄路由：`component: UsersPage / RolesPage / DeptsPage`（`@sorark/raku/system`）                                                              |
-| `src/routes/_layout/jobs.tsx`     | 薄路由：`validateSearch: jobSearchSchema`、`component: JobsPage`（顶栏任务中心的「查看全部」）                                               |
-| `src/config/menu.ts`              | `{ title: 'system.menu.group', children: systemMenuItems }` 加入系统管理菜单                                                                 |
-| `src/mocks/db.ts`                 | `createSystemMocks({ permissionGroups, roles, users, depts })`（`@sorark/raku/mocks`），本系统接口用 `system.authorize(request, 'xxx:edit')` |
-| `src/api/contract.ts`             | 用 `AssertEqual` 检查框架约定的登录结构与本系统后台一致                                                                                      |
+| 位置                              | 用法                                                                                                                                  |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/i18n/index.ts`               | `initI18n({ 'zh-CN': zhCN, ja, en })`：传入本系统文案，与框架文案合并                                                                 |
+| `src/routes/__root.tsx`           | `component: () => <AppRoot />`、`notFoundComponent: NotFoundPage`                                                                     |
+| `src/routes/login.tsx`            | `...loginRouteOptions`，组件渲染 `<LoginPage title=... hint=... />`                                                                   |
+| `src/routes/403.tsx`              | `component: ForbiddenPage`                                                                                                            |
+| `src/routes/_layout.tsx`          | `beforeLoad: requireAuth`，组件渲染 `<AppShell title=... menu={menu} />`                                                              |
+| `src/router.tsx`                  | `setUnauthorizedHandler(...)`：接口返回 401 时用路由跳转到登录页                                                                      |
+| `src/styles.css`                  | `@import '@sorark/raku/styles.css'`，之后覆盖主题 token                                                                               |
+| `src/test/setup.ts`               | `import '@sorark/raku/testing'`                                                                                                       |
+| `src/routes/_layout/system/*.tsx` | 薄路由：`component: UsersPage / RolesPage / AuditLogsPage`（`@sorark/raku/system`）                                                   |
+| `src/routes/_layout/jobs.tsx`     | 薄路由：`validateSearch: jobSearchSchema`、`component: JobsPage`（顶栏任务中心的「查看全部」）                                        |
+| `src/config/menu.ts`              | `{ title: 'system.menu.group', children: systemMenuItems }` 加入系统管理菜单                                                          |
+| `src/mocks/db.ts`                 | `createSystemMocks({ permissionGroups, roles, users })`（`@sorark/raku/mocks`），本系统接口用 `system.authorize(request, 'xxx:edit')` |
+| `src/api/contract.ts`             | 用 `AssertEqual` 检查框架约定的登录结构与本系统后台一致                                                                               |
 
 ## 校验错误的显示（含项目间检查）
 

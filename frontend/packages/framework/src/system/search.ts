@@ -7,7 +7,6 @@ export const userSearchSchema = z.object({
   pageSize: z.coerce.number().int().positive().max(100).optional().catch(undefined),
   keyword: z.string().optional().catch(undefined),
   status: z.enum(USER_STATUSES).optional().catch(undefined),
-  deptId: z.string().optional().catch(undefined),
   roleId: z.string().optional().catch(undefined),
   sort: z.string().optional().catch(undefined),
 })

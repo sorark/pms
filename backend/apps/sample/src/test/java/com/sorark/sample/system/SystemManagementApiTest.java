@@ -146,37 +146,6 @@ class SystemManagementApiTest extends ApiTestSupport {
     }
 
     @Test
-    void deptTreeRules() throws Exception {
-        var admin = adminToken();
-        var depts = body(get("/api/system/depts").header(HttpHeaders.AUTHORIZATION, admin));
-        String head = JsonPath.<java.util.List<String>>read(depts, "$[?(@.name=='总部')].id")
-                .getFirst();
-        String dev = JsonPath.<java.util.List<String>>read(depts, "$[?(@.name=='研发部')].id")
-                .getFirst();
-        int headVersion = JsonPath.<java.util.List<Integer>>read(depts, "$[?(@.name=='总部')].version")
-                .getFirst();
-
-        var created = body(
-                json(post("/api/system/depts"), admin, "{\"parentId\":\"" + dev + "\",\"name\":\"前端组\",\"sort\":1}"));
-        String team = JsonPath.read(created, "$.id");
-
-        // 不能移动到自己的下级
-        mvc.perform(json(
-                        put("/api/system/depts/" + dev),
-                        admin,
-                        "{\"parentId\":\"" + team + "\",\"name\":\"研发部\",\"sort\":1,\"version\":0}"))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.code").value("error.deptParentInvalid"));
-        mvc.perform(delete("/api/system/depts/" + head)
-                        .param("version", String.valueOf(headVersion))
-                        .header(HttpHeaders.AUTHORIZATION, admin))
-                .andExpect(status().isConflict())
-                .andExpect(jsonPath("$.code").value("error.deptHasChildren"));
-        mvc.perform(delete("/api/system/depts/" + team).param("version", "0").header(HttpHeaders.AUTHORIZATION, admin))
-                .andExpect(status().isNoContent());
-    }
-
-    @Test
     void viewerCannotManageSystem() throws Exception {
         var viewer = login("viewer", "viewer123");
         mvc.perform(get("/api/system/users").header(HttpHeaders.AUTHORIZATION, viewer))
@@ -188,30 +157,25 @@ class SystemManagementApiTest extends ApiTestSupport {
     @Test
     void staleVersionIsRejectedWithConflict() throws Exception {
         var admin = adminToken();
-        var depts = body(get("/api/system/depts").header(HttpHeaders.AUTHORIZATION, admin));
-        String sales = JsonPath.<java.util.List<String>>read(depts, "$[?(@.name=='销售部')].id")
+        var roles = body(get("/api/system/roles").header(HttpHeaders.AUTHORIZATION, admin));
+        String editor = JsonPath.<java.util.List<String>>read(roles, "$[?(@.code=='editor')].id")
                 .getFirst();
-        String head = JsonPath.<java.util.List<String>>read(depts, "$[?(@.name=='总部')].id")
-                .getFirst();
-        var update = "{\"parentId\":\"" + head + "\",\"name\":\"%s\",\"sort\":2,\"version\":%d}";
+        var update = "{\"name\":\"%s\",\"permissions\":[\"customer:view\"],\"version\":%d}";
 
         // A、B 都读到 version 0；A 先保存成功（version 变为 1）
-        mvc.perform(json(put("/api/system/depts/" + sales), admin, update.formatted("销售一部", 0)))
+        mvc.perform(json(put("/api/system/roles/" + editor), admin, update.formatted("编辑A", 0)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.version").value(1));
         // B 用旧的 version 0 保存：409，提示已被他人修改，A 的修改不会被覆盖
-        mvc.perform(json(put("/api/system/depts/" + sales), admin, update.formatted("销售二部", 0))
+        mvc.perform(json(put("/api/system/roles/" + editor), admin, update.formatted("编辑B", 0))
                         .header(HttpHeaders.ACCEPT_LANGUAGE, "zh-CN"))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("error.optimisticLock"))
                 .andExpect(jsonPath("$.message").value("该数据已被他人修改，你的修改未保存。请重新打开后再编辑"));
         // 缺少 version：400
-        mvc.perform(json(
-                        put("/api/system/depts/" + sales),
-                        admin,
-                        "{\"parentId\":\"" + head + "\",\"name\":\"x\",\"sort\":2}"))
+        mvc.perform(json(put("/api/system/roles/" + editor), admin, "{\"name\":\"x\",\"permissions\":[]}"))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.code").value("error.versionRequired"));
+                .andExpect(jsonPath("$.fieldErrors.version").exists());
     }
 
     @Test

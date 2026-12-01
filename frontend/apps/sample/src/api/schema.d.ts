@@ -52,22 +52,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/system/depts/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put: operations["update_2"];
-        post?: never;
-        delete: operations["delete_2"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/customers/{id}": {
         parameters: {
             query?: never;
@@ -76,9 +60,9 @@ export interface paths {
             cookie?: never;
         };
         get: operations["get_2"];
-        put: operations["update_3"];
+        put: operations["update_2"];
         post?: never;
-        delete: operations["delete_3"];
+        delete: operations["delete_2"];
         options?: never;
         head?: never;
         patch?: never;
@@ -132,22 +116,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/system/depts": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["list_2"];
-        put?: never;
-        post: operations["create_2"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/jobs/{id}/cancel": {
         parameters: {
             query?: never;
@@ -171,7 +139,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_3"];
+        get: operations["list_2"];
         put?: never;
         post: operations["upload"];
         delete?: never;
@@ -187,9 +155,9 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_4"];
+        get: operations["list_3"];
         put?: never;
-        post: operations["create_3"];
+        post: operations["create_2"];
         delete?: never;
         options?: never;
         head?: never;
@@ -315,7 +283,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_5"];
+        get: operations["list_4"];
         put?: never;
         post?: never;
         delete?: never;
@@ -379,7 +347,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_6"];
+        get: operations["list_5"];
         put?: never;
         post?: never;
         delete?: never;
@@ -430,7 +398,7 @@ export interface paths {
         get: operations["get_4"];
         put?: never;
         post?: never;
-        delete: operations["delete_4"];
+        delete: operations["delete_3"];
         options?: never;
         head?: never;
         patch?: never;
@@ -509,8 +477,6 @@ export interface components {
             /** Format: email */
             email?: string | null;
             phone?: string | null;
-            /** Format: uuid */
-            deptId?: string | null;
             roleIds: string[];
             /** @enum {string} */
             status: "active" | "disabled";
@@ -524,8 +490,6 @@ export interface components {
             name: string;
             email?: string | null;
             phone?: string | null;
-            /** Format: uuid */
-            deptId?: string | null;
             roleIds: string[];
             /** @enum {string} */
             status: "active" | "disabled";
@@ -559,32 +523,6 @@ export interface components {
             description?: string | null;
             builtIn: boolean;
             permissions: string[];
-            /** Format: int64 */
-            version: number;
-            /** Format: date-time */
-            createdAt: string;
-            createdByName?: string | null;
-            /** Format: date-time */
-            updatedAt: string;
-            updatedByName?: string | null;
-        };
-        DeptRequest: {
-            /** Format: uuid */
-            parentId?: string | null;
-            name: string;
-            /** Format: int32 */
-            sort?: number;
-            /** Format: int64 */
-            version?: number | null;
-        };
-        DeptResponse: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            parentId?: string | null;
-            name: string;
-            /** Format: int32 */
-            sort: number;
             /** Format: int64 */
             version: number;
             /** Format: date-time */
@@ -648,8 +586,6 @@ export interface components {
             /** Format: email */
             email?: string | null;
             phone?: string | null;
-            /** Format: uuid */
-            deptId?: string | null;
             roleIds: string[];
             /** @enum {string} */
             status: "active" | "disabled";
@@ -1023,54 +959,6 @@ export interface operations {
             };
         };
     };
-    update_2: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["DeptRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["DeptResponse"];
-                };
-            };
-        };
-    };
-    delete_2: {
-        parameters: {
-            query: {
-                version: number;
-            };
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description No Content */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
     get_2: {
         parameters: {
             query?: never;
@@ -1093,7 +981,7 @@ export interface operations {
             };
         };
     };
-    update_3: {
+    update_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -1119,7 +1007,7 @@ export interface operations {
             };
         };
     };
-    delete_3: {
+    delete_2: {
         parameters: {
             query: {
                 version: number;
@@ -1170,7 +1058,6 @@ export interface operations {
                 pageSize?: number;
                 keyword?: string;
                 status?: string;
-                deptId?: string;
                 roleId?: string;
                 sort?: string;
             };
@@ -1259,50 +1146,6 @@ export interface operations {
             };
         };
     };
-    list_2: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["DeptResponse"][];
-                };
-            };
-        };
-    };
-    create_2: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["DeptRequest"];
-            };
-        };
-        responses: {
-            /** @description Created */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["DeptResponse"];
-                };
-            };
-        };
-    };
     cancel: {
         parameters: {
             query?: never;
@@ -1325,7 +1168,7 @@ export interface operations {
             };
         };
     };
-    list_3: {
+    list_2: {
         parameters: {
             query: {
                 ids: string[];
@@ -1374,7 +1217,7 @@ export interface operations {
             };
         };
     };
-    list_4: {
+    list_3: {
         parameters: {
             query?: {
                 page?: number;
@@ -1401,7 +1244,7 @@ export interface operations {
             };
         };
     };
-    create_3: {
+    create_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -1585,7 +1428,7 @@ export interface operations {
             };
         };
     };
-    list_5: {
+    list_4: {
         parameters: {
             query?: {
                 page?: number;
@@ -1682,7 +1525,7 @@ export interface operations {
             };
         };
     };
-    list_6: {
+    list_5: {
         parameters: {
             query?: {
                 page?: number;
@@ -1773,7 +1616,7 @@ export interface operations {
             };
         };
     };
-    delete_4: {
+    delete_3: {
         parameters: {
             query?: never;
             header?: never;

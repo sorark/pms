@@ -14,8 +14,6 @@ public final class SystemPermissions implements PermissionProvider {
     public static final String USER_EDIT = "system:user:edit";
     public static final String ROLE_VIEW = "system:role:view";
     public static final String ROLE_EDIT = "system:role:edit";
-    public static final String DEPT_VIEW = "system:dept:view";
-    public static final String DEPT_EDIT = "system:dept:edit";
     public static final String AUDIT_VIEW = "system:audit:view";
     /** 查看所有人的异步任务（含定时任务）；自己提交的任务无需权限 */
     public static final String JOB_VIEW = "system:job:view";
@@ -35,11 +33,6 @@ public final class SystemPermissions implements PermissionProvider {
                         "permission.system.role",
                         item(ROLE_VIEW, "permission.view"),
                         item(ROLE_EDIT, "permission.edit")),
-                PermissionGroup.of(
-                        "system:dept",
-                        "permission.system.dept",
-                        item(DEPT_VIEW, "permission.view"),
-                        item(DEPT_EDIT, "permission.edit")),
                 PermissionGroup.of("system:audit", "permission.system.audit", item(AUDIT_VIEW, "permission.view")),
                 PermissionGroup.of(
                         "system:job",

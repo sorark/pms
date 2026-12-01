@@ -14,7 +14,7 @@ import { jobHandlers } from '@/mocks/jobs'
 const API = '*/api'
 
 export const handlers = [
-  // 登录、用户、角色、部门（框架）
+  // 登录、用户、角色等（框架）
   ...system.handlers,
   // 客户导出、导入（后台任务）
   ...jobHandlers,

@@ -4,8 +4,6 @@ export const SYSTEM_PERMISSIONS = {
   userEdit: 'system:user:edit',
   roleView: 'system:role:view',
   roleEdit: 'system:role:edit',
-  deptView: 'system:dept:view',
-  deptEdit: 'system:dept:edit',
   auditView: 'system:audit:view',
   /** 查看所有人的后台任务（自己提交的任务无需权限） */
   jobView: 'system:job:view',

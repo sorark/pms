@@ -136,24 +136,17 @@ test('系统管理：新建角色 → 新建用户并分配角色 → 新用户�
   await expect(page.getByText('创建成功')).toBeVisible()
   await expect(page.getByRole('row', { name: /审计员/ })).toBeVisible()
 
-  // 用户：分配审计员角色和部门
+  // 用户：分配审计员角色
   await page.getByRole('link', { name: '用户管理' }).click()
   await expect(page.getByText('共 12 条')).toBeVisible()
   await page.getByRole('button', { name: '新建用户' }).click()
   await dialog.getByLabel('用户名').fill('auditor1')
   await dialog.getByLabel('初始密码').fill('auditor-pass')
   await dialog.getByLabel('姓名').fill('审计一号')
-  await dialog.getByLabel('部门').click()
-  await page.getByRole('option', { name: '研发部' }).click()
   await dialog.getByLabel('审计员').check()
   await dialog.getByRole('button', { name: '确定' }).click()
   await expect(page.getByText('创建成功').last()).toBeVisible()
-  await expect(page.getByRole('row', { name: /审计一号/ })).toContainText('研发部')
-
-  // 部门树
-  await page.getByRole('link', { name: '部门管理' }).click()
-  await expect(page.getByRole('heading', { name: '部门管理' })).toBeVisible()
-  await expect(page.getByRole('cell', { name: '研发部', exact: true })).toBeVisible()
+  await expect(page.getByRole('row', { name: /审计一号/ })).toContainText('审计员')
 
   // 新用户登录：只有客户菜单，没有系统管理，也不能新建客户
   await relogin(page, 'auditor1', 'auditor-pass')

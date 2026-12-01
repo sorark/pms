@@ -19,7 +19,6 @@ import { UpdatedInfo } from '../../pro/updated-info'
 import { Button } from '../../ui/button'
 import {
   useCreateUser,
-  useDepts,
   useRemoveUser,
   useResetPassword,
   useRoles,
@@ -30,9 +29,7 @@ import { usePasswordPolicy } from '../password-policy'
 import { CheckboxList } from '../components'
 import { SYSTEM_PERMISSIONS } from '../permissions'
 import {
-  NONE,
   USER_STATUSES,
-  flattenDeptTree,
   passwordResetSchema,
   userCreateSchema,
   userUpdateSchema,
@@ -60,11 +57,10 @@ export function UsersPage() {
   const search = useSearch({ strict: false }) as UserSearch
   const navigate = useNavigate()
   const currentUserId = useAuthStore((s) => s.user?.id)
-  const { page = 1, pageSize = 10, sort, keyword, status, deptId, roleId } = search
+  const { page = 1, pageSize = 10, sort, keyword, status, roleId } = search
 
-  const { data, isFetching } = useUsers({ page, pageSize, sort, keyword, status, deptId, roleId })
+  const { data, isFetching } = useUsers({ page, pageSize, sort, keyword, status, roleId })
   const { data: roles = [] } = useRoles()
-  const { data: depts = [] } = useDepts()
   const create = useCreateUser()
   const update = useUpdateUser()
   const remove = useRemoveUser()
@@ -86,12 +82,6 @@ export function UsersPage() {
     USER_STATUSES.map((s) => [s, { label: t(`system.status.${s}`), color: STATUS_COLORS[s] }]),
   ) as StatusMap<UserStatus>
   const roleName = new Map(roles.map((r) => [r.id, r.name]))
-  const deptTree = flattenDeptTree(depts)
-  const deptName = new Map(depts.map((d) => [d.id, d.name]))
-  const deptOptions = deptTree.map((d) => ({
-    value: d.id,
-    label: `${'　'.repeat(d.depth)}${d.name}`,
-  }))
   const roleOptions = roles.map((r) => ({ value: r.id, label: r.name }))
 
   const f = (key: keyof typeof fieldKeys) => t(fieldKeys[key])
@@ -100,12 +90,6 @@ export function UsersPage() {
     { name: 'name', label: f('name') },
     { name: 'email', label: f('email'), placeholder: 'name@example.com' },
     { name: 'phone', label: f('phone') },
-    {
-      name: 'deptId',
-      label: f('dept'),
-      type: 'select',
-      options: [{ value: NONE, label: '-' }, ...deptOptions],
-    },
     {
       name: 'roleIds',
       label: f('roles'),
@@ -141,12 +125,6 @@ export function UsersPage() {
       accessorKey: 'name',
       meta: { title: f('name') },
       header: ({ column }) => <DataTableColumnHeader column={column} title={f('name')} />,
-    },
-    {
-      id: 'dept',
-      meta: { title: f('dept') },
-      header: f('dept'),
-      cell: ({ row }) => (row.original.deptId ? (deptName.get(row.original.deptId) ?? '-') : '-'),
     },
     {
       id: 'roles',
@@ -266,9 +244,8 @@ export function UsersPage() {
           },
           { name: 'status', label: f('status'), type: 'select', options: mapToOptions(statusMap) },
           { name: 'roleId', label: f('roles'), type: 'select', options: roleOptions },
-          { name: 'deptId', label: f('dept'), type: 'select', options: deptOptions },
         ]}
-        values={{ keyword, status, roleId, deptId }}
+        values={{ keyword, status, roleId }}
         onSearch={(v) => setSearch({ ...(v as Partial<UserSearch>), page: undefined })}
       />
 
@@ -303,7 +280,6 @@ export function UsersPage() {
             name: '',
             email: '',
             phone: '',
-            deptId: NONE,
             roleIds: [],
             status: 'active',
           }}
@@ -324,7 +300,6 @@ export function UsersPage() {
             name: editingUser.name,
             email: editingUser.email ?? '',
             phone: editingUser.phone ?? '',
-            deptId: editingUser.deptId ?? NONE,
             roleIds: editingUser.roleIds,
             status: editingUser.status,
             version: editingUser.version,
@@ -355,7 +330,6 @@ const fieldKeys = {
   name: 'system.user.fields.name',
   email: 'system.user.fields.email',
   phone: 'system.user.fields.phone',
-  dept: 'system.user.fields.dept',
   roles: 'system.user.fields.roles',
   status: 'system.user.fields.status',
   lastLoginAt: 'system.user.fields.lastLoginAt',

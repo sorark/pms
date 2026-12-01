@@ -37,7 +37,6 @@ export const system = createSystemMocks({
       ],
     },
   ],
-  depts: [{ name: '总部' }, { name: '研发部', parent: '总部' }, { name: '销售部', parent: '总部' }],
   roles: [
     {
       code: 'editor',
@@ -48,13 +47,12 @@ export const system = createSystemMocks({
     { code: 'viewer', name: '访客', description: '只读', permissions: ['customer:view'] },
   ],
   users: [
-    { username: 'viewer', password: 'viewer123', name: '访客', roles: ['viewer'], dept: '销售部' },
+    { username: 'viewer', password: 'viewer123', name: '访客', roles: ['viewer'] },
     ...NAMES.map((name, i) => ({
       username: `user${i + 1}`,
       password: 'viewer123',
       name,
       roles: [i % 3 === 0 ? 'editor' : 'viewer'],
-      dept: i % 2 === 0 ? '研发部' : '销售部',
     })),
   ],
 })
