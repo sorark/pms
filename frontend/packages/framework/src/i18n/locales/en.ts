@@ -54,6 +54,47 @@ const en = {
     back: 'Back to edit',
     confirmHint: 'Please review the details below, then click "{{action}}".',
   },
+  job: {
+    center: 'Background jobs',
+    centerActive: 'Background jobs ({{count}} in progress)',
+    empty: 'No jobs',
+    viewAll: 'View all',
+    download: 'Download',
+    cancel: 'Cancel job',
+    cancelConfirm: 'Cancel this job? Work already done will not be undone.',
+    cancelRequested: 'Cancellation requested',
+    cancelling: 'Cancelling…',
+    submitted: '"{{title}}" started in the background',
+    submittedHint:
+      'You can keep working. We will notify you when it finishes; you can also check Background jobs at the top right',
+    retrying: 'Failed, will retry (attempt {{attempt}}/{{max}})',
+    notify: {
+      succeeded: '"{{title}}" completed',
+      failed: '"{{title}}" failed',
+    },
+    status: {
+      queued: 'Queued',
+      running: 'Running',
+      succeeded: 'Completed',
+      failed: 'Failed',
+      cancelled: 'Cancelled',
+    },
+    page: {
+      title: 'Background jobs',
+      description:
+        'Exports, imports and other processing run in the background. Download result files here',
+      all: "All users' jobs",
+    },
+    fields: {
+      title: 'Job',
+      status: 'Status',
+      result: 'Result',
+      createdBy: 'Submitted by',
+      createdAt: 'Submitted at',
+      finishedAt: 'Finished at',
+      scheduled: 'Scheduled',
+    },
+  },
   combobox: {
     searchPlaceholder: 'Search…',
     empty: 'No matches',

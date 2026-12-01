@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { tr, zodMsg } from '../i18n/translate'
 import type { AuditFields, PageParams } from '../core/types/api'
+import type { FileInfo } from '../core/files'
 import { getPasswordMinLength } from './password-policy'
 
 /** 密码：最短长度取自后台规则（见 usePasswordPolicy） */
@@ -251,3 +252,51 @@ export interface AuditLogQuery extends Partial<PageParams> {
   to?: string
   sort?: string
 }
+
+// ---------- 后台任务 ----------
+
+export const JOB_STATUSES = ['queued', 'running', 'succeeded', 'failed', 'cancelled'] as const
+export type JobStatus = (typeof JOB_STATUSES)[number]
+
+/** 后台任务（导出、导入、定时处理等），后台 raku-system /api/jobs */
+export interface Job {
+  id: string
+  type: string
+  /** 任务名称（后台按当前语言翻译） */
+  title: string
+  status: JobStatus
+  /** 0-100 */
+  progress: number
+  /** 结果说明，如「成功 10 件，失败 2 件」 */
+  message?: string | null
+  /** 结果文件（导出的文件、导入的错误明细等） */
+  resultFile?: FileInfo | null
+  errorMessage?: string | null
+  attempts: number
+  maxAttempts: number
+  /** 已请求取消，等待处理结束 */
+  cancelRequested: boolean
+  /** 提交人；定时任务为空 */
+  createdBy?: string | null
+  createdByName?: string | null
+  createdAt: string
+  startedAt?: string | null
+  finishedAt?: string | null
+}
+
+export interface JobQuery extends PageParams {
+  status?: JobStatus
+  type?: string
+  /** 所有人的任务（需要 system:job:view） */
+  all?: boolean
+  sort?: string
+}
+
+/** 任务中心：自己的未结束件数与最近的任务 */
+export interface RecentJobs {
+  active: number
+  list: Job[]
+}
+
+export const isJobActive = (job: Pick<Job, 'status'>) =>
+  job.status === 'queued' || job.status === 'running'
