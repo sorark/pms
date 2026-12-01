@@ -20,6 +20,7 @@ import org.springframework.util.unit.DataSize;
  *     默认 system:user:view（只有能查看用户管理的人）；普通用户也要选择负责人等时，设为空字符串（登录即可）或业务系统的权限码
  * @param file 文件上传
  * @param job 异步任务
+ * @param mail 发送邮件（SMTP 服务器由 spring.mail.* 配置）
  */
 @ConfigurationProperties("raku.system")
 public record RakuSystemProperties(
@@ -30,7 +31,8 @@ public record RakuSystemProperties(
         ZoneId timeZone,
         @DefaultValue("system:user:view") String userOptionsPermission,
         @DefaultValue File file,
-        @DefaultValue Job job) {
+        @DefaultValue Job job,
+        @DefaultValue Mail mail) {
 
     public ZoneId zone() {
         return timeZone != null ? timeZone : ZoneId.systemDefault();
@@ -84,4 +86,10 @@ public record RakuSystemProperties(
      * @param cron Spring 的 cron 表达式（秒 分 时 日 月 周），如 "0 0 2 * * *" 为每天 2 点
      */
     public record Schedule(String type, String cron) {}
+
+    /**
+     * @param from 发件人地址，如 no-reply@example.com；未设置时不能发送
+     * @param maxAttempts 发送失败（连接 SMTP 失败等）时最多尝试几次
+     */
+    public record Mail(String from, @DefaultValue("3") int maxAttempts) {}
 }
