@@ -85,7 +85,9 @@ export const useUsers = (query: UserQuery) =>
     queryFn: () => systemApi.users.list(query),
     placeholderData: keepPreviousData,
   })
-export const useRoles = () => useQuery({ queryKey: KEYS.roles, queryFn: systemApi.roles.list })
+/** 角色一览（需要 system:role:view 或 system:user:view）。没有权限时传 enabled: false，避免请求失败 */
+export const useRoles = (options?: { enabled?: boolean }) =>
+  useQuery({ queryKey: KEYS.roles, queryFn: systemApi.roles.list, enabled: options?.enabled })
 export const usePermissionTree = () =>
   useQuery({ queryKey: KEYS.permissions, queryFn: systemApi.permissions })
 
