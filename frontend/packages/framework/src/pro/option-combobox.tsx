@@ -294,7 +294,7 @@ function ComboboxView({
           )}
           {...a11y}
         >
-          <span className={cn('truncate', display === undefined && 'text-muted-foreground')}>
+          <span className={cn('truncate', display === undefined && 'text-placeholder')}>
             {display ?? placeholder ?? t('common.pleaseSelect')}
           </span>
           <ChevronDownIcon className="size-4 shrink-0 opacity-50" aria-hidden />
@@ -319,7 +319,7 @@ function ComboboxView({
             aria-activedescendant={items[active] ? `${listId}-${active}` : undefined}
             aria-label={searchPlaceholder ?? t('combobox.searchPlaceholder')}
             placeholder={searchPlaceholder ?? t('combobox.searchPlaceholder')}
-            className="h-9 w-full bg-transparent py-2 text-sm outline-none placeholder:text-muted-foreground"
+            className="h-9 w-full bg-transparent py-2 text-sm outline-none placeholder:text-placeholder"
             value={keyword}
             onChange={(e) => {
               onKeywordChange(e.target.value)

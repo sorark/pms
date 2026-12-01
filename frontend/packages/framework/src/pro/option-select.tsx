@@ -56,7 +56,7 @@ export function OptionSelect({
     return (
       <NativeSelect
         wrapperClassName={cn('w-full', className)}
-        className={cn(!value && emptyLabel === undefined && 'text-muted-foreground')}
+        className={cn(!value && emptyLabel === undefined && 'text-placeholder')}
         value={value ?? ''}
         onChange={(e) => onChange(e.target.value || undefined)}
         onBlur={onBlur}
