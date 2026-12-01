@@ -51,7 +51,7 @@ export function DatePicker({
         disabled={disabled}
         // 表单中由 <label for=id> 命名；单独使用时才用占位文字作为名称
         aria-label={a11y.id ? undefined : (placeholder ?? t('date.pick'))}
-        className={cn('block appearance-none', !value && 'text-muted-foreground', className)}
+        className={cn('block appearance-none', !value && 'text-placeholder', className)}
         {...a11y}
       />
     )
@@ -74,7 +74,7 @@ export function DatePicker({
               className={cn(
                 'w-full justify-start font-normal',
                 value && 'pr-9',
-                !value && 'text-muted-foreground',
+                !value && 'text-placeholder',
               )}
             >
               <CalendarIcon />
@@ -230,7 +230,7 @@ export function DateRangePicker({
               className={cn(
                 'w-full justify-start font-normal',
                 value?.from && 'pr-9',
-                !value?.from && 'text-muted-foreground',
+                !value?.from && 'text-placeholder',
               )}
             >
               <CalendarIcon />
