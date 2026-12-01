@@ -17,6 +17,7 @@ import org.springframework.util.unit.DataSize;
  * @param passwordMinLength 密码最短长度
  * @param timeZone 按日期查询（如操作日志的起止日期）时使用的时区，默认为服务器时区
  * @param file 文件上传
+ * @param job 异步任务
  */
 @ConfigurationProperties("raku.system")
 public record RakuSystemProperties(
@@ -25,7 +26,8 @@ public record RakuSystemProperties(
         @DefaultValue("15m") Duration lockDuration,
         @DefaultValue("8") int passwordMinLength,
         ZoneId timeZone,
-        @DefaultValue File file) {
+        @DefaultValue File file,
+        @DefaultValue Job job) {
 
     public ZoneId zone() {
         return timeZone != null ? timeZone : ZoneId.systemDefault();
@@ -46,4 +48,37 @@ public record RakuSystemProperties(
             List<String> allowedExtensions,
 
             @DefaultValue("./data/files") String localDir) {}
+
+    /**
+     * 异步任务（后台处理）。
+     *
+     * @param enabled 本服务器是否执行任务。关闭后仍可提交，由其他服务器执行（如只让批处理专用的服务器执行）
+     * @param concurrency 同时执行的任务数
+     * @param pollInterval 多久检查一次新任务
+     * @param heartbeatInterval 执行中的任务多久更新一次心跳
+     * @param staleTimeout 心跳超过多久未更新视为服务器已停止，任务被回收（能重试的重新执行，否则失败）
+     * @param retryDelay 失败后重试的等待时间（第 n 次重试等待 n 倍）
+     * @param shutdownTimeout 服务器停止时等待执行中任务结束的时间，超时的任务之后由回收处理
+     * @param schedules 定时任务：到时刻生成一条任务（多台服务器也只生成一条），时区为 time-zone
+     */
+    public record Job(
+            @DefaultValue("true") boolean enabled,
+            @DefaultValue("4") int concurrency,
+            @DefaultValue("2s") Duration pollInterval,
+            @DefaultValue("30s") Duration heartbeatInterval,
+            @DefaultValue("5m") Duration staleTimeout,
+            @DefaultValue("1m") Duration retryDelay,
+            @DefaultValue("30s") Duration shutdownTimeout,
+            List<Schedule> schedules) {
+
+        public Job {
+            schedules = schedules == null ? List.of() : List.copyOf(schedules);
+        }
+    }
+
+    /**
+     * @param type 任务类型（JobHandler.type()）
+     * @param cron Spring 的 cron 表达式（秒 分 时 日 月 周），如 "0 0 2 * * *" 为每天 2 点
+     */
+    public record Schedule(String type, String cron) {}
 }
