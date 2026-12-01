@@ -1,6 +1,6 @@
 import { format, parseISO } from 'date-fns'
 import { CalendarIcon, XIcon } from 'lucide-react'
-import { useState } from 'react'
+import { useRef, useState, type KeyboardEvent, type ReactNode, type Ref } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { DateRange } from 'react-day-picker'
 import { Button } from '../ui/button'
@@ -57,46 +57,102 @@ export function DatePicker({
     )
   }
   return (
-    <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
-        <Button
-          variant="outline"
-          data-input-control
-          disabled={disabled}
-          {...a11y}
-          className={cn(
-            'w-full justify-start font-normal',
-            !value && 'text-muted-foreground',
-            className,
-          )}
-        >
-          <CalendarIcon />
-          {value || placeholder || t('date.pick')}
-          {value && !disabled && (
-            <XIcon
-              aria-label={t('date.clear')}
-              className="ml-auto opacity-50 hover:opacity-100"
-              onClick={(e) => {
-                e.stopPropagation()
-                onChange?.(undefined)
+    <Clearable
+      show={!!value && !disabled}
+      onClear={() => onChange?.(undefined)}
+      className={className}
+    >
+      {(clear) => (
+        <Popover open={open} onOpenChange={setOpen}>
+          <PopoverTrigger asChild>
+            <Button
+              variant="outline"
+              data-input-control
+              disabled={disabled}
+              {...a11y}
+              {...clear}
+              className={cn(
+                'w-full justify-start font-normal',
+                value && 'pr-9',
+                !value && 'text-muted-foreground',
+              )}
+            >
+              <CalendarIcon />
+              {value || placeholder || t('date.pick')}
+            </Button>
+          </PopoverTrigger>
+          <PopoverContent className="w-auto p-0" align="start">
+            <Calendar
+              mode="single"
+              locale={dateLocale}
+              selected={toDate(value)}
+              defaultMonth={toDate(value)}
+              onSelect={(d) => {
+                onChange?.(toStr(d))
+                setOpen(false)
               }}
             />
-          )}
+          </PopoverContent>
+        </Popover>
+      )}
+    </Clearable>
+  )
+}
+
+interface TriggerProps {
+  ref: Ref<HTMLButtonElement>
+  onKeyDown: (e: KeyboardEvent) => void
+  'aria-keyshortcuts'?: string
+}
+
+/**
+ * 清除按钮：放在触发按钮旁边（不能放在按钮里面——按钮内的图标不接收点击，且按钮不能嵌套）。
+ * 鼠标点 ×，键盘在控件上按 Delete / Backspace；清除后焦点回到控件。
+ */
+function Clearable({
+  show,
+  onClear,
+  className,
+  children,
+}: {
+  show: boolean
+  onClear: () => void
+  className?: string
+  children: (trigger: TriggerProps) => ReactNode
+}) {
+  const { t } = useTranslation()
+  const ref = useRef<HTMLButtonElement>(null)
+  const clear = () => {
+    onClear()
+    ref.current?.focus()
+  }
+  return (
+    <div className={cn('relative w-full', className)}>
+      {children({
+        ref,
+        onKeyDown: (e) => {
+          if (show && (e.key === 'Delete' || e.key === 'Backspace')) {
+            e.preventDefault()
+            clear()
+          }
+        },
+        'aria-keyshortcuts': show ? 'Delete' : undefined,
+      })}
+      {show && (
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon-xs"
+          tabIndex={-1}
+          aria-label={t('date.clear')}
+          title={t('date.clear')}
+          className="absolute top-1/2 right-1 size-7 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+          onClick={clear}
+        >
+          <XIcon />
         </Button>
-      </PopoverTrigger>
-      <PopoverContent className="w-auto p-0" align="start">
-        <Calendar
-          mode="single"
-          locale={dateLocale}
-          selected={toDate(value)}
-          defaultMonth={toDate(value)}
-          onSelect={(d) => {
-            onChange?.(toStr(d))
-            setOpen(false)
-          }}
-        />
-      </PopoverContent>
-    </Popover>
+      )}
+    </div>
   )
 }
 
@@ -158,34 +214,43 @@ export function DateRangePicker({
     ? `${value.from} ~ ${value.to ?? ''}`
     : (placeholder ?? t('date.pickRange'))
   return (
-    <Popover>
-      <PopoverTrigger asChild>
-        <Button
-          variant="outline"
-          data-input-control
-          disabled={disabled}
-          className={cn(
-            'w-full justify-start font-normal',
-            !value?.from && 'text-muted-foreground',
-            className,
-          )}
-        >
-          <CalendarIcon />
-          {label}
-        </Button>
-      </PopoverTrigger>
-      <PopoverContent className="w-auto p-0" align="start">
-        <Calendar
-          mode="range"
-          locale={dateLocale}
-          numberOfMonths={2}
-          selected={selected}
-          defaultMonth={selected?.from}
-          onSelect={(r) =>
-            onChange?.(r?.from ? { from: toStr(r.from), to: toStr(r.to) } : undefined)
-          }
-        />
-      </PopoverContent>
-    </Popover>
+    <Clearable
+      show={!!value?.from && !disabled}
+      onClear={() => onChange?.(undefined)}
+      className={className}
+    >
+      {(clear) => (
+        <Popover>
+          <PopoverTrigger asChild>
+            <Button
+              variant="outline"
+              data-input-control
+              disabled={disabled}
+              {...clear}
+              className={cn(
+                'w-full justify-start font-normal',
+                value?.from && 'pr-9',
+                !value?.from && 'text-muted-foreground',
+              )}
+            >
+              <CalendarIcon />
+              {label}
+            </Button>
+          </PopoverTrigger>
+          <PopoverContent className="w-auto p-0" align="start">
+            <Calendar
+              mode="range"
+              locale={dateLocale}
+              numberOfMonths={2}
+              selected={selected}
+              defaultMonth={selected?.from}
+              onSelect={(r) =>
+                onChange?.(r?.from ? { from: toStr(r.from), to: toStr(r.to) } : undefined)
+              }
+            />
+          </PopoverContent>
+        </Popover>
+      )}
+    </Clearable>
   )
 }
