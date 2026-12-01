@@ -373,6 +373,21 @@ test('项目间检查：不属于某一项的错误显示在表单上方，改�
   await expect(alert).toBeHidden()
 })
 
+test('日期控件：点 × 清除日期，不打开日历', async ({ page }) => {
+  await login(page)
+  await nav(page).getByRole('button', { name: '组件示例' }).click()
+  await page.getByRole('link', { name: '表单控件' }).click()
+  const date = page.locator('form').getByLabel('发布日期')
+  await date.click()
+  await page.getByRole('dialog').getByRole('button').filter({ hasText: /^15$/ }).click()
+  await expect(date).toContainText('-15')
+
+  await page.locator('form').getByRole('button', { name: '清除日期' }).click()
+  await expect(date).not.toContainText('-15')
+  await expect(page.getByRole('dialog')).toBeHidden()
+  await expect(date).toBeFocused()
+})
+
 test('可搜索下拉框：输入编码或名称筛选，键盘选择', async ({ page }) => {
   await login(page)
   await nav(page).getByRole('button', { name: '组件示例' }).click()
