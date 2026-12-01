@@ -8,8 +8,6 @@ import type {
   AuditChange,
   AuditLog,
   AuditLogQuery,
-  Dept,
-  DeptValues,
   PermissionGroup,
   Role,
   RoleCreateValues,
@@ -42,13 +40,6 @@ export const systemApi = {
     remove: (id: string, version: number) =>
       http.delete<void>(`/system/roles/${id}`, { searchParams: { version } }),
   },
-  depts: {
-    list: () => http.get<Dept[]>('/system/depts'),
-    create: (data: DeptValues) => http.post<Dept>('/system/depts', data),
-    update: (id: string, data: DeptValues) => http.put<Dept>(`/system/depts/${id}`, data),
-    remove: (id: string, version: number) =>
-      http.delete<void>(`/system/depts/${id}`, { searchParams: { version } }),
-  },
   permissions: () => http.get<PermissionGroup[]>('/system/permissions'),
   audit: {
     list: (query: AuditLogQuery) => http.get<PageResult<AuditLog>>('/system/audit-logs', query),
@@ -61,7 +52,6 @@ export const systemApi = {
 const KEYS = {
   users: ['system-users'] as const,
   roles: ['system-roles'] as const,
-  depts: ['system-depts'] as const,
   permissions: ['system-permissions'] as const,
   audit: ['system-audit'] as const,
 }
@@ -96,7 +86,6 @@ export const useUsers = (query: UserQuery) =>
     placeholderData: keepPreviousData,
   })
 export const useRoles = () => useQuery({ queryKey: KEYS.roles, queryFn: systemApi.roles.list })
-export const useDepts = () => useQuery({ queryKey: KEYS.depts, queryFn: systemApi.depts.list })
 export const usePermissionTree = () =>
   useQuery({ queryKey: KEYS.permissions, queryFn: systemApi.permissions })
 
@@ -181,19 +170,5 @@ export const useRemoveRole = () =>
   useWrite(
     ({ id, version }: Versioned) => systemApi.roles.remove(id, version),
     [KEYS.roles, KEYS.users],
-    deleted,
-  )
-
-export const useCreateDept = () => useWrite(systemApi.depts.create, [KEYS.depts], created)
-export const useUpdateDept = () =>
-  useWrite(
-    ({ id, data }: { id: string; data: DeptValues }) => systemApi.depts.update(id, data),
-    [KEYS.depts],
-    saved,
-  )
-export const useRemoveDept = () =>
-  useWrite(
-    ({ id, version }: Versioned) => systemApi.depts.remove(id, version),
-    [KEYS.depts],
     deleted,
   )

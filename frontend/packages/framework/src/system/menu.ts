@@ -1,17 +1,13 @@
-import { BuildingIcon, ScrollTextIcon, ShieldCheckIcon, UsersIcon } from 'lucide-react'
+import { ScrollTextIcon, ShieldCheckIcon, UsersIcon } from 'lucide-react'
 import type { MenuItem } from '../layout/menu'
 import { SYSTEM_PERMISSIONS } from './permissions'
 
 export type SystemMenuKey =
-  | 'system.menu.group'
-  | 'system.menu.users'
-  | 'system.menu.roles'
-  | 'system.menu.depts'
-  | 'system.menu.audit'
+  'system.menu.group' | 'system.menu.users' | 'system.menu.roles' | 'system.menu.audit'
 
 /**
  * 系统管理菜单。业务系统在 config/menu.ts 中加入，并提供对应路由：
- * /system/users、/system/roles、/system/depts、/system/audit-logs
+ * /system/users、/system/roles、/system/audit-logs
  */
 export const systemMenuItems: MenuItem<SystemMenuKey>[] = [
   {
@@ -25,12 +21,6 @@ export const systemMenuItems: MenuItem<SystemMenuKey>[] = [
     to: '/system/roles',
     icon: ShieldCheckIcon,
     permission: SYSTEM_PERMISSIONS.roleView,
-  },
-  {
-    title: 'system.menu.depts',
-    to: '/system/depts',
-    icon: BuildingIcon,
-    permission: SYSTEM_PERMISSIONS.deptView,
   },
   {
     title: 'system.menu.audit',

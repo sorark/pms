@@ -4,7 +4,6 @@ import com.sorark.raku.core.api.PageResult;
 import com.sorark.raku.core.api.Pageables;
 import com.sorark.raku.core.error.ApiException;
 import com.sorark.raku.core.error.OptimisticLock;
-import com.sorark.raku.system.dept.DeptRepository;
 import com.sorark.raku.system.role.Role;
 import com.sorark.raku.system.role.RoleRepository;
 import com.sorark.raku.system.user.UserDtos.UserCreateRequest;
@@ -34,7 +33,6 @@ public class UserService {
 
     private final SysUserRepository repository;
     private final RoleRepository roles;
-    private final DeptRepository depts;
     private final PasswordPolicy passwordPolicy;
     private final Clock clock;
     private final UserNames userNames;
@@ -43,14 +41,12 @@ public class UserService {
     public UserService(
             SysUserRepository repository,
             RoleRepository roles,
-            DeptRepository depts,
             PasswordPolicy passwordPolicy,
             Clock clock,
             UserNames userNames,
             JdbcClient jdbc) {
         this.repository = repository;
         this.roles = roles;
-        this.depts = depts;
         this.passwordPolicy = passwordPolicy;
         this.clock = clock;
         this.userNames = userNames;
@@ -106,16 +102,10 @@ public class UserService {
         var username = r.username().trim();
         if (repository.existsByUsernameIgnoreCase(username))
             throw ApiException.conflict("error.usernameExists").withField("username");
-        validateRefs(r.deptId(), r.roleIds());
+        validateRoles(r.roleIds());
         var user = new SysUser(
                         username, passwordPolicy.encode(r.password()), r.name().trim(), r.status())
-                .update(
-                        r.name().trim(),
-                        blankToNull(r.email()),
-                        blankToNull(r.phone()),
-                        r.deptId(),
-                        r.roleIds(),
-                        r.status());
+                .update(r.name().trim(), blankToNull(r.email()), blankToNull(r.phone()), r.roleIds(), r.status());
         return toResponse(repository.save(user));
     }
 
@@ -123,7 +113,7 @@ public class UserService {
     public UserResponse update(UUID id, UserUpdateRequest r, UUID currentUserId) {
         var user = find(id);
         OptimisticLock.check(r.version(), user.getVersion());
-        validateRefs(r.deptId(), r.roleIds());
+        validateRoles(r.roleIds());
         if (id.equals(currentUserId) && r.status() != UserStatus.ACTIVE) {
             throw ApiException.badRequest("error.cannotDisableSelf");
         }
@@ -131,8 +121,7 @@ public class UserService {
         boolean staysActiveAdmin =
                 r.status() == UserStatus.ACTIVE && r.roleIds().contains(adminRoleId());
         if (wasActiveAdmin && !staysActiveAdmin) ensureAnotherAdmin();
-        user.update(
-                r.name().trim(), blankToNull(r.email()), blankToNull(r.phone()), r.deptId(), r.roleIds(), r.status());
+        user.update(r.name().trim(), blankToNull(r.email()), blankToNull(r.phone()), r.roleIds(), r.status());
         repository.flush(); // 让返回的 version 是更新后的值
         return toResponse(user);
     }
@@ -155,9 +144,7 @@ public class UserService {
         repository.delete(user);
     }
 
-    private void validateRefs(UUID deptId, Set<UUID> roleIds) {
-        if (deptId != null && !depts.existsById(deptId))
-            throw ApiException.badRequest("error.deptNotFound").withField("deptId");
+    private void validateRoles(Set<UUID> roleIds) {
         if (roles.findAllByIdIn(roleIds).size() != roleIds.size())
             throw ApiException.badRequest("error.roleNotFound").withField("roleIds");
     }
@@ -193,7 +180,6 @@ public class UserService {
             }
             specs.add((root, query, cb) -> cb.equal(root.get("status"), status));
         }
-        if (q.deptId() != null) specs.add((root, query, cb) -> cb.equal(root.get("deptId"), q.deptId()));
         if (q.roleId() != null) {
             specs.add((root, query, cb) -> {
                 query.distinct(true);

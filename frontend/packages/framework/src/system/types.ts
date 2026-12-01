@@ -24,7 +24,6 @@ export interface SysUser extends AuditFields {
   name: string
   email?: string | null
   phone?: string | null
-  deptId?: string | null
   roleIds: string[]
   status: UserStatus
   /** 登录失败过多被临时锁定 */
@@ -60,14 +59,6 @@ export interface Role extends AuditFields {
   version: number
 }
 
-export interface Dept extends AuditFields {
-  id: string
-  parentId?: string | null
-  name: string
-  sort: number
-  version: number
-}
-
 export interface PermissionGroup {
   code: string
   label: string
@@ -77,14 +68,12 @@ export interface PermissionGroup {
 export interface UserQuery extends Partial<PageParams> {
   keyword?: string
   status?: UserStatus
-  deptId?: string
   roleId?: string
   sort?: string
 }
 
 /** 下拉框“无”选项的值（Radix Select 不支持空字符串） */
 export const NONE = '__none__'
-const noneToNull = (v?: string) => (v && v !== NONE ? v : null)
 
 const optionalText = (max: number) =>
   z
@@ -107,7 +96,6 @@ const userBase = {
     .max(50, zodMsg('validation.maxLength', { count: 50 })),
   email: optionalEmail,
   phone: optionalText(30),
-  deptId: z.string().optional().transform(noneToNull),
   roleIds: z.array(z.string()),
   status: z.enum(USER_STATUSES),
 }
@@ -168,39 +156,6 @@ export const roleCreateSchema = z.object({
 })
 export type RoleCreateValues = z.output<typeof roleCreateSchema>
 export type RoleUpdateValues = z.output<typeof roleUpdateSchema>
-
-export const deptSchema = z.object({
-  parentId: z.string().optional().transform(noneToNull),
-  name: z
-    .string()
-    .trim()
-    .min(1, zodMsg('validation.required'))
-    .max(50, zodMsg('validation.maxLength', { count: 50 })),
-  sort: z.coerce.number().int(),
-  /** 编辑时为读取时的 version（乐观锁），新建时不传 */
-  version: z.number().optional(),
-})
-export type DeptValues = z.output<typeof deptSchema>
-
-/** 部门扁平列表 → 按树的先序排列，并带上层级，用于缩进显示和下拉选项 */
-export function flattenDeptTree(depts: Dept[]): (Dept & { depth: number })[] {
-  const children = new Map<string | null, Dept[]>()
-  for (const d of depts) {
-    const key = d.parentId ?? null
-    children.set(key, [...(children.get(key) ?? []), d])
-  }
-  const out: (Dept & { depth: number })[] = []
-  const walk = (parent: string | null, depth: number) => {
-    for (const d of (children.get(parent) ?? []).sort(
-      (a, b) => a.sort - b.sort || a.name.localeCompare(b.name),
-    )) {
-      out.push({ ...d, depth })
-      walk(d.id, depth + 1)
-    }
-  }
-  walk(null, 0)
-  return out
-}
 
 // ---------- 操作日志 ----------
 

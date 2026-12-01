@@ -21,7 +21,6 @@ public final class UserDtos {
             String name,
             @Schema(nullable = true) String email,
             @Schema(nullable = true) String phone,
-            @Schema(nullable = true) UUID deptId,
             List<UUID> roleIds,
             UserStatus status,
             boolean locked,
@@ -39,7 +38,6 @@ public final class UserDtos {
                     u.getName(),
                     u.getEmail(),
                     u.getPhone(),
-                    u.getDeptId(),
                     u.getRoleIds().stream().sorted().toList(),
                     u.getStatus(),
                     u.isLocked(now),
@@ -69,7 +67,6 @@ public final class UserDtos {
             @Schema(nullable = true) @Size(max = 30, message = "{validation.size}")
             String phone,
 
-            @Schema(nullable = true) UUID deptId,
             @NotNull(message = "{validation.required}") Set<UUID> roleIds,
             @NotNull(message = "{validation.required}") UserStatus status) {}
 
@@ -84,7 +81,6 @@ public final class UserDtos {
             @Schema(nullable = true) @Size(max = 30, message = "{validation.size}")
             String phone,
 
-            @Schema(nullable = true) UUID deptId,
             @NotNull(message = "{validation.required}") Set<UUID> roleIds,
             @NotNull(message = "{validation.required}") UserStatus status,
             /** 读取时的版本号（乐观锁） */
@@ -99,8 +95,7 @@ public final class UserDtos {
      * @param page 从 1 开始
      * @param sort 形如 createdAt.desc / username.asc
      */
-    public record UserQuery(
-            Integer page, Integer pageSize, String keyword, String status, UUID deptId, UUID roleId, String sort) {}
+    public record UserQuery(Integer page, Integer pageSize, String keyword, String status, UUID roleId, String sort) {}
 
     /** 选择用户的下拉框选项（可搜索下拉框的远程搜索） */
     public record UserOption(UUID id, String username, String name) {

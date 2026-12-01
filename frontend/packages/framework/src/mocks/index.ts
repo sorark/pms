@@ -1,7 +1,7 @@
 /**
  * 框架接口的 MSW 模拟（登录、系统管理）。业务系统在自己的 mocks/handlers.ts 中：
  *
- * const system = createSystemMocks({ permissionGroups, roles, users, depts })
+ * const system = createSystemMocks({ permissionGroups, roles, users })
  * export const handlers = [...system.handlers, ...本系统接口]
  *
  * 本系统接口里用 system.authorize(request, 'xxx:edit') 校验登录与权限。
@@ -14,7 +14,6 @@ import { amountScale, currencyDigits } from '../core/money'
 import type {
   AuditChange,
   AuditLog,
-  Dept,
   FieldChange,
   Job,
   JobStatus,
@@ -37,10 +36,8 @@ export interface SystemMockOptions {
   permissionGroups?: MockPermissionGroup[]
   /** 除内置超级管理员 admin 外的角色 */
   roles?: { code: string; name: string; description?: string; permissions: string[] }[]
-  /** 部门（parent 填上级部门名称） */
-  depts?: { name: string; parent?: string }[]
   /** 账号（admin 已内置，密码 admin123） */
-  users?: { username: string; password: string; name: string; roles: string[]; dept?: string }[]
+  users?: { username: string; password: string; name: string; roles: string[] }[]
   /** 启用的币种（与后台 raku.money.currencies 一致），第一个为默认；默认不限制 */
   currencies?: string[]
   /**
@@ -65,7 +62,6 @@ const group = (code: string, label: Localized): MockPermissionGroup => ({
 const SYSTEM_GROUPS = [
   group('system:user', { 'zh-CN': '用户管理', ja: 'ユーザー管理', en: 'Users' }),
   group('system:role', { 'zh-CN': '角色管理', ja: 'ロール管理', en: 'Roles' }),
-  group('system:dept', { 'zh-CN': '部门管理', ja: '部署管理', en: 'Departments' }),
   {
     code: 'system:audit',
     label: { 'zh-CN': '操作日志', ja: '操作ログ', en: 'Audit logs' },
@@ -120,16 +116,6 @@ const MESSAGES = {
     'zh-CN': '内置角色不能删除',
     ja: '組み込みロールは削除できません',
     en: 'Built-in roles cannot be deleted',
-  },
-  deptHasChildren: {
-    'zh-CN': '请先删除下级部门',
-    ja: '先に下位部署を削除してください',
-    en: 'Delete the sub-departments first',
-  },
-  deptHasUsers: {
-    'zh-CN': '该部门下还有用户',
-    ja: 'この部署にはまだユーザーが所属しています',
-    en: 'This department still has users',
   },
   fileTypeNotAllowed: {
     'zh-CN': '不允许上传此类型的文件',
@@ -229,7 +215,6 @@ interface State {
   /** 已删除的用户（后台为逻辑删除）：只用于按 ID 回显姓名 */
   deletedUsers: SysUser[]
   roles: Role[]
-  depts: Dept[]
   auditLogs: AuditLog[]
   auditChanges: AuditChange[]
   files: Map<string, { info: FileInfo; blob: Blob }>
@@ -331,7 +316,6 @@ export function createSystemMocks(options: SystemMockOptions = {}) {
     users: [],
     deletedUsers: [],
     roles: [],
-    depts: [],
     auditLogs: [],
     auditChanges: [],
     files: new Map(),
@@ -345,18 +329,6 @@ export function createSystemMocks(options: SystemMockOptions = {}) {
     state.auditChanges = []
     state.files = new Map()
     state.jobs = []
-    state.depts = []
-    for (const [i, d] of (options.depts ?? []).entries()) {
-      const parent = state.depts.find((p) => p.name === d.parent)
-      state.depts.push({
-        id: `d-${i + 1}`,
-        parentId: parent?.id ?? null,
-        name: d.name,
-        sort: i,
-        version: 0,
-        ...seeded(),
-      })
-    }
     state.roles = [
       {
         id: 'r-admin',
@@ -385,7 +357,6 @@ export function createSystemMocks(options: SystemMockOptions = {}) {
         password: 'admin123',
         name: '管理员',
         roles: ['admin'],
-        dept: options.depts?.[0]?.name,
       },
       ...(options.users ?? []),
     ]
@@ -396,7 +367,6 @@ export function createSystemMocks(options: SystemMockOptions = {}) {
       name: u.name,
       email: `${u.username}@example.com`,
       phone: null,
-      deptId: state.depts.find((d) => d.name === u.dept)?.id ?? null,
       roleIds: u.roles.map((code) => `r-${code}`),
       status: 'active',
       locked: false,
@@ -604,7 +574,6 @@ export function createSystemMocks(options: SystemMockOptions = {}) {
       const pageSize = Number(url.searchParams.get('pageSize') ?? 10)
       const keyword = url.searchParams.get('keyword')?.toLowerCase()
       const status = url.searchParams.get('status')
-      const deptId = url.searchParams.get('deptId')
       const roleId = url.searchParams.get('roleId')
       const sort = url.searchParams.get('sort')
       let list = state.users.filter(
@@ -612,7 +581,6 @@ export function createSystemMocks(options: SystemMockOptions = {}) {
           (!keyword ||
             [u.username, u.name, u.email ?? ''].some((v) => v.toLowerCase().includes(keyword))) &&
           (!status || u.status === status) &&
-          (!deptId || u.deptId === deptId) &&
           (!roleId || u.roleIds.includes(roleId)),
       )
       const [field, dir] = (sort ?? 'createdAt.desc').split('.') as [keyof SysUser, string]
@@ -754,47 +722,6 @@ export function createSystemMocks(options: SystemMockOptions = {}) {
       if (target?.builtIn) return mockError(request, 'roleBuiltIn', 400)
       state.roles = state.roles.filter((r) => r.id !== params.id)
       state.users.forEach((u) => (u.roleIds = u.roleIds.filter((id) => id !== params.id)))
-      return new HttpResponse(null, { status: 204 })
-    }),
-
-    http.get(`${API}/system/depts`, ({ request }) => {
-      const denied = authorize(request)
-      return denied ?? HttpResponse.json(state.depts)
-    }),
-    http.post(`${API}/system/depts`, async ({ request }) => {
-      const denied = authorize(request, 'system:dept:edit')
-      if (denied) return denied
-      const dept: Dept = {
-        ...((await request.json()) as Omit<Dept, 'id' | keyof AuditFields>),
-        id: newId('d'),
-        version: 0,
-        ...created(request),
-      }
-      state.depts.push(dept)
-      return HttpResponse.json(dept, { status: 201 })
-    }),
-    http.put(`${API}/system/depts/:id`, async ({ params, request }) => {
-      const denied = authorize(request, 'system:dept:edit')
-      if (denied) return denied
-      const dept = state.depts.find((d) => d.id === params.id)
-      if (!dept) return mockError(request, 'notFound', 404)
-      const body = (await request.json()) as Partial<Dept>
-      const conflict = checkVersion(request, dept, body)
-      if (conflict) return conflict
-      Object.assign(dept, body, { version: dept.version + 1 }, touched(request))
-      return HttpResponse.json(dept)
-    }),
-    http.delete(`${API}/system/depts/:id`, ({ params, request }) => {
-      const denied = authorize(request, 'system:dept:edit')
-      if (denied) return denied
-      const target = state.depts.find((d) => d.id === params.id)
-      const conflict = target && checkVersion(request, target, versionParam(request))
-      if (conflict) return conflict
-      if (state.depts.some((d) => d.parentId === params.id))
-        return mockError(request, 'deptHasChildren', 409)
-      if (state.users.some((u) => u.deptId === params.id))
-        return mockError(request, 'deptHasUsers', 409)
-      state.depts = state.depts.filter((d) => d.id !== params.id)
       return new HttpResponse(null, { status: 204 })
     }),
 

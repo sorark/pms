@@ -50,7 +50,7 @@ public class AdminBootstrap implements ApplicationRunner {
         var password = properties.bootstrapAdminPassword();
         if (users.count() > 0 || password == null || password.isBlank()) return;
         var user = new SysUser("admin", passwordPolicy.encode(password), "管理员", UserStatus.ACTIVE);
-        user.update(user.getName(), null, null, null, Set.of(admin.getId()), UserStatus.ACTIVE);
+        user.update(user.getName(), null, null, Set.of(admin.getId()), UserStatus.ACTIVE);
         users.save(user);
         log.info("Created super admin account 'admin'. Change its password after first login.");
     }

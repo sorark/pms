@@ -57,8 +57,6 @@ public class SysUser extends AuditableEntity {
     @Column(length = 30)
     private String phone;
 
-    private UUID deptId;
-
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     private UserStatus status;
@@ -95,12 +93,10 @@ public class SysUser extends AuditableEntity {
         this.passwordChangedAt = Instant.now();
     }
 
-    public SysUser update(
-            String name, String email, String phone, UUID deptId, Collection<UUID> roleIds, UserStatus status) {
+    public SysUser update(String name, String email, String phone, Collection<UUID> roleIds, UserStatus status) {
         this.name = name;
         this.email = email;
         this.phone = phone;
-        this.deptId = deptId;
         this.roleIds = new HashSet<>(roleIds);
         this.status = status;
         return this;
@@ -168,10 +164,6 @@ public class SysUser extends AuditableEntity {
 
     public String getPhone() {
         return phone;
-    }
-
-    public UUID getDeptId() {
-        return deptId;
     }
 
     public UserStatus getStatus() {
