@@ -1,0 +1,31 @@
+package com.sorark.pms;
+
+import static com.sorark.raku.system.permission.PermissionGroup.item;
+
+import com.sorark.raku.system.permission.PermissionGroup;
+import com.sorark.raku.system.permission.PermissionProvider;
+import java.util.List;
+import org.springframework.stereotype.Component;
+
+/** PMS 的权限码（文案见 messages*.properties）。角色管理页面中分配。 */
+@Component
+public class PmsPermissions implements PermissionProvider {
+
+    public static final String DEPT_EDIT = "dept:edit";
+    public static final String POSITION_EDIT = "position:edit";
+    public static final String EMPLOYEE_VIEW = "employee:view";
+    public static final String EMPLOYEE_EDIT = "employee:edit";
+
+    @Override
+    public List<PermissionGroup> permissionGroups() {
+        return List.of(
+                PermissionGroup.of(
+                        "employee",
+                        "permission.employee",
+                        item(EMPLOYEE_VIEW, "permission.view"),
+                        item(EMPLOYEE_EDIT, "permission.edit")),
+                // 部署、役職的一览登录即可查看（社員画面的选项也要用），只控制维护
+                PermissionGroup.of("dept", "permission.dept", item(DEPT_EDIT, "permission.edit")),
+                PermissionGroup.of("position", "permission.position", item(POSITION_EDIT, "permission.edit")));
+    }
+}

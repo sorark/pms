@@ -1,0 +1,63 @@
+spring:
+  application:
+    name: raku-pms
+  # 本地开发：启动时自动拉起本系统目录下 compose.yaml 中的 PostgreSQL（端口 5433，需 Docker）
+  # 生产打包时该模块不会进入 jar，改用下方 datasource 配置
+  docker:
+    compose:
+      file: compose.yaml
+      lifecycle-management: start-only
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5433/pms}
+    username: ${DB_USERNAME:pms}
+    password: ${DB_PASSWORD:pms}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate # 表结构只由 Flyway 管理
+  # 发送邮件的 SMTP 服务器。本地开发为仓库根目录 compose.yaml 中的 Mailpit（http://localhost:8025）
+  mail:
+    host: ${MAIL_HOST:localhost}
+    port: ${MAIL_PORT:1025}
+  messages:
+    basename: messages
+    encoding: UTF-8
+    fallback-to-system-locale: false
+
+server:
+  # sample 为 8080，两个系统可以同时运行
+  port: ${SERVER_PORT:8081}
+  error:
+    include-message: never
+
+raku:
+  money:
+    # 启用的币种（第一个为默认）。扩展外币时追加，如 [JPY, USD]
+    currencies: [JPY]
+  system:
+    # 业务时区：按日期判断在籍 / 退職、按日或月汇总时使用
+    time-zone: Asia/Tokyo
+    # 首次启动（还没有任何用户）时用此密码创建超级管理员 admin；登录后立即修改
+    bootstrap-admin-password: ${APP_ADMIN_PASSWORD:admin123}
+    mail:
+      from: ${MAIL_FROM:no-reply@example.com}
+  security:
+    # 生产环境务必通过环境变量 APP_JWT_SECRET 覆盖（至少 32 字节）
+    jwt-secret: ${APP_JWT_SECRET:dev-only-secret-change-me-please-32bytes!!}
+    jwt-ttl: 12h
+
+app:
+  # 开发用的演示数据（部署、役職、社員、演示账号 viewer/viewer123）；生产环境关闭
+  demo-data:
+    enabled: ${APP_DEMO_DATA:true}
+    viewer-password: ${APP_DEMO_VIEWER_PASSWORD:viewer123}
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info

@@ -20,3 +20,5 @@
 # 业务系统：分配给 AI 员工后，在这里改为对应负责人
 /frontend/apps/sample/          @mous3wang
 /backend/apps/sample/           @mous3wang
+/frontend/apps/pms/             @mous3wang
+/backend/apps/pms/              @mous3wang

@@ -1,0 +1,22 @@
+# PMS 本地开发用的数据库：后台启动时（mise run pms:api）Spring Boot 自动拉起（需 Docker）。
+# 与 sample 分开（端口 5433、数据库 pms），两个系统可以同时运行。
+# 邮件服务器使用仓库根目录 compose.yaml 的 Mailpit（docker compose up -d mailpit）。
+name: raku-pms
+services:
+  postgres:
+    image: postgres:18-alpine # 与 Amazon RDS 支持的大版本保持一致
+    environment:
+      POSTGRES_DB: pms
+      POSTGRES_USER: pms
+      POSTGRES_PASSWORD: pms
+    ports:
+      - '5433:5432'
+    volumes:
+      - postgres-data:/var/lib/postgresql
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U pms -d pms']
+      interval: 5s
+      retries: 10
+
+volumes:
+  postgres-data:

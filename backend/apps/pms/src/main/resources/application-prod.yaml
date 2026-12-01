@@ -1,0 +1,46 @@
+# 生产环境（AWS ECS）：SPRING_PROFILES_ACTIVE=prod（容器镜像默认启用）
+# 必需环境变量：DB_URL、DB_USERNAME、DB_PASSWORD、APP_JWT_SECRET（建议由 Secrets Manager 注入）
+# 发送邮件时：MAIL_HOST、MAIL_PORT、MAIL_FROM，需要认证时 SPRING_MAIL_USERNAME / SPRING_MAIL_PASSWORD
+#   （如 Amazon SES 的 SMTP：MAIL_PORT=587，并设置 SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_ENABLE=true）
+
+spring:
+  datasource:
+    # 不提供默认值：缺少配置时启动即失败，避免误连到错误的数据库
+    url: ${DB_URL}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+    hikari:
+      maximum-pool-size: ${DB_POOL_SIZE:10}
+
+server:
+  # 位于 CloudFront / ALB 之后：按 X-Forwarded-* 识别真实协议（https）和客户端 IP
+  forward-headers-strategy: framework
+
+raku:
+  system:
+    # 首次部署时设置，用于创建超级管理员 admin（登录后立即修改密码）；未设置则不创建
+    bootstrap-admin-password: ${APP_ADMIN_PASSWORD:}
+  security:
+    jwt-secret: ${APP_JWT_SECRET}
+
+app:
+  demo-data:
+    enabled: ${APP_DEMO_DATA:false}
+
+# 日志输出为 JSON（ECS 格式），便于在 CloudWatch Logs Insights 中按字段检索
+logging:
+  structured:
+    format:
+      console: ecs
+
+# 生产环境不公开接口文档
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false
+
+management:
+  endpoint:
+    health:
+      show-details: never

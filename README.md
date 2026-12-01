@@ -7,11 +7,13 @@
 raku/
 ├─ frontend/                    pnpm 工作区，详见 frontend/README.md
 │  ├─ packages/framework/       ← 前端框架 @sorark/raku（控件、布局、请求、登录态、多语言）
-│  └─ apps/sample/              ← 示例系统（演示框架用法 + 框架回归测试）
+│  ├─ apps/sample/              ← 示例系统（演示框架用法 + 框架回归测试）
+│  └─ apps/pms/                 ← PMS：项目、人员、费用、预算管理（开发中）
 ├─ backend/                     Maven 多模块
 │  ├─ framework/raku-core/      ← 后台框架：统一错误、分页、多语言、OpenAPI
 │  ├─ framework/raku-security/  ← 后台框架：JWT 鉴权、权限、401/403
-│  └─ apps/sample/              ← 示例系统
+│  ├─ apps/sample/              ← 示例系统
+│  └─ apps/pms/                 ← PMS（数据库见 apps/pms/compose.yaml）
 ├─ deploy/                      测试服务器部署（Caddy + 后台 + PostgreSQL + 备份）
 ├─ compose.yaml                 本地 PostgreSQL
 ├─ mise.toml                    工具版本（Java / Node / pnpm / lefthook / cog / gh）+ 统一命令
@@ -118,7 +120,15 @@ backend/
    ├─ dashboard/   仪表盘
    ├─ config/      演示数据
    └─ SamplePermissions.java  本系统的权限码
+└─ apps/pms/                        com.sorark.pms
+   ├─ dept/        部署（树形）
+   ├─ position/    役職
+   ├─ employee/    社員（可关联登录账号 sys.app_user）
+   ├─ config/      开发用演示数据
+   └─ PmsPermissions.java     本系统的权限码
 ```
+
+**PMS 的本地开发**：`mise run pms:api`（后台 :8081，自动拉起 `backend/apps/pms/compose.yaml` 中的 PostgreSQL :5433，数据库 `pms`）、`mise run pms:web`（前端 :5174 连接后台）或 `mise run pms:dev`（前端 + MSW mock）；改接口后 `mise run pms:api:gen`。端口与 sample 不同，两个系统可以同时运行。
 
 **系统管理（raku-system）**：表在 PostgreSQL 的 `sys` schema（`sys.app_user`、`sys.role` 等），由框架自带的 Flyway 迁移（`classpath:db/raku-system`）在业务系统迁移之前执行，两边版本号互不影响；业务表可以外键引用 `sys.app_user(id)`。token 只用于识别用户，权限每次请求按数据库中的角色计算，禁用账号或调整角色立即生效。系统中还没有用户时，用 `raku.system.bootstrap-admin-password` 创建超级管理员 `admin`。
 

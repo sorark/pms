@@ -1,0 +1,85 @@
+import type { AppMessages } from './zh-CN'
+
+const ja = {
+  app: {
+    name: 'PMS',
+    demoAccounts:
+      '開発用アカウント admin / admin123、hr / viewer123（人事）、viewer / viewer123（閲覧）',
+  },
+  menu: {
+    personnel: '人員管理',
+    employees: '社員',
+    depts: '部署',
+    positions: '役職',
+  },
+  rules: {
+    codeFormat: '半角英数字、_、- で入力してください',
+    range: '0～9999 の整数を入力してください',
+    kana: '全角カタカナで入力してください',
+    romaji: "半角英字、スペース、. , ' - で入力してください",
+    phone: '半角数字と + - ( ) で入力してください',
+    postalCode: '123-4567 の形式で入力してください',
+  },
+  dept: {
+    title: '部署管理',
+    description: '組織構成（階層化できます）。部署で社員を検索すると下位部署も含まれます',
+    create: '部署を追加',
+    createChild: '下位部署を追加',
+    edit: '部署を編集',
+    deleteConfirm: '部署「{{name}}」を削除しますか？',
+    root: '（なし・最上位）',
+    fields: { code: '部署コード', name: '部署名', parent: '上位部署', sort: '並び順' },
+  },
+  position: {
+    title: '役職管理',
+    description: '社員の役職。並び順の小さいものが先に表示されます（通常は職位の高い順）',
+    create: '役職を追加',
+    edit: '役職を編集',
+    deleteConfirm: '役職「{{name}}」を削除しますか？',
+    fields: { code: '役職コード', name: '役職名', sort: '並び順' },
+  },
+  employee: {
+    title: '社員管理',
+    description:
+      '正社員・契約社員・個人事業主・BP（パートナー企業の要員）。ログインアカウントの紐付けは任意です',
+    create: '社員を追加',
+    edit: '社員「{{name}}」を編集',
+    deleteConfirm: '社員「{{name}}」を削除しますか？',
+    keyword: 'キーワード',
+    keywordPlaceholder: 'コード、氏名、カナ、ローマ字、メール',
+    retireBeforeHire: '退職日は入社日以降の日付を入力してください',
+    sections: { basic: '基本情報', affiliation: '所属・在籍', contact: '連絡先', other: 'その他' },
+    fields: {
+      code: '社員コード',
+      type: '社員種別',
+      name: '氏名',
+      nameKana: '氏名カナ',
+      nameRomaji: 'ローマ字',
+      gender: '性別',
+      birthDate: '生年月日',
+      dept: '部署',
+      position: '役職',
+      company: '所属会社',
+      hireDate: '入社日',
+      retireDate: '退職日',
+      status: '在籍状況',
+      email: '会社メール',
+      phone: '電話番号',
+      postalCode: '郵便番号',
+      address: '住所',
+      nearestStation: '最寄駅',
+      user: 'ログインアカウント',
+      note: '備考',
+    },
+    hints: {
+      nameKana: 'ひらがな・半角カナは自動で変換されます',
+      company: 'BP・個人事業主の契約元',
+      retireDate: '退職日の翌日から退職扱いになります',
+    },
+    types: { regular: '正社員', contract: '契約社員', freelance: '個人事業主', partner: 'BP' },
+    genders: { male: '男性', female: '女性', other: 'その他' },
+    statuses: { active: '在籍', retired: '退職' },
+  },
+} satisfies AppMessages
+
+export default ja
