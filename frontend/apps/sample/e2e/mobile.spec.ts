@@ -82,7 +82,10 @@ test('手机：项目间检查（结束日期早于发布日期显示在结束�
   // 整体的检查在各项单独的检查都通过后才执行：先填好必填项
   await page.getByLabel('标题').fill('新项目')
   await page.getByLabel('分类').selectOption({ index: 1 })
-  await page.getByLabel('我已阅读并同意相关条款').check()
+  // 用键盘勾选：画面左下角的开发工具按钮可能盖住复选框
+  await page.getByLabel('我已阅读并同意相关条款').focus()
+  await page.keyboard.press('Space')
+  await expect(page.getByLabel('我已阅读并同意相关条款')).toBeChecked()
   // 触摸屏上日期为原生控件
   await form.getByLabel('发布日期').fill('2026-12-10')
   await form.getByLabel('结束日期').fill('2026-12-01')
