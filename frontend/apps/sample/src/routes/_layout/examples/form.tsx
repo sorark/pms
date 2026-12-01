@@ -31,29 +31,43 @@ const PRIORITIES = ['low', 'medium', 'high'] as const
 // 错误信息用 zodMsg 延迟翻译，schema 可以放在模块级
 const titleRequired = zodMsg('validation.input', () => ({ label: tr('examples.fields.title') }))
 
-const schema = z.object({
-  // 未填写时值为 undefined（类型错误）或空串（长度错误），两种情况都用同一提示
-  title: z.string(titleRequired).trim().min(1, titleRequired),
-  category: z.enum(
-    CATEGORIES,
-    zodMsg('validation.select', () => ({ label: tr('examples.fields.category') })),
-  ),
-  // 可搜索下拉框：选项显示「编码 名称」，值只是编码
-  region: z.string().optional(),
-  // 远程搜索：输入后由后台查询用户，显示「账号 姓名」，值为用户 ID
-  ownerId: z.string().optional(),
-  budget: z.number(zodMsg('validation.number')).min(0).optional(),
-  publishAt: z.string().optional(),
-  priority: z.enum(PRIORITIES),
-  public: z.boolean(),
-  agree: z.literal(true, zodMsg('validation.agree')),
-  remark: z
-    .string()
-    .max(200, zodMsg('validation.maxLength', { count: 200 }))
-    .optional(),
-  // 选择后立即上传，表单里保存的是已上传文件的信息（提交给后台时通常只传 id）
-  files: z.array(z.custom<FileInfo>()).optional(),
-})
+const schema = z
+  .object({
+    // 未填写时值为 undefined（类型错误）或空串（长度错误），两种情况都用同一提示
+    title: z.string(titleRequired).trim().min(1, titleRequired),
+    category: z.enum(
+      CATEGORIES,
+      zodMsg('validation.select', () => ({ label: tr('examples.fields.category') })),
+    ),
+    // 可搜索下拉框：选项显示「编码 名称」，值只是编码
+    region: z.string().optional(),
+    // 远程搜索：输入后由后台查询用户，显示「账号 姓名」，值为用户 ID
+    ownerId: z.string().optional(),
+    budget: z.number(zodMsg('validation.number')).min(0).optional(),
+    publishAt: z.string().optional(),
+    priority: z.enum(PRIORITIES),
+    public: z.boolean(),
+    agree: z.literal(true, zodMsg('validation.agree')),
+    remark: z
+      .string()
+      .max(200, zodMsg('validation.maxLength', { count: 200 }))
+      .optional(),
+    // 选择后立即上传，表单里保存的是已上传文件的信息（提交给后台时通常只传 id）
+    files: z.array(z.custom<FileInfo>()).optional(),
+    endAt: z.string().optional(),
+    phone: z.string().optional(),
+    contactEmail: z.email(zodMsg('validation.email')).optional().or(z.literal('')),
+  })
+  // 项目间检查①：错误属于某一项时指定 path，显示在要修改的那一项下（信息中写明两项的关系）
+  .refine((v) => !v.publishAt || !v.endAt || v.endAt >= v.publishAt, {
+    ...zodMsg('examples.crossCheck.endBeforePublish'),
+    path: ['endAt'],
+  })
+  // 项目间检查②：不属于某一项时不指定 path，显示在表单上方
+  .refine(
+    (v) => !!v.phone?.trim() || !!v.contactEmail?.trim(),
+    zodMsg('examples.crossCheck.contactRequired'),
+  )
 type Values = z.infer<typeof schema>
 
 const drawerSchema = z.object({
@@ -130,6 +144,9 @@ function FormExamplePage() {
                 },
                 { name: 'budget', label: field('budget'), type: 'number', placeholder: '0' },
                 { name: 'publishAt', label: field('publishAt'), type: 'date' },
+                { name: 'endAt', label: field('endAt'), type: 'date' },
+                { name: 'phone', label: field('phone') },
+                { name: 'contactEmail', label: field('contactEmail') },
                 {
                   name: 'priority',
                   label: field('priority'),

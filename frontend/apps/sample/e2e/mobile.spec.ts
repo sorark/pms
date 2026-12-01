@@ -64,3 +64,36 @@ test('手机：客户管理的查看、筛选、新建、编辑、删除', async
   await page.getByRole('alertdialog').getByRole('button', { name: '确定' }).click()
   await expect(page.getByText('删除成功')).toBeVisible()
 })
+
+test('手机：项目间检查（结束日期早于发布日期显示在结束日期下，「至少填一项」显示在表单上方）', async ({
+  page,
+}) => {
+  await page.goto('/login')
+  await page.getByLabel('用户名').fill('admin')
+  await page.getByLabel('密码').fill('admin123')
+  await page.getByRole('button', { name: '登录' }).click()
+  await expect(page).toHaveURL(/\/dashboard/)
+  await page.getByRole('button', { name: '打开菜单' }).click()
+  await page.getByRole('button', { name: '组件示例' }).click()
+  await page.getByRole('link', { name: '表单控件' }).click()
+
+  // 页面上另有日期范围控件，限定在表单内
+  const form = page.locator('form')
+  // 整体的检查在各项单独的检查都通过后才执行：先填好必填项
+  await page.getByLabel('标题').fill('新项目')
+  await page.getByLabel('分类').selectOption({ index: 1 })
+  await page.getByLabel('我已阅读并同意相关条款').check()
+  // 触摸屏上日期为原生控件
+  await form.getByLabel('发布日期').fill('2026-12-10')
+  await form.getByLabel('结束日期').fill('2026-12-01')
+  await page.getByRole('button', { name: '提交' }).click()
+  await expect(page.getByText('结束日期不能早于发布日期')).toBeVisible()
+  await expect(form.getByLabel('结束日期')).toHaveAttribute('aria-invalid', 'true')
+  const alert = page.locator('[data-slot=form-errors]')
+  await expect(alert).toHaveText('联系电话和联系邮箱至少填写一项')
+
+  await form.getByLabel('结束日期').fill('2026-12-20')
+  await expect(page.getByText('结束日期不能早于发布日期')).toBeHidden()
+  await page.getByLabel('联系邮箱').fill('a@example.com')
+  await expect(alert).toBeHidden()
+})
