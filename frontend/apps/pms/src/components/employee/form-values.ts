@@ -23,6 +23,13 @@ export function toFormValues(e: Employee): EmployeeFormInput {
     userId: e.userId ?? '',
     note: e.note ?? '',
     version: e.version,
+    createAccount: false,
+    // 还没有账号时可在编辑中创建：用户名默认取公司邮箱的 @ 前部分，没有时用社員コード
+    account: {
+      username: e.email?.split('@')[0] ?? e.code.toLowerCase(),
+      password: '',
+      roleIds: [],
+    },
   }
 }
 

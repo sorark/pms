@@ -54,6 +54,10 @@ const ja = {
     next: '確認へ',
     back: '修正する',
     confirmHint: '以下の内容をご確認のうえ、「{{action}}」を押してください。',
+    leaveTitle: 'このページから移動しますか？',
+    leaveDescription: '変更内容は保存されていません。移動すると失われます。',
+    leave: '移動する',
+    stay: '編集を続ける',
   },
   job: {
     center: 'バックグラウンドジョブ',

@@ -125,6 +125,47 @@ test('编辑社员后返回详细页面，修改历史中可以看到变更', as
   await expect(page.getByText('03-1111-2222')).toBeVisible()
 })
 
+test('编辑还没有账号的社员时可以创建登录账号', async ({ page }) => {
+  await login(page)
+  await page
+    .getByRole('row', { name: /高橋 美咲/ })
+    .getByRole('link', { name: '编辑' })
+    .click()
+  const account = page.getByRole('region', { name: '登录账号' })
+  await account.getByLabel('同时创建登录账号').click()
+  // 用户名默认取公司邮箱的 @ 前部分
+  await expect(account.getByLabel('用户名')).toHaveValue('misaki.takahashi')
+  await account.getByLabel('初始密码').fill('misaki-pass')
+  await page.getByRole('button', { name: '保存' }).click()
+  await expect(page.getByText('保存成功')).toBeVisible()
+  await expect(page.getByText('misaki.takahashi', { exact: true })).toBeVisible()
+
+  // 已有账号的社员：编辑页面不显示「同时创建登录账号」
+  await page.getByRole('link', { name: '编辑' }).click()
+  await expect(page.getByRole('combobox', { name: '关联已有账号' })).toBeVisible()
+  await expect(page.getByLabel('同时创建登录账号')).toHaveCount(0)
+})
+
+test('有未保存的修改时，离开页面前确认', async ({ page }) => {
+  await login(page)
+  await page.getByRole('link', { name: '新建社员' }).click()
+  const breadcrumb = page.getByRole('navigation', { name: 'breadcrumb' })
+  // 没有修改时直接离开
+  await breadcrumb.getByRole('link', { name: '社员' }).click()
+  await expect(page.getByRole('heading', { name: '社员管理' })).toBeVisible()
+
+  await page.getByRole('link', { name: '新建社员' }).click()
+  await page.getByLabel('社员编码').fill('E9009')
+  await breadcrumb.getByRole('link', { name: '社员' }).click()
+  const dialog = page.getByRole('alertdialog', { name: '离开此页面？' })
+  await dialog.getByRole('button', { name: '继续编辑' }).click()
+  await expect(page.getByLabel('社员编码')).toHaveValue('E9009')
+
+  await page.getByRole('button', { name: '取消' }).click()
+  await dialog.getByRole('button', { name: '离开' }).click()
+  await expect(page.getByRole('heading', { name: '社员管理' })).toBeVisible()
+})
+
 test('部门：新建下级部门，有下级的部门不能删除', async ({ page }) => {
   await login(page)
   await openMenu(page, '部门')

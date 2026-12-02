@@ -27,7 +27,7 @@ function EmployeeCreatePage() {
   return (
     <PageContainer title={<BackTitle title={t('employee.create')} />}>
       <EmployeeForm
-        mode="create"
+        allowCreateAccount
         defaultValues={emptyFormValues(deptId)}
         onSubmit={async (values) => {
           const created = await create.mutateAsync(values)

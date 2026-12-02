@@ -57,6 +57,10 @@ const zhCN = {
     next: '下一步',
     back: '返回修改',
     confirmHint: '请确认以下内容，无误后点击「{{action}}」。',
+    leaveTitle: '离开此页面？',
+    leaveDescription: '修改的内容还没有保存，离开后将丢失。',
+    leave: '离开',
+    stay: '继续编辑',
   },
   /** 后台任务（任务中心、任务一览、提交与完成通知） */
   job: {

@@ -93,24 +93,8 @@ public class EmployeeService {
     public EmployeeResponse create(EmployeeRequest request) {
         var r = request.normalized();
         validate(r, null);
-        var account = r.account();
-        if (account != null) {
-            // 账号可以分配角色：与「创建登录账号」接口相同，需要用户编辑权限
-            if (!hasAuthority(SystemPermissions.USER_EDIT))
-                throw new ApiException(HttpStatus.FORBIDDEN, "error.forbidden");
-            if (r.userId() != null) throw ApiException.badRequest("error.badRequest");
-        }
         var employee = new Employee(r);
-        // 先创建账号（用户名重复等错误时什么都不保存）；同一事务，社員保存失败时账号也回滚
-        if (account != null)
-            employee.linkUser(createUser(
-                    r.name(),
-                    r.email(),
-                    r.phone(),
-                    account.username(),
-                    account.password(),
-                    account.roleIds(),
-                    "account."));
+        linkNewAccount(employee, r);
         repository.save(employee);
         repository.flush();
         return toResponse(employee);
@@ -121,9 +105,11 @@ public class EmployeeService {
         var r = request.normalized();
         var employee = find(id);
         OptimisticLock.check(r.version(), employee.getVersion());
-        if (r.account() != null) throw ApiException.badRequest("error.badRequest");
         validate(r, id);
+        // 还没有账号时可以在编辑中创建（已有账号时 409）
+        if (r.account() != null && employee.getUserId() != null) throw ApiException.conflict("error.accountExists");
         employee.update(r);
+        linkNewAccount(employee, r);
         repository.flush(); // 让返回的 version 是更新后的值
         return toResponse(employee);
     }
@@ -147,6 +133,19 @@ public class EmployeeService {
                 ""));
         repository.flush();
         return toResponse(employee);
+    }
+
+    /**
+     * 请求中带 account 时创建登录账号并关联到社員（姓名、邮箱、电话取自请求）。与「创建登录账号」接口相同，需要用户编辑权限；
+     * 同一事务，社員保存失败时账号也回滚。
+     */
+    private void linkNewAccount(Employee employee, EmployeeRequest r) {
+        var account = r.account();
+        if (account == null) return;
+        if (!hasAuthority(SystemPermissions.USER_EDIT)) throw new ApiException(HttpStatus.FORBIDDEN, "error.forbidden");
+        if (r.userId() != null) throw ApiException.badRequest("error.badRequest");
+        employee.linkUser(createUser(
+                r.name(), r.email(), r.phone(), account.username(), account.password(), account.roleIds(), "account."));
     }
 
     /**
