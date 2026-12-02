@@ -422,7 +422,7 @@ test('单选、复选、开关的文字标签显示手形光标', async ({ page 
   expect(await cursor('标题')).not.toBe('pointer') // 文本框标签不变
 })
 
-test('只读账号看不到编辑按钮', async ({ page }) => {
+test('只读用户看不到编辑按钮', async ({ page }) => {
   await login(page, 'viewer', 'viewer123')
   await page.goto('/customers')
   await expect(page.getByText('共 57 条')).toBeVisible()

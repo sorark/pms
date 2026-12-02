@@ -174,7 +174,7 @@ const ja = {
     status: { active: '有効', disabled: '無効' },
     user: {
       title: 'ユーザー管理',
-      description: 'ログインできるアカウントとロールを管理します',
+      description: 'ログインできるユーザーとロールを管理します',
       create: 'ユーザーを追加',
       editTitle: 'ユーザー「{{name}}」を編集',
       deleteConfirm: 'ユーザー「{{name}}」を削除しますか？',

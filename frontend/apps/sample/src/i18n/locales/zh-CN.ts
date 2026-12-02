@@ -7,7 +7,7 @@ import type { Widen } from '@sorark/raku/i18n'
 const zhCN = {
   app: {
     name: 'Raku Admin',
-    demoAccounts: '演示账号 admin / admin123 或 viewer / viewer123',
+    demoAccounts: '演示用户 admin / admin123 或 viewer / viewer123',
   },
   menu: {
     dashboard: '仪表盘',

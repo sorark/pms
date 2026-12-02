@@ -82,9 +82,9 @@ const MESSAGES = {
     en: 'Incorrect username or password',
   },
   accountDisabled: {
-    'zh-CN': '该账号已被禁用',
-    ja: 'このアカウントは無効化されています',
-    en: 'This account has been disabled',
+    'zh-CN': '该用户已被禁用',
+    ja: 'このユーザーは無効化されています',
+    en: 'This user has been disabled',
   },
   oldPasswordIncorrect: {
     'zh-CN': '当前密码不正确',
@@ -128,9 +128,9 @@ const MESSAGES = {
     en: 'This data has been changed by someone else. Your changes were not saved; please reopen it and try again',
   },
   cannotDeleteSelf: {
-    'zh-CN': '不能删除自己的账号',
-    ja: '自分のアカウントは削除できません',
-    en: 'You cannot delete your own account',
+    'zh-CN': '不能删除自己',
+    ja: '自分自身は削除できません',
+    en: 'You cannot delete yourself',
   },
 } satisfies Record<string, Localized>
 export type MockMessageKey = keyof typeof MESSAGES

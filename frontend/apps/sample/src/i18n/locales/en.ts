@@ -3,7 +3,7 @@ import type { AppMessages } from './zh-CN'
 const en = {
   app: {
     name: 'Raku Admin',
-    demoAccounts: 'Demo accounts: admin / admin123 or viewer / viewer123',
+    demoAccounts: 'Demo users: admin / admin123 or viewer / viewer123',
   },
   menu: {
     dashboard: 'Dashboard',
