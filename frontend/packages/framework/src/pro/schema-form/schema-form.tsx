@@ -25,6 +25,7 @@ import {
 } from '../../ui/form'
 import { cn } from '../../lib/utils'
 import { FieldControl } from './field-control'
+import { LeaveGuard } from '../leave-guard'
 import { SectionTitle } from '../section-title'
 import { FormPreview } from './form-preview'
 import type { FieldConfig } from './types'
@@ -49,6 +50,11 @@ export interface SchemaFormProps<S extends AnySchema> {
    * 一般不直接用，由 ModalForm / DrawerForm 的 confirm 控制
    */
   preview?: boolean
+  /**
+   * 有未保存的修改时，离开页面前确认（独立页面的新建 / 编辑表单使用；弹窗、抽屉表单不需要）。
+   * 保存成功后的页面跳转在 onSubmit 中进行，不会被拦截
+   */
+  confirmLeave?: boolean
   /** 表单底部（按钮区），可拿到 form 实例 */
   footer?: ReactNode | ((form: UseFormReturn<z.input<S>, unknown, z.output<S>>) => ReactNode)
 }
@@ -69,6 +75,7 @@ export function SchemaForm<S extends AnySchema>({
   footer,
   requiredMark = true,
   preview = false,
+  confirmLeave = false,
 }: SchemaFormProps<S>) {
   const form = useForm<z.input<S>, unknown, z.output<S>>({
     resolver: zodResolver(schema),
@@ -86,7 +93,7 @@ export function SchemaForm<S extends AnySchema>({
   const values = useWatch({ control: form.control }) as z.input<S>
 
   // 表单级错误：不属于任何显示中的输入项（项目间检查不指定 path、后台未指定字段的业务错误等）
-  const { errors, submitCount } = useFormState({ control: form.control })
+  const { errors, submitCount, isDirty, isSubmitting } = useFormState({ control: form.control })
   const formErrors = formLevelMessages(errors, visibleNames(fields, values))
   const alertRef = useRef<HTMLDivElement>(null)
   const hasFormErrors = formErrors.length > 0
@@ -149,7 +156,11 @@ export function SchemaForm<S extends AnySchema>({
                       requiredMark && (config.required ?? isRequired(schema, config as FieldConfig))
                     return (
                       <FormItem
-                        className={cn(columns === 2 && config.span === 2 && 'sm:col-span-2')}
+                        className={cn(
+                          // 同一行的另一项下方有说明文字时（行变高），标签和输入框仍靠上对齐
+                          'content-start',
+                          columns === 2 && config.span === 2 && 'sm:col-span-2',
+                        )}
                       >
                         {config.label && <FormLabel required={required}>{config.label}</FormLabel>}
                         <FormControl aria-required={required || undefined}>
@@ -193,6 +204,7 @@ export function SchemaForm<S extends AnySchema>({
           )
         })}
         {typeof footer === 'function' ? footer(form) : footer}
+        {confirmLeave && <LeaveGuard when={isDirty && !isSubmitting} />}
       </form>
     </Form>
   )

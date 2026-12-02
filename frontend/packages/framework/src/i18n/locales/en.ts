@@ -54,6 +54,10 @@ const en = {
     next: 'Review',
     back: 'Back to edit',
     confirmHint: 'Please review the details below, then click "{{action}}".',
+    leaveTitle: 'Leave this page?',
+    leaveDescription: 'You have unsaved changes. They will be lost if you leave.',
+    leave: 'Leave',
+    stay: 'Keep editing',
   },
   job: {
     center: 'Background jobs',

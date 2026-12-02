@@ -206,6 +206,8 @@ function FormExamplePage() {
                 },
                 { section: other, name: 'agree', label: field('agree'), type: 'checkbox', span: 2 },
               ]}
+              // 有未保存的修改时，离开页面前确认
+              confirmLeave
               onSubmit={(v) => {
                 setResult(v)
                 toast.success(t('examples.validated'))
