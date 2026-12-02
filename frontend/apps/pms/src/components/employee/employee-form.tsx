@@ -20,12 +20,12 @@ import {
 } from '@/types/employee'
 import { useEmployeeLabels } from './use-employee-labels'
 
-function useFormFields(mode: 'create' | 'edit'): FieldConfig<EmployeeFormInput>[] {
+function useFormFields(allowCreateAccount: boolean): FieldConfig<EmployeeFormInput>[] {
   const { t } = useTranslation()
   const { f, typeMap, genderLabel, depts, positionOptions } = useEmployeeLabels()
-  // 新建时可同时创建登录账号：账号可以分配角色，需要社員编辑和用户编辑两种权限
+  // 还没有账号时可同时创建：账号可以分配角色，需要社員编辑和用户编辑两种权限
   const can = useAccess()
-  const withAccount = mode === 'create' && can(['employee:edit', SYSTEM_PERMISSIONS.userEdit])
+  const withAccount = allowCreateAccount && can(['employee:edit', SYSTEM_PERMISSIONS.userEdit])
   const { data: roles = [] } = useRoles({ enabled: withAccount })
   usePasswordPolicy()
   const account = t('employee.sections.account')
@@ -153,18 +153,19 @@ function useFormFields(mode: 'create' | 'edit'): FieldConfig<EmployeeFormInput>[
 
 /** 社員的新建 / 编辑表单（独立页面中使用），底部操作栏随页面滚动固定在下方 */
 export function EmployeeForm({
-  mode,
+  allowCreateAccount,
   defaultValues,
   onSubmit,
   onCancel,
 }: {
-  mode: 'create' | 'edit'
+  /** 显示「同时创建登录账号」（新建时，或编辑还没有账号的社員时） */
+  allowCreateAccount: boolean
   defaultValues: EmployeeFormInput
   onSubmit: (values: EmployeeFormValues) => Promise<unknown>
   onCancel: () => void
 }) {
   const { t } = useTranslation()
-  const fields = useFormFields(mode)
+  const fields = useFormFields(allowCreateAccount)
   return (
     <Card className="max-w-4xl pb-0">
       <CardContent>
@@ -175,6 +176,7 @@ export function EmployeeForm({
           fields={fields}
           defaultValues={defaultValues}
           onSubmit={onSubmit}
+          confirmLeave
           footer={(form) => (
             <div className="sticky bottom-0 -mx-6 grid grid-cols-2 gap-2 rounded-b-xl border-t bg-card px-6 py-3 sm:flex sm:justify-end">
               <Button type="button" variant="outline" onClick={onCancel}>

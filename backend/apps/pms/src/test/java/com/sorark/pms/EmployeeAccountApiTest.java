@@ -2,6 +2,7 @@ package com.sorark.pms;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -164,5 +165,33 @@ class EmployeeAccountApiTest extends ApiTestSupport {
         // 不带账号时可以新建
         mvc.perform(json(post("/api/employees"), hr, NEW_EMPLOYEE.formatted("")))
                 .andExpect(status().isCreated());
+    }
+
+    @Test
+    void createsAccountWhenEditingEmployeeWithoutOne() throws Exception {
+        var admin = adminToken();
+        var created = body(json(post("/api/employees"), admin, NEW_EMPLOYEE.formatted("")));
+        String id = JsonPath.read(created, "$.id");
+        var edit = NEW_EMPLOYEE.replace("新人 四郎", "新人 四郎改");
+        mvc.perform(json(
+                        put("/api/employees/" + id),
+                        admin,
+                        edit.formatted(",\"version\":0,\"account\":{\"username\":\"shiro\",\"password\":\"shiro-pass\","
+                                + "\"roleIds\":[]}")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.username").value("shiro"))
+                .andExpect(jsonPath("$.version").value(1));
+        // 账号的姓名取自修改后的社員
+        mvc.perform(get("/api/system/users?keyword=shiro").header(HttpHeaders.AUTHORIZATION, admin))
+                .andExpect(jsonPath("$.list[0].name").value("新人 四郎改"));
+        // 已有账号时不能再创建
+        mvc.perform(json(
+                        put("/api/employees/" + id),
+                        admin,
+                        edit.formatted(
+                                ",\"version\":1,\"account\":{\"username\":\"shiro2\",\"password\":\"shiro-pass\","
+                                        + "\"roleIds\":[]}")))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("error.accountExists"));
     }
 }

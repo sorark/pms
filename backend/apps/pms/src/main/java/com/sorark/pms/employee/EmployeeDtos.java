@@ -143,7 +143,7 @@ public final class EmployeeDtos {
             String note,
 
             /**
-             * 新建时同时创建登录账号（可选，需要用户编辑权限）。与 userId（关联已有账号）不能同时指定；编辑时不可指定
+             * 同时创建登录账号（可选，需要用户编辑权限；编辑时只限还没有账号的社員）。与 userId（关联已有账号）不能同时指定
              */
             @Schema(nullable = true) @Valid NewAccount account,
 

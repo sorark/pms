@@ -359,9 +359,20 @@ export const handlers = [
     if (conflict) return conflict
     const invalid = validateEmployee(request, data, before.id)
     if (invalid) return invalid
+    // 还没有账号时可在编辑中创建（与后台相同）
+    let account: { id: string; username: string } | undefined
+    if (data.account) {
+      const forbidden = system.authorize(request, 'system:user:edit')
+      if (forbidden) return forbidden
+      if (before.userId) return mockError(request, MESSAGES.accountExists, 409)
+      const created = createUser(request, data.account, data, 'account.')
+      if (created.error) return created.error
+      account = created.user
+    }
     db.employees[idx] = {
       ...before,
       ...toEmployee(data),
+      ...(account && { userId: account.id, username: account.username }),
       version: before.version + 1,
       ...system.touched(request),
     }
