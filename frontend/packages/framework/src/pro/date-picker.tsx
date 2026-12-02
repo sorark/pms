@@ -12,6 +12,9 @@ import { useLocale } from '../i18n/use-locale'
 import { cn } from '../lib/utils'
 
 const FMT = 'yyyy-MM-dd'
+/** 年份下拉框的默认范围：今年前 100 年（生日等）～ 后 10 年 */
+const YEARS_BEFORE = 100
+const YEARS_AFTER = 10
 const toDate = (v?: string) => (v ? parseISO(v) : undefined)
 const toStr = (d?: Date) => (d ? format(d, FMT) : undefined)
 
@@ -24,6 +27,9 @@ interface DatePickerProps {
   className?: string
   /** 是否用系统原生日期选择器：'auto'（默认）触摸屏上用原生 */
   native?: 'auto' | boolean
+  /** 年份下拉框的范围，默认今年前 100 年 ～ 后 10 年 */
+  fromYear?: number
+  toYear?: number
   id?: string
   'aria-describedby'?: string
   'aria-invalid'?: boolean
@@ -36,10 +42,12 @@ export function DatePicker({
   disabled,
   className,
   native = 'auto',
+  fromYear,
+  toYear,
   ...a11y
 }: DatePickerProps) {
   const { t } = useTranslation()
-  const { dateLocale } = useLocale()
+  const dropdown = useDropdownProps(fromYear, toYear)
   const [open, setOpen] = useState(false)
   const coarse = useCoarsePointer()
   if (native === 'auto' ? coarse : native) {
@@ -84,7 +92,7 @@ export function DatePicker({
           <PopoverContent className="w-auto p-0" align="start">
             <Calendar
               mode="single"
-              locale={dateLocale}
+              {...dropdown}
               selected={toDate(value)}
               defaultMonth={toDate(value)}
               onSelect={(d) => {
@@ -97,6 +105,27 @@ export function DatePicker({
       )}
     </Clearable>
   )
+}
+
+/** 日历标题为年、月下拉框（可以直接跳到某年某月，不用一个月一个月翻） */
+function useDropdownProps(fromYear?: number, toYear?: number) {
+  const { t } = useTranslation()
+  const { dateLocale } = useLocale()
+  const year = new Date().getFullYear()
+  return {
+    locale: dateLocale,
+    captionLayout: 'dropdown' as const,
+    startMonth: new Date(fromYear ?? year - YEARS_BEFORE, 0),
+    endMonth: new Date(toYear ?? year + YEARS_AFTER, 11),
+    // 月份按界面语言显示（1月 / Jan）
+    formatters: { formatMonthDropdown: (d: Date) => format(d, 'LLL', { locale: dateLocale }) },
+    labels: {
+      labelYearDropdown: () => t('date.year'),
+      labelMonthDropdown: () => t('date.month'),
+      labelPrevious: () => t('date.prevMonth'),
+      labelNext: () => t('date.nextMonth'),
+    },
+  }
 }
 
 interface TriggerProps {
@@ -169,6 +198,9 @@ interface DateRangePickerProps {
   className?: string
   /** 是否用系统原生日期选择器：'auto'（默认）触摸屏上用两个原生日期框 */
   native?: 'auto' | boolean
+  /** 年份下拉框的范围，默认今年前 100 年 ～ 后 10 年 */
+  fromYear?: number
+  toYear?: number
 }
 
 export function DateRangePicker({
@@ -178,9 +210,11 @@ export function DateRangePicker({
   disabled,
   className,
   native = 'auto',
+  fromYear,
+  toYear,
 }: DateRangePickerProps) {
   const { t } = useTranslation()
-  const { dateLocale } = useLocale()
+  const dropdown = useDropdownProps(fromYear, toYear)
   const coarse = useCoarsePointer()
   if (native === 'auto' ? coarse : native) {
     const set = (patch: DateRangeValue) => {
@@ -240,7 +274,7 @@ export function DateRangePicker({
           <PopoverContent className="w-auto p-0" align="start">
             <Calendar
               mode="range"
-              locale={dateLocale}
+              {...dropdown}
               numberOfMonths={2}
               selected={selected}
               defaultMonth={selected?.from}

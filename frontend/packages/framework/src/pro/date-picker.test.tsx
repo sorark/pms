@@ -48,3 +48,15 @@ describe('DatePicker 清除', () => {
     expect(screen.queryByRole('button', { name: '清除日期' })).not.toBeInTheDocument()
   })
 })
+
+describe('DatePicker 年月下拉框', () => {
+  it('可以直接选择年、月，不用一个月一个月翻', async () => {
+    const user = userEvent.setup()
+    render(<Single initial="2026-12-02" />)
+    await user.click(screen.getByRole('button', { name: /2026-12-02/ }))
+    await user.selectOptions(screen.getByRole('combobox', { name: '选择年份' }), '1990')
+    await user.selectOptions(screen.getByRole('combobox', { name: '选择月份' }), '4月')
+    await user.click(screen.getByRole('button', { name: /15/ }))
+    expect(screen.getByRole('button', { name: /1990-04-15/ })).toBeInTheDocument()
+  })
+})

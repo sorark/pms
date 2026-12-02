@@ -113,6 +113,10 @@ const ja = {
     clear: '日付をクリア',
     from: '開始日',
     to: '終了日',
+    year: '年を選択',
+    month: '月を選択',
+    prevMonth: '前の月',
+    nextMonth: '次の月',
   },
   upload: {
     hint: 'クリックまたはファイルをドラッグ',
