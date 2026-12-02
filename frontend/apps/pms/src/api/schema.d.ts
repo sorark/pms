@@ -601,8 +601,14 @@ export interface components {
             /** Format: uuid */
             userId?: string | null;
             note?: string | null;
+            account?: components["schemas"]["NewAccount"] | null;
             /** Format: int64 */
             version?: number | null;
+        };
+        NewAccount: {
+            username: string;
+            password: string;
+            roleIds: string[];
         };
         EmployeeResponse: {
             /** Format: uuid */

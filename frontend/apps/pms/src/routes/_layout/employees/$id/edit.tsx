@@ -29,6 +29,7 @@ function EmployeeEditPage() {
     <PageContainer title={<BackTitle title={t('employee.edit', { name: employee.name })} />}>
       {/* 已被他人修改（409）时框架刷新数据，表单随之重置为最新内容 */}
       <EmployeeForm
+        mode="edit"
         defaultValues={toFormValues(employee)}
         onSubmit={async (values) => {
           await update.mutateAsync({ id, data: values })

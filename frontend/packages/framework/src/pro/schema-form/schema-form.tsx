@@ -25,6 +25,7 @@ import {
 } from '../../ui/form'
 import { cn } from '../../lib/utils'
 import { FieldControl } from './field-control'
+import { SectionTitle } from '../section-title'
 import { FormPreview } from './form-preview'
 import type { FieldConfig } from './types'
 
@@ -186,7 +187,7 @@ export function SchemaForm<S extends AnySchema>({
               className="space-y-3 pt-2"
               hidden={preview}
             >
-              <h3 className="border-b pb-2 text-sm font-semibold">{group.section}</h3>
+              <SectionTitle className="border-b pb-2">{group.section}</SectionTitle>
               {grid}
             </section>
           )

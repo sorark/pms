@@ -98,4 +98,71 @@ class EmployeeAccountApiTest extends ApiTestSupport {
                         "{\"username\":\"ito\",\"password\":\"long-enough\",\"roleIds\":[],\"version\":0}"))
                 .andExpect(status().isForbidden());
     }
+
+    private static final String NEW_EMPLOYEE = """
+            {"code":"E9101","type":"regular","name":"新人 四郎","nameKana":"シンジン シロウ",
+             "hireDate":"2026-04-01","email":"shiro@example.com"%s}""";
+
+    @Test
+    void createsEmployeeWithAccountInOneRequest() throws Exception {
+        var admin = adminToken();
+        var viewer = roleId("viewer", admin);
+        mvc.perform(json(
+                        post("/api/employees"),
+                        admin,
+                        NEW_EMPLOYEE.formatted(",\"account\":{\"username\":\"shiro\",\"password\":\"shiro-pass\","
+                                + "\"roleIds\":[\"" + viewer + "\"]}")))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.username").value("shiro"))
+                .andExpect(jsonPath("$.userId").isNotEmpty());
+        mvc.perform(get("/api/system/users?keyword=shiro").header(HttpHeaders.AUTHORIZATION, admin))
+                .andExpect(jsonPath("$.list[0].name").value("新人 四郎"))
+                .andExpect(jsonPath("$.list[0].email").value("shiro@example.com"));
+        login("shiro", "shiro-pass");
+    }
+
+    @Test
+    void accountErrorsAreShownUnderAccountAndNothingIsSaved() throws Exception {
+        var admin = adminToken();
+        // 用户名重复：显示在 account.username 下，社員也不保存
+        mvc.perform(json(
+                        post("/api/employees"),
+                        admin,
+                        NEW_EMPLOYEE.formatted(
+                                ",\"account\":{\"username\":\"viewer\",\"password\":\"long-enough\",\"roleIds\":[]}")))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.fieldErrors['account.username']").exists());
+        // 密码太短
+        mvc.perform(json(
+                        post("/api/employees"),
+                        admin,
+                        NEW_EMPLOYEE.formatted(
+                                ",\"account\":{\"username\":\"shiro\",\"password\":\"short\",\"roleIds\":[]}")))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.fieldErrors['account.password']").exists());
+        // 格式错误（Bean Validation）
+        mvc.perform(json(
+                        post("/api/employees"),
+                        admin,
+                        NEW_EMPLOYEE.formatted(",\"account\":{\"username\":\"x\",\"password\":\"\",\"roleIds\":[]}")))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.fieldErrors['account.username']").exists())
+                .andExpect(jsonPath("$.fieldErrors['account.password']").exists());
+        mvc.perform(get("/api/employees?keyword=E9101").header(HttpHeaders.AUTHORIZATION, admin))
+                .andExpect(jsonPath("$.total").value(0));
+    }
+
+    @Test
+    void createWithAccountNeedsUserEditPermission() throws Exception {
+        var hr = login("hr", "viewer123");
+        mvc.perform(json(
+                        post("/api/employees"),
+                        hr,
+                        NEW_EMPLOYEE.formatted(
+                                ",\"account\":{\"username\":\"shiro\",\"password\":\"long-enough\",\"roleIds\":[]}")))
+                .andExpect(status().isForbidden());
+        // 不带账号时可以新建
+        mvc.perform(json(post("/api/employees"), hr, NEW_EMPLOYEE.formatted("")))
+                .andExpect(status().isCreated());
+    }
 }

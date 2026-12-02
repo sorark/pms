@@ -31,6 +31,14 @@ export function FieldControl({ config, field, currency, ...rest }: Props) {
   const { ref: _slotRef, ...a11y } = rest as ControlA11yProps & { ref?: unknown }
   const { type = 'input', placeholder, options = [] } = config
   const disabled = config.disabled || field.disabled
+  // 离开输入框时整理输入值（input / textarea），如平假名转片假名、全角转半角；值不变时不触发修改
+  const onBlur = () => {
+    if (config.normalize && typeof field.value === 'string') {
+      const next = config.normalize(field.value)
+      if (next !== field.value) field.onChange(next)
+    }
+    field.onBlur()
+  }
   switch (type) {
     case 'textarea':
       return (
@@ -38,6 +46,7 @@ export function FieldControl({ config, field, currency, ...rest }: Props) {
           placeholder={placeholder}
           {...field}
           {...a11y}
+          onBlur={onBlur}
           value={field.value ?? ''}
           disabled={disabled}
         />
@@ -155,6 +164,7 @@ export function FieldControl({ config, field, currency, ...rest }: Props) {
           placeholder={placeholder}
           {...field}
           {...a11y}
+          onBlur={onBlur}
           value={field.value ?? ''}
           disabled={disabled}
         />

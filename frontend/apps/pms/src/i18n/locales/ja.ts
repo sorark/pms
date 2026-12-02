@@ -52,7 +52,13 @@ const ja = {
     keyword: 'キーワード',
     keywordPlaceholder: 'コード、氏名、カナ、ローマ字、メール',
     retireBeforeHire: '退職日は入社日以降の日付を入力してください',
-    sections: { basic: '基本情報', affiliation: '所属・在籍', contact: '連絡先', other: 'その他' },
+    sections: {
+      basic: '基本情報',
+      affiliation: '所属・在籍',
+      contact: '連絡先',
+      account: 'ログインアカウント',
+      other: 'その他',
+    },
     fields: {
       code: '社員コード',
       type: '社員種別',
@@ -81,6 +87,10 @@ const ja = {
       retireDate: '退職日の翌日から退職扱いになります',
     },
     account: {
+      createWith: 'ログインアカウントも作成する',
+      createWithHint:
+        '氏名・メール・電話番号は社員情報から設定されます。作成後は「ユーザー管理」で変更・無効化できます',
+      link: '既存のアカウントを紐付け',
       create: 'ログインアカウントを作成',
       title: '「{{name}}」のログインアカウントを作成',
       description:

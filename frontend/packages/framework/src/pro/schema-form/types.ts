@@ -74,6 +74,11 @@ export interface FieldConfig<T extends FieldValues = FieldValues> {
    */
   currency?: string | ((values: T) => string | undefined)
   /**
+   * input / textarea 类型：离开输入框时整理输入值并显示出来，如平假名转片假名、全角英数转半角。
+   * 只是输入辅助，提交时的校验与转换仍写在 zod schema 中（如 .overwrite）
+   */
+  normalize?: (value: string) => string
+  /**
    * 分组标题：相邻、section 相同的字段归为一组，组前显示标题（长表单在独立页面中按
    * 「基本信息」「联系方式」等分组时使用）。不设置时不分组
    */

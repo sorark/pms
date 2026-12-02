@@ -2,6 +2,7 @@ package com.sorark.pms.employee;
 
 import com.sorark.raku.system.user.UserNames;
 import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -141,6 +142,11 @@ public final class EmployeeDtos {
             @Schema(nullable = true) @Size(max = 500, message = "{validation.size}")
             String note,
 
+            /**
+             * 新建时同时创建登录账号（可选，需要用户编辑权限）。与 userId（关联已有账号）不能同时指定；编辑时不可指定
+             */
+            @Schema(nullable = true) @Valid NewAccount account,
+
             /** 编辑时必填：读取时的版本号（乐观锁）；新建时为空 */
             @Schema(nullable = true) Long version) {
 
@@ -168,6 +174,7 @@ public final class EmployeeDtos {
                     blankToNull(nearestStation),
                     userId,
                     blankToNull(note),
+                    account,
                     version);
         }
 
@@ -175,6 +182,16 @@ public final class EmployeeDtos {
             return s == null || s.isBlank() ? null : s.trim();
         }
     }
+
+    /** 新建社員时同时创建的登录账号：姓名、邮箱、电话取自社員。规则与 EmployeeAccountRequest 相同 */
+    public record NewAccount(
+            @NotBlank(message = "{validation.required}")
+            @Size(min = 3, max = 50, message = "{validation.size}")
+            @Pattern(regexp = "[A-Za-z0-9_.@-]+", message = "{validation.username}")
+            String username,
+
+            @NotBlank(message = "{validation.required}") String password,
+            @NotNull(message = "{validation.required}") Set<UUID> roleIds) {}
 
     /**
      * 从社員画面创建登录账号：姓名、邮箱、电话取自社員。

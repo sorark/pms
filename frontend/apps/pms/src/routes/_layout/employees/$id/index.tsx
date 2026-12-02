@@ -3,7 +3,7 @@ import { KeyRoundIcon, PencilIcon, Trash2Icon } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { z } from 'zod'
-import { requirePermission, useAccess } from '@sorark/raku/core'
+import { cn, requirePermission, useAccess } from '@sorark/raku/core'
 import {
   Access,
   ConfirmButton,
@@ -11,6 +11,7 @@ import {
   EnumTag,
   ModalForm,
   PageContainer,
+  SectionTitle,
   UpdatedInfo,
   type DescriptionItem,
 } from '@sorark/raku/pro'
@@ -23,7 +24,7 @@ import {
   type ChangeLabels,
 } from '@sorark/raku/system'
 import { Button } from '@sorark/raku/ui/button'
-import { Card, CardContent, CardHeader, CardTitle } from '@sorark/raku/ui/card'
+import { Card, CardContent, CardHeader } from '@sorark/raku/ui/card'
 import { Skeleton } from '@sorark/raku/ui/skeleton'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@sorark/raku/ui/tabs'
 import { BackTitle } from '@/components/employee/back-title'
@@ -136,7 +137,7 @@ function EmployeeDetailPage() {
 function BasicInfo({ employee: e }: { employee: Employee }) {
   const { t } = useTranslation()
   const { f, typeMap, statusMap, genderLabel, deptName, positionName } = useEmployeeLabels()
-  const sections: { title: string; items: DescriptionItem[] }[] = [
+  const sections: { title: string; items: DescriptionItem[]; span?: 2 }[] = [
     {
       title: t('employee.sections.basic'),
       items: [
@@ -158,7 +159,6 @@ function BasicInfo({ employee: e }: { employee: Employee }) {
         { label: f.status, value: <EnumTag value={e.status} map={statusMap} /> },
         { label: f.hireDate, value: e.hireDate },
         { label: f.retireDate, value: e.retireDate ?? '-' },
-        { label: f.user, value: e.username ?? '-' },
       ],
     },
     {
@@ -172,7 +172,12 @@ function BasicInfo({ employee: e }: { employee: Employee }) {
       ],
     },
     {
+      title: t('employee.sections.account'),
+      items: [{ label: f.user, value: e.username ?? '-' }],
+    },
+    {
       title: t('employee.sections.other'),
+      span: 2,
       items: [
         {
           label: f.note,
@@ -190,12 +195,14 @@ function BasicInfo({ employee: e }: { employee: Employee }) {
   return (
     <div className="grid gap-4 lg:grid-cols-2">
       {sections.map((s) => (
-        <Card key={s.title} className="gap-4">
+        <Card key={s.title} className={cn('gap-4', s.span === 2 && 'lg:col-span-2')}>
           <CardHeader>
-            <CardTitle className="text-base">{s.title}</CardTitle>
+            <SectionTitle as="h2" className="text-base">
+              {s.title}
+            </SectionTitle>
           </CardHeader>
           <CardContent>
-            <Descriptions items={s.items} />
+            <Descriptions items={s.items} columns={s.span === 2 ? 3 : 2} />
           </CardContent>
         </Card>
       ))}
