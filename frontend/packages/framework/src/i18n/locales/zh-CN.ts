@@ -115,6 +115,10 @@ const zhCN = {
     clear: '清除日期',
     from: '开始日期',
     to: '结束日期',
+    year: '选择年份',
+    month: '选择月份',
+    prevMonth: '上个月',
+    nextMonth: '下个月',
   },
   upload: {
     hint: '点击或拖拽文件到此处',

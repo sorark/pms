@@ -113,6 +113,10 @@ const en = {
     clear: 'Clear date',
     from: 'Start date',
     to: 'End date',
+    year: 'Choose year',
+    month: 'Choose month',
+    prevMonth: 'Previous month',
+    nextMonth: 'Next month',
   },
   upload: {
     hint: 'Click or drag files here',
