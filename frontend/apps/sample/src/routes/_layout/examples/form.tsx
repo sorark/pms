@@ -165,7 +165,13 @@ function FormExamplePage() {
                 },
                 { section: schedule, name: 'publishAt', label: field('publishAt'), type: 'date' },
                 { section: schedule, name: 'endAt', label: field('endAt'), type: 'date' },
-                { section: schedule, name: 'phone', label: field('phone') },
+                {
+                  section: schedule,
+                  name: 'phone',
+                  label: field('phone'),
+                  // 离开输入框时全角数字转半角
+                  normalize: (v) => v.normalize('NFKC'),
+                },
                 { section: schedule, name: 'contactEmail', label: field('contactEmail') },
                 {
                   section: other,

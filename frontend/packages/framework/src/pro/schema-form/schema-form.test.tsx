@@ -97,6 +97,27 @@ describe('SchemaForm 分组', () => {
   })
 })
 
+describe('SchemaForm normalize', () => {
+  it('离开输入框时整理输入值并显示', async () => {
+    const user = userEvent.setup()
+    render(
+      <SchemaForm
+        schema={schema}
+        defaultValues={{ name: '', email: '', enabled: false }}
+        fields={[
+          { name: 'name', label: '姓名', normalize: (v) => v.normalize('NFKC').toUpperCase() },
+          { name: 'email', label: '邮箱' },
+        ]}
+        onSubmit={vi.fn()}
+      />,
+    )
+    await user.type(screen.getByLabelText('姓名'), 'ａｂｃ')
+    expect(screen.getByLabelText('姓名')).toHaveValue('ａｂｃ')
+    await user.click(screen.getByLabelText('邮箱'))
+    expect(screen.getByLabelText('姓名')).toHaveValue('ABC')
+  })
+})
+
 describe('SchemaForm 必填标识', () => {
   const s = z.object({
     name: z.string().trim().min(1, '必填'),
