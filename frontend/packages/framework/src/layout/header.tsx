@@ -56,7 +56,8 @@ function AppBreadcrumb() {
           <Fragment key={item.title}>
             {i > 0 && <BreadcrumbSeparator />}
             <BreadcrumbItem>
-              {i === trail.length - 1 ? (
+              {/* 当前页是菜单项本身时不是链接；在其下级页面（详细、编辑等）时可点击返回 */}
+              {i === trail.length - 1 && pathname.replace(/\/$/, '') === item.to ? (
                 <BreadcrumbPage>{menuTitle(item.title)}</BreadcrumbPage>
               ) : item.to ? (
                 <BreadcrumbLink asChild>

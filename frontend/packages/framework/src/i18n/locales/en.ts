@@ -9,6 +9,7 @@ const en = {
     reset: 'Reset',
     filter: 'Filters',
     submit: 'Submit',
+    save: 'Save',
     all: 'All',
     /** 「Code：名称」的纯文字形式（optionText） */
     codeName: '{{code}}: {{name}}',

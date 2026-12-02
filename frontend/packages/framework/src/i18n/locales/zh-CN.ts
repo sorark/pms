@@ -11,6 +11,7 @@ const zhCN = {
     reset: '重置',
     filter: '筛选',
     submit: '提交',
+    save: '保存',
     all: '全部',
     /** 「Code：名称」的纯文字形式（optionText） */
     codeName: '{{code}}：{{name}}',

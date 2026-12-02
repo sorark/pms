@@ -16,10 +16,13 @@ import { Route as LoginRouteImport } from './routes/login'
 import { Route as LayoutJobsRouteImport } from './routes/_layout/jobs'
 import { Route as LayoutDeptsIndexRouteImport } from './routes/_layout/depts/index'
 import { Route as LayoutEmployeesIndexRouteImport } from './routes/_layout/employees/index'
+import { Route as LayoutEmployeesNewRouteImport } from './routes/_layout/employees/new'
 import { Route as LayoutPositionsIndexRouteImport } from './routes/_layout/positions/index'
 import { Route as LayoutSystemAuditLogsRouteImport } from './routes/_layout/system/audit-logs'
 import { Route as LayoutSystemRolesRouteImport } from './routes/_layout/system/roles'
 import { Route as LayoutSystemUsersRouteImport } from './routes/_layout/system/users'
+import { Route as LayoutEmployeesIdIndexRouteImport } from './routes/_layout/employees/$id/index'
+import { Route as LayoutEmployeesIdEditRouteImport } from './routes/_layout/employees/$id/edit'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -55,6 +58,11 @@ const LayoutEmployeesIndexRoute = LayoutEmployeesIndexRouteImport.update({
   path: '/employees/',
   getParentRoute: () => LayoutRoute,
 } as any)
+const LayoutEmployeesNewRoute = LayoutEmployeesNewRouteImport.update({
+  id: '/employees/new',
+  path: '/employees/new',
+  getParentRoute: () => LayoutRoute,
+} as any)
 const LayoutPositionsIndexRoute = LayoutPositionsIndexRouteImport.update({
   id: '/positions/',
   path: '/positions/',
@@ -75,30 +83,46 @@ const LayoutSystemUsersRoute = LayoutSystemUsersRouteImport.update({
   path: '/system/users',
   getParentRoute: () => LayoutRoute,
 } as any)
+const LayoutEmployeesIdIndexRoute = LayoutEmployeesIdIndexRouteImport.update({
+  id: '/employees/$id/',
+  path: '/employees/$id/',
+  getParentRoute: () => LayoutRoute,
+} as any)
+const LayoutEmployeesIdEditRoute = LayoutEmployeesIdEditRouteImport.update({
+  id: '/employees/$id/edit',
+  path: '/employees/$id/edit',
+  getParentRoute: () => LayoutRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/403': typeof R403Route
   '/login': typeof LoginRoute
   '/jobs': typeof LayoutJobsRoute
+  '/employees/new': typeof LayoutEmployeesNewRoute
   '/system/audit-logs': typeof LayoutSystemAuditLogsRoute
   '/system/roles': typeof LayoutSystemRolesRoute
   '/system/users': typeof LayoutSystemUsersRoute
   '/depts/': typeof LayoutDeptsIndexRoute
   '/employees/': typeof LayoutEmployeesIndexRoute
   '/positions/': typeof LayoutPositionsIndexRoute
+  '/employees/$id/edit': typeof LayoutEmployeesIdEditRoute
+  '/employees/$id/': typeof LayoutEmployeesIdIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/403': typeof R403Route
   '/login': typeof LoginRoute
   '/jobs': typeof LayoutJobsRoute
+  '/employees/new': typeof LayoutEmployeesNewRoute
   '/system/audit-logs': typeof LayoutSystemAuditLogsRoute
   '/system/roles': typeof LayoutSystemRolesRoute
   '/system/users': typeof LayoutSystemUsersRoute
   '/depts': typeof LayoutDeptsIndexRoute
   '/employees': typeof LayoutEmployeesIndexRoute
   '/positions': typeof LayoutPositionsIndexRoute
+  '/employees/$id/edit': typeof LayoutEmployeesIdEditRoute
+  '/employees/$id': typeof LayoutEmployeesIdIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -107,12 +131,15 @@ export interface FileRoutesById {
   '/_layout': typeof LayoutRouteWithChildren
   '/login': typeof LoginRoute
   '/_layout/jobs': typeof LayoutJobsRoute
+  '/_layout/employees/new': typeof LayoutEmployeesNewRoute
   '/_layout/system/audit-logs': typeof LayoutSystemAuditLogsRoute
   '/_layout/system/roles': typeof LayoutSystemRolesRoute
   '/_layout/system/users': typeof LayoutSystemUsersRoute
   '/_layout/depts/': typeof LayoutDeptsIndexRoute
   '/_layout/employees/': typeof LayoutEmployeesIndexRoute
   '/_layout/positions/': typeof LayoutPositionsIndexRoute
+  '/_layout/employees/$id/edit': typeof LayoutEmployeesIdEditRoute
+  '/_layout/employees/$id/': typeof LayoutEmployeesIdIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -121,24 +148,30 @@ export interface FileRouteTypes {
     | '/403'
     | '/login'
     | '/jobs'
+    | '/employees/new'
     | '/system/audit-logs'
     | '/system/roles'
     | '/system/users'
     | '/depts/'
     | '/employees/'
     | '/positions/'
+    | '/employees/$id/edit'
+    | '/employees/$id/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/403'
     | '/login'
     | '/jobs'
+    | '/employees/new'
     | '/system/audit-logs'
     | '/system/roles'
     | '/system/users'
     | '/depts'
     | '/employees'
     | '/positions'
+    | '/employees/$id/edit'
+    | '/employees/$id'
   id:
     | '__root__'
     | '/'
@@ -146,12 +179,15 @@ export interface FileRouteTypes {
     | '/_layout'
     | '/login'
     | '/_layout/jobs'
+    | '/_layout/employees/new'
     | '/_layout/system/audit-logs'
     | '/_layout/system/roles'
     | '/_layout/system/users'
     | '/_layout/depts/'
     | '/_layout/employees/'
     | '/_layout/positions/'
+    | '/_layout/employees/$id/edit'
+    | '/_layout/employees/$id/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -212,6 +248,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LayoutEmployeesIndexRouteImport
       parentRoute: typeof LayoutRoute
     }
+    '/_layout/employees/new': {
+      id: '/_layout/employees/new'
+      path: '/employees/new'
+      fullPath: '/employees/new'
+      preLoaderRoute: typeof LayoutEmployeesNewRouteImport
+      parentRoute: typeof LayoutRoute
+    }
     '/_layout/positions/': {
       id: '/_layout/positions/'
       path: '/positions'
@@ -240,27 +283,47 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LayoutSystemUsersRouteImport
       parentRoute: typeof LayoutRoute
     }
+    '/_layout/employees/$id/': {
+      id: '/_layout/employees/$id/'
+      path: '/employees/$id'
+      fullPath: '/employees/$id/'
+      preLoaderRoute: typeof LayoutEmployeesIdIndexRouteImport
+      parentRoute: typeof LayoutRoute
+    }
+    '/_layout/employees/$id/edit': {
+      id: '/_layout/employees/$id/edit'
+      path: '/employees/$id/edit'
+      fullPath: '/employees/$id/edit'
+      preLoaderRoute: typeof LayoutEmployeesIdEditRouteImport
+      parentRoute: typeof LayoutRoute
+    }
   }
 }
 
 interface LayoutRouteChildren {
   LayoutJobsRoute: typeof LayoutJobsRoute
+  LayoutEmployeesNewRoute: typeof LayoutEmployeesNewRoute
   LayoutSystemAuditLogsRoute: typeof LayoutSystemAuditLogsRoute
   LayoutSystemRolesRoute: typeof LayoutSystemRolesRoute
   LayoutSystemUsersRoute: typeof LayoutSystemUsersRoute
   LayoutDeptsIndexRoute: typeof LayoutDeptsIndexRoute
   LayoutEmployeesIndexRoute: typeof LayoutEmployeesIndexRoute
   LayoutPositionsIndexRoute: typeof LayoutPositionsIndexRoute
+  LayoutEmployeesIdEditRoute: typeof LayoutEmployeesIdEditRoute
+  LayoutEmployeesIdIndexRoute: typeof LayoutEmployeesIdIndexRoute
 }
 
 const LayoutRouteChildren: LayoutRouteChildren = {
   LayoutJobsRoute: LayoutJobsRoute,
+  LayoutEmployeesNewRoute: LayoutEmployeesNewRoute,
   LayoutSystemAuditLogsRoute: LayoutSystemAuditLogsRoute,
   LayoutSystemRolesRoute: LayoutSystemRolesRoute,
   LayoutSystemUsersRoute: LayoutSystemUsersRoute,
   LayoutDeptsIndexRoute: LayoutDeptsIndexRoute,
   LayoutEmployeesIndexRoute: LayoutEmployeesIndexRoute,
   LayoutPositionsIndexRoute: LayoutPositionsIndexRoute,
+  LayoutEmployeesIdEditRoute: LayoutEmployeesIdEditRoute,
+  LayoutEmployeesIdIndexRoute: LayoutEmployeesIdIndexRoute,
 }
 
 const LayoutRouteWithChildren =

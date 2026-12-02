@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { z } from 'zod'
 import { ApiError } from '../../core/request'
@@ -65,6 +65,35 @@ describe('SchemaForm', () => {
     expect(await screen.findByText('邮箱已被使用')).toBeInTheDocument()
     expect(screen.getByLabelText('邮箱')).toHaveAttribute('aria-invalid', 'true')
     await waitFor(() => expect(screen.getByLabelText('邮箱')).toHaveFocus())
+  })
+})
+
+describe('SchemaForm 分组', () => {
+  it('相邻、section 相同的字段归为一组并显示标题，隐藏的字段不计入', () => {
+    render(
+      <SchemaForm
+        schema={schema}
+        defaultValues={{ name: '', email: '', enabled: false }}
+        fields={[
+          { name: 'name', label: '姓名', section: '基本信息' },
+          { name: 'enabled', label: '启用', type: 'switch', section: '基本信息' },
+          { name: 'email', label: '邮箱', section: '联系方式' },
+        ]}
+        onSubmit={vi.fn()}
+      />,
+    )
+    const basic = screen.getByRole('region', { name: '基本信息' })
+    expect(within(basic).getByRole('heading', { name: '基本信息' })).toBeInTheDocument()
+    expect(within(basic).getByLabelText('姓名')).toBeInTheDocument()
+    expect(within(basic).getByLabelText('启用')).toBeInTheDocument()
+    const contact = screen.getByRole('region', { name: '联系方式' })
+    expect(within(contact).getByLabelText('邮箱')).toBeInTheDocument()
+  })
+
+  it('不设置 section 时不显示标题', () => {
+    setup()
+    expect(screen.queryByRole('region')).not.toBeInTheDocument()
+    expect(screen.queryByRole('heading')).not.toBeInTheDocument()
   })
 })
 

@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { CircleAlertIcon } from 'lucide-react'
-import { useEffect, useRef, type ReactNode } from 'react'
+import { Fragment, useEffect, useRef, type ReactNode } from 'react'
 import {
   useForm,
   useFormState,
@@ -135,45 +135,62 @@ export function SchemaForm<S extends AnySchema>({
           </div>
         )}
         {preview && <FormPreview fields={fields} values={values} columns={columns} />}
-        <div className={cn('grid gap-4', columns === 2 && 'sm:grid-cols-2')} hidden={preview}>
-          {fields
-            .filter((f) => !f.hidden?.(values))
-            .map((config) => (
-              <FormField
-                key={config.name}
-                control={form.control}
-                name={config.name}
-                render={({ field }) => {
-                  const required =
-                    requiredMark && (config.required ?? isRequired(schema, config as FieldConfig))
-                  return (
-                    <FormItem className={cn(columns === 2 && config.span === 2 && 'sm:col-span-2')}>
-                      {config.label && <FormLabel required={required}>{config.label}</FormLabel>}
-                      <FormControl aria-required={required || undefined}>
-                        {config.render ? (
-                          config.render(field as never)
-                        ) : (
-                          <FieldControl
-                            config={config as FieldConfig}
-                            field={field as never}
-                            currency={
-                              typeof config.currency === 'function'
-                                ? config.currency(values)
-                                : config.currency
-                            }
-                          />
+        {sectionsOf(fields.filter((f) => !f.hidden?.(values))).map((group, gi) => {
+          const grid = (
+            <div className={cn('grid gap-4', columns === 2 && 'sm:grid-cols-2')} hidden={preview}>
+              {group.fields.map((config) => (
+                <FormField
+                  key={config.name}
+                  control={form.control}
+                  name={config.name}
+                  render={({ field }) => {
+                    const required =
+                      requiredMark && (config.required ?? isRequired(schema, config as FieldConfig))
+                    return (
+                      <FormItem
+                        className={cn(columns === 2 && config.span === 2 && 'sm:col-span-2')}
+                      >
+                        {config.label && <FormLabel required={required}>{config.label}</FormLabel>}
+                        <FormControl aria-required={required || undefined}>
+                          {config.render ? (
+                            config.render(field as never)
+                          ) : (
+                            <FieldControl
+                              config={config as FieldConfig}
+                              field={field as never}
+                              currency={
+                                typeof config.currency === 'function'
+                                  ? config.currency(values)
+                                  : config.currency
+                              }
+                            />
+                          )}
+                        </FormControl>
+                        {config.description && (
+                          <FormDescription>{config.description}</FormDescription>
                         )}
-                      </FormControl>
-                      {config.description && (
-                        <FormDescription>{config.description}</FormDescription>
-                      )}
-                      <FormMessage />
-                    </FormItem>
-                  )
-                }}
-              />
-            ))}
-        </div>
+                        <FormMessage />
+                      </FormItem>
+                    )
+                  }}
+                />
+              ))}
+            </div>
+          )
+          if (group.section === undefined) return <Fragment key={gi}>{grid}</Fragment>
+          return (
+            <section
+              key={gi}
+              aria-label={group.section}
+              data-slot="form-section"
+              className="space-y-3 pt-2"
+              hidden={preview}
+            >
+              <h3 className="border-b pb-2 text-sm font-semibold">{group.section}</h3>
+              {grid}
+            </section>
+          )
+        })}
         {typeof footer === 'function' ? footer(form) : footer}
       </form>
     </Form>
@@ -194,6 +211,17 @@ function isRequired(schema: unknown, config: FieldConfig): boolean {
   if (!s) return false
   const empty = config.type === 'number' ? undefined : ''
   return !s.safeParse(empty).success
+}
+
+/** 把相邻、section 相同的字段归为一组（没有 section 的字段为 undefined 组） */
+function sectionsOf<T extends FieldValues>(fields: FieldConfig<T>[]) {
+  const groups: { section?: string; fields: FieldConfig<T>[] }[] = []
+  for (const f of fields) {
+    const last = groups.at(-1)
+    if (last && last.section === f.section) last.fields.push(f)
+    else groups.push({ section: f.section, fields: [f] })
+  }
+  return groups
 }
 
 function visibleNames<T extends FieldValues>(fields: FieldConfig<T>[], values: T) {

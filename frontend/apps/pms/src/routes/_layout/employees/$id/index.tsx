@@ -1,0 +1,296 @@
+import { createFileRoute, Link } from '@tanstack/react-router'
+import { KeyRoundIcon, PencilIcon, Trash2Icon } from 'lucide-react'
+import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { z } from 'zod'
+import { requirePermission, useAccess } from '@sorark/raku/core'
+import {
+  Access,
+  ConfirmButton,
+  Descriptions,
+  EnumTag,
+  ModalForm,
+  PageContainer,
+  UpdatedInfo,
+  type DescriptionItem,
+} from '@sorark/raku/pro'
+import {
+  ChangeHistory,
+  CheckboxList,
+  SYSTEM_PERMISSIONS,
+  usePasswordPolicy,
+  useRoles,
+  type ChangeLabels,
+} from '@sorark/raku/system'
+import { Button } from '@sorark/raku/ui/button'
+import { Card, CardContent, CardHeader, CardTitle } from '@sorark/raku/ui/card'
+import { Skeleton } from '@sorark/raku/ui/skeleton'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@sorark/raku/ui/tabs'
+import { BackTitle } from '@/components/employee/back-title'
+import { EmployeeNotFound } from '@/components/employee/employee-not-found'
+import { useEmployeeLabels } from '@/components/employee/use-employee-labels'
+import { employeeHooks, useCreateAccount } from '@/services/employees'
+import {
+  employeeAccountSchema,
+  type Employee,
+  type EmployeeType,
+  type Gender,
+} from '@/types/employee'
+
+const TABS = ['basic', 'history'] as const
+
+const searchSchema = z.object({
+  tab: z.enum(TABS).optional().catch(undefined),
+})
+
+export const Route = createFileRoute('/_layout/employees/$id/')({
+  validateSearch: (search: Record<string, unknown>) => searchSchema.parse(search),
+  beforeLoad: requirePermission('employee:view'),
+  component: EmployeeDetailPage,
+})
+
+function EmployeeDetailPage() {
+  const { t } = useTranslation()
+  const { id } = Route.useParams()
+  const { tab = 'basic' } = Route.useSearch()
+  const navigate = Route.useNavigate()
+  const { data: employee, isPending } = employeeHooks.useDetail(id)
+  const remove = employeeHooks.useRemove()
+  const can = useAccess()
+  // 账号可以分配角色：需要社員编辑和用户编辑两种权限
+  const canCreateAccount = can(['employee:edit', SYSTEM_PERMISSIONS.userEdit])
+  const [accountOpen, setAccountOpen] = useState(false)
+  // 没有查看修改历史的权限时（如分享来的链接）显示基本信息
+  const activeTab = tab === 'history' && !can(SYSTEM_PERMISSIONS.auditView) ? 'basic' : tab
+
+  if (!employee) {
+    return isPending ? <Skeleton className="h-96" /> : <EmployeeNotFound />
+  }
+  const e = employee
+
+  return (
+    <PageContainer
+      title={<BackTitle title={e.name} />}
+      description={`${e.code} · ${e.nameKana}`}
+      extra={
+        <>
+          {canCreateAccount && !e.userId && (
+            <Button variant="outline" onClick={() => setAccountOpen(true)}>
+              <KeyRoundIcon />
+              {t('employee.account.create')}
+            </Button>
+          )}
+          <Access permission="employee:edit">
+            <ConfirmButton
+              variant="outline"
+              danger
+              title={t('employee.deleteConfirm', { name: e.name })}
+              onConfirm={async () => {
+                await remove.mutateAsync(e)
+                await navigate({ to: '/employees' })
+              }}
+            >
+              <Trash2Icon className="text-destructive" />
+              {t('common.delete')}
+            </ConfirmButton>
+            <Button asChild>
+              <Link to="/employees/$id/edit" params={{ id }}>
+                <PencilIcon />
+                {t('common.edit')}
+              </Link>
+            </Button>
+          </Access>
+        </>
+      }
+    >
+      <Tabs
+        value={activeTab}
+        onValueChange={(v) =>
+          navigate({ search: { tab: v === 'basic' ? undefined : (v as 'history') }, replace: true })
+        }
+      >
+        <TabsList>
+          <TabsTrigger value="basic">{t('employee.tabs.basic')}</TabsTrigger>
+          {can(SYSTEM_PERMISSIONS.auditView) && (
+            <TabsTrigger value="history">{t('system.audit.history')}</TabsTrigger>
+          )}
+        </TabsList>
+        <TabsContent value="basic">
+          <BasicInfo employee={e} />
+        </TabsContent>
+        <Access permission={SYSTEM_PERMISSIONS.auditView}>
+          <TabsContent value="history">
+            <History employee={e} />
+          </TabsContent>
+        </Access>
+      </Tabs>
+
+      {canCreateAccount && (
+        <AccountForm employee={e} open={accountOpen} onOpenChange={setAccountOpen} />
+      )}
+    </PageContainer>
+  )
+}
+
+/** 基本信息：与表单相同的分组，每组一张卡片 */
+function BasicInfo({ employee: e }: { employee: Employee }) {
+  const { t } = useTranslation()
+  const { f, typeMap, statusMap, genderLabel, deptName, positionName } = useEmployeeLabels()
+  const sections: { title: string; items: DescriptionItem[] }[] = [
+    {
+      title: t('employee.sections.basic'),
+      items: [
+        { label: f.code, value: e.code },
+        { label: f.type, value: <EnumTag value={e.type} map={typeMap} /> },
+        { label: f.name, value: e.name },
+        { label: f.nameKana, value: e.nameKana },
+        { label: f.nameRomaji, value: e.nameRomaji ?? '-' },
+        { label: f.gender, value: genderLabel(e.gender) },
+        { label: f.birthDate, value: e.birthDate ?? '-' },
+      ],
+    },
+    {
+      title: t('employee.sections.affiliation'),
+      items: [
+        { label: f.dept, value: deptName(e.deptId) ?? '-' },
+        { label: f.position, value: positionName(e.positionId) ?? '-' },
+        { label: f.company, value: e.company ?? '-' },
+        { label: f.status, value: <EnumTag value={e.status} map={statusMap} /> },
+        { label: f.hireDate, value: e.hireDate },
+        { label: f.retireDate, value: e.retireDate ?? '-' },
+        { label: f.user, value: e.username ?? '-' },
+      ],
+    },
+    {
+      title: t('employee.sections.contact'),
+      items: [
+        { label: f.email, value: e.email ?? '-' },
+        { label: f.phone, value: e.phone ?? '-' },
+        { label: f.postalCode, value: e.postalCode ?? '-' },
+        { label: f.nearestStation, value: e.nearestStation ?? '-' },
+        { label: f.address, value: e.address ?? '-', span: 2 },
+      ],
+    },
+    {
+      title: t('employee.sections.other'),
+      items: [
+        {
+          label: f.note,
+          value: <span className="whitespace-pre-wrap">{e.note ?? '-'}</span>,
+          span: 2,
+        },
+        {
+          label: t('common.lastUpdated'),
+          value: <UpdatedInfo at={e.updatedAt} by={e.updatedByName} />,
+        },
+      ],
+    },
+  ]
+
+  return (
+    <div className="grid gap-4 lg:grid-cols-2">
+      {sections.map((s) => (
+        <Card key={s.title} className="gap-4">
+          <CardHeader>
+            <CardTitle className="text-base">{s.title}</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <Descriptions items={s.items} />
+          </CardContent>
+        </Card>
+      ))}
+    </div>
+  )
+}
+
+/** 修改历史：字段名、枚举值、部署 / 役職名显示为当前语言 */
+function History({ employee }: { employee: Employee }) {
+  const { f, typeMap, genderLabel, deptName, positionName } = useEmployeeLabels()
+  const labels: ChangeLabels = {
+    fields: {
+      code: f.code,
+      type: f.type,
+      name: f.name,
+      nameKana: f.nameKana,
+      nameRomaji: f.nameRomaji,
+      gender: f.gender,
+      birthDate: f.birthDate,
+      deptId: f.dept,
+      positionId: f.position,
+      company: f.company,
+      hireDate: f.hireDate,
+      retireDate: f.retireDate,
+      email: f.email,
+      phone: f.phone,
+      postalCode: f.postalCode,
+      address: f.address,
+      nearestStation: f.nearestStation,
+      userId: f.user,
+      note: f.note,
+    },
+    value: (field, value) => {
+      if (typeof value !== 'string') return undefined
+      const v = value.toLowerCase()
+      if (field === 'type') return typeMap[v as EmployeeType]?.label as string | undefined
+      if (field === 'gender') return genderLabel(v as Gender)
+      if (field === 'deptId') return deptName(value)
+      if (field === 'positionId') return positionName(value)
+      return undefined
+    },
+  }
+  return (
+    <Card>
+      <CardContent>
+        <ChangeHistory entityType="employee" entityId={employee.id} labels={labels} />
+      </CardContent>
+    </Card>
+  )
+}
+
+/** 创建登录账号：姓名、邮箱、电话取自社員 */
+function AccountForm({
+  employee: e,
+  open,
+  onOpenChange,
+}: {
+  employee: Employee
+  open: boolean
+  onOpenChange: (open: boolean) => void
+}) {
+  const { t } = useTranslation()
+  const createAccount = useCreateAccount()
+  const { data: roles = [] } = useRoles()
+  usePasswordPolicy()
+  return (
+    <ModalForm
+      title={t('employee.account.title', { name: e.name })}
+      description={t('employee.account.description')}
+      open={open}
+      onOpenChange={onOpenChange}
+      schema={employeeAccountSchema}
+      fields={[
+        { name: 'username', label: t('employee.account.username') },
+        { name: 'password', label: t('employee.account.password'), type: 'password' },
+        {
+          name: 'roleIds',
+          label: t('employee.account.roles'),
+          render: (field) => (
+            <CheckboxList
+              options={roles.map((r) => ({ value: r.id, label: r.name }))}
+              value={(field.value as string[]) ?? []}
+              onChange={(v) => field.onChange(v)}
+            />
+          ),
+        },
+      ]}
+      defaultValues={{
+        // 默认用公司邮箱的 @ 前部分，没有时用社員コード
+        username: e.email?.split('@')[0] ?? e.code.toLowerCase(),
+        password: '',
+        roleIds: [],
+        version: e.version,
+      }}
+      onSubmit={(data) => createAccount.mutateAsync({ id: e.id, data })}
+    />
+  )
+}

@@ -72,6 +72,7 @@ const ja = {
     drawer: 'ドロワーフォーム',
     drawerDescription: '項目が多い場合は DrawerForm を使用します',
     openDrawer: 'ドロワーフォームを開く',
+    sections: { basic: '基本情報', schedule: '日程・連絡先', other: 'その他の設定' },
     submitted: '送信しました：{{name}}',
     validated: 'バリデーション成功',
     crossCheck: {
