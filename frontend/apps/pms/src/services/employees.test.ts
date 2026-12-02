@@ -67,7 +67,7 @@ describe('社員フォーム', () => {
     ])
   })
 
-  it('アカウント同時作成：オンのときだけ検証して account を送る', () => {
+  it('ユーザー同時作成：オンのときだけ検証して account を送る', () => {
     const account = { username: '', password: '', roleIds: [] }
     expect(employeeFormSchema.parse(input({ createAccount: false, account })).account).toBeNull()
     const r = employeeFormSchema.safeParse(input({ createAccount: true, account }))
@@ -113,7 +113,7 @@ describe('社員 API（mock）', () => {
     await expect(employeesApi.create(data)).rejects.toMatchObject({ status: 403 })
   })
 
-  it('ログインアカウント作成：社員に紐付き、同じユーザー名・短いパスワードは項目のエラー', async () => {
+  it('ログインユーザー作成：社員に紐付き、同じユーザー名・短いパスワードは項目のエラー', async () => {
     const { list } = await employeesApi.list({ keyword: 'E0003' })
     const e = list[0]
     await expect(
@@ -143,7 +143,7 @@ describe('社員 API（mock）', () => {
     expect(linked.version).toBe(e.version + 1)
   })
 
-  it('人事担当（ユーザー編集権限なし）はアカウントを作成できない', async () => {
+  it('人事担当（ユーザー編集権限なし）はユーザーを作成できない', async () => {
     loginAs('hr')
     const { list } = await employeesApi.list({ keyword: 'E0004' })
     await expect(
@@ -156,7 +156,7 @@ describe('社員 API（mock）', () => {
     ).rejects.toMatchObject({ status: 403 })
   })
 
-  it('社員とアカウントを同時に作成（エラーは account.* の項目に表示、社員も保存されない）', async () => {
+  it('社員とユーザーを同時に作成（エラーは account.* の項目に表示、社員も保存されない）', async () => {
     const data = employeeFormSchema.parse(input({ code: 'E9101', email: 'jiro@example.com' }))
     await expect(
       employeesApi.create({

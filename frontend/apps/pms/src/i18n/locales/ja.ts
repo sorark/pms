@@ -4,7 +4,7 @@ const ja = {
   app: {
     name: 'PMS',
     demoAccounts:
-      '開発用アカウント admin / admin123、hr / viewer123（人事）、viewer / viewer123（閲覧）',
+      '開発用ユーザー admin / admin123、hr / viewer123（人事）、viewer / viewer123（閲覧）',
   },
   menu: {
     personnel: '人員管理',
@@ -41,7 +41,7 @@ const ja = {
   employee: {
     title: '社員管理',
     description:
-      '正社員・契約社員・個人事業主・BP（パートナー企業の要員）。ログインアカウントの紐付けは任意です',
+      '正社員・契約社員・個人事業主・BP（パートナー企業の要員）。ログインユーザーの紐付けは任意です',
     create: '社員を追加',
     edit: '社員「{{name}}」を編集',
     deleteConfirm: '社員「{{name}}」を削除しますか？',
@@ -56,7 +56,7 @@ const ja = {
       basic: '基本情報',
       affiliation: '所属・在籍',
       contact: '連絡先',
-      account: 'ログインアカウント',
+      account: 'ログインユーザー',
       other: 'その他',
     },
     fields: {
@@ -78,7 +78,7 @@ const ja = {
       postalCode: '郵便番号',
       address: '住所',
       nearestStation: '最寄駅',
-      user: 'ログインアカウント',
+      user: 'ログインユーザー',
       note: '備考',
     },
     hints: {
@@ -87,18 +87,18 @@ const ja = {
       retireDate: '退職日の翌日から退職扱いになります',
     },
     account: {
-      createWith: 'ログインアカウントも作成する',
+      createWith: 'ログインユーザーも作成する',
       createWithHint:
         '氏名・メール・電話番号は社員情報から設定されます。作成後は「ユーザー管理」で変更・無効化できます',
-      link: '既存のアカウントを紐付け',
-      create: 'ログインアカウントを作成',
-      title: '「{{name}}」のログインアカウントを作成',
+      link: '既存のユーザーを紐付け',
+      create: 'ログインユーザーを作成',
+      title: '「{{name}}」のログインユーザーを作成',
       description:
         '氏名・メール・電話番号は社員情報から設定されます。作成後は「ユーザー管理」で変更・無効化できます',
       username: 'ユーザー名',
       password: '初期パスワード',
       roles: 'ロール',
-      created: 'ログインアカウントを作成しました',
+      created: 'ログインユーザーを作成しました',
     },
     types: { regular: '正社員', contract: '契約社員', freelance: '個人事業主', partner: 'BP' },
     genders: { male: '男性', female: '女性', other: 'その他' },

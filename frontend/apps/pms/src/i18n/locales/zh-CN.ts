@@ -7,7 +7,8 @@ import type { Widen } from '@sorark/raku/i18n'
 const zhCN = {
   app: {
     name: 'PMS',
-    demoAccounts: '开发用账号 admin / admin123、hr / viewer123（人事）、viewer / viewer123（只读）',
+    demoAccounts:
+      '开发用登录用户 admin / admin123、hr / viewer123（人事）、viewer / viewer123（只读）',
   },
   menu: {
     personnel: '人员管理',
@@ -44,7 +45,7 @@ const zhCN = {
   },
   employee: {
     title: '社员管理',
-    description: '正式员工、合同工、个人事业主、BP（合作公司人员）。登录账号可以不关联',
+    description: '正式员工、合同工、个人事业主、BP（合作公司人员）。登录用户可以不关联',
     create: '新建社员',
     edit: '编辑社员「{{name}}」',
     deleteConfirm: '删除社员「{{name}}」？',
@@ -59,7 +60,7 @@ const zhCN = {
       basic: '基本信息',
       affiliation: '所属与在职',
       contact: '联系方式',
-      account: '登录账号',
+      account: '登录用户',
       other: '其他',
     },
     fields: {
@@ -81,7 +82,7 @@ const zhCN = {
       postalCode: '邮政编码',
       address: '住址',
       nearestStation: '最近车站',
-      user: '登录账号',
+      user: '登录用户',
       note: '备注',
     },
     hints: {
@@ -90,16 +91,16 @@ const zhCN = {
       retireDate: '离职日之后视为离职',
     },
     account: {
-      createWith: '同时创建登录账号',
+      createWith: '同时创建登录用户',
       createWithHint: '姓名、邮箱、电话取自社员信息。创建后可以在「用户管理」中修改、停用',
-      link: '关联已有账号',
-      create: '创建登录账号',
-      title: '为「{{name}}」创建登录账号',
+      link: '关联已有用户',
+      create: '创建登录用户',
+      title: '为「{{name}}」创建登录用户',
       description: '姓名、邮箱、电话取自社员信息。创建后可以在「用户管理」中修改、停用',
       username: '用户名',
       password: '初始密码',
       roles: '角色',
-      created: '已创建登录账号',
+      created: '已创建登录用户',
     },
     types: { regular: '正式员工', contract: '合同工', freelance: '个人事业主', partner: 'BP' },
     genders: { male: '男', female: '女', other: '其他' },
