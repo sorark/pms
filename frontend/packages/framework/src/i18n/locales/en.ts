@@ -174,7 +174,7 @@ const en = {
     status: { active: 'Active', disabled: 'Disabled' },
     user: {
       title: 'Users',
-      description: 'Manage sign-in accounts and their roles',
+      description: 'Manage users who can sign in and their roles',
       create: 'New user',
       editTitle: 'Edit user "{{name}}"',
       deleteConfirm: 'Delete user "{{name}}"?',

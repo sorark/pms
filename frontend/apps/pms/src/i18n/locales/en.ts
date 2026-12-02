@@ -4,7 +4,7 @@ const en = {
   app: {
     name: 'PMS',
     demoAccounts:
-      'Development accounts: admin / admin123, hr / viewer123 (HR), viewer / viewer123 (read-only)',
+      'Development users: admin / admin123, hr / viewer123 (HR), viewer / viewer123 (read-only)',
   },
   menu: {
     personnel: 'Personnel',
@@ -42,7 +42,7 @@ const en = {
   employee: {
     title: 'Employees',
     description:
-      'Regular and contract employees, freelancers and partner staff (BP). Linking a sign-in account is optional',
+      'Regular and contract employees, freelancers and partner staff (BP). Linking a sign-in user is optional',
     create: 'New employee',
     edit: 'Edit employee "{{name}}"',
     deleteConfirm: 'Delete employee "{{name}}"?',
@@ -57,7 +57,7 @@ const en = {
       basic: 'Basic information',
       affiliation: 'Affiliation',
       contact: 'Contact',
-      account: 'Sign-in account',
+      account: 'Sign-in user',
       other: 'Other',
     },
     fields: {
@@ -79,7 +79,7 @@ const en = {
       postalCode: 'Postal code',
       address: 'Address',
       nearestStation: 'Nearest station',
-      user: 'Sign-in account',
+      user: 'Sign-in user',
       note: 'Note',
     },
     hints: {
@@ -88,18 +88,18 @@ const en = {
       retireDate: 'Treated as left from the day after',
     },
     account: {
-      createWith: 'Also create a sign-in account',
+      createWith: 'Also create a sign-in user',
       createWithHint:
         'Name, email and phone are taken from the employee. You can change or disable it later in User management',
-      link: 'Link an existing account',
-      create: 'Create sign-in account',
-      title: 'Create sign-in account for "{{name}}"',
+      link: 'Link an existing user',
+      create: 'Create sign-in user',
+      title: 'Create sign-in user for "{{name}}"',
       description:
-        'Name, email and phone are taken from the employee. You can change or disable the account in Users later',
+        'Name, email and phone are taken from the employee. You can change or disable the user in Users later',
       username: 'Username',
       password: 'Initial password',
       roles: 'Roles',
-      created: 'Sign-in account created',
+      created: 'Sign-in user created',
     },
     types: {
       regular: 'Regular',

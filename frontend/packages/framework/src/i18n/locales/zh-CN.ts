@@ -176,7 +176,7 @@ const zhCN = {
     status: { active: '正常', disabled: '禁用' },
     user: {
       title: '用户管理',
-      description: '管理可登录系统的账号与角色',
+      description: '管理可登录系统的用户与角色',
       create: '新建用户',
       editTitle: '编辑用户「{{name}}」',
       deleteConfirm: '删除用户「{{name}}」？',

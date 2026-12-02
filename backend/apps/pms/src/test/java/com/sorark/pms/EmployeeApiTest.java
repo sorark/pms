@@ -149,7 +149,7 @@ class EmployeeApiTest extends ApiTestSupport {
         String viewerId = JsonPath.read(viewer, "$.list[0].id");
         mvc.perform(json(post("/api/employees"), token, newEmployee(",\"userId\":\"" + viewerId + "\"")))
                 .andExpect(status().isConflict())
-                .andExpect(jsonPath("$.fieldErrors.userId").value("该账号已关联到其他社员"));
+                .andExpect(jsonPath("$.fieldErrors.userId").value("该用户已关联到其他社员"));
         mvc.perform(json(
                         post("/api/employees"),
                         token,

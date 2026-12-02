@@ -39,14 +39,14 @@ export const MESSAGES = {
     en: 'The leaving date cannot be earlier than the joining date',
   },
   userLinked: {
-    'zh-CN': '该账号已关联到其他社员',
-    ja: 'このアカウントは既に他の社員に紐付けられています',
-    en: 'This account is already linked to another employee',
+    'zh-CN': '该用户已关联到其他社员',
+    ja: 'このユーザーは既に他の社員に紐付けられています',
+    en: 'This user is already linked to another employee',
   },
   accountExists: {
-    'zh-CN': '该社员已有登录账号',
-    ja: 'この社員には既にログインアカウントがあります',
-    en: 'This employee already has a sign-in account',
+    'zh-CN': '该社员已有登录用户',
+    ja: 'この社員には既にログインユーザーが紐付けられています',
+    en: 'This employee already has a sign-in user',
   },
   usernameExists: {
     'zh-CN': '用户名已存在',

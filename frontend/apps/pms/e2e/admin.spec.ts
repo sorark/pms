@@ -77,7 +77,7 @@ test('新建社员（独立页面）：离开输入框时平假名转为片假�
   await expect(page.getByRole('row', { name: /新人 次郎/ })).toContainText('シンジン ジロウ')
 })
 
-test('新建社员时同时创建登录账号', async ({ page }) => {
+test('新建社员时同时创建登录用户', async ({ page }) => {
   await login(page)
   await page.getByRole('link', { name: '新建社员' }).click()
   await page.getByLabel('社员编码').fill('E9003')
@@ -87,11 +87,11 @@ test('新建社员时同时创建登录账号', async ({ page }) => {
   await page.getByLabel('入职日').click()
   await page.getByRole('dialog').last().getByRole('button').filter({ hasText: /^10$/ }).click()
 
-  const account = page.getByRole('region', { name: '登录账号' })
+  const account = page.getByRole('region', { name: '登录用户' })
   await expect(account.getByLabel('用户名')).toHaveCount(0)
-  await account.getByLabel('同时创建登录账号').click()
-  // 创建新账号时不能再关联已有账号
-  await expect(account.getByRole('combobox', { name: '关联已有账号' })).toHaveCount(0)
+  await account.getByLabel('同时创建登录用户').click()
+  // 创建新用户时不能再关联已有用户
+  await expect(account.getByRole('combobox', { name: '关联已有用户' })).toHaveCount(0)
   await account.getByLabel('用户名').fill('viewer')
   await account.getByLabel('初始密码').fill('goro-pass')
   await account.getByLabel('閲覧者').check()
@@ -104,7 +104,7 @@ test('新建社员时同时创建登录账号', async ({ page }) => {
   await expect(page.getByText('创建成功')).toBeVisible()
   await expect(page.getByRole('heading', { name: '同時 五郎' })).toBeVisible()
   await expect(page.getByText('goro', { exact: true })).toBeVisible()
-  await expect(page.getByRole('button', { name: '创建登录账号' })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: '创建登录用户' })).toHaveCount(0)
 })
 
 test('编辑社员后返回详细页面，修改历史中可以看到变更', async ({ page }) => {
@@ -125,14 +125,14 @@ test('编辑社员后返回详细页面，修改历史中可以看到变更', as
   await expect(page.getByText('03-1111-2222')).toBeVisible()
 })
 
-test('编辑还没有账号的社员时可以创建登录账号', async ({ page }) => {
+test('编辑还没有用户的社员时可以创建登录用户', async ({ page }) => {
   await login(page)
   await page
     .getByRole('row', { name: /高橋 美咲/ })
     .getByRole('link', { name: '编辑' })
     .click()
-  const account = page.getByRole('region', { name: '登录账号' })
-  await account.getByLabel('同时创建登录账号').click()
+  const account = page.getByRole('region', { name: '登录用户' })
+  await account.getByLabel('同时创建登录用户').click()
   // 用户名默认取公司邮箱的 @ 前部分
   await expect(account.getByLabel('用户名')).toHaveValue('misaki.takahashi')
   await account.getByLabel('初始密码').fill('misaki-pass')
@@ -140,10 +140,10 @@ test('编辑还没有账号的社员时可以创建登录账号', async ({ page 
   await expect(page.getByText('保存成功')).toBeVisible()
   await expect(page.getByText('misaki.takahashi', { exact: true })).toBeVisible()
 
-  // 已有账号的社员：编辑页面不显示「同时创建登录账号」
+  // 已有用户的社员：编辑页面不显示「同时创建登录用户」
   await page.getByRole('link', { name: '编辑' }).click()
-  await expect(page.getByRole('combobox', { name: '关联已有账号' })).toBeVisible()
-  await expect(page.getByLabel('同时创建登录账号')).toHaveCount(0)
+  await expect(page.getByRole('combobox', { name: '关联已有用户' })).toBeVisible()
+  await expect(page.getByLabel('同时创建登录用户')).toHaveCount(0)
 })
 
 test('有未保存的修改时，离开页面前确认', async ({ page }) => {
@@ -204,15 +204,15 @@ test('只读用户：可以查看社员详细，不能新建和编辑', async ({
   await expect(page.getByRole('tab', { name: '修改历史' })).toHaveCount(0)
 })
 
-test('从社员画面创建登录账号，用新账号登录', async ({ page }) => {
+test('从社员画面创建登录用户，用新用户登录', async ({ page }) => {
   await login(page)
   await page.getByPlaceholder('编码、姓名、片假名、罗马字、邮箱').fill('E0003')
   await page.getByRole('button', { name: '查询' }).click()
   await page.getByRole('link', { name: /鈴木 一郎/ }).click()
   await expect(page.getByRole('heading', { name: '鈴木 一郎' })).toBeVisible()
-  await page.getByRole('button', { name: '创建登录账号' }).click()
+  await page.getByRole('button', { name: '创建登录用户' }).click()
 
-  const dialog = page.getByRole('dialog', { name: '为「鈴木 一郎」创建登录账号' })
+  const dialog = page.getByRole('dialog', { name: '为「鈴木 一郎」创建登录用户' })
   // 用户名默认取公司邮箱的 @ 前部分
   await expect(dialog.getByLabel('用户名')).toHaveValue('ichiro.suzuki')
   await dialog.getByLabel('初始密码').fill('short')
@@ -221,11 +221,11 @@ test('从社员画面创建登录账号，用新账号登录', async ({ page }) 
   await expect(dialog.getByText(/密码至少/)).toBeVisible()
   await dialog.getByLabel('初始密码').fill('suzuki-pass')
   await dialog.getByRole('button', { name: '确定' }).click()
-  await expect(page.getByText('已创建登录账号')).toBeVisible()
+  await expect(page.getByText('已创建登录用户')).toBeVisible()
   await expect(page.getByText('ichiro.suzuki', { exact: true })).toBeVisible()
-  await expect(page.getByRole('button', { name: '创建登录账号' })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: '创建登录用户' })).toHaveCount(0)
 
-  // 退出后用新账号登录（mock 模式下刷新页面会重置数据，所以不用 page.goto）
+  // 退出后用新用户登录（mock 模式下刷新页面会重置数据，所以不用 page.goto）
   await page.getByRole('button', { name: '用户菜单' }).click()
   await page.getByRole('menuitem', { name: '退出登录' }).click()
   await page.getByLabel('用户名').fill('ichiro.suzuki')
