@@ -49,9 +49,42 @@ function validateEmployee(request: Request, data: EmployeeFormValues, id?: strin
   return null
 }
 
+/**
+ * 与后台 EmployeeService.createUser 相同：姓名、邮箱、电话取自社員。
+ * 错误时返回响应（字段名加 prefix，新建社員时为 account.）
+ */
+function createUser(
+  request: Request,
+  data: { username: string; password: string; roleIds: string[] },
+  from: { name: string; email?: string | null; phone?: string | null },
+  prefix = '',
+) {
+  if (system.state.users.some((u) => sameCode(u.username, data.username)))
+    return { error: mockError(request, MESSAGES.usernameExists, 409, `${prefix}username`) }
+  if (data.password.length < 8)
+    return { error: mockError(request, MESSAGES.passwordTooShort, 400, `${prefix}password`) }
+  const user = {
+    id: `u-${data.username}`,
+    username: data.username,
+    password: data.password,
+    name: from.name,
+    email: from.email ?? null,
+    phone: from.phone ?? null,
+    roleIds: data.roleIds,
+    status: 'active' as const,
+    locked: false,
+    lastLoginAt: null,
+    version: 0,
+    ...system.created(request),
+  }
+  system.state.users.push(user)
+  return { user }
+}
+
 function toEmployee(
-  data: EmployeeFormValues,
+  input: EmployeeFormValues,
 ): Omit<Employee, 'id' | 'version' | keyof AuditFields> {
+  const { account: _account, ...data } = input
   return {
     ...data,
     nameRomaji: data.nameRomaji ?? null,
@@ -289,8 +322,18 @@ export const handlers = [
     const data = (await request.json()) as EmployeeFormValues
     const invalid = validateEmployee(request, data)
     if (invalid) return invalid
+    let account: { id: string; username: string } | undefined
+    if (data.account) {
+      // 同时创建登录账号：需要用户编辑权限
+      const forbidden = system.authorize(request, 'system:user:edit')
+      if (forbidden) return forbidden
+      const created = createUser(request, data.account, data, 'account.')
+      if (created.error) return created.error
+      account = created.user
+    }
     const employee: Employee = {
       ...toEmployee(data),
+      ...(account && { userId: account.id, username: account.username }),
       id: newId('e'),
       version: 0,
       ...system.created(request),
@@ -342,26 +385,9 @@ export const handlers = [
     const conflict = checkVersion(request, before, data)
     if (conflict) return conflict
     if (before.userId) return mockError(request, MESSAGES.accountExists, 409)
-    if (system.state.users.some((u) => sameCode(u.username, data.username)))
-      return mockError(request, MESSAGES.usernameExists, 409, 'username')
-    if (data.password.length < 8)
-      return mockError(request, MESSAGES.passwordTooShort, 400, 'password')
     // 与后台相同：姓名、邮箱、电话取自社員
-    const user = {
-      id: `u-${data.username}`,
-      username: data.username,
-      password: data.password,
-      name: before.name,
-      email: before.email ?? null,
-      phone: before.phone ?? null,
-      roleIds: data.roleIds,
-      status: 'active' as const,
-      locked: false,
-      lastLoginAt: null,
-      version: 0,
-      ...system.created(request),
-    }
-    system.state.users.push(user)
+    const { user, error } = createUser(request, data, before)
+    if (error) return error
     db.employees[idx] = {
       ...before,
       userId: user.id,

@@ -30,7 +30,7 @@ test('登录后进入社员一览；按部门筛选包含下级部门', async ({
   await expect(page.getByText('共 12 条')).toBeVisible()
 })
 
-test('新建社员（独立页面）：平假名自动转为片假名，退职日早于入职日时显示在退职日下', async ({
+test('新建社员（独立页面）：离开输入框时平假名转为片假名，退职日早于入职日时显示在退职日下', async ({
   page,
 }) => {
   await login(page)
@@ -42,6 +42,9 @@ test('新建社员（独立页面）：平假名自动转为片假名，退职�
   await basic.getByLabel('社员编码').fill('E9001')
   await basic.getByLabel('姓名', { exact: true }).fill('新人 次郎')
   await basic.getByLabel('姓名（片假名）').fill('しんじん じろう')
+  // 离开输入框时转为片假名
+  await basic.getByLabel('罗马字').click()
+  await expect(basic.getByLabel('姓名（片假名）')).toHaveValue('シンジン ジロウ')
   // 日历中选择本月 10 日入职、5 日离职
   const pick = async (label: string, day: string) => {
     await page.getByLabel(label).click()
@@ -72,6 +75,36 @@ test('新建社员（独立页面）：平假名自动转为片假名，退职�
   await page.getByPlaceholder('编码、姓名、片假名、罗马字、邮箱').fill('E9001')
   await page.getByRole('button', { name: '查询' }).click()
   await expect(page.getByRole('row', { name: /新人 次郎/ })).toContainText('シンジン ジロウ')
+})
+
+test('新建社员时同时创建登录账号', async ({ page }) => {
+  await login(page)
+  await page.getByRole('link', { name: '新建社员' }).click()
+  await page.getByLabel('社员编码').fill('E9003')
+  await page.getByLabel('姓名', { exact: true }).fill('同時 五郎')
+  await page.getByLabel('姓名（片假名）').fill('ドウジ ゴロウ')
+  await page.getByLabel('公司邮箱').fill('goro@example.com')
+  await page.getByLabel('入职日').click()
+  await page.getByRole('dialog').last().getByRole('button').filter({ hasText: /^10$/ }).click()
+
+  const account = page.getByRole('region', { name: '登录账号' })
+  await expect(account.getByLabel('用户名')).toHaveCount(0)
+  await account.getByLabel('同时创建登录账号').click()
+  // 创建新账号时不能再关联已有账号
+  await expect(account.getByRole('combobox', { name: '关联已有账号' })).toHaveCount(0)
+  await account.getByLabel('用户名').fill('viewer')
+  await account.getByLabel('初始密码').fill('goro-pass')
+  await account.getByLabel('閲覧者').check()
+  await page.getByRole('button', { name: '保存' }).click()
+  // 用户名重复：显示在用户名下，社员也没有保存
+  await expect(account.getByText('用户名已存在')).toBeVisible()
+
+  await account.getByLabel('用户名').fill('goro')
+  await page.getByRole('button', { name: '保存' }).click()
+  await expect(page.getByText('创建成功')).toBeVisible()
+  await expect(page.getByRole('heading', { name: '同時 五郎' })).toBeVisible()
+  await expect(page.getByText('goro', { exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: '创建登录账号' })).toHaveCount(0)
 })
 
 test('编辑社员后返回详细页面，修改历史中可以看到变更', async ({ page }) => {

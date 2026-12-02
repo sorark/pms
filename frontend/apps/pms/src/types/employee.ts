@@ -54,6 +54,11 @@ const optionalId = z
   .transform((v) => v || null)
   .optional()
 
+type Flat<T> = { [K in keyof T]: T[K] }
+
+/** 新建社員时同时创建的登录账号（姓名、邮箱、电话取自社員） */
+const newAccountSchema = userCreateSchema.pick({ username: true, password: true, roleIds: true })
+
 /** 新增 / 编辑表单。规则与后台 EmployeeRequest 的 Bean Validation 一致 */
 export const employeeFormSchema = z
   .object({
@@ -102,12 +107,38 @@ export const employeeFormSchema = z
     userId: optionalId,
     note: optionalText(500),
     version: z.number().nullable().optional(),
+    /** 新建时同时创建登录账号（画面上的开关，不提交） */
+    createAccount: z.boolean().optional(),
+    /** createAccount 时校验并提交，否则提交 null */
+    account: z
+      .object({ username: z.string(), password: z.string(), roleIds: z.array(z.string()) })
+      .optional(),
   })
   // 项目间检查：退職日不能早于入社日（显示在退職日下；后台同样检查）
   .refine((v) => !v.retireDate || !v.hireDate || v.retireDate >= v.hireDate, {
     ...zodMsg('employee.retireBeforeHire'),
     path: ['retireDate'],
   })
+  // 同时创建账号时：用户名、初始密码的规则与「用户管理」相同，错误显示在各项下
+  .superRefine((v, ctx) => {
+    if (!v.createAccount) return
+    const r = newAccountSchema.safeParse(v.account ?? {})
+    r.error?.issues.forEach((issue) =>
+      ctx.addIssue({ ...issue, path: ['account', ...issue.path] } as Parameters<
+        typeof ctx.addIssue
+      >[0]),
+    )
+  })
+  .transform(
+    ({
+      createAccount,
+      account,
+      ...rest
+    }): Flat<typeof rest & { account?: z.output<typeof newAccountSchema> | null }> => ({
+      ...rest,
+      account: createAccount && account ? newAccountSchema.parse(account) : null,
+    }),
+  )
 export type EmployeeFormInput = z.input<typeof employeeFormSchema>
 export type EmployeeFormValues = z.output<typeof employeeFormSchema>
 

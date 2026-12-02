@@ -83,12 +83,11 @@ function EmployeesPage() {
       meta: { title: f.name, mobile: 'title' },
       header: ({ column }) => <DataTableColumnHeader column={column} title={f.name} />,
       cell: ({ row }) => (
-        <Link
-          to="/employees/$id"
-          params={{ id: row.original.id }}
-          className="block hover:underline"
-        >
-          <span className="font-medium">{row.original.name}</span>
+        <Link to="/employees/$id" params={{ id: row.original.id }} className="group block">
+          {/* 链接色 + 悬停下划线：点击进入详细页面 */}
+          <span className="font-medium text-primary group-hover:underline">
+            {row.original.name}
+          </span>
           <span className="block text-xs text-muted-foreground">{row.original.nameKana}</span>
         </Link>
       ),

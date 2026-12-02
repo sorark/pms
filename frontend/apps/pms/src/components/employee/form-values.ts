@@ -48,5 +48,7 @@ export function emptyFormValues(deptId?: string): EmployeeFormInput {
     nearestStation: '',
     userId: '',
     note: '',
+    createAccount: false,
+    account: { username: '', password: '', roleIds: [] },
   }
 }

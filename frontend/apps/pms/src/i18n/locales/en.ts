@@ -57,6 +57,7 @@ const en = {
       basic: 'Basic information',
       affiliation: 'Affiliation',
       contact: 'Contact',
+      account: 'Sign-in account',
       other: 'Other',
     },
     fields: {
@@ -87,6 +88,10 @@ const en = {
       retireDate: 'Treated as left from the day after',
     },
     account: {
+      createWith: 'Also create a sign-in account',
+      createWithHint:
+        'Name, email and phone are taken from the employee. You can change or disable it later in User management',
+      link: 'Link an existing account',
       create: 'Create sign-in account',
       title: 'Create sign-in account for "{{name}}"',
       description:

@@ -12,6 +12,7 @@ import com.sorark.raku.core.api.Pageables;
 import com.sorark.raku.core.error.ApiException;
 import com.sorark.raku.core.error.OptimisticLock;
 import com.sorark.raku.system.RakuSystemProperties;
+import com.sorark.raku.system.permission.SystemPermissions;
 import com.sorark.raku.system.user.SysUserRepository;
 import com.sorark.raku.system.user.UserDtos.UserCreateRequest;
 import com.sorark.raku.system.user.UserNames;
@@ -30,6 +31,8 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.function.Supplier;
 import org.springframework.data.jpa.domain.Specification;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -90,7 +93,27 @@ public class EmployeeService {
     public EmployeeResponse create(EmployeeRequest request) {
         var r = request.normalized();
         validate(r, null);
-        return toResponse(repository.save(new Employee(r)));
+        var account = r.account();
+        if (account != null) {
+            // 账号可以分配角色：与「创建登录账号」接口相同，需要用户编辑权限
+            if (!hasAuthority(SystemPermissions.USER_EDIT))
+                throw new ApiException(HttpStatus.FORBIDDEN, "error.forbidden");
+            if (r.userId() != null) throw ApiException.badRequest("error.badRequest");
+        }
+        var employee = new Employee(r);
+        // 先创建账号（用户名重复等错误时什么都不保存）；同一事务，社員保存失败时账号也回滚
+        if (account != null)
+            employee.linkUser(createUser(
+                    r.name(),
+                    r.email(),
+                    r.phone(),
+                    account.username(),
+                    account.password(),
+                    account.roleIds(),
+                    "account."));
+        repository.save(employee);
+        repository.flush();
+        return toResponse(employee);
     }
 
     @Transactional
@@ -98,6 +121,7 @@ public class EmployeeService {
         var r = request.normalized();
         var employee = find(id);
         OptimisticLock.check(r.version(), employee.getVersion());
+        if (r.account() != null) throw ApiException.badRequest("error.badRequest");
         validate(r, id);
         employee.update(r);
         repository.flush(); // 让返回的 version 是更新后的值
@@ -113,26 +137,41 @@ public class EmployeeService {
         var employee = find(id);
         OptimisticLock.check(r.version(), employee.getVersion());
         if (employee.getUserId() != null) throw ApiException.conflict("error.accountExists");
-        UUID userId;
+        employee.linkUser(createUser(
+                employee.getName(),
+                employee.getEmail(),
+                employee.getPhone(),
+                r.username(),
+                r.password(),
+                r.roleIds(),
+                ""));
+        repository.flush();
+        return toResponse(employee);
+    }
+
+    /**
+     * 创建登录账号（姓名、邮箱、电话取自社員），返回用户 ID。
+     *
+     * @param fieldPrefix 错误所属输入项的前缀（新建社員时账号在 account 下）
+     */
+    private UUID createUser(
+            String name,
+            String email,
+            String phone,
+            String username,
+            String password,
+            Set<UUID> roleIds,
+            String fieldPrefix) {
         try {
-            userId = userService
-                    .create(new UserCreateRequest(
-                            r.username(),
-                            r.password(),
-                            employee.getName(),
-                            employee.getEmail(),
-                            employee.getPhone(),
-                            r.roleIds(),
-                            UserStatus.ACTIVE))
+            return userService
+                    .create(new UserCreateRequest(username, password, name, email, phone, roleIds, UserStatus.ACTIVE))
                     .id();
         } catch (ApiException e) {
             // 框架的密码策略错误不带字段：显示在「初始密码」下
-            if ("error.passwordTooShort".equals(e.code()) && e.field() == null) throw e.withField("password");
-            throw e;
+            if ("error.passwordTooShort".equals(e.code()) && e.field() == null)
+                throw e.withField(fieldPrefix + "password");
+            throw e.field() == null ? e : e.withField(fieldPrefix + e.field());
         }
-        employee.linkUser(userId);
-        repository.flush();
-        return toResponse(employee);
     }
 
     @Transactional
@@ -184,6 +223,11 @@ public class EmployeeService {
         var result = new HashMap<UUID, String>(); // userId 可能为 null，不能用 Map.of
         if (!ids.isEmpty()) users.findAllById(ids).forEach(u -> result.put(u.getId(), u.getUsername()));
         return result;
+    }
+
+    private static boolean hasAuthority(String authority) {
+        var auth = SecurityContextHolder.getContext().getAuthentication();
+        return auth != null && auth.getAuthorities().stream().anyMatch(a -> authority.equals(a.getAuthority()));
     }
 
     private Employee find(UUID id) {

@@ -66,6 +66,24 @@ describe('社員フォーム', () => {
       'postalCode',
     ])
   })
+
+  it('アカウント同時作成：オンのときだけ検証して account を送る', () => {
+    const account = { username: '', password: '', roleIds: [] }
+    expect(employeeFormSchema.parse(input({ createAccount: false, account })).account).toBeNull()
+    const r = employeeFormSchema.safeParse(input({ createAccount: true, account }))
+    expect([...new Set(r.error?.issues.map((i) => i.path.join('.')))]).toEqual([
+      'account.username',
+      'account.password',
+    ])
+    const v = employeeFormSchema.parse(
+      input({
+        createAccount: true,
+        account: { username: 'jiro', password: 'long-enough', roleIds: ['r-viewer'] },
+      }),
+    )
+    expect(v.account).toEqual({ username: 'jiro', password: 'long-enough', roleIds: ['r-viewer'] })
+    expect(v).not.toHaveProperty('createAccount')
+  })
 })
 
 describe('社員 API（mock）', () => {
@@ -136,5 +154,23 @@ describe('社員 API（mock）', () => {
         version: 0,
       }),
     ).rejects.toMatchObject({ status: 403 })
+  })
+
+  it('社員とアカウントを同時に作成（エラーは account.* の項目に表示、社員も保存されない）', async () => {
+    const data = employeeFormSchema.parse(input({ code: 'E9101', email: 'jiro@example.com' }))
+    await expect(
+      employeesApi.create({
+        ...data,
+        account: { username: 'viewer', password: 'long-enough', roleIds: [] },
+      }),
+    ).rejects.toMatchObject({ status: 409, fieldErrors: { 'account.username': '用户名已存在' } })
+    expect((await employeesApi.list({ keyword: 'E9101' })).total).toBe(0)
+
+    const created = await employeesApi.create({
+      ...data,
+      account: { username: 'jiro', password: 'long-enough', roleIds: [] },
+    })
+    expect(created.username).toBe('jiro')
+    expect(created.userId).toBeTruthy()
   })
 })

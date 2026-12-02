@@ -1,20 +1,35 @@
 import { useTranslation } from 'react-i18next'
 import { mapToOptions, SchemaForm, type FieldConfig } from '@sorark/raku/pro'
-import { userRemoteOptions } from '@sorark/raku/system'
+import { useAccess } from '@sorark/raku/core'
+import {
+  CheckboxList,
+  SYSTEM_PERMISSIONS,
+  usePasswordPolicy,
+  useRoles,
+  userRemoteOptions,
+} from '@sorark/raku/system'
 import { Button } from '@sorark/raku/ui/button'
 import { Card, CardContent } from '@sorark/raku/ui/card'
 import { deptOptions } from '@/types/dept'
 import {
   GENDERS,
   employeeFormSchema,
+  toKatakana,
   type EmployeeFormInput,
   type EmployeeFormValues,
 } from '@/types/employee'
 import { useEmployeeLabels } from './use-employee-labels'
 
-function useFormFields(): FieldConfig<EmployeeFormInput>[] {
+function useFormFields(mode: 'create' | 'edit'): FieldConfig<EmployeeFormInput>[] {
   const { t } = useTranslation()
   const { f, typeMap, genderLabel, depts, positionOptions } = useEmployeeLabels()
+  // 新建时可同时创建登录账号：账号可以分配角色，需要社員编辑和用户编辑两种权限
+  const can = useAccess()
+  const withAccount = mode === 'create' && can(['employee:edit', SYSTEM_PERMISSIONS.userEdit])
+  const { data: roles = [] } = useRoles({ enabled: withAccount })
+  usePasswordPolicy()
+  const account = t('employee.sections.account')
+  const creating = (v: EmployeeFormInput) => !!v.createAccount
   const basic = t('employee.sections.basic')
   const affiliation = t('employee.sections.affiliation')
   const contact = t('employee.sections.contact')
@@ -35,6 +50,8 @@ function useFormFields(): FieldConfig<EmployeeFormInput>[] {
       label: f.nameKana,
       placeholder: 'ヤマダ タロウ',
       description: t('employee.hints.nameKana'),
+      // 离开输入框时转为片假名（保存时 schema 同样转换）
+      normalize: toKatakana,
     },
     { section: basic, name: 'nameRomaji', label: f.nameRomaji, placeholder: 'Taro Yamada' },
     {
@@ -78,35 +95,76 @@ function useFormFields(): FieldConfig<EmployeeFormInput>[] {
       type: 'date',
       description: t('employee.hints.retireDate'),
     },
-    {
-      section: affiliation,
-      name: 'userId',
-      label: f.user,
-      type: 'combobox',
-      emptyLabel: '-',
-      remote: userRemoteOptions,
-    },
     { section: contact, name: 'email', label: f.email, placeholder: 'name@example.com' },
     { section: contact, name: 'phone', label: f.phone, placeholder: '090-1234-5678' },
     { section: contact, name: 'postalCode', label: f.postalCode, placeholder: '123-4567' },
     { section: contact, name: 'nearestStation', label: f.nearestStation },
     { section: contact, name: 'address', label: f.address, span: 2 },
+    {
+      section: account,
+      name: 'createAccount',
+      label: t('employee.account.createWith'),
+      type: 'switch',
+      description: t('employee.account.createWithHint'),
+      span: 2,
+      hidden: () => !withAccount,
+    },
+    {
+      section: account,
+      name: 'userId',
+      label: t('employee.account.link'),
+      type: 'combobox',
+      emptyLabel: '-',
+      remote: userRemoteOptions,
+      hidden: creating,
+    },
+    {
+      section: account,
+      name: 'account.username',
+      label: t('employee.account.username'),
+      required: true,
+      hidden: (v) => !creating(v),
+    },
+    {
+      section: account,
+      name: 'account.password',
+      label: t('employee.account.password'),
+      type: 'password',
+      required: true,
+      hidden: (v) => !creating(v),
+    },
+    {
+      section: account,
+      name: 'account.roleIds',
+      label: t('employee.account.roles'),
+      span: 2,
+      hidden: (v) => !creating(v),
+      render: (field) => (
+        <CheckboxList
+          options={roles.map((r) => ({ value: r.id, label: r.name }))}
+          value={(field.value as string[]) ?? []}
+          onChange={(v) => field.onChange(v)}
+        />
+      ),
+    },
     { section: other, name: 'note', label: f.note, type: 'textarea', span: 2 },
   ]
 }
 
 /** 社員的新建 / 编辑表单（独立页面中使用），底部操作栏随页面滚动固定在下方 */
 export function EmployeeForm({
+  mode,
   defaultValues,
   onSubmit,
   onCancel,
 }: {
+  mode: 'create' | 'edit'
   defaultValues: EmployeeFormInput
   onSubmit: (values: EmployeeFormValues) => Promise<unknown>
   onCancel: () => void
 }) {
   const { t } = useTranslation()
-  const fields = useFormFields()
+  const fields = useFormFields(mode)
   return (
     <Card className="max-w-4xl pb-0">
       <CardContent>

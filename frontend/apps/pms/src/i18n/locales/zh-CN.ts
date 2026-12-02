@@ -55,7 +55,13 @@ const zhCN = {
     keyword: '关键字',
     keywordPlaceholder: '编码、姓名、片假名、罗马字、邮箱',
     retireBeforeHire: '离职日不能早于入职日',
-    sections: { basic: '基本信息', affiliation: '所属与在职', contact: '联系方式', other: '其他' },
+    sections: {
+      basic: '基本信息',
+      affiliation: '所属与在职',
+      contact: '联系方式',
+      account: '登录账号',
+      other: '其他',
+    },
     fields: {
       code: '社员编码',
       type: '社员类别',
@@ -84,6 +90,9 @@ const zhCN = {
       retireDate: '离职日之后视为离职',
     },
     account: {
+      createWith: '同时创建登录账号',
+      createWithHint: '姓名、邮箱、电话取自社员信息。创建后可以在「用户管理」中修改、停用',
+      link: '关联已有账号',
       create: '创建登录账号',
       title: '为「{{name}}」创建登录账号',
       description: '姓名、邮箱、电话取自社员信息。创建后可以在「用户管理」中修改、停用',
