@@ -21,6 +21,8 @@ import org.springframework.util.unit.DataSize;
  * @param file 文件上传
  * @param job 异步任务
  * @param mail 发送邮件（SMTP 服务器由 spring.mail.* 配置）
+ * @param baseUrl 前端的网址（如 https://pms.example.com），用于邮件中的画面链接；为空时邮件不带链接
+ * @param notification 系统内通知
  */
 @ConfigurationProperties("raku.system")
 public record RakuSystemProperties(
@@ -32,7 +34,9 @@ public record RakuSystemProperties(
         @DefaultValue("system:user:view") String userOptionsPermission,
         @DefaultValue File file,
         @DefaultValue Job job,
-        @DefaultValue Mail mail) {
+        @DefaultValue Mail mail,
+        String baseUrl,
+        @DefaultValue Notification notification) {
 
     public ZoneId zone() {
         return timeZone != null ? timeZone : ZoneId.systemDefault();
@@ -92,4 +96,14 @@ public record RakuSystemProperties(
      * @param maxAttempts 发送失败（连接 SMTP 失败等）时最多尝试几次
      */
     public record Mail(String from, @DefaultValue("3") int maxAttempts) {}
+
+    /**
+     * @param retention 通知保存多久，过期的由定时任务删除（已读、未读都删除）
+     * @param cleanupCron 删除过期通知的时刻（Spring cron，时区为 time-zone）；"-" 为不删除
+     * @param mailLocale 通知邮件的语言（如 ja）。收件人的语言未知，为空时用操作人当前的语言
+     */
+    public record Notification(
+            @DefaultValue("90d") Duration retention,
+            @DefaultValue("0 30 3 * * *") String cleanupCron,
+            String mailLocale) {}
 }

@@ -102,21 +102,22 @@ frontend/
 
 ## 业务系统如何使用框架
 
-| 位置                              | 用法                                                                                                                                  |
-| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| `src/i18n/index.ts`               | `initI18n({ 'zh-CN': zhCN, ja, en })`：传入本系统文案，与框架文案合并                                                                 |
-| `src/routes/__root.tsx`           | `component: () => <AppRoot />`、`notFoundComponent: NotFoundPage`                                                                     |
-| `src/routes/login.tsx`            | `...loginRouteOptions`，组件渲染 `<LoginPage title=... hint=... />`                                                                   |
-| `src/routes/403.tsx`              | `component: ForbiddenPage`                                                                                                            |
-| `src/routes/_layout.tsx`          | `beforeLoad: requireAuth`，组件渲染 `<AppShell title=... menu={menu} />`                                                              |
-| `src/router.tsx`                  | `setUnauthorizedHandler(...)`：接口返回 401 时用路由跳转到登录页                                                                      |
-| `src/styles.css`                  | `@import '@sorark/raku/styles.css'`，之后覆盖主题 token                                                                               |
-| `src/test/setup.ts`               | `import '@sorark/raku/testing'`                                                                                                       |
-| `src/routes/_layout/system/*.tsx` | 薄路由：`component: UsersPage / RolesPage / AuditLogsPage`（`@sorark/raku/system`）                                                   |
-| `src/routes/_layout/jobs.tsx`     | 薄路由：`validateSearch: jobSearchSchema`、`component: JobsPage`（顶栏任务中心的「查看全部」）                                        |
-| `src/config/menu.ts`              | `{ title: 'system.menu.group', children: systemMenuItems }` 加入系统管理菜单                                                          |
-| `src/mocks/db.ts`                 | `createSystemMocks({ permissionGroups, roles, users })`（`@sorark/raku/mocks`），本系统接口用 `system.authorize(request, 'xxx:edit')` |
-| `src/api/contract.ts`             | 用 `AssertEqual` 检查框架约定的登录结构与本系统后台一致                                                                               |
+| 位置                                   | 用法                                                                                                                                  |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/i18n/index.ts`                    | `initI18n({ 'zh-CN': zhCN, ja, en })`：传入本系统文案，与框架文案合并                                                                 |
+| `src/routes/__root.tsx`                | `component: () => <AppRoot />`、`notFoundComponent: NotFoundPage`                                                                     |
+| `src/routes/login.tsx`                 | `...loginRouteOptions`，组件渲染 `<LoginPage title=... hint=... />`                                                                   |
+| `src/routes/403.tsx`                   | `component: ForbiddenPage`                                                                                                            |
+| `src/routes/_layout.tsx`               | `beforeLoad: requireAuth`，组件渲染 `<AppShell title=... menu={menu} />`                                                              |
+| `src/router.tsx`                       | `setUnauthorizedHandler(...)`：接口返回 401 时用路由跳转到登录页                                                                      |
+| `src/styles.css`                       | `@import '@sorark/raku/styles.css'`，之后覆盖主题 token                                                                               |
+| `src/test/setup.ts`                    | `import '@sorark/raku/testing'`                                                                                                       |
+| `src/routes/_layout/system/*.tsx`      | 薄路由：`component: UsersPage / RolesPage / AuditLogsPage`（`@sorark/raku/system`）                                                   |
+| `src/routes/_layout/jobs.tsx`          | 薄路由：`validateSearch: jobSearchSchema`、`component: JobsPage`（顶栏任务中心的「查看全部」）                                        |
+| `src/routes/_layout/notifications.tsx` | 薄路由：`validateSearch: notificationSearchSchema`、`component: NotificationsPage`（顶栏通知的「查看全部」，手机上点铃铛直接打开）    |
+| `src/config/menu.ts`                   | `{ title: 'system.menu.group', children: systemMenuItems }` 加入系统管理菜单                                                          |
+| `src/mocks/db.ts`                      | `createSystemMocks({ permissionGroups, roles, users })`（`@sorark/raku/mocks`），本系统接口用 `system.authorize(request, 'xxx:edit')` |
+| `src/api/contract.ts`                  | 用 `AssertEqual` 检查框架约定的登录结构与本系统后台一致                                                                               |
 
 ## 校验错误的显示（含项目间检查）
 
@@ -138,6 +139,15 @@ frontend/
 - 顶栏的任务中心（`AppShell` 自带）：显示处理中的件数和最近的任务（进度、下载结果、取消）。任务结束时弹出通知（完成时可直接下载），同时刷新页面上的数据（导入后列表自动更新）。
 - 任务一览 `/jobs`：`JobsPage`；有 `system:job:view` 权限时可以查看所有人的任务（含定时任务）。
 - mock：`system.submitJob(request, { type, title, durationMs, run: (lang) => ({ message, file }) })` 按经过的时间模拟进度，`run` 抛出 Error 时任务失败。示例见 sample 的 `mocks/jobs.ts`。
+
+## 系统内通知（顶栏铃铛）
+
+后台在业务处理中调用 `NotificationService.notify(用户ID, Notification.of(type, 参数...).link("/画面路径").withMail())`（见根 README「系统内通知」）。前端：
+
+- 顶栏的铃铛（`AppShell` 自带）：未读件数（每 60 秒、回到画面时刷新）、最近 10 条；点击通知标为已读并打开链接（可带查询参数）；「全部标为已读」。手机上点铃铛直接打开 `/notifications`。
+- 通知一览 `/notifications`：`NotificationsPage`（可只看未读、翻页）。
+- 文字由后台按查看者的语言翻译（`messages*.properties` 的 `notification.<type>`），前端不用加文案。
+- mock：`system.notify(request, userIds, { type, title: { 'zh-CN', ja, en }, link })`，与后台一样不通知操作人本人、已禁用的用户。示例见 sample 客户的「分享给同事」。
 
 ## 新增一个 CRUD 页面
 

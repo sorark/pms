@@ -100,6 +100,19 @@ const en = {
       scheduled: 'Scheduled',
     },
   },
+  notification: {
+    center: 'Notifications',
+    centerUnread: 'Notifications ({{count}} unread)',
+    unread: 'Unread',
+    empty: 'No notifications',
+    readAll: 'Mark all as read',
+    viewAll: 'View all',
+    page: {
+      title: 'Notifications',
+      description: 'Notifications sent to you. Click one to open the related page',
+      unreadOnly: 'Unread only',
+    },
+  },
   combobox: {
     searchPlaceholder: 'Search…',
     empty: 'No matches',

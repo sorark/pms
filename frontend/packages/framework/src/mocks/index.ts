@@ -12,6 +12,7 @@ import type { CurrentUser } from '../core/types/auth'
 import type { FileInfo } from '../core/files'
 import { amountScale, currencyDigits } from '../core/money'
 import type {
+  AppNotification,
   AuditChange,
   AuditLog,
   FieldChange,
@@ -219,6 +220,22 @@ interface State {
   auditChanges: AuditChange[]
   files: Map<string, { info: FileInfo; blob: Blob }>
   jobs: MockJob[]
+  notifications: MockNotification[]
+}
+
+/** system.notify 的参数 */
+export interface MockNotificationOptions {
+  type: string
+  /** 通知的文字（按查看时的语言显示） */
+  title: Localized
+  /** 点击后打开的画面（路由路径，可带查询参数） */
+  link?: string
+}
+
+interface MockNotification {
+  userId: string
+  notification: Omit<AppNotification, 'title'>
+  title: Localized
 }
 
 /** 模拟任务的执行结果 */
@@ -320,6 +337,7 @@ export function createSystemMocks(options: SystemMockOptions = {}) {
     auditChanges: [],
     files: new Map(),
     jobs: [],
+    notifications: [],
   }
 
   function reset() {
@@ -329,6 +347,7 @@ export function createSystemMocks(options: SystemMockOptions = {}) {
     state.auditChanges = []
     state.files = new Map()
     state.jobs = []
+    state.notifications = []
     state.roles = [
       {
         id: 'r-admin',
@@ -873,6 +892,54 @@ export function createSystemMocks(options: SystemMockOptions = {}) {
       state.files.delete(String(params.id))
       return new HttpResponse(null, { status: 204 })
     }),
+
+    http.get(`${API}/notifications/unread-count`, ({ request }) => {
+      const denied = authorize(request)
+      if (denied) return denied
+      const me = currentUser(request)?.id
+      return HttpResponse.json({
+        count: state.notifications.filter((n) => n.userId === me && !n.notification.read).length,
+      })
+    }),
+    http.get(`${API}/notifications`, ({ request }) => {
+      const denied = authorize(request)
+      if (denied) return denied
+      const params = new URL(request.url).searchParams
+      const me = currentUser(request)?.id
+      const unread = params.get('unread') === 'true'
+      const list = state.notifications.filter(
+        (n) => n.userId === me && (!unread || !n.notification.read),
+      )
+      const page = Number(params.get('page') ?? 1)
+      const pageSize = Number(params.get('pageSize') ?? 20)
+      return HttpResponse.json({
+        list: list
+          .slice((page - 1) * pageSize, page * pageSize)
+          .map((n) => ({ ...n.notification, title: n.title[langOf(request)] })),
+        total: list.length,
+        page,
+        pageSize,
+      })
+    }),
+    http.post(`${API}/notifications/read-all`, ({ request }) => {
+      const denied = authorize(request)
+      if (denied) return denied
+      const me = currentUser(request)?.id
+      state.notifications
+        .filter((n) => n.userId === me)
+        .forEach((n) => (n.notification.read = true))
+      return new HttpResponse(null, { status: 204 })
+    }),
+    http.post(`${API}/notifications/:id/read`, ({ params, request }) => {
+      const denied = authorize(request)
+      if (denied) return denied
+      const n = state.notifications.find(
+        (x) => x.notification.id === params.id && x.userId === currentUser(request)?.id,
+      )
+      if (!n) return mockError(request, 'notFound', 404)
+      n.notification.read = true
+      return new HttpResponse(null, { status: 204 })
+    }),
   ]
 
   /**
@@ -983,6 +1050,32 @@ export function createSystemMocks(options: SystemMockOptions = {}) {
     return HttpResponse.json(jobJson(request, j), { status: 202 })
   }
 
+  /**
+   * 发送模拟的通知（与后台 NotificationService.notify 一致：不通知操作人本人、已禁用的用户），返回通知的人数：
+   * system.notify(request, userIds, { type: 'customer.shared', title: {...}, link: '/customers' })
+   */
+  function notify(request: Request, userIds: string[], options: MockNotificationOptions) {
+    const actor = currentUser(request)
+    const targets = state.users.filter(
+      (u) => userIds.includes(u.id) && u.id !== actor?.id && u.status === 'active',
+    )
+    for (const u of targets) {
+      state.notifications.unshift({
+        userId: u.id,
+        title: options.title,
+        notification: {
+          id: newId('n'),
+          type: options.type,
+          link: options.link ?? null,
+          read: false,
+          actorName: actor?.name ?? null,
+          createdAt: now(),
+        },
+      })
+    }
+    return targets.length
+  }
+
   return {
     handlers,
     reset,
@@ -993,6 +1086,7 @@ export function createSystemMocks(options: SystemMockOptions = {}) {
     touched,
     resolveCurrency,
     submitJob,
+    notify,
     state,
   }
 }
