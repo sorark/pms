@@ -3,7 +3,11 @@ package com.sorark.pms.config;
 import com.sorark.pms.PmsPermissions;
 import com.sorark.pms.dept.Dept;
 import com.sorark.pms.dept.DeptRepository;
+import com.sorark.pms.employee.BankAccountDtos.BankAccountRequest;
+import com.sorark.pms.employee.BankAccountType;
 import com.sorark.pms.employee.Employee;
+import com.sorark.pms.employee.EmployeeBankAccount;
+import com.sorark.pms.employee.EmployeeBankAccountRepository;
 import com.sorark.pms.employee.EmployeeDtos.EmployeeRequest;
 import com.sorark.pms.employee.EmployeeRepository;
 import com.sorark.pms.employee.EmployeeType;
@@ -273,6 +277,7 @@ public class DemoDataInitializer implements ApplicationRunner {
     private final DeptRepository depts;
     private final PositionRepository positions;
     private final EmployeeRepository employees;
+    private final EmployeeBankAccountRepository bankAccounts;
     private final SysUserRepository users;
     private final RoleRepository roles;
     private final PasswordPolicy passwordPolicy;
@@ -282,6 +287,7 @@ public class DemoDataInitializer implements ApplicationRunner {
             DeptRepository depts,
             PositionRepository positions,
             EmployeeRepository employees,
+            EmployeeBankAccountRepository bankAccounts,
             SysUserRepository users,
             RoleRepository roles,
             PasswordPolicy passwordPolicy,
@@ -289,6 +295,7 @@ public class DemoDataInitializer implements ApplicationRunner {
         this.depts = depts;
         this.positions = positions;
         this.employees = employees;
+        this.bankAccounts = bankAccounts;
         this.users = users;
         this.roles = roles;
         this.passwordPolicy = passwordPolicy;
@@ -328,6 +335,7 @@ public class DemoDataInitializer implements ApplicationRunner {
                 Set.of(
                         PmsPermissions.EMPLOYEE_VIEW,
                         PmsPermissions.EMPLOYEE_EDIT,
+                        PmsPermissions.EMPLOYEE_BANK,
                         PmsPermissions.DEPT_EDIT,
                         PmsPermissions.POSITION_EDIT,
                         SystemPermissions.USER_VIEW)));
@@ -341,7 +349,7 @@ public class DemoDataInitializer implements ApplicationRunner {
             var account = accounts.get(d.code());
             var internal = d.company() == null;
             var email = internal ? d.romaji().toLowerCase(Locale.ROOT).replace(' ', '.') + "@example.com" : null;
-            employees.save(new Employee(new EmployeeRequest(
+            var saved = employees.save(new Employee(new EmployeeRequest(
                     d.code(),
                     d.type(),
                     d.name(),
@@ -363,8 +371,22 @@ public class DemoDataInitializer implements ApplicationRunner {
                     null,
                     null,
                     null)));
+            if (i < 6) bankAccounts.save(new EmployeeBankAccount(saved.getId(), demoBankAccount(i, d.kana())));
         }
         log.info("Demo data created: 6 departments, 4 positions, {} employees, accounts hr / viewer", EMPLOYEES.size());
+    }
+
+    /** 演示用の振込口座（先頭の 6 人） */
+    private static BankAccountRequest demoBankAccount(int i, String kana) {
+        var banks = List.of(
+                new String[] {"0001", "みずほ銀行", "001", "東京営業部"},
+                new String[] {"0005", "三菱ＵＦＪ銀行", "135", "渋谷支店"},
+                new String[] {"0009", "三井住友銀行", "220", "新宿支店"},
+                new String[] {"9900", "ゆうちょ銀行", "018", "〇一八店"});
+        var b = banks.get(i % banks.size());
+        return new BankAccountRequest(
+                        b[0], b[1], b[2], b[3], BankAccountType.ORDINARY, "%07d".formatted(1234560 + i), kana, null)
+                .normalized();
     }
 
     private UUID save(Map<String, UUID> ids, UUID parentId, String code, String name, int sort) {

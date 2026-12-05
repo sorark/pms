@@ -104,6 +104,40 @@ const ja = {
     genders: { male: '男性', female: '女性', other: 'その他' },
     statuses: { active: '在籍', retired: '退職' },
   },
+  bankAccount: {
+    title: '振込口座',
+    description: '給与振込・個人事業主への報酬支払に使用します。登録・変更すると本人に通知されます',
+    notRegistered: '未登録',
+    register: '登録',
+    registerTitle: '「{{name}}」の振込口座を登録',
+    editTitle: '「{{name}}」の振込口座を変更',
+    deleteConfirm: '「{{name}}」の振込口座を削除しますか？',
+    types: { ordinary: '普通', checking: '当座', savings: '貯蓄' },
+    fields: {
+      bank: '金融機関',
+      bankCode: '金融機関コード',
+      bankName: '金融機関名',
+      branch: '支店',
+      branchCode: '支店コード',
+      branchName: '支店名',
+      accountType: '預金種目',
+      accountNumber: '口座番号',
+      accountHolder: '口座名義（カナ）',
+    },
+    hints: {
+      bankCode: '4 桁の数字（例：0001 みずほ銀行）',
+      branchCode: '3 桁の数字。ゆうちょ銀行は振込用の店番を入力してください',
+      accountNumber: '7 桁に満たない場合は先頭に 0 を補います',
+      accountHolder:
+        '通帳のカナ名義と同じにしてください。ひらがな・半角カナ・小文字は自動で変換します',
+    },
+    rules: {
+      bankCode: '4 桁の数字で入力してください',
+      branchCode: '3 桁の数字で入力してください',
+      accountNumber: '7 桁以内の数字で入力してください',
+      accountHolder: 'カタカナ・英大文字・数字・スペース・( ) . , / - で入力してください',
+    },
+  },
 } satisfies AppMessages
 
 export default ja

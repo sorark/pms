@@ -106,6 +106,39 @@ const zhCN = {
     genders: { male: '男', female: '女', other: '其他' },
     statuses: { active: '在职', retired: '离职' },
   },
+  bankAccount: {
+    title: '振込口座',
+    description: '给与振込、个人事业主的报酬支付使用。登记或修改后会通知本人',
+    notRegistered: '未登记',
+    register: '登记',
+    registerTitle: '登记「{{name}}」的振込口座',
+    editTitle: '修改「{{name}}」的振込口座',
+    deleteConfirm: '删除「{{name}}」的振込口座？',
+    types: { ordinary: '普通', checking: '当座', savings: '储蓄' },
+    fields: {
+      bank: '金融机构',
+      bankCode: '金融机构代码',
+      bankName: '金融机构名称',
+      branch: '支店',
+      branchCode: '支店代码',
+      branchName: '支店名称',
+      accountType: '存款种类',
+      accountNumber: '口座号码',
+      accountHolder: '口座名义（片假名）',
+    },
+    hints: {
+      bankCode: '4 位数字，如 0001（みずほ銀行）',
+      branchCode: '3 位数字。ゆうちょ銀行请输入振込用的店号',
+      accountNumber: '不足 7 位时前面自动补 0',
+      accountHolder: '与存折上的片假名名义一致。平假名、半角片假名、小写字母会自动转换',
+    },
+    rules: {
+      bankCode: '请输入 4 位数字',
+      branchCode: '请输入 3 位数字',
+      accountNumber: '请输入 7 位以内的数字',
+      accountHolder: '请用片假名、大写英文字母、数字、空格及 ( ) . , / - 输入',
+    },
+  },
 } as const
 
 export default zhCN

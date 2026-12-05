@@ -28,6 +28,7 @@ import { Card, CardContent, CardHeader } from '@sorark/raku/ui/card'
 import { Skeleton } from '@sorark/raku/ui/skeleton'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@sorark/raku/ui/tabs'
 import { BackTitle } from '@/components/employee/back-title'
+import { BankAccountCard } from '@/components/employee/bank-account-card'
 import { EmployeeNotFound } from '@/components/employee/employee-not-found'
 import { useEmployeeLabels } from '@/components/employee/use-employee-labels'
 import { employeeHooks, useCreateAccount } from '@/services/employees'
@@ -116,8 +117,12 @@ function EmployeeDetailPage() {
             <TabsTrigger value="history">{t('system.audit.history')}</TabsTrigger>
           )}
         </TabsList>
-        <TabsContent value="basic">
+        <TabsContent value="basic" className="space-y-4">
           <BasicInfo employee={e} />
+          {/* 振込口座：敏感な情報のため employee:bank の人だけ */}
+          <Access permission="employee:bank">
+            <BankAccountCard employee={e} />
+          </Access>
         </TabsContent>
         <Access permission={SYSTEM_PERMISSIONS.auditView}>
           <TabsContent value="history">

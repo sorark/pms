@@ -1,5 +1,6 @@
 import { createSystemMocks, seeded } from '@sorark/raku/mocks'
 import type { Dept } from '@/types/dept'
+import type { BankAccount } from '@/types/bank-account'
 import type { Employee, EmployeeType, Gender } from '@/types/employee'
 import type { Position } from '@/types/position'
 
@@ -16,6 +17,10 @@ export const system = createSystemMocks({
       permissions: [
         { code: 'employee:view', label: view },
         { code: 'employee:edit', label: edit },
+        {
+          code: 'employee:bank',
+          label: { 'zh-CN': '振込口座', ja: '振込口座', en: 'Bank account' },
+        },
       ],
     },
     {
@@ -37,6 +42,7 @@ export const system = createSystemMocks({
       permissions: [
         'employee:view',
         'employee:edit',
+        'employee:bank',
         'dept:edit',
         'position:edit',
         'system:user:view',
@@ -392,7 +398,30 @@ function seed() {
       }
     },
   )
-  return { depts, positions, employees }
+  // 振込口座：先頭の 6 人（与后台演示数据相同）
+  const banks: [string, string, string, string][] = [
+    ['0001', 'みずほ銀行', '001', '東京営業部'],
+    ['0005', '三菱ＵＦＪ銀行', '135', '渋谷支店'],
+    ['0009', '三井住友銀行', '220', '新宿支店'],
+    ['9900', 'ゆうちょ銀行', '018', '〇一八店'],
+  ]
+  const bankAccounts: BankAccount[] = employees.slice(0, 6).map((e, i) => {
+    const [bankCode, bankName, branchCode, branchName] = banks[i % banks.length]
+    return {
+      id: `ba-${e.code}`,
+      employeeId: e.id,
+      bankCode,
+      bankName,
+      branchCode,
+      branchName,
+      accountType: 'ordinary',
+      accountNumber: String(1234560 + i).padStart(7, '0'),
+      accountHolder: e.nameKana,
+      version: 0,
+      ...seeded(),
+    }
+  })
+  return { depts, positions, employees, bankAccounts }
 }
 
 export const db = {
