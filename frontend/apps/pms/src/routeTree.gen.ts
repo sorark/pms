@@ -24,7 +24,6 @@ import { Route as LayoutEmployeesIndexRouteImport } from './routes/_layout/emplo
 import { Route as LayoutEmployeesNewRouteImport } from './routes/_layout/employees/new'
 import { Route as LayoutPositionsIndexRouteImport } from './routes/_layout/positions/index'
 import { Route as LayoutSystemAuditLogsRouteImport } from './routes/_layout/system/audit-logs'
-import { Route as LayoutSystemRoleRulesRouteImport } from './routes/_layout/system/role-rules'
 import { Route as LayoutSystemRolesRouteImport } from './routes/_layout/system/roles'
 import { Route as LayoutSystemUsersRouteImport } from './routes/_layout/system/users'
 import { Route as LayoutEmployeesIdIndexRouteImport } from './routes/_layout/employees/$id/index'
@@ -104,11 +103,6 @@ const LayoutSystemAuditLogsRoute = LayoutSystemAuditLogsRouteImport.update({
   path: '/system/audit-logs',
   getParentRoute: () => LayoutRoute,
 } as any)
-const LayoutSystemRoleRulesRoute = LayoutSystemRoleRulesRouteImport.update({
-  id: '/system/role-rules',
-  path: '/system/role-rules',
-  getParentRoute: () => LayoutRoute,
-} as any)
 const LayoutSystemRolesRoute = LayoutSystemRolesRouteImport.update({
   id: '/system/roles',
   path: '/system/roles',
@@ -141,7 +135,6 @@ export interface FileRoutesByFullPath {
   '/approvals/$id': typeof LayoutApprovalsIdRoute
   '/employees/new': typeof LayoutEmployeesNewRoute
   '/system/audit-logs': typeof LayoutSystemAuditLogsRoute
-  '/system/role-rules': typeof LayoutSystemRoleRulesRoute
   '/system/roles': typeof LayoutSystemRolesRoute
   '/system/users': typeof LayoutSystemUsersRoute
   '/approvals/': typeof LayoutApprovalsIndexRoute
@@ -162,7 +155,6 @@ export interface FileRoutesByTo {
   '/approvals/$id': typeof LayoutApprovalsIdRoute
   '/employees/new': typeof LayoutEmployeesNewRoute
   '/system/audit-logs': typeof LayoutSystemAuditLogsRoute
-  '/system/role-rules': typeof LayoutSystemRoleRulesRoute
   '/system/roles': typeof LayoutSystemRolesRoute
   '/system/users': typeof LayoutSystemUsersRoute
   '/approvals': typeof LayoutApprovalsIndexRoute
@@ -185,7 +177,6 @@ export interface FileRoutesById {
   '/_layout/approvals/$id': typeof LayoutApprovalsIdRoute
   '/_layout/employees/new': typeof LayoutEmployeesNewRoute
   '/_layout/system/audit-logs': typeof LayoutSystemAuditLogsRoute
-  '/_layout/system/role-rules': typeof LayoutSystemRoleRulesRoute
   '/_layout/system/roles': typeof LayoutSystemRolesRoute
   '/_layout/system/users': typeof LayoutSystemUsersRoute
   '/_layout/approvals/': typeof LayoutApprovalsIndexRoute
@@ -208,7 +199,6 @@ export interface FileRouteTypes {
     | '/approvals/$id'
     | '/employees/new'
     | '/system/audit-logs'
-    | '/system/role-rules'
     | '/system/roles'
     | '/system/users'
     | '/approvals/'
@@ -229,7 +219,6 @@ export interface FileRouteTypes {
     | '/approvals/$id'
     | '/employees/new'
     | '/system/audit-logs'
-    | '/system/role-rules'
     | '/system/roles'
     | '/system/users'
     | '/approvals'
@@ -251,7 +240,6 @@ export interface FileRouteTypes {
     | '/_layout/approvals/$id'
     | '/_layout/employees/new'
     | '/_layout/system/audit-logs'
-    | '/_layout/system/role-rules'
     | '/_layout/system/roles'
     | '/_layout/system/users'
     | '/_layout/approvals/'
@@ -376,13 +364,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LayoutSystemAuditLogsRouteImport
       parentRoute: typeof LayoutRoute
     }
-    '/_layout/system/role-rules': {
-      id: '/_layout/system/role-rules'
-      path: '/system/role-rules'
-      fullPath: '/system/role-rules'
-      preLoaderRoute: typeof LayoutSystemRoleRulesRouteImport
-      parentRoute: typeof LayoutRoute
-    }
     '/_layout/system/roles': {
       id: '/_layout/system/roles'
       path: '/system/roles'
@@ -422,7 +403,6 @@ interface LayoutRouteChildren {
   LayoutApprovalsIdRoute: typeof LayoutApprovalsIdRoute
   LayoutEmployeesNewRoute: typeof LayoutEmployeesNewRoute
   LayoutSystemAuditLogsRoute: typeof LayoutSystemAuditLogsRoute
-  LayoutSystemRoleRulesRoute: typeof LayoutSystemRoleRulesRoute
   LayoutSystemRolesRoute: typeof LayoutSystemRolesRoute
   LayoutSystemUsersRoute: typeof LayoutSystemUsersRoute
   LayoutApprovalsIndexRoute: typeof LayoutApprovalsIndexRoute
@@ -441,7 +421,6 @@ const LayoutRouteChildren: LayoutRouteChildren = {
   LayoutApprovalsIdRoute: LayoutApprovalsIdRoute,
   LayoutEmployeesNewRoute: LayoutEmployeesNewRoute,
   LayoutSystemAuditLogsRoute: LayoutSystemAuditLogsRoute,
-  LayoutSystemRoleRulesRoute: LayoutSystemRoleRulesRoute,
   LayoutSystemRolesRoute: LayoutSystemRolesRoute,
   LayoutSystemUsersRoute: LayoutSystemUsersRoute,
   LayoutApprovalsIndexRoute: LayoutApprovalsIndexRoute,

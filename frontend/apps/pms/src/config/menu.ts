@@ -4,14 +4,12 @@ import {
   CircleUserRoundIcon,
   IdCardIcon,
   SettingsIcon,
-  ShieldPlusIcon,
   StampIcon,
   UsersIcon,
 } from 'lucide-react'
 import type { MenuItem } from '@sorark/raku/layout'
 import {
   approvalMenuItems,
-  SYSTEM_PERMISSIONS,
   systemMenuItems,
   type ApprovalMenuKey,
   type SystemMenuKey,
@@ -36,19 +34,6 @@ export const menu: MenuItem<MenuKey>[] = [
   },
   // 框架提供的申请与承认（待我承认 / 我的申请）
   { title: 'menu.approvals', icon: StampIcon, children: approvalMenuItems },
-  // 框架提供的系统管理（用户、角色、操作日志）+ 本系统的权限规则（排在角色之后）
-  {
-    title: 'system.menu.group',
-    icon: SettingsIcon,
-    children: [
-      ...systemMenuItems.slice(0, 2),
-      {
-        title: 'menu.roleRules',
-        to: '/system/role-rules',
-        icon: ShieldPlusIcon,
-        permission: SYSTEM_PERMISSIONS.roleView,
-      },
-      ...systemMenuItems.slice(2),
-    ],
-  },
+  // 框架提供的系统管理：用户、角色、操作日志
+  { title: 'system.menu.group', icon: SettingsIcon, children: systemMenuItems },
 ]

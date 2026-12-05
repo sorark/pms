@@ -1,19 +1,8 @@
-import { createFileRoute } from '@tanstack/react-router'
 import { HistoryIcon, PencilIcon, PlusIcon, Trash2Icon, UsersIcon } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { requirePermission } from '@sorark/raku/core'
-import {
-  Access,
-  ConfirmButton,
-  DataTable,
-  ModalForm,
-  PageContainer,
-  StatusTag,
-  UpdatedInfo,
-  type DataTableColumnDef,
-} from '@sorark/raku/pro'
-import { SYSTEM_PERMISSIONS, useRoles, type ChangeLabels } from '@sorark/raku/system'
+import { Access, ConfirmButton, ModalForm } from '@sorark/raku/pro'
+import { SYSTEM_PERMISSIONS, type ChangeLabels, type Role } from '@sorark/raku/system'
 import { Button } from '@sorark/raku/ui/button'
 import { Checkbox } from '@sorark/raku/ui/checkbox'
 import {
@@ -26,12 +15,7 @@ import {
 import { Label } from '@sorark/raku/ui/label'
 import { HistoryDialog } from '@/components/history-dialog'
 import { useEmployeeLabels } from '@/components/employee/use-employee-labels'
-import {
-  useRoleRules,
-  useRoleRuleWrites,
-  useRuleMembers,
-  useRulePreview,
-} from '@/services/role-rules'
+import { useRoleRuleWrites, useRuleMembers, useRulePreview } from '@/services/role-rules'
 import { deptOptions } from '@/types/dept'
 import { EMPLOYEE_TYPES, type EmployeeType } from '@/types/employee'
 import {
@@ -41,133 +25,45 @@ import {
   type RuleMember,
 } from '@/types/role-rule'
 
-/** 権限ルール：部署・役職・社員種別の条件で角色を自动分配（查看 system:role:view，维护 system:role:edit） */
-export const Route = createFileRoute('/_layout/system/role-rules')({
-  beforeLoad: requirePermission(SYSTEM_PERMISSIONS.roleView),
-  component: RoleRulesPage,
-})
+type Field = 'dept' | 'includeChildren' | 'position' | 'positionAndAbove' | 'employeeTypes' | 'note'
 
-type Field =
-  | 'conditions'
-  | 'dept'
-  | 'includeChildren'
-  | 'position'
-  | 'positionAndAbove'
-  | 'employeeTypes'
-  | 'role'
-  | 'memberCount'
-  | 'note'
-
-function RoleRulesPage() {
+export function MemberCountButton({ rule, onClick }: { rule: RoleRule; onClick: () => void }) {
   const { t } = useTranslation()
-  const { data: rules = [], isFetching } = useRoleRules()
-  const { data: roles = [] } = useRoles()
+  return (
+    <Button
+      variant="link"
+      size="sm"
+      className="ml-1 h-auto p-0"
+      aria-label={t('roleRule.membersOf', { label: rule.conditionLabel })}
+      onClick={onClick}
+    >
+      {t('roleRule.people', { count: rule.memberCount })}
+    </Button>
+  )
+}
+
+/** 角色的自动分配条件：一览、添加、编辑、删除、修改历史 */
+export function RoleRulesDialog({
+  role,
+  rules,
+  onClose,
+  onMembers,
+}: {
+  role: Role | null
+  rules: RoleRule[]
+  onClose: () => void
+  onMembers: (rule: RoleRule) => void
+}) {
+  const { t } = useTranslation()
   const { depts, positionOptions, positionName } = useEmployeeLabels()
   const { create, update, remove } = useRoleRuleWrites()
   const [editing, setEditing] = useState<RoleRule | 'new' | null>(null)
-  const [membersOf, setMembersOf] = useState<RoleRule | null>(null)
   const [historyOf, setHistoryOf] = useState<RoleRule | null>(null)
 
   const f = (key: Field) => t(`roleRule.fields.${key}`)
   const editingRule = editing && editing !== 'new' ? editing : undefined
-  const roleOptions = roles
-    .filter((r) => !r.builtIn)
-    .map((r) => ({ value: r.id, code: r.code, label: r.name }))
-
-  const columns: DataTableColumnDef<RoleRule>[] = [
-    {
-      accessorKey: 'conditionLabel',
-      meta: { title: f('conditions'), mobile: 'title' },
-      header: f('conditions'),
-    },
-    {
-      accessorKey: 'roleName',
-      meta: { title: f('role') },
-      header: f('role'),
-      cell: ({ row }) => <StatusTag color="primary">{row.original.roleName}</StatusTag>,
-    },
-    {
-      accessorKey: 'memberCount',
-      meta: { title: f('memberCount'), width: 110, align: 'right' },
-      header: f('memberCount'),
-      cell: ({ row }) => (
-        <Button
-          variant="link"
-          size="sm"
-          className="h-auto p-0"
-          aria-label={t('roleRule.membersOf', { label: row.original.conditionLabel })}
-          onClick={() => setMembersOf(row.original)}
-        >
-          {t('roleRule.people', { count: row.original.memberCount })}
-        </Button>
-      ),
-    },
-    {
-      accessorKey: 'note',
-      meta: { title: f('note'), mobile: 'hidden' },
-      header: f('note'),
-      cell: ({ row }) => row.original.note ?? '',
-    },
-    {
-      accessorKey: 'updatedAt',
-      meta: { title: t('common.lastUpdated'), mobile: 'hidden' },
-      header: t('common.lastUpdated'),
-      cell: ({ row }) => (
-        <UpdatedInfo at={row.original.updatedAt} by={row.original.updatedByName} />
-      ),
-    },
-    {
-      id: 'actions',
-      header: t('common.actions'),
-      enableHiding: false,
-      meta: {
-        width: 140,
-        mobile: 'actions',
-        permission: [SYSTEM_PERMISSIONS.auditView, SYSTEM_PERMISSIONS.roleEdit],
-      },
-      cell: ({ row }) => (
-        <div className="flex gap-1">
-          <Access permission={SYSTEM_PERMISSIONS.auditView}>
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              aria-label={t('system.audit.history')}
-              onClick={() => setHistoryOf(row.original)}
-            >
-              <HistoryIcon />
-            </Button>
-          </Access>
-          <Access permission={SYSTEM_PERMISSIONS.roleEdit}>
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              aria-label={t('common.edit')}
-              onClick={() => setEditing(row.original)}
-            >
-              <PencilIcon />
-            </Button>
-            <ConfirmButton
-              variant="ghost"
-              size="icon-sm"
-              aria-label={t('common.delete')}
-              danger
-              title={t('roleRule.deleteConfirm', {
-                label: row.original.conditionLabel,
-                role: row.original.roleName,
-              })}
-              description={t('roleRule.deleteHint')}
-              onConfirm={() => remove.mutateAsync(row.original)}
-            >
-              <Trash2Icon className="text-destructive" />
-            </ConfirmButton>
-          </Access>
-        </div>
-      ),
-    },
-  ]
-
   const deptName = new Map(depts.map((d) => [d.id, d.name]))
-  const roleName = new Map(roles.map((r) => [r.id, r.name]))
+
   const historyLabels: ChangeLabels = {
     fields: {
       deptId: f('dept'),
@@ -175,13 +71,11 @@ function RoleRulesPage() {
       positionId: f('position'),
       positionAndAbove: f('positionAndAbove'),
       employeeTypes: f('employeeTypes'),
-      roleId: f('role'),
       note: f('note'),
     },
     value: (field, value) => {
       if (field === 'deptId') return deptName.get(value)
       if (field === 'positionId') return positionName(value)
-      if (field === 'roleId') return roleName.get(value)
       if (field === 'employeeTypes' && (EMPLOYEE_TYPES as readonly string[]).includes(value))
         return t(`employee.types.${value as EmployeeType}`)
       return undefined
@@ -205,27 +99,78 @@ function RoleRulesPage() {
         positionId: '',
         positionAndAbove: true,
         employeeTypes: [],
-        roleId: '',
+        roleId: role?.id ?? '',
         note: '',
       }
 
   return (
-    <PageContainer
-      title={t('roleRule.title')}
-      description={t('roleRule.description')}
-      extra={
-        <Access permission={SYSTEM_PERMISSIONS.roleEdit}>
-          <Button onClick={() => setEditing('new')}>
-            <PlusIcon />
-            {t('roleRule.create')}
-          </Button>
-        </Access>
-      }
-    >
-      <DataTable columns={columns} data={rules} loading={isFetching} />
+    <>
+      <Dialog open={role !== null} onOpenChange={(o) => !o && onClose()}>
+        <DialogContent className="sm:max-w-xl">
+          <DialogHeader>
+            <DialogTitle>{t('roleRule.dialogTitle', { role: role?.name ?? '' })}</DialogTitle>
+            <DialogDescription>{t('roleRule.dialogDescription')}</DialogDescription>
+          </DialogHeader>
+          {rules.length === 0 ? (
+            <p className="py-6 text-center text-sm text-muted-foreground">
+              {t('roleRule.noRules')}
+            </p>
+          ) : (
+            <ul className="divide-y rounded-md border text-sm">
+              {rules.map((r) => (
+                <li key={r.id} className="flex items-start gap-2 p-3" data-testid="role-rule">
+                  <div className="min-w-0 flex-1">
+                    <div>
+                      <span className="font-medium">{r.conditionLabel}</span>
+                      <MemberCountButton rule={r} onClick={() => onMembers(r)} />
+                    </div>
+                    {r.note && <div className="text-muted-foreground">{r.note}</div>}
+                  </div>
+                  <Access permission={SYSTEM_PERMISSIONS.auditView}>
+                    <Button
+                      variant="ghost"
+                      size="icon-sm"
+                      aria-label={t('system.audit.history')}
+                      onClick={() => setHistoryOf(r)}
+                    >
+                      <HistoryIcon />
+                    </Button>
+                  </Access>
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    aria-label={t('common.edit')}
+                    onClick={() => setEditing(r)}
+                  >
+                    <PencilIcon />
+                  </Button>
+                  <ConfirmButton
+                    variant="ghost"
+                    size="icon-sm"
+                    aria-label={t('common.delete')}
+                    danger
+                    title={t('roleRule.deleteConfirm', { label: r.conditionLabel })}
+                    description={t('roleRule.deleteHint')}
+                    onConfirm={() => remove.mutateAsync(r)}
+                  >
+                    <Trash2Icon className="text-destructive" />
+                  </ConfirmButton>
+                </li>
+              ))}
+            </ul>
+          )}
+          <div>
+            <Button variant="outline" onClick={() => setEditing('new')}>
+              <PlusIcon />
+              {t('roleRule.create')}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
 
       <ModalForm
         title={editingRule ? t('roleRule.edit') : t('roleRule.create')}
+        description={role?.name}
         open={editing !== null}
         onOpenChange={(o) => !o && setEditing(null)}
         widthClassName="sm:max-w-xl"
@@ -261,8 +206,8 @@ function RoleRulesPage() {
           {
             name: 'employeeTypes',
             label: f('employeeTypes'),
-            description: t('roleRule.employeeTypesHint'),
-            span: 2,
+            // 入力中の条件に合う対象者（保存前の試算）
+            description: (v) => <PreviewMembers values={v} />,
             preview: (value) =>
               (value as EmployeeType[]).length
                 ? (value as EmployeeType[]).map((k) => t(`employee.types.${k}`)).join(' / ')
@@ -275,15 +220,7 @@ function RoleRulesPage() {
               />
             ),
           },
-          {
-            name: 'roleId',
-            label: f('role'),
-            type: 'select',
-            options: roleOptions,
-            // 入力中の条件に合う対象者（保存前の試算）
-            description: (v) => <PreviewMembers values={v} />,
-          },
-          { name: 'note', label: f('note'), type: 'textarea', span: 2 },
+          { name: 'note', label: f('note'), type: 'textarea' },
         ]}
         defaultValues={defaultValues}
         onSubmit={(values) =>
@@ -293,15 +230,13 @@ function RoleRulesPage() {
         }
       />
 
-      <MembersDialog rule={membersOf} onClose={() => setMembersOf(null)} />
-
       <HistoryDialog
         entityType="roleRule"
         target={historyOf && { id: historyOf.id, name: historyOf.conditionLabel }}
         labels={historyLabels}
         onClose={() => setHistoryOf(null)}
       />
-    </PageContainer>
+    </>
   )
 }
 
@@ -365,7 +300,7 @@ function PreviewMembers({ values: v }: { values: RoleRuleFormInput }) {
   )
 }
 
-function MembersDialog({ rule, onClose }: { rule: RoleRule | null; onClose: () => void }) {
+export function MembersDialog({ rule, onClose }: { rule: RoleRule | null; onClose: () => void }) {
   const { t } = useTranslation()
   const { data = [], isPending } = useRuleMembers(rule?.id)
   return (

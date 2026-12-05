@@ -378,37 +378,44 @@ test('社員情報変更申請：本人が氏名の変更を申請 → 人事担
   await expect(profile.getByRole('button', { name: '申请变更' })).toBeVisible()
 })
 
-test('権限ルール：総務部のシステム運用担当が条件を試算して追加し、対象者を確認', async ({
+test('角色管理の自動付与：総務部のシステム運用担当が条件を試算して追加し、対象者を確認', async ({
   page,
 }) => {
   await login(page, 'sysops', 'viewer123')
   await nav(page).getByRole('button', { name: '系统管理' }).click()
-  await nav(page).getByRole('link', { name: '权限规则' }).click()
-  await expect(page.getByRole('heading', { name: '权限规则' })).toBeVisible()
-  await expect(page.getByRole('cell', { name: '人事部（含下级部门）', exact: true })).toBeVisible()
+  await nav(page).getByRole('link', { name: '角色管理' }).click()
+  const hrRow = page.getByRole('row', { name: /人事担当/ })
+  await expect(hrRow.getByTestId('auto-assign')).toContainText('人事部（含下级部门）')
+  await expect(page.getByRole('row', { name: /閲覧者/ })).toContainText('仅手动分配')
 
-  // 対象者：人事部のルール → 佐藤 花子
-  await page.getByRole('button', { name: '查看「人事部（含下级部门）」的适用对象' }).click()
+  // 対象者：人事部の条件 → 佐藤 花子
+  await hrRow.getByRole('button', { name: '查看「人事部（含下级部门）」的适用对象' }).click()
   const members = page.getByRole('dialog', { name: '适用对象' })
   await expect(members.getByText('佐藤 花子')).toBeVisible()
   await page.keyboard.press('Escape')
 
-  // 追加：条件なしはエラー、条件を入れると対象者を試算
-  await page.getByRole('button', { name: '新建规则' }).click()
-  const dialog = page.getByRole('dialog', { name: '新建规则' })
-  await expect(dialog.getByTestId('rule-preview')).toHaveText('指定条件后显示符合的用户')
-  await dialog.getByRole('combobox', { name: '分配的角色' }).click()
-  await page.getByRole('option', { name: /閲覧者/ }).click()
-  await dialog.getByRole('button', { name: '确定' }).click()
-  await expect(dialog.getByRole('alert')).toHaveText('请至少指定部门、职位、员工类别中的一项')
+  // 閲覧者に条件を追加：条件なしはエラー、条件を入れると対象者を試算
+  await page.getByRole('button', { name: '「閲覧者」的自动分配设置' }).click()
+  const settings = page.getByRole('dialog', { name: '「閲覧者」的自动分配' })
+  await expect(settings.getByText('还没有条件')).toBeVisible()
+  await settings.getByRole('button', { name: '添加条件' }).click()
+  const form = page.getByRole('dialog', { name: '添加条件' })
+  await expect(form.getByTestId('rule-preview')).toContainText('指定条件后显示符合的用户')
+  await form.getByRole('button', { name: '确定' }).click()
+  await expect(form.getByRole('alert')).toHaveText('请至少指定部门、职位、员工类别中的一项')
 
-  await dialog.getByRole('combobox', { name: '职位' }).click()
+  await form.getByRole('combobox', { name: '职位' }).click()
   await page.getByRole('option', { name: /課長/ }).click()
   // 「该职位及以上」默认开启：課長以上 = 佐藤（部長）・鈴木（事業部長）・伊藤（課長）
-  await expect(dialog.getByTestId('rule-preview')).toContainText('符合条件的用户：3 人')
-  await dialog.getByLabel('正式员工').check()
-  await dialog.getByLabel('备注').fill('管理職は社員を閲覧')
-  await dialog.getByRole('button', { name: '确定' }).click()
+  await expect(form.getByTestId('rule-preview')).toContainText('符合条件的用户：3 人')
+  await form.getByLabel('正式员工').check()
+  await form.getByLabel('备注').fill('管理職は社員を閲覧')
+  await form.getByRole('button', { name: '确定' }).click()
   await expect(page.getByText('创建成功')).toBeVisible()
-  await expect(page.getByRole('cell', { name: '課長及以上・正式员工', exact: true })).toBeVisible()
+  await expect(settings.getByTestId('role-rule')).toContainText('課長及以上・正式员工')
+  await expect(settings.getByTestId('role-rule')).toContainText('管理職は社員を閲覧')
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('row', { name: /閲覧者/ }).getByTestId('auto-assign')).toContainText(
+    '課長及以上・正式员工',
+  )
 })
