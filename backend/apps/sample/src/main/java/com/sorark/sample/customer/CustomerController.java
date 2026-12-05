@@ -6,17 +6,26 @@ import com.sorark.raku.system.job.JobDtos.JobResponse;
 import com.sorark.raku.system.job.JobService;
 import com.sorark.raku.system.mail.MailRequest;
 import com.sorark.raku.system.mail.MailService;
+import com.sorark.raku.system.notification.Notification;
+import com.sorark.raku.system.notification.NotificationService;
+import com.sorark.raku.system.user.UserNames;
 import com.sorark.sample.customer.CustomerDtos.CustomerExportRequest;
 import com.sorark.sample.customer.CustomerDtos.CustomerImportRequest;
 import com.sorark.sample.customer.CustomerDtos.CustomerMailRequest;
 import com.sorark.sample.customer.CustomerDtos.CustomerQuery;
 import com.sorark.sample.customer.CustomerDtos.CustomerRequest;
 import com.sorark.sample.customer.CustomerDtos.CustomerResponse;
+import com.sorark.sample.customer.CustomerDtos.CustomerShareRequest;
+import com.sorark.sample.customer.CustomerDtos.CustomerShareResponse;
 import jakarta.validation.Valid;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
+import java.util.List;
 import java.util.UUID;
 import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -35,11 +44,20 @@ public class CustomerController {
     private final CustomerService service;
     private final JobService jobs;
     private final MailService mail;
+    private final NotificationService notifications;
+    private final UserNames userNames;
 
-    public CustomerController(CustomerService service, JobService jobs, MailService mail) {
+    public CustomerController(
+            CustomerService service,
+            JobService jobs,
+            MailService mail,
+            NotificationService notifications,
+            UserNames userNames) {
         this.service = service;
         this.jobs = jobs;
         this.mail = mail;
+        this.notifications = notifications;
+        this.userNames = userNames;
     }
 
     @GetMapping
@@ -74,6 +92,24 @@ public class CustomerController {
     public JobResponse sendMail(@PathVariable UUID id, @Valid @RequestBody CustomerMailRequest request) {
         var customer = service.get(id);
         return mail.send(MailRequest.of(customer.email(), request.subject(), request.text()));
+    }
+
+    /**
+     * 系统内通知示例：把客户分享给其他用户。对方的顶栏铃铛显示「〇〇 分享了客户「△△」」，点击打开客户一览；
+     * 文案 notification.customer.shared 在 messages*.properties 中按三种语言定义
+     */
+    @PostMapping("/{id}/share")
+    @PreAuthorize("hasAuthority('customer:edit')")
+    @AuditLog(value = "customer.share", target = "customer")
+    public CustomerShareResponse share(
+            @PathVariable UUID id, @Valid @RequestBody CustomerShareRequest request, Authentication auth) {
+        var customer = service.get(id);
+        var me = UUID.fromString(auth.getName());
+        var actor = userNames.ofIds(List.of(me)).name(me);
+        var notification = Notification.of("customer.shared", actor, customer.name())
+                .link("/customers?keyword=" + URLEncoder.encode(customer.email(), StandardCharsets.UTF_8));
+        return new CustomerShareResponse(notifications.notify(
+                request.userIds(), Boolean.TRUE.equals(request.mail()) ? notification.withMail() : notification));
     }
 
     @GetMapping("/{id}")

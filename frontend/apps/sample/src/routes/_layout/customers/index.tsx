@@ -7,6 +7,7 @@ import {
   MailIcon,
   PencilIcon,
   PlusIcon,
+  Share2Icon,
   Trash2Icon,
   UploadIcon,
 } from 'lucide-react'
@@ -42,6 +43,7 @@ import {
   ChangeHistory,
   SYSTEM_PERMISSIONS,
   useSubmitJob,
+  userRemoteOptions,
   type ChangeLabels,
 } from '@sorark/raku/system'
 import {
@@ -51,7 +53,8 @@ import {
   useMoneySettings,
   type FileInfo,
 } from '@sorark/raku/core'
-import { useLocale, zodMsg } from '@sorark/raku/i18n'
+import { tr, useLocale, zodMsg } from '@sorark/raku/i18n'
+import { toast } from 'sonner'
 import { customerHooks, customersApi } from '@/services/customers'
 import {
   CUSTOMER_LEVELS,
@@ -99,6 +102,11 @@ const customerMailSchema = z.object({
 })
 type CustomerMailValues = z.infer<typeof customerMailSchema>
 
+const shareSchema = z.object({
+  userId: z.string().min(1, zodMsg('validation.required')),
+  mail: z.boolean(),
+})
+
 const importSchema = z.object({
   files: z.array(z.custom<FileInfo>()).length(1, zodMsg('customer.importFileRequired')),
 })
@@ -136,6 +144,7 @@ function CustomersPage() {
   const [historyOf, setHistoryOf] = useState<Customer | null>(null)
   const [importing, setImporting] = useState(false)
   const [mailing, setMailing] = useState<Customer | null>(null)
+  const [sharing, setSharing] = useState<Customer | null>(null)
   // 邮件在后台发送（失败自动重试），结果在任务中心查看
   const sendMail = useSubmitJob((v: { id: string; data: CustomerMailValues }) =>
     customersApi.sendMail(v.id, v.data),
@@ -250,6 +259,14 @@ function CustomersPage() {
             </Button>
           </Access>
           <Access permission="customer:edit">
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              aria-label={t('customer.share.action')}
+              onClick={() => setSharing(row.original)}
+            >
+              <Share2Icon />
+            </Button>
             <Button
               variant="ghost"
               size="icon-sm"
@@ -440,6 +457,29 @@ function CustomersPage() {
         ]}
         submitText={t('customer.mail.send')}
         onSubmit={(data) => sendMail.mutateAsync({ id: mailing!.id, data })}
+      />
+      {/* 系统内通知示例：对方的顶栏铃铛收到「〇〇 分享了客户…」，点击打开客户一览 */}
+      <ModalForm
+        title={t('customer.share.title')}
+        description={sharing ? `${sharing.name} — ${t('customer.share.description')}` : undefined}
+        open={sharing !== null}
+        onOpenChange={(o) => !o && setSharing(null)}
+        schema={shareSchema}
+        defaultValues={{ userId: '', mail: false }}
+        fields={[
+          {
+            name: 'userId',
+            label: t('customer.share.user'),
+            type: 'combobox',
+            remote: userRemoteOptions,
+          },
+          { name: 'mail', label: t('customer.share.mail'), type: 'switch' },
+        ]}
+        submitText={t('customer.share.submit')}
+        onSubmit={async ({ userId, mail }) => {
+          const { notified } = await customersApi.share(sharing!.id, { userIds: [userId], mail })
+          toast.success(tr('customer.share.done', { count: notified }))
+        }}
       />
       <Dialog open={historyOf !== null} onOpenChange={(o) => !o && setHistoryOf(null)}>
         <DialogContent className="sm:max-w-2xl">

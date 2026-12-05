@@ -19,6 +19,9 @@ export const customersApi = {
   /** 给客户发送邮件（后台任务） */
   sendMail: (id: string, data: { subject: string; text: string }) =>
     http.post<Job>(`/customers/${id}/mail`, data),
+  /** 分享给其他用户（系统内通知），返回实际通知的人数 */
+  share: (id: string, data: { userIds: string[]; mail?: boolean }) =>
+    http.post<{ notified: number }>(`/customers/${id}/share`, data),
 }
 
 export const customerHooks = createCrudHooks('customers', customersApi)

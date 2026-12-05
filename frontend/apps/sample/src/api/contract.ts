@@ -6,6 +6,7 @@ import type {
   MoneySettings,
 } from '@sorark/raku/core'
 import type {
+  AppNotification,
   AuditChange,
   AuditLog,
   Job,
@@ -33,4 +34,5 @@ export const _frameworkContract: [
   AssertEqual<UserOption, Schemas['UserOption']>,
   AssertEqual<Job, Schemas['JobResponse']>,
   AssertEqual<RecentJobs, Schemas['RecentJobs']>,
-] = [true, true, true, true, true, true, true, true, true, true, true, true, true]
+  AssertEqual<AppNotification, Schemas['NotificationResponse']>,
+] = [true, true, true, true, true, true, true, true, true, true, true, true, true, true]

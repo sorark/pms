@@ -324,6 +324,39 @@ test('发送邮件：在后台发送，完成后通知', async ({ page }) => {
   await expect(page.getByText('已发送给 customer1@example.com')).toBeVisible({ timeout: 10_000 })
 })
 
+test('系统内通知：分享客户后，对方的铃铛显示未读，点击打开客户并标为已读', async ({ page }) => {
+  await login(page)
+  await nav(page).getByRole('button', { name: '业务示例' }).click()
+  await page.getByRole('link', { name: '客户管理' }).click()
+  await page
+    .getByRole('row', { name: /customer1@example\.com/ })
+    .getByRole('button', { name: '分享给同事' })
+    .click()
+  const dialog = page.getByRole('dialog', { name: '分享客户' })
+  await dialog.getByRole('combobox', { name: '通知谁' }).click()
+  await page.getByPlaceholder('输入关键字搜索').fill('view')
+  await page.getByRole('option', { name: 'viewer 访客' }).click()
+  await dialog.getByRole('button', { name: '分享' }).click()
+  await expect(dialog).toBeHidden()
+  await expect(page.getByText('已通知 1 人')).toBeVisible()
+  // 不通知自己
+  await expect(page.getByRole('button', { name: '通知', exact: true })).toBeVisible()
+
+  await relogin(page, 'viewer', 'viewer123')
+  await page.getByRole('button', { name: '通知（1 条未读）' }).click()
+  await page.getByRole('button', { name: /向你分享了客户「张伟1」/ }).click()
+  await expect(page).toHaveURL(/\/customers\?keyword=customer1%40example\.com/)
+  await expect(page.getByRole('row', { name: /customer1@example\.com/ })).toBeVisible()
+  await expect(page.getByRole('button', { name: '通知', exact: true })).toBeVisible()
+
+  // 通知一览：已读的仍保留
+  await page.getByRole('button', { name: '通知', exact: true }).click()
+  await page.getByRole('button', { name: '查看全部' }).click()
+  await expect(page).toHaveURL(/\/notifications/)
+  await expect(page.getByRole('main').getByRole('heading', { name: '通知' })).toBeVisible()
+  await expect(page.getByRole('main').getByText(/向你分享了客户「张伟1」/)).toBeVisible()
+})
+
 test('文件上传：选择后立即上传，可下载，不允许的类型会提示', async ({ page }) => {
   await login(page)
   await nav(page).getByRole('button', { name: '组件示例' }).click()
