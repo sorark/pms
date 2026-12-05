@@ -141,6 +141,15 @@ public class Employee extends AuditableEntity {
         this.nearestStation = nearestStation;
     }
 
+    /** 社員情報変更申請の承認時：氏名・カナ・ローマ字・性別・生年月日 */
+    public void changeProfile(String name, String nameKana, String nameRomaji, Gender gender, LocalDate birthDate) {
+        this.name = name;
+        this.nameKana = nameKana;
+        this.nameRomaji = nameRomaji;
+        this.gender = gender;
+        this.birthDate = birthDate;
+    }
+
     /** 关联登录账号（从社員画面创建账号时） */
     public void linkUser(UUID userId) {
         this.userId = userId;

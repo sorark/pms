@@ -286,14 +286,16 @@ test('振込口座：人事担当が登録・変更すると本人に通知、�
   await expect(page.getByTestId('bank-account')).toHaveCount(0)
 })
 
-test('マイページ：本人が連絡先を変更すると人事担当に通知、口座は参照のみ', async ({ page }) => {
+test('マイページ：本人が連絡先を変更すると人事担当に通知、口座は申請のみ', async ({ page }) => {
   await login(page, 'viewer', 'viewer123')
   await nav(page).getByRole('link', { name: '我的信息' }).click()
   await expect(page.getByRole('heading', { name: '我的信息' })).toBeVisible()
   await expect(page.getByText('E0005')).toBeVisible()
   const bank = page.getByTestId('my-bank-account')
   await expect(bank.getByText('1234564')).toBeVisible()
-  await expect(bank.getByRole('button')).toHaveCount(0)
+  // 口座は直接編集できず、変更は申請
+  await expect(bank.getByRole('button', { name: '编辑' })).toHaveCount(0)
+  await expect(bank.getByRole('button', { name: '申请变更' })).toBeVisible()
 
   const contact = page.getByTestId('my-contact')
   await contact.getByRole('button', { name: '编辑' }).click()
@@ -320,4 +322,53 @@ test('マイページ：社員が紐付いていないユーザーには案内�
   await login(page)
   await nav(page).getByRole('link', { name: '我的信息' }).click()
   await expect(page.getByText('当前用户没有关联社员信息。如需使用请联系人事负责人')).toBeVisible()
+})
+
+test('社員情報変更申請：本人が氏名の変更を申請 → 人事担当が承認 → マイページに反映', async ({
+  page,
+}) => {
+  const relogin = async (username: string) => {
+    await page.getByRole('button', { name: '用户菜单' }).click()
+    await page.getByRole('menuitem', { name: '退出登录' }).click()
+    await page.getByLabel('用户名').fill(username)
+    await page.getByLabel('密码').fill('viewer123')
+    await page.getByRole('button', { name: '登录' }).click()
+    await expect(nav(page)).toBeVisible()
+  }
+  await login(page, 'viewer', 'viewer123')
+  await nav(page).getByRole('link', { name: '我的信息' }).click()
+  const profile = page.getByTestId('my-profile')
+  await profile.getByRole('button', { name: '申请变更' }).click()
+  const dialog = page.getByRole('dialog', { name: '姓名等变更申请' })
+  await dialog.getByLabel('姓名', { exact: true }).fill('鈴木 健太')
+  await dialog.getByLabel('姓名（片假名）').fill('すずき けんた')
+  await dialog.getByLabel('申请理由').fill('结婚改姓')
+  await dialog.getByRole('button', { name: '下一步' }).click()
+  await expect(dialog.getByText('スズキ ケンタ')).toBeVisible()
+  await dialog.getByRole('button', { name: '提交申请' }).click()
+  await expect(dialog).toBeHidden()
+  // 申请中は再度申請できず、申請を開くボタンになる
+  await expect(profile.getByRole('link', { name: '申请中' })).toBeVisible()
+
+  // 人事担当：待我承认 → 変更前後を確認して承認
+  await relogin('hr')
+  await nav(page).getByRole('button', { name: '申请与承认' }).click()
+  await nav(page)
+    .getByRole('link', { name: /待我承认/ })
+    .click()
+  await page.getByRole('link', { name: 'E0005 田中 健太' }).click()
+  await expect(page.getByRole('heading', { name: '姓名等变更：E0005 田中 健太' })).toBeVisible()
+  await expect(page.getByText('结婚改姓')).toBeVisible()
+  // 変更のあった行が強調される（氏名・カナが変更、性別などは変更なし）
+  await expect(page.locator('li[data-changed="true"]')).toHaveCount(2)
+  await page.getByRole('main').getByRole('button', { name: '承认', exact: true }).click()
+  await page.getByRole('dialog', { name: '承认' }).getByRole('button', { name: '承认' }).click()
+  await expect(page.getByText('已承认').first()).toBeVisible()
+
+  // 本人：マイページに反映
+  await relogin('viewer')
+  await nav(page).getByRole('link', { name: '我的信息' }).click()
+  await expect(profile.getByText('鈴木 健太')).toBeVisible()
+  await expect(profile.getByText('スズキ ケンタ')).toBeVisible()
+  await expect(profile.getByRole('button', { name: '申请变更' })).toBeVisible()
 })

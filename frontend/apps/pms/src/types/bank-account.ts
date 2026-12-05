@@ -64,3 +64,24 @@ export const _bankAccountContract: [
   AssertEqual<BankAccountType, BankAccount['accountType']>,
   AssertEqual<BankAccountFormValues, Schemas['BankAccountRequest']>,
 ] = [true, true]
+
+/** 振込口座の登録・変更申請（本人がマイページから申請、承認後に反映）。规则与登録フォームと同じ */
+export const bankAccountChangeSchema = bankAccountFormSchema.omit({ version: true }).extend({
+  reason: z
+    .string()
+    .trim()
+    .max(500, zodMsg('validation.maxLength', { count: 500 }))
+    .transform((v) => v || null)
+    .optional(),
+})
+export type BankAccountChangeInput = z.input<typeof bankAccountChangeSchema>
+export type BankAccountChangeValues = z.output<typeof bankAccountChangeSchema>
+
+/** 申请内容（承认画面），与后台 BankAccountChange 一致 */
+export type BankAccountChange = Schemas['BankAccountChangeRequest'] & { employeeId: string }
+/** 申请时的口座（未登録の場合 snapshot は null） */
+export type BankAccountSnapshot = Omit<Schemas['BankAccountChangeRequest'], 'reason'>
+
+export const _bankAccountChangeContract: [
+  AssertEqual<BankAccountChangeValues, Schemas['BankAccountChangeRequest']>,
+] = [true]

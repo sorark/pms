@@ -38,6 +38,21 @@ export const MESSAGES = {
     en: 'This position is assigned to employees',
   },
   employeeNotFound: { 'zh-CN': '社员不存在', ja: '社員が存在しません', en: 'Employee not found' },
+  approvalTargetChanged: {
+    'zh-CN': '申请提交后对象数据已被修改，请退回申请让申请人重新提交',
+    ja: '申請後に対象のデータが変更されました。差し戻して再申請してもらってください。',
+    en: 'The data was changed after the request was submitted. Please return the request so it can be resubmitted.',
+  },
+  profileUnchanged: {
+    'zh-CN': '没有修改任何项目',
+    ja: '変更された項目がありません',
+    en: 'Nothing has been changed',
+  },
+  bankAccountUnchanged: {
+    'zh-CN': '与当前的口座相同',
+    ja: '現在の口座と同じです',
+    en: 'The bank account is the same as the current one',
+  },
   myEmployeeNotFound: {
     'zh-CN': '你的用户没有关联社员信息',
     ja: 'あなたのユーザーには社員情報が紐付けられていません',
