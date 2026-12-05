@@ -93,8 +93,9 @@ public class EmployeeService {
     public EmployeeResponse create(EmployeeRequest request) {
         var r = request.normalized();
         validate(r, null);
+        var userId = newAccount(r);
         var employee = new Employee(r);
-        linkNewAccount(employee, r);
+        if (userId != null) employee.linkUser(userId);
         repository.save(employee);
         repository.flush();
         return toResponse(employee);
@@ -108,8 +109,10 @@ public class EmployeeService {
         validate(r, id);
         // 还没有账号时可以在编辑中创建（已有账号时 409）
         if (r.account() != null && employee.getUserId() != null) throw ApiException.conflict("error.accountExists");
+        // 账号先创建：创建用户时的查询会自动 flush，社員在此之后修改，版本号只加 1
+        var userId = newAccount(r);
         employee.update(r);
-        linkNewAccount(employee, r);
+        if (userId != null) employee.linkUser(userId);
         repository.flush(); // 让返回的 version 是更新后的值
         return toResponse(employee);
     }
@@ -136,16 +139,16 @@ public class EmployeeService {
     }
 
     /**
-     * 请求中带 account 时创建登录账号并关联到社員（姓名、邮箱、电话取自请求）。与「创建登录账号」接口相同，需要用户编辑权限；
+     * 请求中带 account 时创建登录账号，返回用户 ID（姓名、邮箱、电话取自请求）。与「创建登录账号」接口相同，需要用户编辑权限；
      * 同一事务，社員保存失败时账号也回滚。
      */
-    private void linkNewAccount(Employee employee, EmployeeRequest r) {
+    private UUID newAccount(EmployeeRequest r) {
         var account = r.account();
-        if (account == null) return;
+        if (account == null) return null;
         if (!hasAuthority(SystemPermissions.USER_EDIT)) throw new ApiException(HttpStatus.FORBIDDEN, "error.forbidden");
         if (r.userId() != null) throw ApiException.badRequest("error.badRequest");
-        employee.linkUser(createUser(
-                r.name(), r.email(), r.phone(), account.username(), account.password(), account.roleIds(), "account."));
+        return createUser(
+                r.name(), r.email(), r.phone(), account.username(), account.password(), account.roleIds(), "account.");
     }
 
     /**

@@ -61,7 +61,7 @@ describe('社員情報変更申請（mock）', () => {
     })
     const request = await changeRequestApi.submit('bankAccount', data)
 
-    loginAs('hr')
+    loginAs('keiri')
     let detail = await approvalsApi.detail(request.id)
     expect(detail.payload).toMatchObject({
       accountNumber: '0000765',
@@ -79,7 +79,7 @@ describe('社員情報変更申請（mock）', () => {
       branchName: '渋谷駅前支店',
     })
 
-    loginAs('hr')
+    loginAs('keiri')
     detail = await approvalsApi.detail(request.id)
     await approvalsApi.act(request.id, 'approve', { version: detail.request.version })
 

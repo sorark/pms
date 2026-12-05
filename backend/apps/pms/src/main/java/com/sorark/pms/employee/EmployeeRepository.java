@@ -1,5 +1,7 @@
 package com.sorark.pms.employee;
 
+import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -21,6 +23,11 @@ public interface EmployeeRepository extends JpaRepository<Employee, UUID>, JpaSp
     boolean existsByUserId(UUID userId);
 
     boolean existsByUserIdAndIdNot(UUID userId, UUID id);
+
+    /** 关联了登录用户的社員（権限ルールの判定） */
+    List<Employee> findAllByUserIdIn(Collection<UUID> userIds);
+
+    List<Employee> findAllByUserIdNotNull();
 
     boolean existsByDeptId(UUID deptId);
 

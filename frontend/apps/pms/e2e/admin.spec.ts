@@ -24,8 +24,8 @@ test('登录后进入社员一览；按部门筛选包含下级部门', async ({
   await expect(page.getByText('共 16 条')).toBeVisible()
 
   await page.getByRole('combobox', { name: '部门' }).click()
-  await page.getByPlaceholder('输入关键字搜索').fill('DEV')
-  await page.getByRole('option', { name: /開発本部/ }).click()
+  await page.getByPlaceholder('输入关键字搜索').fill('BIZ')
+  await page.getByRole('option', { name: /事業本部/ }).click()
   await page.getByRole('button', { name: '查询' }).click()
   await expect(page.getByText('共 12 条')).toBeVisible()
 })
@@ -170,18 +170,18 @@ test('部门：新建下级部门，有下级的部门不能删除', async ({ pa
   await login(page)
   await openMenu(page, '部门')
   await expect(page.getByRole('heading', { name: '部门管理' })).toBeVisible()
-  const row = page.getByRole('row', { name: /開発第二部/ })
+  const row = page.getByRole('row', { name: /第二開発部/ })
   await row.getByRole('button', { name: '新建下级部门' }).click()
   const dialog = page.getByRole('dialog', { name: '新建部门' })
-  await expect(dialog.getByRole('combobox', { name: '上级部门' })).toContainText('開発第二部')
-  await dialog.getByLabel('部门编码').fill('DEV21')
+  await expect(dialog.getByRole('combobox', { name: '上级部门' })).toContainText('第二開発部')
+  await dialog.getByLabel('部门编码').fill('SS21')
   await dialog.getByLabel('部门名称').fill('第二部 第一課')
   await dialog.getByRole('button', { name: '确定' }).click()
   await expect(page.getByText('创建成功')).toBeVisible()
   await expect(page.getByRole('cell', { name: '第二部 第一課' })).toBeVisible()
 
   await page
-    .getByRole('row', { name: /開発第二部/ })
+    .getByRole('row', { name: /第二開発部/ })
     .getByRole('button', { name: '删除' })
     .click()
   await page
@@ -199,7 +199,7 @@ test('只读用户：可以查看社员详细，不能新建和编辑', async ({
   await page.getByRole('link', { name: /山田 太郎/ }).click()
   await expect(page.getByRole('heading', { name: '山田 太郎' })).toBeVisible()
   await expect(page.getByText('Taro Yamada')).toBeVisible()
-  await expect(page.getByText('開発本部')).toBeVisible()
+  await expect(page.getByText('本社', { exact: true })).toBeVisible()
   await expect(page.getByRole('link', { name: '编辑' })).toHaveCount(0)
   // 修改历史を見られない人には「基本信息」だけなのでタブ自体を出さない
   await expect(page.getByRole('tab')).toHaveCount(0)
@@ -210,37 +210,38 @@ test('只读用户：可以查看社员详细，不能新建和编辑', async ({
 
 test('从社员画面创建登录用户，用新用户登录', async ({ page }) => {
   await login(page)
-  await page.getByPlaceholder('编码、姓名、片假名、罗马字、邮箱').fill('E0003')
+  await page.getByPlaceholder('编码、姓名、片假名、罗马字、邮箱').fill('E0007')
   await page.getByRole('button', { name: '查询' }).click()
-  await page.getByRole('link', { name: /鈴木 一郎/ }).click()
-  await expect(page.getByRole('heading', { name: '鈴木 一郎' })).toBeVisible()
+  await page.getByRole('link', { name: /渡辺 翔/ }).click()
+  await expect(page.getByRole('heading', { name: '渡辺 翔' })).toBeVisible()
   await page.getByRole('button', { name: '创建登录用户' }).click()
 
-  const dialog = page.getByRole('dialog', { name: '为「鈴木 一郎」创建登录用户' })
+  const dialog = page.getByRole('dialog', { name: '为「渡辺 翔」创建登录用户' })
   // 用户名默认取公司邮箱的 @ 前部分
-  await expect(dialog.getByLabel('用户名')).toHaveValue('ichiro.suzuki')
+  await expect(dialog.getByLabel('用户名')).toHaveValue('sho.watanabe')
   await dialog.getByLabel('初始密码').fill('short')
   await dialog.getByLabel('閲覧者').check()
   await dialog.getByRole('button', { name: '确定' }).click()
   await expect(dialog.getByText(/密码至少/)).toBeVisible()
-  await dialog.getByLabel('初始密码').fill('suzuki-pass')
+  await dialog.getByLabel('初始密码').fill('watanabe-pass')
   await dialog.getByRole('button', { name: '确定' }).click()
   await expect(page.getByText('已创建登录用户')).toBeVisible()
-  await expect(page.getByText('ichiro.suzuki', { exact: true })).toBeVisible()
+  await expect(page.getByText('sho.watanabe', { exact: true })).toBeVisible()
   await expect(page.getByRole('button', { name: '创建登录用户' })).toHaveCount(0)
 
   // 退出后用新用户登录（mock 模式下刷新页面会重置数据，所以不用 page.goto）
   await page.getByRole('button', { name: '用户菜单' }).click()
   await page.getByRole('menuitem', { name: '退出登录' }).click()
-  await page.getByLabel('用户名').fill('ichiro.suzuki')
-  await page.getByLabel('密码').fill('suzuki-pass')
+  await page.getByLabel('用户名').fill('sho.watanabe')
+  await page.getByLabel('密码').fill('watanabe-pass')
   await page.getByRole('button', { name: '登录' }).click()
   await expect(page.getByRole('heading', { name: '社员管理' })).toBeVisible()
   await expect(page.getByRole('link', { name: '新建社员' })).toHaveCount(0)
 })
 
-test('振込口座：人事担当が登録・変更すると本人に通知、閲覧者には表示されない', async ({ page }) => {
-  await login(page, 'hr', 'viewer123')
+test('振込口座：経理担当が登録・変更すると本人に通知、閲覧者には表示されない', async ({ page }) => {
+  // 口座は財務経理部の経理担当（権限ルールで付与）
+  await login(page, 'keiri', 'viewer123')
   // 未登録の社員に登録（名義の初期値は社員のカナ、確認画面あり）
   await page.getByPlaceholder('编码、姓名、片假名、罗马字、邮箱').fill('E0007')
   await page.getByRole('button', { name: '查询' }).click()
@@ -283,7 +284,7 @@ test('振込口座：人事担当が登録・変更すると本人に通知、�
   await page.getByRole('button', { name: '登录' }).click()
   await expect(nav(page)).toBeVisible()
   await page.getByRole('button', { name: '通知（1 条未读）' }).click()
-  await expect(page.getByText('佐藤 花子 修改了你的振込口座。如有疑问请联系管理员。')).toBeVisible()
+  await expect(page.getByText('加藤 由美 修改了你的振込口座。如有疑问请联系管理员。')).toBeVisible()
   await page.keyboard.press('Escape')
   await page.getByRole('link', { name: /田中 健太/ }).click()
   await expect(page.getByRole('heading', { name: '田中 健太' })).toBeVisible()
@@ -375,4 +376,39 @@ test('社員情報変更申請：本人が氏名の変更を申請 → 人事担
   await expect(profile.getByText('鈴木 健太')).toBeVisible()
   await expect(profile.getByText('スズキ ケンタ')).toBeVisible()
   await expect(profile.getByRole('button', { name: '申请变更' })).toBeVisible()
+})
+
+test('権限ルール：総務部のシステム運用担当が条件を試算して追加し、対象者を確認', async ({
+  page,
+}) => {
+  await login(page, 'sysops', 'viewer123')
+  await nav(page).getByRole('button', { name: '系统管理' }).click()
+  await nav(page).getByRole('link', { name: '权限规则' }).click()
+  await expect(page.getByRole('heading', { name: '权限规则' })).toBeVisible()
+  await expect(page.getByRole('cell', { name: '人事部（含下级部门）', exact: true })).toBeVisible()
+
+  // 対象者：人事部のルール → 佐藤 花子
+  await page.getByRole('button', { name: '查看「人事部（含下级部门）」的适用对象' }).click()
+  const members = page.getByRole('dialog', { name: '适用对象' })
+  await expect(members.getByText('佐藤 花子')).toBeVisible()
+  await page.keyboard.press('Escape')
+
+  // 追加：条件なしはエラー、条件を入れると対象者を試算
+  await page.getByRole('button', { name: '新建规则' }).click()
+  const dialog = page.getByRole('dialog', { name: '新建规则' })
+  await expect(dialog.getByTestId('rule-preview')).toHaveText('指定条件后显示符合的用户')
+  await dialog.getByRole('combobox', { name: '分配的角色' }).click()
+  await page.getByRole('option', { name: /閲覧者/ }).click()
+  await dialog.getByRole('button', { name: '确定' }).click()
+  await expect(dialog.getByRole('alert')).toHaveText('请至少指定部门、职位、员工类别中的一项')
+
+  await dialog.getByRole('combobox', { name: '职位' }).click()
+  await page.getByRole('option', { name: /課長/ }).click()
+  // 「该职位及以上」默认开启：課長以上 = 佐藤（部長）・鈴木（事業部長）・伊藤（課長）
+  await expect(dialog.getByTestId('rule-preview')).toContainText('符合条件的用户：3 人')
+  await dialog.getByLabel('正式员工').check()
+  await dialog.getByLabel('备注').fill('管理職は社員を閲覧')
+  await dialog.getByRole('button', { name: '确定' }).click()
+  await expect(page.getByText('创建成功')).toBeVisible()
+  await expect(page.getByRole('cell', { name: '課長及以上・正式员工', exact: true })).toBeVisible()
 })

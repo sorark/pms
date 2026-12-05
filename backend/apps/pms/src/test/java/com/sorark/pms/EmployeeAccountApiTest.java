@@ -28,23 +28,23 @@ class EmployeeAccountApiTest extends ApiTestSupport {
     @Test
     void createsAccountFromEmployeeAndLinksIt() throws Exception {
         var admin = adminToken();
-        var id = employeeId("E0003", admin);
+        var id = employeeId("E0007", admin);
         var viewer = roleId("viewer", admin);
         mvc.perform(json(
                         post("/api/employees/" + id + "/account"),
                         admin,
-                        "{\"username\":\"suzuki\",\"password\":\"suzuki-pass\",\"roleIds\":[\"" + viewer
+                        "{\"username\":\"watanabe\",\"password\":\"watanabe-pass\",\"roleIds\":[\"" + viewer
                                 + "\"],\"version\":0}"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.username").value("suzuki"))
+                .andExpect(jsonPath("$.username").value("watanabe"))
                 .andExpect(jsonPath("$.userId").isNotEmpty())
                 .andExpect(jsonPath("$.version").value(1));
 
         // 姓名、邮箱取自社員；可以用新账号登录，并按角色拥有权限
-        mvc.perform(get("/api/system/users?keyword=suzuki").header(HttpHeaders.AUTHORIZATION, admin))
-                .andExpect(jsonPath("$.list[0].name").value("鈴木 一郎"))
-                .andExpect(jsonPath("$.list[0].email").value("ichiro.suzuki@example.com"));
-        var token = login("suzuki", "suzuki-pass");
+        mvc.perform(get("/api/system/users?keyword=watanabe").header(HttpHeaders.AUTHORIZATION, admin))
+                .andExpect(jsonPath("$.list[0].name").value("渡辺 翔"))
+                .andExpect(jsonPath("$.list[0].email").value("sho.watanabe@example.com"));
+        var token = login("watanabe", "watanabe-pass");
         mvc.perform(get("/api/employees").header(HttpHeaders.AUTHORIZATION, token))
                 .andExpect(status().isOk());
 
@@ -52,7 +52,7 @@ class EmployeeAccountApiTest extends ApiTestSupport {
         mvc.perform(json(
                         post("/api/employees/" + id + "/account"),
                         admin,
-                        "{\"username\":\"suzuki2\",\"password\":\"suzuki-pass\",\"roleIds\":[],\"version\":1}"))
+                        "{\"username\":\"watanabe2\",\"password\":\"watanabe-pass\",\"roleIds\":[],\"version\":1}"))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("error.accountExists"));
     }

@@ -37,6 +37,31 @@ export const MESSAGES = {
     ja: 'この役職は社員に割り当てられています',
     en: 'This position is assigned to employees',
   },
+  deptInRoleRule: {
+    'zh-CN': '该部门已被权限规则使用',
+    ja: 'この部署は権限ルールで使用されています',
+    en: 'This department is used by a role rule',
+  },
+  positionInRoleRule: {
+    'zh-CN': '该职位已被权限规则使用',
+    ja: 'この役職は権限ルールで使用されています',
+    en: 'This position is used by a role rule',
+  },
+  roleRuleNotFound: {
+    'zh-CN': '权限规则不存在',
+    ja: '権限ルールが存在しません',
+    en: 'Role rule not found',
+  },
+  roleRuleEmpty: {
+    'zh-CN': '请至少指定部门、职位、员工类别中的一项',
+    ja: '部署・役職・社員種別のいずれかを指定してください',
+    en: 'Specify at least one of department, position or employee type',
+  },
+  roleRuleBuiltIn: {
+    'zh-CN': '超级管理员角色不能由规则分配',
+    ja: 'スーパー管理者のロールはルールで付与できません',
+    en: 'The super administrator role cannot be assigned by a rule',
+  },
   employeeNotFound: { 'zh-CN': '社员不存在', ja: '社員が存在しません', en: 'Employee not found' },
   approvalTargetChanged: {
     'zh-CN': '申请提交后对象数据已被修改，请退回申请让申请人重新提交',

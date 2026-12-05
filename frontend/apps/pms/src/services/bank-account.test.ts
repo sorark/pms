@@ -63,7 +63,7 @@ describe('振込口座 API（mock）', () => {
   })
 
   it('未登録は null、登録すると 7 桁になり、version なしの二重登録は 409', async () => {
-    loginAs('hr')
+    loginAs('keiri')
     expect(await bankAccountApi.get('e-E0007')).toBeNull()
     const saved = await bankAccountApi.save('e-E0007', bankAccountFormSchema.parse(input()))
     expect(saved.accountNumber).toBe('0000123')
@@ -76,7 +76,7 @@ describe('振込口座 API（mock）', () => {
   })
 
   it('変更すると本人（紐付いたログインユーザー）に通知', async () => {
-    loginAs('hr')
+    loginAs('keiri')
     const current = (await bankAccountApi.get('e-E0005'))!
     await bankAccountApi.save(
       'e-E0005',
@@ -84,6 +84,6 @@ describe('振込口座 API（mock）', () => {
     )
     loginAs('viewer')
     const { list } = await notificationsApi.list({})
-    expect(list[0].title).toBe('佐藤 花子 修改了你的振込口座。如有疑问请联系管理员。')
+    expect(list[0].title).toBe('加藤 由美 修改了你的振込口座。如有疑问请联系管理员。')
   })
 })

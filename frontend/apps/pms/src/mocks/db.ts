@@ -9,10 +9,12 @@ import type {
   ProfileSnapshot,
 } from '@/types/employee'
 import { MESSAGES } from '@/mocks/messages'
+import { candidates, matches, sourceLabel, type StoredRule } from '@/mocks/rule-match'
 import type { Position } from '@/types/position'
 
 const view = { 'zh-CN': '查看', ja: '閲覧', en: 'View' }
 const hrStep = { 'zh-CN': '人事负责人', ja: '人事担当', en: 'HR' }
+const accountingStep = { 'zh-CN': '财务负责人', ja: '経理担当', en: 'Accounting' }
 
 /** 申請時の現在値（与后台 ProfileSnapshot / BankAccountSnapshot 相同的项目） */
 export const profileSnapshot = (e: Employee): ProfileSnapshot => ({
@@ -71,31 +73,83 @@ export const system = createSystemMocks({
       permissions: [{ code: 'position:edit', label: edit }],
     },
   ],
+  // 与后台演示数据相同：viewer 以外由权限规则自动分配
   roles: [
     {
-      code: 'manager',
+      code: 'staff',
+      name: '一般社員',
+      description: '正社員・契約社員の共通権限（権限ルールで付与）',
+      permissions: [],
+    },
+    {
+      code: 'dept_head',
+      name: '部門長',
+      description: '部長以上（権限ルールで付与）',
+      permissions: ['employee:view'],
+    },
+    {
+      code: 'hr',
       name: '人事担当',
-      description: '社員・部署・役職を管理できる',
+      description: '社員・部署・役職を管理できる（人事部に権限ルールで付与）',
       permissions: [
         'employee:view',
         'employee:edit',
-        'employee:bank',
         'dept:edit',
         'position:edit',
         'system:user:view',
       ],
     },
     {
+      code: 'accounting',
+      name: '経理担当',
+      description: '振込口座の参照・変更・変更申請の承認（財務経理部に権限ルールで付与）',
+      permissions: ['employee:view', 'employee:bank'],
+    },
+    {
+      code: 'sysops',
+      name: 'システム運用担当',
+      description:
+        'ユーザー・ロール・権限ルール・操作ログ・ジョブの管理（総務部に権限ルールで付与）',
+      permissions: [
+        'system:user:view',
+        'system:user:edit',
+        'system:role:view',
+        'system:role:edit',
+        'system:audit:view',
+        'system:job:view',
+        'system:job:edit',
+        'system:approval:view',
+      ],
+    },
+    {
+      code: 'executive',
+      name: '経営層',
+      description: '取締役以上（権限ルールで付与）',
+      permissions: ['employee:view'],
+    },
+    {
       code: 'viewer',
       name: '閲覧者',
-      description: '社員を閲覧のみ',
+      description: '社員を閲覧のみ（手動で付与）',
       permissions: ['employee:view'],
     },
   ],
   users: [
-    { username: 'hr', password: 'viewer123', name: '佐藤 花子', roles: ['manager'] },
+    { username: 'hr', password: 'viewer123', name: '佐藤 花子', roles: [] },
     { username: 'viewer', password: 'viewer123', name: '田中 健太', roles: ['viewer'] },
+    { username: 'bucho', password: 'viewer123', name: '鈴木 一郎', roles: [] },
+    { username: 'sysops', password: 'viewer123', name: '伊藤 さくら', roles: [] },
+    { username: 'member', password: 'viewer123', name: '中村 愛', roles: [] },
+    { username: 'keiri', password: 'viewer123', name: '加藤 由美', roles: [] },
   ],
+  // 权限规则（与后台 PmsRoleSource 相同的判定）。来源的文字用日语（模拟中取不到请求语言）
+  roleSource: (userId) => {
+    const employee = candidates(db, today()).find((e) => e.userId === userId)
+    if (!employee) return []
+    return db.roleRules
+      .filter((r) => matches(db, r, employee))
+      .map((r) => ({ roleCode: r.roleId.replace(/^r-/, ''), source: sourceLabel(db, r, 'ja') }))
+  },
   // 社員情報変更申請（与后台 ProfileChangeApproval / BankAccountChangeApproval 一致）
   approvalTypes: [
     {
@@ -125,7 +179,7 @@ export const system = createSystemMocks({
       type: 'employee.bankAccount',
       name: { 'zh-CN': '振込口座变更', ja: '振込口座変更', en: 'Bank account change' },
       viewPermission: 'employee:bank',
-      route: () => [{ name: hrStep, permission: 'employee:bank' }],
+      route: () => [{ name: accountingStep, permission: 'employee:bank' }],
       onApproved: (payload, request, { snapshot }) => {
         const { employeeId, reason: _, ...values } = payload as unknown as BankAccountChange
         const account = db.bankAccounts.find((a) => a.employeeId === employeeId)
@@ -150,17 +204,28 @@ export const system = createSystemMocks({
 
 const DEPTS: [code: string, name: string, parent: string | null, sort: number][] = [
   ['HQ', '本社', null, 0],
-  ['ADM', '管理部', 'HQ', 1],
-  ['SALES', '営業部', 'HQ', 2],
-  ['DEV', '開発本部', 'HQ', 3],
-  ['DEV1', '開発第一部', 'DEV', 1],
-  ['DEV2', '開発第二部', 'DEV', 2],
+  ['ADM', '管理本部', 'HQ', 1],
+  ['FIN', '財務経理部', 'ADM', 1],
+  ['GA', '総務部', 'ADM', 2],
+  ['HR', '人事部', 'ADM', 3],
+  ['BIZ', '事業本部', 'HQ', 2],
+  ['SS', 'システムソリューション事業部', 'BIZ', 1],
+  ['SS1', '第一開発部', 'SS', 1],
+  ['SS2', '第二開発部', 'SS', 2],
+  ['DS', 'デジタルサービス事業部', 'BIZ', 2],
+  ['AI', 'AIソリューション事業部', 'BIZ', 3],
+  ['BD', '事業推進部', 'BIZ', 9],
 ]
+/** sort が小さいほど上位（権限ルールの「○○以上」に使う） */
 const POSITIONS: [code: string, name: string, sort: number][] = [
-  ['P10', '部長', 10],
-  ['P20', '課長', 20],
-  ['P30', '主任', 30],
-  ['P40', '一般', 40],
+  ['P10', '代表取締役社長', 10],
+  ['P20', '取締役', 20],
+  ['P30', '本部長', 30],
+  ['P40', '事業部長', 40],
+  ['P50', '部長', 50],
+  ['P60', '課長', 60],
+  ['P70', '主任', 70],
+  ['P80', '一般', 80],
 ]
 type DemoEmployee = [
   code: string,
@@ -184,7 +249,7 @@ const EMPLOYEES: DemoEmployee[] = [
     'ヤマダ タロウ',
     'Taro Yamada',
     'male',
-    'DEV',
+    'HQ',
     'P10',
     '2010-04-01',
     null,
@@ -198,8 +263,8 @@ const EMPLOYEES: DemoEmployee[] = [
     'サトウ ハナコ',
     'Hanako Sato',
     'female',
-    'ADM',
-    'P10',
+    'HR',
+    'P50',
     '2012-04-01',
     null,
     null,
@@ -212,8 +277,8 @@ const EMPLOYEES: DemoEmployee[] = [
     'スズキ イチロウ',
     'Ichiro Suzuki',
     'male',
-    'DEV1',
-    'P20',
+    'SS',
+    'P40',
     '2015-04-01',
     null,
     null,
@@ -226,8 +291,8 @@ const EMPLOYEES: DemoEmployee[] = [
     'タカハシ ミサキ',
     'Misaki Takahashi',
     'female',
-    'DEV2',
-    'P20',
+    'SS2',
+    'P60',
     '2016-04-01',
     null,
     null,
@@ -240,8 +305,8 @@ const EMPLOYEES: DemoEmployee[] = [
     'タナカ ケンタ',
     'Kenta Tanaka',
     'male',
-    'DEV1',
-    'P30',
+    'SS1',
+    'P70',
     '2018-04-01',
     null,
     null,
@@ -254,8 +319,8 @@ const EMPLOYEES: DemoEmployee[] = [
     'イトウ サクラ',
     'Sakura Ito',
     'female',
-    'SALES',
-    'P20',
+    'GA',
+    'P60',
     '2017-10-01',
     null,
     null,
@@ -268,8 +333,8 @@ const EMPLOYEES: DemoEmployee[] = [
     'ワタナベ ショウ',
     'Sho Watanabe',
     'male',
-    'DEV2',
-    'P40',
+    'SS2',
+    'P80',
     '2021-04-01',
     null,
     null,
@@ -282,8 +347,8 @@ const EMPLOYEES: DemoEmployee[] = [
     'ナカムラ アイ',
     'Ai Nakamura',
     'female',
-    'DEV1',
-    'P40',
+    'SS1',
+    'P80',
     '2022-04-01',
     null,
     null,
@@ -296,8 +361,8 @@ const EMPLOYEES: DemoEmployee[] = [
     'コバヤシ ダイスケ',
     'Daisuke Kobayashi',
     'male',
-    'DEV2',
-    'P40',
+    'AI',
+    'P80',
     '2023-07-01',
     null,
     null,
@@ -310,8 +375,8 @@ const EMPLOYEES: DemoEmployee[] = [
     'カトウ ユミ',
     'Yumi Kato',
     'female',
-    'ADM',
-    'P40',
+    'FIN',
+    'P80',
     '2024-01-15',
     null,
     null,
@@ -324,8 +389,8 @@ const EMPLOYEES: DemoEmployee[] = [
     'キムラ ユウコ',
     'Yuko Kimura',
     'female',
-    'SALES',
-    'P40',
+    'DS',
+    'P80',
     '2019-04-01',
     '2025-03-31',
     null,
@@ -338,7 +403,7 @@ const EMPLOYEES: DemoEmployee[] = [
     'ヨシダ タクヤ',
     'Takuya Yoshida',
     'male',
-    'DEV1',
+    'SS1',
     null,
     '2024-04-01',
     null,
@@ -352,7 +417,7 @@ const EMPLOYEES: DemoEmployee[] = [
     'ヤマモト ナオキ',
     'Naoki Yamamoto',
     'male',
-    'DEV1',
+    'SS1',
     null,
     '2025-01-06',
     null,
@@ -366,7 +431,7 @@ const EMPLOYEES: DemoEmployee[] = [
     'マツモト メグミ',
     'Megumi Matsumoto',
     'female',
-    'DEV2',
+    'SS2',
     null,
     '2025-04-01',
     null,
@@ -380,7 +445,7 @@ const EMPLOYEES: DemoEmployee[] = [
     'イノウエ リョウ',
     'Ryo Inoue',
     'male',
-    'DEV2',
+    'DS',
     null,
     '2025-10-01',
     null,
@@ -394,7 +459,7 @@ const EMPLOYEES: DemoEmployee[] = [
     'ハヤシ マサト',
     'Masato Hayashi',
     'male',
-    'DEV1',
+    'SS1',
     null,
     '2024-01-09',
     '2025-06-30',
@@ -403,7 +468,32 @@ const EMPLOYEES: DemoEmployee[] = [
   ],
 ]
 /** 关联了登录账号的社員 */
-const ACCOUNTS: Record<string, string> = { E0002: 'hr', E0005: 'viewer' }
+const ACCOUNTS: Record<string, string> = {
+  E0002: 'hr',
+  E0005: 'viewer',
+  E0003: 'bucho',
+  E0006: 'sysops',
+  E0008: 'member',
+  E0010: 'keiri',
+}
+
+/** 权限规则：[部署, 下位を含む, 役職, 以上, 社員種別, ロール, 備考] */
+const RULES: [
+  dept: string | null,
+  includeChildren: boolean,
+  position: string | null,
+  andAbove: boolean,
+  types: EmployeeType[],
+  role: string,
+  note: string | null,
+][] = [
+  [null, false, null, false, ['regular', 'contract'], 'staff', '全正社員・契約社員'],
+  [null, false, 'P50', true, [], 'dept_head', null],
+  [null, false, 'P20', true, [], 'executive', null],
+  ['HR', true, null, false, [], 'hr', null],
+  ['FIN', true, null, false, [], 'accounting', null],
+  ['GA', true, null, false, [], 'sysops', null],
+]
 
 const pad = (n: number) => String(n).padStart(2, '0')
 
@@ -508,7 +598,21 @@ function seed() {
       ...seeded(),
     }
   })
-  return { depts, positions, employees, bankAccounts }
+  const roleRules: StoredRule[] = RULES.map(
+    ([dept, includeChildren, position, positionAndAbove, employeeTypes, role, note], i) => ({
+      id: `rr-${i + 1}`,
+      deptId: dept ? `d-${dept}` : null,
+      includeChildren,
+      positionId: position ? `p-${position}` : null,
+      positionAndAbove,
+      employeeTypes,
+      roleId: `r-${role}`,
+      note,
+      version: 0,
+      ...seeded(),
+    }),
+  )
+  return { depts, positions, employees, bankAccounts, roleRules }
 }
 
 export const db = {
