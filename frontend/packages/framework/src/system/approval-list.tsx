@@ -1,5 +1,5 @@
+import { formatDateTime } from '../core/datetime'
 import { Link } from '@tanstack/react-router'
-import { format } from 'date-fns'
 import { useTranslation } from 'react-i18next'
 import { DataTable, type DataTableColumnDef } from '../pro/data-table'
 import { SearchForm, type SearchField } from '../pro/search-form'
@@ -9,7 +9,6 @@ import type { ApprovalSearch } from './search'
 import { APPROVAL_STATUSES, type ApprovalRequest } from './types'
 
 const EMPTY: ApprovalRequest[] = []
-const time = (v?: string | null) => (v ? format(new Date(v), 'yyyy-MM-dd HH:mm') : '-')
 
 /** 申请一览（承認待ち、処理済み、自己的申请、全部共用）。点击概要打开 /approvals/:id */
 export function ApprovalList({
@@ -74,7 +73,7 @@ export function ApprovalList({
       accessorKey: 'submittedAt',
       meta: { title: f('submittedAt'), width: 160 },
       header: f('submittedAt'),
-      cell: ({ row }) => time(row.original.submittedAt),
+      cell: ({ row }) => formatDateTime(row.original.submittedAt),
     },
     ...(kind === 'inbox'
       ? []
@@ -83,7 +82,7 @@ export function ApprovalList({
             accessorKey: 'completedAt',
             meta: { title: f('completedAt'), width: 160 },
             header: f('completedAt'),
-            cell: ({ row }) => time(row.original.completedAt),
+            cell: ({ row }) => formatDateTime(row.original.completedAt),
           } satisfies DataTableColumnDef<ApprovalRequest>,
         ]),
   ]

@@ -1,4 +1,4 @@
-import { format } from 'date-fns'
+import { formatDateTime } from '../core/datetime'
 import { useTranslation } from 'react-i18next'
 
 /**
@@ -10,7 +10,7 @@ export function UpdatedInfo({ at, by }: { at: string; by?: string | null }) {
   const { t } = useTranslation()
   return (
     <div className="leading-tight">
-      <div>{format(new Date(at), 'yyyy-MM-dd HH:mm:ss')}</div>
+      <div>{formatDateTime(at)}</div>
       <div className="text-xs text-muted-foreground">{by ?? t('common.systemOperator')}</div>
     </div>
   )

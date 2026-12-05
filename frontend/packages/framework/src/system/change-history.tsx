@@ -1,4 +1,4 @@
-import { format } from 'date-fns'
+import { formatDateTime } from '../core/datetime'
 import { ArrowRightIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { StatusTag } from '../pro/status-tag'
@@ -74,9 +74,7 @@ export function ChangeList({ changes, labels }: { changes: AuditChange[]; labels
               {t(`system.audit.operations.${c.operation}`)}
             </StatusTag>
             <span className="font-medium">{c.username ?? t('system.audit.system')}</span>
-            <span className="text-muted-foreground">
-              {format(new Date(c.createdAt), 'yyyy-MM-dd HH:mm:ss')}
-            </span>
+            <span className="text-muted-foreground">{formatDateTime(c.createdAt)}</span>
           </div>
           <ChangeDetail change={c} labels={labels} />
         </li>

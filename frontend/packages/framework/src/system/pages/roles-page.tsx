@@ -1,4 +1,4 @@
-import { format } from 'date-fns'
+import { formatDateTime } from '../../core/datetime'
 import { PencilIcon, PlusIcon, Trash2Icon } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -109,7 +109,7 @@ export function RolesPage() {
       accessorKey: 'createdAt',
       meta: { title: t('system.user.fields.createdAt') },
       header: t('system.user.fields.createdAt'),
-      cell: ({ row }) => format(new Date(row.original.createdAt), 'yyyy-MM-dd HH:mm:ss'),
+      cell: ({ row }) => formatDateTime(row.original.createdAt),
     },
     {
       id: 'actions',

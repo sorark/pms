@@ -1,5 +1,5 @@
+import { formatDateTime } from '../../core/datetime'
 import { useNavigate, useSearch } from '@tanstack/react-router'
-import { format } from 'date-fns'
 import { useTranslation } from 'react-i18next'
 import { useAccess } from '../../core/hooks/use-access'
 import { DataTable, type DataTableColumnDef } from '../../pro/data-table'
@@ -14,7 +14,6 @@ import type { JobSearch } from '../search'
 import { JOB_STATUSES, type Job } from '../types'
 
 const EMPTY: Job[] = []
-const time = (v?: string | null) => (v ? format(new Date(v), 'yyyy-MM-dd HH:mm:ss') : '-')
 
 /**
  * 后台任务一览（路由 /jobs，登录即可使用）：自己提交的任务；有 system:job:view 时可切换为所有人（含定时任务）。
@@ -87,13 +86,13 @@ export function JobsPage() {
       accessorKey: 'createdAt',
       meta: { title: f('createdAt'), width: 170 },
       header: f('createdAt'),
-      cell: ({ row }) => time(row.original.createdAt),
+      cell: ({ row }) => formatDateTime(row.original.createdAt),
     },
     {
       accessorKey: 'finishedAt',
       meta: { title: f('finishedAt'), width: 170 },
       header: f('finishedAt'),
-      cell: ({ row }) => time(row.original.finishedAt),
+      cell: ({ row }) => formatDateTime(row.original.finishedAt),
     },
     {
       id: 'actions',

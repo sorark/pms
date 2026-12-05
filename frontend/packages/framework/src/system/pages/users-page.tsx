@@ -1,6 +1,6 @@
+import { formatDateTime } from '../../core/datetime'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import type { SortingState } from '@tanstack/react-table'
-import { format } from 'date-fns'
 import { KeyRoundIcon, PencilIcon, PlusIcon, Trash2Icon } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -46,7 +46,6 @@ const toSorting = (sort?: string): SortingState => {
   const [id, dir] = sort.split('.')
   return [{ id, desc: dir === 'desc' }]
 }
-const formatTime = (v?: string | null) => (v ? format(new Date(v), 'yyyy-MM-dd HH:mm:ss') : '-')
 
 /** 用户管理页面（路由 /system/users，权限 system:user:view） */
 /** 编辑表单：在修改请求之外增加只读显示的用户名 */
@@ -156,13 +155,13 @@ export function UsersPage() {
       accessorKey: 'lastLoginAt',
       meta: { title: f('lastLoginAt') },
       header: ({ column }) => <DataTableColumnHeader column={column} title={f('lastLoginAt')} />,
-      cell: ({ row }) => formatTime(row.original.lastLoginAt),
+      cell: ({ row }) => formatDateTime(row.original.lastLoginAt),
     },
     {
       accessorKey: 'createdAt',
       meta: { title: f('createdAt') },
       header: ({ column }) => <DataTableColumnHeader column={column} title={f('createdAt')} />,
-      cell: ({ row }) => formatTime(row.original.createdAt),
+      cell: ({ row }) => formatDateTime(row.original.createdAt),
     },
     {
       accessorKey: 'updatedAt',
