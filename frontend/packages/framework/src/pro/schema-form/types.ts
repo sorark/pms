@@ -53,7 +53,11 @@ export interface FieldConfig<T extends FieldValues = FieldValues> {
   label?: ReactNode
   type?: FieldType
   placeholder?: string
-  description?: ReactNode
+  /**
+   * 输入项下方的说明。可以按当前表单值变化，如 description: (v) => `将通知 ${count(v)} 人`
+   * （显示在 <p> 中，只放行内内容）
+   */
+  description?: ReactNode | ((values: T) => ReactNode)
   options?: Option[]
   /**
    * select / combobox 类型：「未选择」选项的文字（如 '-'）。设置后可以把已选的值清空（值变为空字符串），

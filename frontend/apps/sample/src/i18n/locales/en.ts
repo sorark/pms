@@ -33,6 +33,7 @@ const en = {
     current: 'Current limit',
     newLimit: 'New limit',
     newLimitHint: 'Leave blank to remove the limit',
+    removeHint: 'Blank: the customer will have no credit limit once approved',
     reason: 'Reason',
     submit: 'Submit request',
     applied: 'Request submitted. Waiting for approval',

@@ -68,6 +68,28 @@ describe('SchemaForm', () => {
   })
 })
 
+describe('SchemaForm description', () => {
+  it('说明可以随当前输入值变化', async () => {
+    render(
+      <SchemaForm
+        schema={schema}
+        defaultValues={{ name: '', email: '', enabled: false }}
+        fields={[
+          {
+            name: 'name',
+            label: '姓名',
+            description: (v) => (v.name ? `已输入 ${v.name.length} 个字` : '请输入姓名'),
+          },
+        ]}
+        onSubmit={vi.fn()}
+      />,
+    )
+    expect(screen.getByText('请输入姓名')).toBeInTheDocument()
+    await userEvent.type(screen.getByLabelText('姓名'), 'abc')
+    expect(screen.getByText('已输入 3 个字')).toBeInTheDocument()
+  })
+})
+
 describe('SchemaForm 分组', () => {
   it('相邻、section 相同的字段归为一组并显示标题，隐藏的字段不计入', () => {
     render(

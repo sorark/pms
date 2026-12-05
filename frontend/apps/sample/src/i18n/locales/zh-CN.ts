@@ -37,6 +37,7 @@ const zhCN = {
     current: '当前额度',
     newLimit: '变更后的额度',
     newLimitHint: '不填表示取消额度',
+    removeHint: '当前未填写：承认后该客户将没有信用额度',
     reason: '申请理由',
     submit: '提交申请',
     applied: '已提交申请，等待承认',
