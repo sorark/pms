@@ -39,7 +39,9 @@ export function aiFieldsOf<T extends FieldValues>(
     const kind = KIND[f.type ?? 'input']
     if (!kind) continue
     const label = textOf(f.label).trim() || undefined
-    const description = textOf(f.description).trim() || undefined
+    const description =
+      textOf(typeof f.description === 'function' ? f.description(values) : f.description).trim() ||
+      undefined
     const field: AiFormField = { name: f.name, kind, label, description }
     if (kind === 'select') {
       const options = (f.options ?? [])
