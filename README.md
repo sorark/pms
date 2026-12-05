@@ -150,6 +150,13 @@ backend/
   - `withMail()` 同时发邮件（有邮箱的人，每人一封）：作为**系统任务**发送（`JobOptions.SYSTEM`，不出现在操作人的任务中心，避免看到他人地址）；邮件语言为 `raku.system.notification.mail-locale`（为空时用操作人的语言），正文带 `raku.system.base-url` + 链接。
   - 接口：`/api/notifications`（自己的通知，`?unread=true`）、`/unread-count`、`/{id}/read`、`/read-all`。
   - 过期删除：保存 `raku.system.notification.retention`（默认 90 天），每天 `cleanup-cron`（默认 3:30，`-` 为不删除）由框架自带的定时任务删除。
+  - 参数中要按查看者语言翻译的文案（如申请种类名）用 `Notification.message("approval.type.x")`。
+- **承认（申请 → 多级承认）**（`raku-system` 的 `approval`）：每种申请实现一个 `ApprovalHandler<P>` Bean（`type()`、`payloadType()`、`summary`、`route`、`onApproved`，可选 `validate`、`subjectKey`、`snapshot`、`viewPermission`）。示例见 sample 的 `CreditLimitApproval`（与信限度額変更申請，两步）。
+  - 承认路线由 `route()` 在提交、再申请时计算：每一步为 `ApprovalStepDef.permission(名称key, 权限码)`（有该权限的人，按当时的角色判断）或 `ApprovalStepDef.users(名称key, 用户ID)`（指定的人，如上司）；任意一人承认即进入下一步。申请人本人不能承认自己的申请；某一步除申请人外没有承认人时提交返回 400 `error.approvalNoApprover`。
+  - 提交与再申请由业务系统的接口调用 `ApprovalService.submit(type, payload)` / `resubmit(id, version, payload)`（申请表单因种类而异，参数有类型）；承认、差し戻し（退回，申请人修改后再申请，从第 1 步重新开始）、却下（结束）、取下げ（申请人随时撤回）与一览、详细由框架的 `/api/approvals` 提供（`/inbox`、`/inbox/count`、`/processed`、`/mine`、全部、`/types`、`/{id}`、`/{id}/approve|return|reject|withdraw`，`{version, comment}`，差し戻し・却下必须写理由）。
+  - 最后一步承认时 `onApproved` 与承认在同一事务中执行；申请后对象已被他人修改时抛出 `ApiException.conflict("error.approvalTargetChanged")`（承认整体取消，承认人差し戻し）。同一对象只允许一个进行中的申请时实现 `subjectKey`（重复提交返回 409 `error.approvalDuplicate`）。
+  - 通知（铃铛 + 邮件）：提交・再申请・轮到下一步 → 该步的承认人（由权限决定的步骤发给明确拥有该权限的人，没有时发给超级管理员）；最终承认・差し戻し・却下 → 申请人；取下げ → 这一回已处理的人与正轮到的人。
+  - 可查看详细的人：申请人、各步骤的承认人、`viewPermission` 的人、`system:approval:view`（查看所有申请）。文案：种类名 `approval.type.<type>`、步骤名为 `nameKey`。
 
 在业务系统中新增一个模块：在 `com.sorark.<系统>.<模块>` 下按 `customer/` 的结构建 实体 / Repository / Service / Controller / Dtos，写 Flyway 迁移脚本，接口加 `@PreAuthorize`，在本系统的 `PermissionProvider` 中登记新权限码，然后补集成测试（详见 `.claude/skills/crud-module`）。
 

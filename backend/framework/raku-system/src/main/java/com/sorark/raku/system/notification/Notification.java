@@ -16,11 +16,11 @@ import java.util.Objects;
  * }</pre>
  *
  * @param type 通知种类，如 customer.shared；文案 key 为 notification.&lt;type&gt;
- * @param args 文案的插值参数（{0} {1} …）
+ * @param args 文案的插值参数（{0} {1} …）：字符串，或 {@link #message(String)}（显示时按查看者的语言翻译的文案 key）
  * @param link 点击后打开的画面（前端路由路径，以 / 开头），可为空
  * @param mail 是否同时发送邮件（收件人有邮箱时）
  */
-public record Notification(String type, List<String> args, String link, boolean mail) {
+public record Notification(String type, List<Object> args, String link, boolean mail) {
 
     public Notification {
         Objects.requireNonNull(type, "type");
@@ -31,9 +31,26 @@ public record Notification(String type, List<String> args, String link, boolean 
     public static Notification of(String type, Object... args) {
         return new Notification(
                 type,
-                Arrays.stream(args).map(a -> a == null ? "" : String.valueOf(a)).toList(),
+                Arrays.stream(args)
+                        .map(a -> a instanceof Message ? a : a == null ? "" : String.valueOf(a))
+                        .toList(),
                 null,
                 false);
+    }
+
+    /**
+     * 参数中要翻译的文案（如申请种类的名称）。保存的是 key，显示时按查看者的语言翻译：
+     * {@code Notification.of("approval.approved", Notification.message("approval.type.x"), summary)}
+     */
+    public static Message message(String key) {
+        return new Message(key);
+    }
+
+    /** 显示时翻译的参数 */
+    public record Message(String key) {
+        public Message {
+            Objects.requireNonNull(key, "key");
+        }
     }
 
     public Notification link(String link) {

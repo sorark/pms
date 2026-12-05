@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { JOB_STATUSES, USER_STATUSES } from './types'
+import { APPROVAL_STATUSES, JOB_STATUSES, USER_STATUSES } from './types'
 
 /** 用户列表的 URL 参数。业务系统的路由：validateSearch: (s) => userSearchSchema.parse(s) */
 export const userSearchSchema = z.object({
@@ -40,3 +40,14 @@ export const notificationSearchSchema = z.object({
   unread: z.enum(['true']).optional().catch(undefined),
 })
 export type NotificationSearch = z.infer<typeof notificationSearchSchema>
+
+/** 承认一览的 URL 参数（/approvals 的 tab：inbox 承認待ち / processed 処理済み / all 全部） */
+export const approvalSearchSchema = z.object({
+  tab: z.enum(['inbox', 'processed', 'all']).optional().catch(undefined),
+  page: z.coerce.number().int().positive().optional().catch(undefined),
+  pageSize: z.coerce.number().int().positive().max(100).optional().catch(undefined),
+  type: z.string().optional().catch(undefined),
+  status: z.enum(APPROVAL_STATUSES).optional().catch(undefined),
+  keyword: z.string().optional().catch(undefined),
+})
+export type ApprovalSearch = z.infer<typeof approvalSearchSchema>

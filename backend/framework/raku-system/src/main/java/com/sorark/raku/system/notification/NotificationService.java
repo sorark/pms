@@ -14,6 +14,7 @@ import java.util.Collection;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
 import org.springframework.context.MessageSource;
@@ -47,7 +48,7 @@ public class NotificationService {
 
     private static final int DEFAULT_PAGE_SIZE = 20;
     private static final int MAX_PAGE_SIZE = 100;
-    private static final TypeReference<List<String>> STRING_LIST = new TypeReference<>() {};
+    private static final TypeReference<List<Object>> ARG_LIST = new TypeReference<>() {};
 
     private final JdbcClient jdbc;
     private final MessageSource messages;
@@ -85,7 +86,9 @@ public class NotificationService {
                 .param("ids", ids)
                 .query((rs, i) -> new Recipient(rs.getObject("id", UUID.class), rs.getString("email")))
                 .list();
-        var args = json.writeValueAsString(notification.args());
+        var args = json.writeValueAsString(notification.args().stream()
+                .map(a -> a instanceof Notification.Message m ? Map.of("key", m.key()) : a)
+                .toList());
         for (var r : targets) {
             jdbc.sql("""
                             insert into sys.notification (user_id, type, args, link, actor_id)
@@ -147,7 +150,7 @@ public class NotificationService {
                 .query((rs, i) -> new Row(
                         rs.getObject("id", UUID.class),
                         rs.getString("type"),
-                        json.readValue(rs.getString("args"), STRING_LIST),
+                        json.readValue(rs.getString("args"), ARG_LIST),
                         rs.getString("link"),
                         rs.getObject("actor_id", UUID.class),
                         rs.getTimestamp("read_at") != null,
@@ -197,8 +200,17 @@ public class NotificationService {
                 .update();
     }
 
-    private String text(String type, List<String> args, Locale locale) {
-        return messages.getMessage("notification." + type, args.toArray(), type, locale);
+    private String text(String type, List<?> args, Locale locale) {
+        var resolved = args.stream()
+                .map(a -> switch (a) {
+                    case Notification.Message m -> messages.getMessage(m.key(), null, m.key(), locale);
+                    case Map<?, ?> m
+                    when m.get("key") instanceof String key -> messages.getMessage(key, null, key, locale);
+                    case null -> "";
+                    default -> String.valueOf(a);
+                })
+                .toArray();
+        return messages.getMessage("notification." + type, resolved, type, locale);
     }
 
     private static UUID currentUserId() {
@@ -214,7 +226,7 @@ public class NotificationService {
     private record Recipient(UUID id, String email) {}
 
     private record Row(
-            UUID id, String type, List<String> args, String link, UUID actorId, boolean read, Instant createdAt) {
+            UUID id, String type, List<Object> args, String link, UUID actorId, boolean read, Instant createdAt) {
         Row {
             Objects.requireNonNull(id);
         }

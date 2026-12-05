@@ -276,3 +276,112 @@ export interface NotificationQuery extends Partial<PageParams> {
   /** 只查未读 */
   unread?: boolean
 }
+
+// ---------- 承认 ----------
+
+/** 申请的状态：承认中 / 差し戻し / 承认 / 却下 / 取下げ */
+export const APPROVAL_STATUSES = [
+  'pending',
+  'returned',
+  'approved',
+  'rejected',
+  'withdrawn',
+] as const
+export type ApprovalStatus = (typeof APPROVAL_STATUSES)[number]
+
+export const APPROVAL_STEP_STATUSES = [
+  'waiting',
+  'pending',
+  'approved',
+  'returned',
+  'rejected',
+  'cancelled',
+] as const
+export type ApprovalStepStatus = (typeof APPROVAL_STEP_STATUSES)[number]
+
+export const APPROVAL_ACTIONS = [
+  'submit',
+  'resubmit',
+  'approve',
+  'return',
+  'reject',
+  'withdraw',
+] as const
+export type ApprovalActionType = (typeof APPROVAL_ACTIONS)[number]
+
+/** 申请（一览），后台 raku-system /api/approvals */
+export interface ApprovalRequest {
+  id: string
+  type: string
+  /** 申请种类的名称（后台按当前语言翻译） */
+  typeName: string
+  /** 概要（如对象的名称） */
+  summary: string
+  status: ApprovalStatus
+  /** 第几回（差し戻し后再申请加 1） */
+  round: number
+  /** 承认中时轮到的步骤 */
+  currentStep?: number | null
+  stepName?: string | null
+  applicantId: string
+  applicantName?: string | null
+  /** 最后一次提交（再申请）的时刻 */
+  submittedAt: string
+  completedAt?: string | null
+  updatedAt: string
+  version: number
+}
+
+export interface ApprovalStep {
+  stepNo: number
+  name: string
+  status: ApprovalStepStatus
+  /** 指定承认人的姓名（由权限决定的步骤为空） */
+  approverNames: string[]
+  actedByName?: string | null
+  actedAt?: string | null
+  comment?: string | null
+}
+
+export interface ApprovalActionRecord {
+  round: number
+  stepNo?: number | null
+  stepName?: string | null
+  action: ApprovalActionType
+  actorName?: string | null
+  actedAt: string
+  comment?: string | null
+}
+
+/** 申请详细 */
+export interface ApprovalDetail {
+  request: ApprovalRequest
+  /** 申请内容（各申请种类的 payload） */
+  payload: Record<string, unknown>
+  /** 申请时的当前值（对比用） */
+  snapshot?: Record<string, unknown> | null
+  /** 当前这一回的步骤 */
+  steps: ApprovalStep[]
+  /** 操作记录（全部回，旧的在前） */
+  actions: ApprovalActionRecord[]
+  /** 当前用户可以承认、差し戻し、却下 */
+  canApprove: boolean
+  /** 当前用户（申请人）可以取下げ */
+  canWithdraw: boolean
+  /** 当前用户（申请人）可以修改后再申请 */
+  canResubmit: boolean
+}
+
+export interface ApprovalQuery extends Partial<PageParams> {
+  type?: string
+  status?: ApprovalStatus
+  /** 概要或申请人姓名 */
+  keyword?: string
+}
+
+export interface ApprovalTypeInfo {
+  type: string
+  name: string
+  /** 当前用户可以查看这种申请的全部记录 */
+  viewable: boolean
+}

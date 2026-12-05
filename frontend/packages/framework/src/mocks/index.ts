@@ -11,6 +11,7 @@ import type { AuditFields } from '../core/types/api'
 import type { CurrentUser } from '../core/types/auth'
 import type { FileInfo } from '../core/files'
 import { amountScale, currencyDigits } from '../core/money'
+import { createApprovalMocks, type MockApprovalType } from './approvals'
 import type {
   AppNotification,
   AuditChange,
@@ -48,7 +49,11 @@ export interface SystemMockOptions {
   userOptionsPermission?: string
   /** 接口前缀，默认匹配任意域名下的 /api（MSW 路径写法：星号加 /api） */
   apiBase?: string
+  /** 申请种类（与后台的 ApprovalHandler 对应）；提交接口中调用 system.submitApproval */
+  approvalTypes?: MockApprovalType[]
 }
+
+export type { MockApprovalStep, MockApprovalSubmit, MockApprovalType } from './approvals'
 
 const view: Localized = { 'zh-CN': '查看', ja: '閲覧', en: 'View' }
 const edit: Localized = { 'zh-CN': '编辑', ja: '編集', en: 'Edit' }
@@ -67,6 +72,11 @@ const SYSTEM_GROUPS = [
     code: 'system:audit',
     label: { 'zh-CN': '操作日志', ja: '操作ログ', en: 'Audit logs' },
     permissions: [{ code: 'system:audit:view', label: view }],
+  },
+  {
+    code: 'system:approval',
+    label: { 'zh-CN': '申请与承认', ja: '申請・承認', en: 'Approvals' },
+    permissions: [{ code: 'system:approval:view', label: view }],
   },
 ]
 
@@ -348,6 +358,7 @@ export function createSystemMocks(options: SystemMockOptions = {}) {
     state.files = new Map()
     state.jobs = []
     state.notifications = []
+    approvalMocks.reset()
     state.roles = [
       {
         id: 'r-admin',
@@ -394,6 +405,16 @@ export function createSystemMocks(options: SystemMockOptions = {}) {
       ...seeded(new Date(base + i * 86_400_000).toISOString()),
     }))
   }
+  const approvalMocks = createApprovalMocks({
+    api: API,
+    types: options.approvalTypes ?? [],
+    users: () => state.users,
+    currentUser: (request) => currentUser(request),
+    permissionsOf: (user) => permissionsOf(user),
+    notify: (request, userIds, o) => notify(request, userIds, o),
+    langOf,
+    newId,
+  })
   reset()
 
   const tokenOf = (userId: string) => `mock-token-${userId}`
@@ -940,6 +961,7 @@ export function createSystemMocks(options: SystemMockOptions = {}) {
       n.notification.read = true
       return new HttpResponse(null, { status: 204 })
     }),
+    ...approvalMocks.handlers,
   ]
 
   /**
@@ -1087,6 +1109,12 @@ export function createSystemMocks(options: SystemMockOptions = {}) {
     resolveCurrency,
     submitJob,
     notify,
+    /** 提交申请（返回 201 或错误响应），见 MockApprovalType */
+    submitApproval: approvalMocks.submitApproval,
+    /** 差し戻し后再申请 */
+    resubmitApproval: approvalMocks.resubmitApproval,
+    /** 申请内容 */
+    approvalPayload: approvalMocks.approvalPayload,
     state,
   }
 }
