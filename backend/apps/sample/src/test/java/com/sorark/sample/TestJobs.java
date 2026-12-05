@@ -89,4 +89,10 @@ public class TestJobs {
             public void onApproved(ApprovalParams p, com.sorark.raku.system.approval.ApprovalContext ctx) {}
         };
     }
+
+    /** 自动分配角色的来源（默认为空，不影响其他测试） */
+    @Bean
+    TestRoleSource testRoleSource() {
+        return new TestRoleSource();
+    }
 }

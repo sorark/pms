@@ -771,6 +771,11 @@ export interface components {
             /** Format: int64 */
             version: number;
         };
+        AssignedRole: {
+            /** Format: uuid */
+            roleId: string;
+            source: string;
+        };
         UserResponse: {
             /** Format: uuid */
             id: string;
@@ -779,6 +784,7 @@ export interface components {
             email?: string | null;
             phone?: string | null;
             roleIds: string[];
+            autoRoles: components["schemas"]["AssignedRole"][];
             /** @enum {string} */
             status: "active" | "disabled";
             locked: boolean;
