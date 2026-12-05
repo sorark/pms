@@ -1,5 +1,5 @@
+import { formatDateTime } from '../../core/datetime'
 import { useNavigate, useSearch } from '@tanstack/react-router'
-import { format } from 'date-fns'
 import { EyeIcon } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -57,7 +57,7 @@ export function AuditLogsPage() {
       accessorKey: 'createdAt',
       meta: { title: f('createdAt'), width: 170 },
       header: f('createdAt'),
-      cell: ({ row }) => format(new Date(row.original.createdAt), 'yyyy-MM-dd HH:mm:ss'),
+      cell: ({ row }) => formatDateTime(row.original.createdAt),
     },
     {
       accessorKey: 'username',
@@ -167,7 +167,7 @@ export function AuditLogsPage() {
             <DialogTitle>{t('system.audit.detailTitle')}</DialogTitle>
             <DialogDescription>
               {viewing &&
-                `${viewing.username ?? '-'} · ${viewing.action} · ${format(new Date(viewing.createdAt), 'yyyy-MM-dd HH:mm:ss')}`}
+                `${viewing.username ?? '-'} · ${viewing.action} · ${formatDateTime(viewing.createdAt)}`}
             </DialogDescription>
           </DialogHeader>
           {viewing && <LogChanges logId={viewing.id} />}

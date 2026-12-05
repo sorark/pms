@@ -1,4 +1,4 @@
-import { format } from 'date-fns'
+import { formatDateTime } from '../core/datetime'
 import {
   CheckIcon,
   CircleDashedIcon,
@@ -21,8 +21,6 @@ import type {
   ApprovalStep,
   ApprovalStepStatus,
 } from './types'
-
-const time = (v?: string | null) => (v ? format(new Date(v), 'yyyy-MM-dd HH:mm') : '-')
 
 const STATUS_COLOR: Record<ApprovalStatus, TagColor> = {
   pending: 'primary',
@@ -105,7 +103,7 @@ export function ApprovalSteps({ steps }: { steps: ApprovalStep[] }) {
               )}
               {s.actedByName && (
                 <div className="text-xs text-muted-foreground">
-                  {s.actedByName} · {time(s.actedAt)}
+                  {s.actedByName} · {formatDateTime(s.actedAt)}
                 </div>
               )}
               {s.comment && (
@@ -155,7 +153,7 @@ export function ApprovalTimeline({ actions }: { actions: ApprovalActionRecord[] 
                     {t(`approval.action.${a.action}`)}
                     {a.stepName ? `（${a.stepName}）` : ''}
                   </span>
-                  <span className="text-xs text-muted-foreground">{time(a.actedAt)}</span>
+                  <span className="text-xs text-muted-foreground">{formatDateTime(a.actedAt)}</span>
                 </div>
                 {a.comment && (
                   <p className="text-sm whitespace-pre-wrap text-muted-foreground">{a.comment}</p>

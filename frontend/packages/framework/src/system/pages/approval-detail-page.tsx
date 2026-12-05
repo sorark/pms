@@ -1,5 +1,5 @@
+import { formatDateTime } from '../../core/datetime'
 import { useParams } from '@tanstack/react-router'
-import { format } from 'date-fns'
 import { CheckIcon, CornerUpLeftIcon, PencilIcon, Undo2Icon, XIcon } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -26,8 +26,6 @@ import {
   type ApprovalTypes,
 } from '../approvals'
 import type { ApprovalDetail } from '../types'
-
-const time = (v?: string | null) => (v ? format(new Date(v), 'yyyy-MM-dd HH:mm') : '-')
 
 const optionalComment = z.object({
   comment: z
@@ -108,7 +106,7 @@ function Detail({
             columns={3}
             items={[
               { label: t('approval.fields.applicant'), value: r.applicantName },
-              { label: t('approval.fields.submittedAt'), value: time(r.submittedAt) },
+              { label: t('approval.fields.submittedAt'), value: formatDateTime(r.submittedAt) },
               { label: t('approval.fields.status'), value: <ApprovalStatusTag request={r} /> },
             ]}
           />
