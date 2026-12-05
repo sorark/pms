@@ -34,6 +34,15 @@ export {
   COARSE_POINTER_QUERY,
 } from './hooks/use-media-query'
 export { useMoneySettings, type MoneySettings } from './hooks/use-money-settings'
+export {
+  aiApi,
+  useAiSettings,
+  type AiSettings,
+  type AiFieldKind,
+  type AiFormField,
+  type AiFormFillRequest,
+  type AiFormFillResponse,
+} from './ai'
 export { useResolvedTheme, useThemeEffect } from './hooks/use-theme'
 
 // 类型

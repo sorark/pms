@@ -11,6 +11,7 @@ import type { AuditFields } from '../core/types/api'
 import type { CurrentUser } from '../core/types/auth'
 import type { FileInfo } from '../core/files'
 import { amountScale, currencyDigits } from '../core/money'
+import type { AiFormFillRequest } from '../core/ai'
 import { createApprovalMocks, type MockApprovalType } from './approvals'
 import type {
   AppNotification,
@@ -57,9 +58,21 @@ export interface SystemMockOptions {
    * 内置角色（admin）与不存在的角色被忽略
    */
   roleSource?: (userId: string) => { roleCode: string; source: string }[]
+  /**
+   * AI 填表（与后台 raku-ai 对应）：返回读取到的值（项目名 → 值）。设置后 AI 功能为可用；
+   * 不设置时与后台的默认（raku.ai.enabled=false）一致，不显示 AI 按钮。
+   * 没有真实的 AI，可用 labelValueFormFill（按「项目名：值」读取）演示
+   */
+  aiFormFill?: (
+    request: AiFormFillRequest,
+    file?: File,
+  ) => Record<string, unknown> | Promise<Record<string, unknown>>
+  /** 使用 AI 需要的权限码（与后台 raku.ai.permission 一致），默认 system:ai:use；空字符串为登录即可 */
+  aiPermission?: string
 }
 
 export type { MockApprovalStep, MockApprovalSubmit, MockApprovalType } from './approvals'
+export { labelValueFormFill } from './ai'
 
 const view: Localized = { 'zh-CN': '查看', ja: '閲覧', en: 'View' }
 const edit: Localized = { 'zh-CN': '编辑', ja: '編集', en: 'Edit' }
@@ -86,7 +99,23 @@ const SYSTEM_GROUPS = [
   },
 ]
 
+const AI_GROUP: MockPermissionGroup = {
+  code: 'system:ai',
+  label: { 'zh-CN': 'AI', ja: 'AI', en: 'AI' },
+  permissions: [{ code: 'system:ai:use', label: { 'zh-CN': '使用', ja: '利用', en: 'Use' } }],
+}
+
 const MESSAGES = {
+  aiUnavailable: {
+    'zh-CN': 'AI 功能不可用',
+    ja: 'AI 機能は利用できません',
+    en: 'AI features are not available',
+  },
+  aiFormFillEmpty: {
+    'zh-CN': '请粘贴文字或附加文件',
+    ja: 'テキストを貼り付けるか、ファイルを添付してください',
+    en: 'Paste text or attach a file',
+  },
   sessionExpired: {
     'zh-CN': '登录已过期，请重新登录',
     ja: 'セッションの有効期限が切れました。再度ログインしてください',
@@ -350,7 +379,12 @@ const newId = (prefix: string) => `${prefix}-${Date.now().toString(36)}-${++seq}
 
 export function createSystemMocks(options: SystemMockOptions = {}) {
   const API = options.apiBase ?? '*/api'
-  const groups = [...SYSTEM_GROUPS, ...(options.permissionGroups ?? [])]
+  const groups = [
+    ...SYSTEM_GROUPS,
+    ...(options.aiFormFill ? [AI_GROUP] : []),
+    ...(options.permissionGroups ?? []),
+  ]
+  const aiPermission = options.aiPermission ?? 'system:ai:use'
   const state: State = {
     users: [],
     deletedUsers: [],
@@ -602,6 +636,30 @@ export function createSystemMocks(options: SystemMockOptions = {}) {
           defaultCurrency: options.currencies?.[0] ?? null,
         }),
     ),
+    http.get(`${API}/ai/settings`, ({ request }) => {
+      const denied = authorize(request)
+      if (denied) return denied
+      const permitted = !aiPermission || authorize(request, aiPermission) === null
+      return HttpResponse.json({ formFill: !!options.aiFormFill && permitted })
+    }),
+    http.post(`${API}/ai/form-fill`, async ({ request }) => {
+      if (!options.aiFormFill) return mockError(request, 'aiUnavailable', 503)
+      const denied = authorize(request, aiPermission || undefined)
+      if (denied) return denied
+      const form = await request.formData()
+      const part = form.get('request')
+      const body = JSON.parse(
+        typeof part === 'string' ? part : ((await part?.text()) ?? '{}'),
+      ) as AiFormFillRequest
+      const file = form.get('file')
+      const attached = file instanceof File ? file : undefined
+      if (!body.text?.trim() && !attached) return mockError(request, 'aiFormFillEmpty', 400)
+      await delay(600)
+      const result = await options.aiFormFill(body, attached)
+      const names = new Set(body.fields.map((f) => f.name))
+      const values = Object.fromEntries(Object.entries(result).filter(([k]) => names.has(k)))
+      return HttpResponse.json({ values })
+    }),
     http.get(
       `${API}/auth/password-policy`,
       ({ request }) => authorize(request) ?? HttpResponse.json({ minLength: 8 }),

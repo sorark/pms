@@ -27,6 +27,7 @@ import { cn } from '../../lib/utils'
 import { FieldControl } from './field-control'
 import { LeaveGuard } from '../leave-guard'
 import { SectionTitle } from '../section-title'
+import { AiFillPanel } from './ai-fill-panel'
 import { FormPreview } from './form-preview'
 import type { FieldConfig } from './types'
 
@@ -55,6 +56,12 @@ export interface SchemaFormProps<S extends AnySchema> {
    * 保存成功后的页面跳转在 onSubmit 中进行，不会被拦截
    */
   confirmLeave?: boolean
+  /**
+   * 「AI 填入」：粘贴邮件、签名等文字（或附加图片、PDF），由 AI 读取后填入各项目，用户确认后再提交。
+   * 后台未启用 AI（raku.ai.enabled）或当前用户没有权限时不显示。context 是表单的说明（如「客户信息」），
+   * 帮助 AI 理解内容。密码、自定义控件、远程搜索的下拉框不填写
+   */
+  aiFill?: boolean | { context?: string }
   /** 表单底部（按钮区），可拿到 form 实例 */
   footer?: ReactNode | ((form: UseFormReturn<z.input<S>, unknown, z.output<S>>) => ReactNode)
 }
@@ -76,6 +83,7 @@ export function SchemaForm<S extends AnySchema>({
   requiredMark = true,
   preview = false,
   confirmLeave = false,
+  aiFill,
 }: SchemaFormProps<S>) {
   const form = useForm<z.input<S>, unknown, z.output<S>>({
     resolver: zodResolver(schema),
@@ -141,6 +149,14 @@ export function SchemaForm<S extends AnySchema>({
               </ul>
             )}
           </div>
+        )}
+        {aiFill && !preview && (
+          <AiFillPanel
+            form={form}
+            fields={fields}
+            values={values}
+            context={typeof aiFill === 'object' ? aiFill.context : undefined}
+          />
         )}
         {preview && <FormPreview fields={fields} values={values} columns={columns} />}
         {sectionsOf(fields.filter((f) => !f.hidden?.(values))).map((group, gi) => {
