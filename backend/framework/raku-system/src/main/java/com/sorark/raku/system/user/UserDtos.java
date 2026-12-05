@@ -1,5 +1,6 @@
 package com.sorark.raku.system.user;
 
+import com.sorark.raku.system.role.AssignedRole;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
@@ -21,7 +22,10 @@ public final class UserDtos {
             String name,
             @Schema(nullable = true) String email,
             @Schema(nullable = true) String phone,
+            /** 手动分配的角色（编辑表单中修改） */
             List<UUID> roleIds,
+            /** 由 RoleSource 自动分配的角色（只读，显示来源） */
+            List<AssignedRole> autoRoles,
             UserStatus status,
             boolean locked,
             @Schema(nullable = true) Instant lastLoginAt,
@@ -31,7 +35,7 @@ public final class UserDtos {
             Instant updatedAt,
             @Schema(nullable = true) String updatedByName) {
 
-        static UserResponse from(SysUser u, Instant now, UserNames.Lookup names) {
+        static UserResponse from(SysUser u, List<AssignedRole> autoRoles, Instant now, UserNames.Lookup names) {
             return new UserResponse(
                     u.getId(),
                     u.getUsername(),
@@ -39,6 +43,7 @@ public final class UserDtos {
                     u.getEmail(),
                     u.getPhone(),
                     u.getRoleIds().stream().sorted().toList(),
+                    autoRoles,
                     u.getStatus(),
                     u.isLocked(now),
                     u.getLastLoginAt(),

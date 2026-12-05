@@ -275,6 +275,11 @@ const en = {
       title: 'Users',
       description: 'Manage users who can sign in and their roles',
       create: 'New user',
+      autoRole: 'Auto',
+      autoRoles: 'Automatically assigned roles',
+      autoRolesHint:
+        'Assigned by business rules (department, position, etc.) and cannot be changed here',
+      autoRoleSource: 'Source: {{source}}',
       editTitle: 'Edit user "{{name}}"',
       deleteConfirm: 'Delete user "{{name}}"?',
       resetPassword: 'Reset password',
