@@ -3,7 +3,6 @@ import { useTranslation } from 'react-i18next'
 import { z } from 'zod'
 import { requirePermission } from '@sorark/raku/core'
 import { PageContainer } from '@sorark/raku/pro'
-import { BackTitle } from '@/components/employee/back-title'
 import { EmployeeForm } from '@/components/employee/employee-form'
 import { emptyFormValues } from '@/components/employee/form-values'
 import { employeeHooks } from '@/services/employees'
@@ -25,7 +24,7 @@ function EmployeeCreatePage() {
   const navigate = Route.useNavigate()
   const create = employeeHooks.useCreate()
   return (
-    <PageContainer title={<BackTitle title={t('employee.create')} />}>
+    <PageContainer title={t('employee.create')} back="/employees">
       <EmployeeForm
         allowCreateAccount
         defaultValues={emptyFormValues(deptId)}
