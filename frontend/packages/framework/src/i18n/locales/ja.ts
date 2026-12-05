@@ -100,6 +100,19 @@ const ja = {
       scheduled: '定期実行',
     },
   },
+  notification: {
+    center: 'お知らせ',
+    centerUnread: 'お知らせ（未読 {{count}} 件）',
+    unread: '未読',
+    empty: 'お知らせはありません',
+    readAll: 'すべて既読にする',
+    viewAll: 'すべて見る',
+    page: {
+      title: 'お知らせ',
+      description: 'あなた宛てのお知らせです。クリックすると関連する画面を開きます',
+      unreadOnly: '未読のみ',
+    },
+  },
   combobox: {
     searchPlaceholder: 'キーワードで検索',
     empty: '該当する項目がありません',

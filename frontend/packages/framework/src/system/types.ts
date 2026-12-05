@@ -255,3 +255,24 @@ export interface RecentJobs {
 
 export const isJobActive = (job: Pick<Job, 'status'>) =>
   job.status === 'queued' || job.status === 'running'
+
+// ---------- 通知 ----------
+
+/** 系统内通知（顶栏铃铛），后台 raku-system /api/notifications */
+export interface AppNotification {
+  id: string
+  type: string
+  /** 通知的文字（后台按当前语言翻译） */
+  title: string
+  /** 点击后打开的画面（路由路径，可带查询参数） */
+  link?: string | null
+  read: boolean
+  /** 操作人；系统处理为空 */
+  actorName?: string | null
+  createdAt: string
+}
+
+export interface NotificationQuery extends Partial<PageParams> {
+  /** 只查未读 */
+  unread?: boolean
+}

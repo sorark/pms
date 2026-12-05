@@ -147,6 +147,26 @@ export const handlers = [
     return HttpResponse.json(db.customers[idx])
   }),
 
+  // 系统内通知示例：通知对方（顶栏铃铛）
+  http.post(`${API}/customers/:id/share`, async ({ params, request }) => {
+    const denied = system.authorize(request, 'customer:edit')
+    if (denied) return denied
+    const customer = db.customers.find((c) => c.id === params.id)
+    if (!customer) return mockError(request, MESSAGES.customerNotFound, 404)
+    const { userIds } = (await request.json()) as { userIds: string[]; mail?: boolean }
+    const actor = system.currentUser(request)?.name ?? ''
+    const notified = system.notify(request, userIds, {
+      type: 'customer.shared',
+      title: {
+        'zh-CN': `${actor} 向你分享了客户「${customer.name}」`,
+        ja: `${actor} さんが顧客「${customer.name}」を共有しました`,
+        en: `${actor} shared the customer "${customer.name}" with you`,
+      },
+      link: `/customers?keyword=${encodeURIComponent(customer.email)}`,
+    })
+    return HttpResponse.json({ notified })
+  }),
+
   http.delete(`${API}/customers/:id`, async ({ params, request }) => {
     const denied = system.authorize(request, 'customer:edit')
     if (denied) return denied

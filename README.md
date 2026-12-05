@@ -144,6 +144,12 @@ backend/
 - **发送邮件**（`raku-system` 的 `mail`）：`MailService.send(MailRequest.of(收件人, 标题, 正文))`，作为后台任务发送（调用方不等待 SMTP；在业务事务中调用时提交后才发送），连接失败等按 `raku.system.mail.max-attempts`（默认 3）重试，结果在任务中心查看。SMTP 用 Spring Boot 的 `spring.mail.*`，发件人 `raku.system.mail.from`；未配置时任务失败并提示。
   - 本地开发：`compose.yaml` 中的 Mailpit 接收邮件（不会真正发出），在 http://localhost:8025 查看。PostgreSQL 已在运行时后台不会再拉起其他服务，请执行一次 `docker compose up -d`。
   - 生产：环境变量 `MAIL_HOST`、`MAIL_PORT`、`MAIL_FROM`，需要认证时 `SPRING_MAIL_USERNAME` / `SPRING_MAIL_PASSWORD`（如 Amazon SES 的 SMTP 接口）。
+- **系统内通知**（`raku-system` 的 `notification`）：`NotificationService.notify(用户ID集合, Notification.of("customer.shared", 参数...).link("/customers?keyword=x").withMail())`，顶栏铃铛显示。
+  - 文字不在发送时生成：保存文案 key `notification.<type>` 与参数，按**查看者**的语言翻译，业务系统在 `messages*.properties` 中为三种语言定义文案（`{0}` `{1}` 插值）。
+  - 与业务处理在同一事务中写入（回滚则不留下）；不通知操作人本人，已删除、已禁用的用户不通知。
+  - `withMail()` 同时发邮件（有邮箱的人，每人一封）：作为**系统任务**发送（`JobOptions.SYSTEM`，不出现在操作人的任务中心，避免看到他人地址）；邮件语言为 `raku.system.notification.mail-locale`（为空时用操作人的语言），正文带 `raku.system.base-url` + 链接。
+  - 接口：`/api/notifications`（自己的通知，`?unread=true`）、`/unread-count`、`/{id}/read`、`/read-all`。
+  - 过期删除：保存 `raku.system.notification.retention`（默认 90 天），每天 `cleanup-cron`（默认 3:30，`-` 为不删除）由框架自带的定时任务删除。
 
 在业务系统中新增一个模块：在 `com.sorark.<系统>.<模块>` 下按 `customer/` 的结构建 实体 / Repository / Service / Controller / Dtos，写 Flyway 迁移脚本，接口加 `@PreAuthorize`，在本系统的 `PermissionProvider` 中登记新权限码，然后补集成测试（详见 `.claude/skills/crud-module`）。
 

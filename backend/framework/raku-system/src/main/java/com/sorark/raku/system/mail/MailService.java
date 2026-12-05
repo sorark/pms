@@ -1,6 +1,7 @@
 package com.sorark.raku.system.mail;
 
 import com.sorark.raku.system.job.JobDtos.JobResponse;
+import com.sorark.raku.system.job.JobOptions;
 import com.sorark.raku.system.job.JobService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -26,7 +27,13 @@ public class MailService {
 
     @Transactional
     public JobResponse send(MailRequest request) {
+        return send(request, JobOptions.DEFAULT);
+    }
+
+    /** options 为 {@link JobOptions#SYSTEM} 时作为系统任务发送（不显示在操作人的任务中心） */
+    @Transactional
+    public JobResponse send(MailRequest request, JobOptions options) {
         if (request.to().isEmpty()) throw new IllegalArgumentException("mail recipient required");
-        return jobs.submit(MailJob.TYPE, request);
+        return jobs.submit(MailJob.TYPE, request, options);
     }
 }

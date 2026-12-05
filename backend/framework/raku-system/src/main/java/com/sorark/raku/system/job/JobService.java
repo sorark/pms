@@ -97,7 +97,10 @@ public class JobService {
                         handler.maxAttempts(),
                         options.runAt(),
                         options.dedupKey(),
-                        currentUserId(SecurityContextHolder.getContext().getAuthentication()))
+                        options.system()
+                                ? null
+                                : currentUserId(
+                                        SecurityContextHolder.getContext().getAuthentication()))
                 .or(() -> store.findByDedupKey(options.dedupKey()))
                 .orElseThrow();
         return toResponses(List.of(find(id))).getFirst();

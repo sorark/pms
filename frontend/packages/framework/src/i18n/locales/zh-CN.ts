@@ -102,6 +102,19 @@ const zhCN = {
       scheduled: '定时任务',
     },
   },
+  notification: {
+    center: '通知',
+    centerUnread: '通知（{{count}} 条未读）',
+    unread: '未读',
+    empty: '暂无通知',
+    readAll: '全部标为已读',
+    viewAll: '查看全部',
+    page: {
+      title: '通知',
+      description: '发给你的通知，点击打开相关画面',
+      unreadOnly: '只看未读',
+    },
+  },
   combobox: {
     searchPlaceholder: '输入关键字搜索',
     empty: '无匹配项',

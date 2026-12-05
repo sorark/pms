@@ -33,3 +33,10 @@ export const jobSearchSchema = z.object({
   all: z.enum(['true']).optional().catch(undefined),
 })
 export type JobSearch = z.infer<typeof jobSearchSchema>
+
+export const notificationSearchSchema = z.object({
+  page: z.coerce.number().int().positive().optional().catch(undefined),
+  pageSize: z.coerce.number().int().positive().max(100).optional().catch(undefined),
+  unread: z.enum(['true']).optional().catch(undefined),
+})
+export type NotificationSearch = z.infer<typeof notificationSearchSchema>

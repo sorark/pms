@@ -15,6 +15,7 @@ import com.sorark.raku.system.job.JobScheduler;
 import com.sorark.raku.system.job.JobService;
 import com.sorark.raku.system.job.JobStore;
 import com.sorark.raku.system.job.JobWorker;
+import com.sorark.raku.system.notification.NotificationCleanupJob;
 import com.sorark.raku.system.permission.PermissionProvider;
 import com.sorark.raku.system.permission.PermissionRegistry;
 import com.sorark.raku.system.permission.SystemPermissions;
@@ -24,6 +25,7 @@ import jakarta.persistence.EntityManagerFactory;
 import jakarta.servlet.MultipartConfigElement;
 import java.nio.file.Path;
 import java.time.Clock;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import org.flywaydb.core.Flyway;
@@ -56,6 +58,7 @@ import tools.jackson.databind.json.JsonMapper;
  *   <li>操作日志（{@code @AuditLog}）与字段级变更（{@code @Audited}）
  *   <li>文件上传：内容存放在 {@link FileStorage}（默认本地磁盘），元数据在 sys.file_object
  *   <li>异步任务：{@link JobHandler} 声明处理，{@link JobService} 提交，{@link JobWorker} 在后台执行
+ *   <li>系统内通知：{@code NotificationService.notify}，过期的通知由定时任务删除
  * </ul>
  */
 @AutoConfiguration(
@@ -167,7 +170,11 @@ public class RakuSystemAutoConfiguration {
 
     @Bean
     JobScheduler jobScheduler(JobService jobs, JobWorker worker, RakuSystemProperties properties, Clock clock) {
-        return new JobScheduler(jobs, worker, properties, clock);
+        var builtIn = new ArrayList<RakuSystemProperties.Schedule>();
+        var cleanup = properties.notification().cleanupCron();
+        if (cleanup != null && !cleanup.isBlank() && !"-".equals(cleanup.trim()))
+            builtIn.add(new RakuSystemProperties.Schedule(NotificationCleanupJob.TYPE, cleanup));
+        return new JobScheduler(jobs, worker, properties, builtIn, clock);
     }
 
     // ---------- 权限 ----------

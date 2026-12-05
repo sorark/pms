@@ -38,6 +38,7 @@ import { useAuthStore } from '../core/stores/auth'
 import { queryClient } from '../core/query-client'
 import { LanguageSwitcher } from './language-switcher'
 import { JobCenter } from '../system/job-center'
+import { NotificationCenter } from '../system/notification-center'
 import { ModalForm } from '../pro/modal-form'
 import { passwordChangeSchema } from '../system/types'
 import { usePasswordPolicy } from '../system/password-policy'
@@ -182,6 +183,7 @@ export function Header({ onOpenMobileNav }: { onOpenMobileNav: () => void }) {
       </Button>
       <AppBreadcrumb />
       <div className="ml-auto flex items-center gap-1">
+        <NotificationCenter />
         <JobCenter />
         <LanguageSwitcher />
         <ThemeToggle />

@@ -7,11 +7,13 @@ import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.Currency;
+import java.util.Set;
 import java.util.UUID;
 
 /** 客户接口的请求 / 响应结构，字段与前端 types/customer.ts 对齐。 */
@@ -105,4 +107,19 @@ public final class CustomerDtos {
 
             @NotBlank(message = "{validation.required}") @Size(max = 5000, message = "{validation.size}")
             String text) {}
+
+    /**
+     * 把客户分享给其他用户（系统内通知）。
+     *
+     * @param userIds 通知谁（选择用户的下拉框）
+     * @param mail 是否同时发送邮件（省略为否）
+     */
+    public record CustomerShareRequest(
+            @NotEmpty(message = "{validation.required}") @Size(max = 50, message = "{validation.size}")
+            Set<UUID> userIds,
+
+            @Schema(nullable = true) Boolean mail) {}
+
+    /** @param notified 实际通知的人数（不含自己、已禁用的用户） */
+    public record CustomerShareResponse(int notified) {}
 }

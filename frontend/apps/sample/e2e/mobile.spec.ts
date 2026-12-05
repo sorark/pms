@@ -100,3 +100,18 @@ test('手机：项目间检查（结束日期早于发布日期显示在结束�
   await page.getByLabel('联系邮箱').fill('a@example.com')
   await expect(alert).toBeHidden()
 })
+
+test('手机：点通知（铃铛）打开全屏的通知一览', async ({ page }) => {
+  await page.goto('/login')
+  await page.getByLabel('用户名').fill('admin')
+  await page.getByLabel('密码').fill('admin123')
+  await page.getByRole('button', { name: '登录' }).click()
+  await expect(page).toHaveURL(/\/dashboard/)
+
+  await page.getByRole('button', { name: '通知', exact: true }).click()
+  await expect(page).toHaveURL(/\/notifications/)
+  await expect(page.getByText('暂无通知')).toBeVisible()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(
+    true,
+  )
+})

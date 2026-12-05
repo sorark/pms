@@ -15,6 +15,7 @@ import { Route as LayoutRouteImport } from './routes/_layout'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as LayoutDashboardRouteImport } from './routes/_layout/dashboard'
 import { Route as LayoutJobsRouteImport } from './routes/_layout/jobs'
+import { Route as LayoutNotificationsRouteImport } from './routes/_layout/notifications'
 import { Route as LayoutCustomersIndexRouteImport } from './routes/_layout/customers/index'
 import { Route as LayoutExamplesFormRouteImport } from './routes/_layout/examples/form'
 import { Route as LayoutSystemAuditLogsRouteImport } from './routes/_layout/system/audit-logs'
@@ -50,6 +51,11 @@ const LayoutJobsRoute = LayoutJobsRouteImport.update({
   path: '/jobs',
   getParentRoute: () => LayoutRoute,
 } as any)
+const LayoutNotificationsRoute = LayoutNotificationsRouteImport.update({
+  id: '/notifications',
+  path: '/notifications',
+  getParentRoute: () => LayoutRoute,
+} as any)
 const LayoutCustomersIndexRoute = LayoutCustomersIndexRouteImport.update({
   id: '/customers/',
   path: '/customers/',
@@ -82,6 +88,7 @@ export interface FileRoutesByFullPath {
   '/login': typeof LoginRoute
   '/dashboard': typeof LayoutDashboardRoute
   '/jobs': typeof LayoutJobsRoute
+  '/notifications': typeof LayoutNotificationsRoute
   '/examples/form': typeof LayoutExamplesFormRoute
   '/system/audit-logs': typeof LayoutSystemAuditLogsRoute
   '/system/roles': typeof LayoutSystemRolesRoute
@@ -94,6 +101,7 @@ export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/dashboard': typeof LayoutDashboardRoute
   '/jobs': typeof LayoutJobsRoute
+  '/notifications': typeof LayoutNotificationsRoute
   '/examples/form': typeof LayoutExamplesFormRoute
   '/system/audit-logs': typeof LayoutSystemAuditLogsRoute
   '/system/roles': typeof LayoutSystemRolesRoute
@@ -108,6 +116,7 @@ export interface FileRoutesById {
   '/login': typeof LoginRoute
   '/_layout/dashboard': typeof LayoutDashboardRoute
   '/_layout/jobs': typeof LayoutJobsRoute
+  '/_layout/notifications': typeof LayoutNotificationsRoute
   '/_layout/examples/form': typeof LayoutExamplesFormRoute
   '/_layout/system/audit-logs': typeof LayoutSystemAuditLogsRoute
   '/_layout/system/roles': typeof LayoutSystemRolesRoute
@@ -122,6 +131,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/dashboard'
     | '/jobs'
+    | '/notifications'
     | '/examples/form'
     | '/system/audit-logs'
     | '/system/roles'
@@ -134,6 +144,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/dashboard'
     | '/jobs'
+    | '/notifications'
     | '/examples/form'
     | '/system/audit-logs'
     | '/system/roles'
@@ -147,6 +158,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/_layout/dashboard'
     | '/_layout/jobs'
+    | '/_layout/notifications'
     | '/_layout/examples/form'
     | '/_layout/system/audit-logs'
     | '/_layout/system/roles'
@@ -205,6 +217,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LayoutJobsRouteImport
       parentRoute: typeof LayoutRoute
     }
+    '/_layout/notifications': {
+      id: '/_layout/notifications'
+      path: '/notifications'
+      fullPath: '/notifications'
+      preLoaderRoute: typeof LayoutNotificationsRouteImport
+      parentRoute: typeof LayoutRoute
+    }
     '/_layout/customers/': {
       id: '/_layout/customers/'
       path: '/customers'
@@ -246,6 +265,7 @@ declare module '@tanstack/react-router' {
 interface LayoutRouteChildren {
   LayoutDashboardRoute: typeof LayoutDashboardRoute
   LayoutJobsRoute: typeof LayoutJobsRoute
+  LayoutNotificationsRoute: typeof LayoutNotificationsRoute
   LayoutExamplesFormRoute: typeof LayoutExamplesFormRoute
   LayoutSystemAuditLogsRoute: typeof LayoutSystemAuditLogsRoute
   LayoutSystemRolesRoute: typeof LayoutSystemRolesRoute
@@ -256,6 +276,7 @@ interface LayoutRouteChildren {
 const LayoutRouteChildren: LayoutRouteChildren = {
   LayoutDashboardRoute: LayoutDashboardRoute,
   LayoutJobsRoute: LayoutJobsRoute,
+  LayoutNotificationsRoute: LayoutNotificationsRoute,
   LayoutExamplesFormRoute: LayoutExamplesFormRoute,
   LayoutSystemAuditLogsRoute: LayoutSystemAuditLogsRoute,
   LayoutSystemRolesRoute: LayoutSystemRolesRoute,

@@ -14,6 +14,7 @@ import { Route as R403RouteImport } from './routes/403'
 import { Route as LayoutRouteImport } from './routes/_layout'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as LayoutJobsRouteImport } from './routes/_layout/jobs'
+import { Route as LayoutNotificationsRouteImport } from './routes/_layout/notifications'
 import { Route as LayoutDeptsIndexRouteImport } from './routes/_layout/depts/index'
 import { Route as LayoutEmployeesIndexRouteImport } from './routes/_layout/employees/index'
 import { Route as LayoutEmployeesNewRouteImport } from './routes/_layout/employees/new'
@@ -46,6 +47,11 @@ const LoginRoute = LoginRouteImport.update({
 const LayoutJobsRoute = LayoutJobsRouteImport.update({
   id: '/jobs',
   path: '/jobs',
+  getParentRoute: () => LayoutRoute,
+} as any)
+const LayoutNotificationsRoute = LayoutNotificationsRouteImport.update({
+  id: '/notifications',
+  path: '/notifications',
   getParentRoute: () => LayoutRoute,
 } as any)
 const LayoutDeptsIndexRoute = LayoutDeptsIndexRouteImport.update({
@@ -99,6 +105,7 @@ export interface FileRoutesByFullPath {
   '/403': typeof R403Route
   '/login': typeof LoginRoute
   '/jobs': typeof LayoutJobsRoute
+  '/notifications': typeof LayoutNotificationsRoute
   '/employees/new': typeof LayoutEmployeesNewRoute
   '/system/audit-logs': typeof LayoutSystemAuditLogsRoute
   '/system/roles': typeof LayoutSystemRolesRoute
@@ -114,6 +121,7 @@ export interface FileRoutesByTo {
   '/403': typeof R403Route
   '/login': typeof LoginRoute
   '/jobs': typeof LayoutJobsRoute
+  '/notifications': typeof LayoutNotificationsRoute
   '/employees/new': typeof LayoutEmployeesNewRoute
   '/system/audit-logs': typeof LayoutSystemAuditLogsRoute
   '/system/roles': typeof LayoutSystemRolesRoute
@@ -131,6 +139,7 @@ export interface FileRoutesById {
   '/_layout': typeof LayoutRouteWithChildren
   '/login': typeof LoginRoute
   '/_layout/jobs': typeof LayoutJobsRoute
+  '/_layout/notifications': typeof LayoutNotificationsRoute
   '/_layout/employees/new': typeof LayoutEmployeesNewRoute
   '/_layout/system/audit-logs': typeof LayoutSystemAuditLogsRoute
   '/_layout/system/roles': typeof LayoutSystemRolesRoute
@@ -148,6 +157,7 @@ export interface FileRouteTypes {
     | '/403'
     | '/login'
     | '/jobs'
+    | '/notifications'
     | '/employees/new'
     | '/system/audit-logs'
     | '/system/roles'
@@ -163,6 +173,7 @@ export interface FileRouteTypes {
     | '/403'
     | '/login'
     | '/jobs'
+    | '/notifications'
     | '/employees/new'
     | '/system/audit-logs'
     | '/system/roles'
@@ -179,6 +190,7 @@ export interface FileRouteTypes {
     | '/_layout'
     | '/login'
     | '/_layout/jobs'
+    | '/_layout/notifications'
     | '/_layout/employees/new'
     | '/_layout/system/audit-logs'
     | '/_layout/system/roles'
@@ -232,6 +244,13 @@ declare module '@tanstack/react-router' {
       path: '/jobs'
       fullPath: '/jobs'
       preLoaderRoute: typeof LayoutJobsRouteImport
+      parentRoute: typeof LayoutRoute
+    }
+    '/_layout/notifications': {
+      id: '/_layout/notifications'
+      path: '/notifications'
+      fullPath: '/notifications'
+      preLoaderRoute: typeof LayoutNotificationsRouteImport
       parentRoute: typeof LayoutRoute
     }
     '/_layout/depts/': {
@@ -302,6 +321,7 @@ declare module '@tanstack/react-router' {
 
 interface LayoutRouteChildren {
   LayoutJobsRoute: typeof LayoutJobsRoute
+  LayoutNotificationsRoute: typeof LayoutNotificationsRoute
   LayoutEmployeesNewRoute: typeof LayoutEmployeesNewRoute
   LayoutSystemAuditLogsRoute: typeof LayoutSystemAuditLogsRoute
   LayoutSystemRolesRoute: typeof LayoutSystemRolesRoute
@@ -315,6 +335,7 @@ interface LayoutRouteChildren {
 
 const LayoutRouteChildren: LayoutRouteChildren = {
   LayoutJobsRoute: LayoutJobsRoute,
+  LayoutNotificationsRoute: LayoutNotificationsRoute,
   LayoutEmployeesNewRoute: LayoutEmployeesNewRoute,
   LayoutSystemAuditLogsRoute: LayoutSystemAuditLogsRoute,
   LayoutSystemRolesRoute: LayoutSystemRolesRoute,
