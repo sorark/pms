@@ -14,6 +14,7 @@ import { amountScale, currencyDigits } from '../core/money'
 import { createApprovalMocks, type MockApprovalType } from './approvals'
 import type {
   AppNotification,
+  AssignedRole,
   AuditChange,
   AuditLog,
   FieldChange,
@@ -51,6 +52,11 @@ export interface SystemMockOptions {
   apiBase?: string
   /** 申请种类（与后台的 ApprovalHandler 对应）；提交接口中调用 system.submitApproval */
   approvalTypes?: MockApprovalType[]
+  /**
+   * 自动分配的角色（与后台 RoleSource 对应）：返回该用户由规则带来的角色。
+   * 内置角色（admin）与不存在的角色被忽略
+   */
+  roleSource?: (userId: string) => { roleCode: string; source: string }[]
 }
 
 export type { MockApprovalStep, MockApprovalSubmit, MockApprovalType } from './approvals'
@@ -122,6 +128,11 @@ const MESSAGES = {
     'zh-CN': '角色编码已存在',
     ja: 'このロールコードは既に使用されています',
     en: 'Role code already exists',
+  },
+  roleInUseBySource: {
+    'zh-CN': '该角色正在被自动分配规则使用，请先修改规则',
+    ja: 'このロールは自動割り当てのルールで使用されています。先にルールを変更してください',
+    en: 'This role is used by automatic role assignment rules. Change the rules first',
   },
   roleBuiltIn: {
     'zh-CN': '内置角色不能删除',
@@ -222,6 +233,7 @@ export function versionParam(request: Request): { version: number | null } {
 }
 
 interface State {
+  /** autoRoles 不保存（输出时由 roleSource 计算） */
   users: (SysUser & { password: string })[]
   /** 已删除的用户（后台为逻辑删除）：只用于按 ID 回显姓名 */
   deletedUsers: SysUser[]
@@ -398,6 +410,7 @@ export function createSystemMocks(options: SystemMockOptions = {}) {
       email: `${u.username}@example.com`,
       phone: null,
       roleIds: u.roles.map((code) => `r-${code}`),
+      autoRoles: [],
       status: 'active',
       locked: false,
       lastLoginAt: null,
@@ -419,9 +432,26 @@ export function createSystemMocks(options: SystemMockOptions = {}) {
 
   const tokenOf = (userId: string) => `mock-token-${userId}`
 
-  function permissionsOf(user: SysUser): string[] {
+  /** 自动分配的角色（与后台 AutoRoles 相同：忽略内置角色、不存在的角色，同一角色只保留第一个来源） */
+  function autoRolesOf(user: Pick<SysUser, 'id'>): AssignedRole[] {
+    const seen = new Set<string>()
+    return (options.roleSource?.(user.id) ?? []).flatMap(({ roleCode, source }) => {
+      const role = state.roles.find((r) => r.code === roleCode && !r.builtIn)
+      if (!role || seen.has(role.id)) return []
+      seen.add(role.id)
+      return [{ roleId: role.id, source }]
+    })
+  }
+
+  /** 有效角色 = 手动 ∪ 自动 */
+  function effectiveRoleIds(user: Pick<SysUser, 'id' | 'roleIds'>) {
+    return [...new Set([...user.roleIds, ...autoRolesOf(user).map((a) => a.roleId)])]
+  }
+
+  function permissionsOf(user: Pick<SysUser, 'id' | 'roleIds'>): string[] {
+    const ids = effectiveRoleIds(user)
     const perms = new Set(
-      state.roles.filter((r) => user.roleIds.includes(r.id)).flatMap((r) => r.permissions),
+      state.roles.filter((r) => ids.includes(r.id)).flatMap((r) => r.permissions),
     )
     return perms.has('*') ? ['*'] : [...perms].sort()
   }
@@ -444,7 +474,7 @@ export function createSystemMocks(options: SystemMockOptions = {}) {
       username: user.username,
       name: user.name,
       avatar: null,
-      roles: state.roles.filter((r) => user.roleIds.includes(r.id)).map((r) => r.code),
+      roles: state.roles.filter((r) => effectiveRoleIds(user).includes(r.id)).map((r) => r.code),
       permissions: permissionsOf(user),
     }
   }
@@ -477,7 +507,10 @@ export function createSystemMocks(options: SystemMockOptions = {}) {
     return null
   }
 
-  const publicUser = ({ password: _password, ...u }: State['users'][number]): SysUser => u
+  const publicUser = ({ password: _password, ...u }: State['users'][number]): SysUser => ({
+    ...u,
+    autoRoles: autoRolesOf(u),
+  })
 
   /**
    * 记录操作日志（及字段变更）。业务系统的 mock 接口在写操作后调用，
@@ -633,7 +666,7 @@ export function createSystemMocks(options: SystemMockOptions = {}) {
           (!keyword ||
             [u.username, u.name, u.email ?? ''].some((v) => v.toLowerCase().includes(keyword))) &&
           (!status || u.status === status) &&
-          (!roleId || u.roleIds.includes(roleId)),
+          (!roleId || effectiveRoleIds(u).includes(roleId)),
       )
       const [field, dir] = (sort ?? 'createdAt.desc').split('.') as [keyof SysUser, string]
       list = [...list].sort((a, b) => {
@@ -772,6 +805,8 @@ export function createSystemMocks(options: SystemMockOptions = {}) {
       const conflict = target && checkVersion(request, target, versionParam(request))
       if (conflict) return conflict
       if (target?.builtIn) return mockError(request, 'roleBuiltIn', 400)
+      if (target && state.users.some((u) => autoRolesOf(u).some((a) => a.roleId === target.id)))
+        return mockError(request, 'roleInUseBySource', 409)
       state.roles = state.roles.filter((r) => r.id !== params.id)
       state.users.forEach((u) => (u.roleIds = u.roleIds.filter((id) => id !== params.id)))
       return new HttpResponse(null, { status: 204 })

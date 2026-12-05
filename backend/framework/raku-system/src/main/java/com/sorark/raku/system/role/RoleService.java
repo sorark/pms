@@ -22,13 +22,19 @@ public class RoleService {
     private final PermissionRegistry registry;
     private final SysUserRepository users;
     private final UserNames userNames;
+    private final AutoRoles autoRoles;
 
     public RoleService(
-            RoleRepository repository, PermissionRegistry registry, SysUserRepository users, UserNames userNames) {
+            RoleRepository repository,
+            PermissionRegistry registry,
+            SysUserRepository users,
+            UserNames userNames,
+            AutoRoles autoRoles) {
         this.repository = repository;
         this.registry = registry;
         this.users = users;
         this.userNames = userNames;
+        this.autoRoles = autoRoles;
     }
 
     /** 角色数量有限，不分页 */
@@ -64,6 +70,8 @@ public class RoleService {
         var role = find(id);
         OptimisticLock.check(version, role.getVersion());
         if (role.isBuiltIn()) throw ApiException.badRequest("error.roleBuiltIn");
+        // 自动分配的规则中还在使用（先修改规则）
+        if (autoRoles.usesRole(id)) throw ApiException.conflict("error.roleInUseBySource");
         users.removeRoleFromAllUsers(id);
         repository.delete(role); // 逻辑删除
     }

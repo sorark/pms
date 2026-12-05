@@ -271,6 +271,11 @@ const ja = {
       title: 'ユーザー管理',
       description: 'ログインできるユーザーとロールを管理します',
       create: 'ユーザーを追加',
+      autoRole: '自動',
+      autoRoles: '自動割り当てのロール',
+      autoRolesHint:
+        '業務のルール（部署・役職など）で自動的に割り当てられます。ここでは変更できません',
+      autoRoleSource: '割り当て元：{{source}}',
       editTitle: 'ユーザー「{{name}}」を編集',
       deleteConfirm: 'ユーザー「{{name}}」を削除しますか？',
       resetPassword: 'パスワードをリセット',

@@ -79,6 +79,7 @@ function createUser(
     email: from.email ?? null,
     phone: from.phone ?? null,
     roleIds: data.roleIds,
+    autoRoles: [],
     status: 'active' as const,
     locked: false,
     lastLoginAt: null,

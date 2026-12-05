@@ -18,13 +18,22 @@ const passwordField = () =>
 export const USER_STATUSES = ['active', 'disabled'] as const
 export type UserStatus = (typeof USER_STATUSES)[number]
 
+/** 自动分配的角色（后台 RoleSource）。source 为来源说明，如「権限ルール：人事部（含下级）」 */
+export interface AssignedRole {
+  roleId: string
+  source: string
+}
+
 export interface SysUser extends AuditFields {
   id: string
   username: string
   name: string
   email?: string | null
   phone?: string | null
+  /** 手动分配的角色（编辑表单中修改） */
   roleIds: string[]
+  /** 自动分配的角色（业务系统的规则决定，只读） */
+  autoRoles: AssignedRole[]
   status: UserStatus
   /** 登录失败过多被临时锁定 */
   locked: boolean

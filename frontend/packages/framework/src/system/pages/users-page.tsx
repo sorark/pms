@@ -33,6 +33,7 @@ import {
   passwordResetSchema,
   userCreateSchema,
   userUpdateSchema,
+  type AssignedRole,
   type SysUser,
   type UserStatus,
 } from '../types'
@@ -81,6 +82,20 @@ export function UsersPage() {
     USER_STATUSES.map((s) => [s, { label: t(`system.status.${s}`), color: STATUS_COLORS[s] }]),
   ) as StatusMap<UserStatus>
   const roleName = new Map(roles.map((r) => [r.id, r.name]))
+  /** 自动分配的角色（只读）：角色名 + 来源 */
+  const autoRoleTags = (auto: AssignedRole[]) =>
+    auto.map((a) => (
+      <span
+        key={a.roleId}
+        title={t('system.user.autoRoleSource', { source: a.source })}
+        data-testid="auto-role"
+      >
+        <StatusTag color="default" dot={false}>
+          {roleName.get(a.roleId) ?? a.roleId}
+          <span className="text-muted-foreground">· {t('system.user.autoRole')}</span>
+        </StatusTag>
+      </span>
+    ))
   const roleOptions = roles.map((r) => ({ value: r.id, label: r.name }))
 
   const f = (key: keyof typeof fieldKeys) => t(fieldKeys[key])
@@ -104,9 +119,31 @@ export function UsersPage() {
     { name: 'status', label: f('status'), type: 'radio', options: mapToOptions(statusMap) },
   ]
   // 编辑时用户名只读（登录账号，新建后不可修改）：仅用于显示，提交前去掉
-  const editFields: FieldConfig<z.input<typeof userEditSchema>>[] = [
+  // 编辑时在角色下方只读显示自动分配的角色及来源
+  const editFields = (user: SysUser): FieldConfig<z.input<typeof userEditSchema>>[] => [
     { name: 'username', label: f('username'), disabled: true, span: 2 },
-    ...(commonFields as FieldConfig<z.input<typeof userEditSchema>>[]),
+    ...(commonFields as FieldConfig<z.input<typeof userEditSchema>>[]).map((field) =>
+      field.name === 'roleIds' && user.autoRoles.length
+        ? {
+            ...field,
+            description: (
+              <span className="block space-y-1.5" data-testid="auto-roles">
+                <span className="block">
+                  {t('system.user.autoRoles')}：{t('system.user.autoRolesHint')}
+                </span>
+                <span className="flex flex-wrap gap-1">
+                  {user.autoRoles.map((a) => (
+                    <StatusTag key={a.roleId} color="default" dot={false}>
+                      {roleName.get(a.roleId) ?? a.roleId}
+                      <span className="text-muted-foreground">（{a.source}）</span>
+                    </StatusTag>
+                  ))}
+                </span>
+              </span>
+            ),
+          }
+        : field,
+    ),
   ]
   const createFields: FieldConfig<z.input<typeof userCreateSchema>>[] = [
     { name: 'username', label: f('username') },
@@ -136,6 +173,7 @@ export function UsersPage() {
               {roleName.get(id) ?? id}
             </StatusTag>
           ))}
+          {autoRoleTags(row.original.autoRoles)}
         </div>
       ),
     },
@@ -291,7 +329,7 @@ export function UsersPage() {
           open
           onOpenChange={(o) => !o && setEditing(null)}
           schema={userEditSchema}
-          fields={editFields}
+          fields={editFields(editingUser)}
           columns={2}
           widthClassName="sm:max-w-2xl"
           defaultValues={{

@@ -4,6 +4,7 @@ import com.sorark.raku.core.api.PageResult;
 import com.sorark.raku.core.api.Pageables;
 import com.sorark.raku.core.error.ApiException;
 import com.sorark.raku.core.error.OptimisticLock;
+import com.sorark.raku.system.role.AutoRoles;
 import com.sorark.raku.system.role.Role;
 import com.sorark.raku.system.role.RoleRepository;
 import com.sorark.raku.system.user.UserDtos.UserCreateRequest;
@@ -12,6 +13,7 @@ import com.sorark.raku.system.user.UserDtos.UserOptionQuery;
 import com.sorark.raku.system.user.UserDtos.UserQuery;
 import com.sorark.raku.system.user.UserDtos.UserResponse;
 import com.sorark.raku.system.user.UserDtos.UserUpdateRequest;
+import jakarta.persistence.criteria.JoinType;
 import java.time.Clock;
 import java.util.ArrayList;
 import java.util.List;
@@ -37,6 +39,7 @@ public class UserService {
     private final Clock clock;
     private final UserNames userNames;
     private final JdbcClient jdbc;
+    private final AutoRoles autoRoles;
 
     public UserService(
             SysUserRepository repository,
@@ -44,13 +47,15 @@ public class UserService {
             PasswordPolicy passwordPolicy,
             Clock clock,
             UserNames userNames,
-            JdbcClient jdbc) {
+            JdbcClient jdbc,
+            AutoRoles autoRoles) {
         this.repository = repository;
         this.roles = roles;
         this.passwordPolicy = passwordPolicy;
         this.clock = clock;
         this.userNames = userNames;
         this.jdbc = jdbc;
+        this.autoRoles = autoRoles;
     }
 
     public PageResult<UserResponse> list(UserQuery q) {
@@ -58,7 +63,8 @@ public class UserService {
         var now = clock.instant();
         var page = repository.findAll(spec(q), pageable);
         var names = userNames.of(page.getContent());
-        return PageResult.of(page, u -> UserResponse.from(u, now, names));
+        var auto = autoRoles.of(page.getContent().stream().map(SysUser::getId).toList());
+        return PageResult.of(page, u -> UserResponse.from(u, auto.getOrDefault(u.getId(), List.of()), now, names));
     }
 
     /** 选项最多返回条数 */
@@ -127,7 +133,7 @@ public class UserService {
     }
 
     private UserResponse toResponse(SysUser user) {
-        return UserResponse.from(user, clock.instant(), userNames.of(user));
+        return UserResponse.from(user, autoRoles.of(user.getId()), clock.instant(), userNames.of(user));
     }
 
     @Transactional
@@ -162,7 +168,7 @@ public class UserService {
         return repository.findById(id).orElseThrow(() -> ApiException.notFound("error.userNotFound"));
     }
 
-    private static Specification<SysUser> spec(UserQuery q) {
+    private Specification<SysUser> spec(UserQuery q) {
         var specs = new ArrayList<Specification<SysUser>>();
         if (q.keyword() != null && !q.keyword().isBlank()) {
             var like = "%" + q.keyword().trim().toLowerCase(Locale.ROOT) + "%";
@@ -181,9 +187,12 @@ public class UserService {
             specs.add((root, query, cb) -> cb.equal(root.get("status"), status));
         }
         if (q.roleId() != null) {
+            // 手动分配或自动分配了该角色的用户
+            var auto = autoRoles.usersWithAnyRole(List.of(q.roleId()));
             specs.add((root, query, cb) -> {
                 query.distinct(true);
-                return cb.equal(root.join("roleIds"), q.roleId());
+                var manual = cb.equal(root.join("roleIds", JoinType.LEFT), q.roleId());
+                return auto.isEmpty() ? manual : cb.or(manual, root.get("id").in(auto));
             });
         }
         return Specification.allOf(specs);
