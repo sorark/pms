@@ -91,8 +91,8 @@ describe('社員 API（mock）', () => {
 
   it('部署で絞り込むと下位部署も含まれ、退職者は status=retired', async () => {
     const depts = await deptsApi.list()
-    const dev = depts.find((d) => d.code === 'DEV')!
-    const res = await employeesApi.list({ deptId: dev.id, pageSize: 100 })
+    const biz = depts.find((d) => d.code === 'BIZ')!
+    const res = await employeesApi.list({ deptId: biz.id, pageSize: 100 })
     expect(res.total).toBe(12)
     const retired = await employeesApi.list({ status: 'retired' })
     expect(retired.list.map((e) => e.code)).toEqual(['B0004', 'E0011'])
@@ -114,7 +114,7 @@ describe('社員 API（mock）', () => {
   })
 
   it('ログインユーザー作成：社員に紐付き、同じユーザー名・短いパスワードは項目のエラー', async () => {
-    const { list } = await employeesApi.list({ keyword: 'E0003' })
+    const { list } = await employeesApi.list({ keyword: 'E0007' })
     const e = list[0]
     await expect(
       employeesApi.createAccount(e.id, {

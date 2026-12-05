@@ -3,6 +3,7 @@ package com.sorark.pms.position;
 import com.sorark.pms.employee.EmployeeRepository;
 import com.sorark.pms.position.PositionDtos.PositionRequest;
 import com.sorark.pms.position.PositionDtos.PositionResponse;
+import com.sorark.pms.rolerule.RoleRuleRepository;
 import com.sorark.raku.core.error.ApiException;
 import com.sorark.raku.core.error.OptimisticLock;
 import com.sorark.raku.system.user.UserNames;
@@ -17,11 +18,17 @@ public class PositionService {
 
     private final PositionRepository repository;
     private final EmployeeRepository employees;
+    private final RoleRuleRepository roleRules;
     private final UserNames userNames;
 
-    public PositionService(PositionRepository repository, EmployeeRepository employees, UserNames userNames) {
+    public PositionService(
+            PositionRepository repository,
+            EmployeeRepository employees,
+            RoleRuleRepository roleRules,
+            UserNames userNames) {
         this.repository = repository;
         this.employees = employees;
+        this.roleRules = roleRules;
         this.userNames = userNames;
     }
 
@@ -56,6 +63,7 @@ public class PositionService {
         var position = find(id);
         OptimisticLock.check(version, position.getVersion());
         if (employees.existsByPositionId(id)) throw ApiException.conflict("error.positionInUse");
+        if (roleRules.existsByPositionId(id)) throw ApiException.conflict("error.positionInRoleRule");
         repository.delete(position);
     }
 

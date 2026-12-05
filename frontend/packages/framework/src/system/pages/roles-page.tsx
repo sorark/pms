@@ -1,6 +1,6 @@
 import { formatDateTime } from '../../core/datetime'
 import { PencilIcon, PlusIcon, Trash2Icon } from 'lucide-react'
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { z } from 'zod'
 import { Access } from '../../pro/access'
@@ -18,11 +18,18 @@ import { roleCreateSchema, roleUpdateSchema, type Role } from '../types'
 
 const EMPTY: Role[] = []
 
-/** 角色管理页面（路由 /system/roles，权限 system:role:view） */
 /** 编辑表单：在修改请求之外增加只读显示的编码 */
 const roleEditSchema = roleUpdateSchema.extend({ code: z.string().optional() })
 
-export function RolesPage() {
+export interface RolesPageProps {
+  /** 追加的列（插在「权限」之后），如业务系统按规则自动分配角色时显示分配条件 */
+  extraColumns?: DataTableColumnDef<Role>[]
+  /** 追加的行操作（在编辑、删除按钮之前；与编辑相同，需要 system:role:edit） */
+  rowActions?: (role: Role) => ReactNode
+}
+
+/** 角色管理页面（路由 /system/roles，权限 system:role:view） */
+export function RolesPage({ extraColumns = [], rowActions }: RolesPageProps = {}) {
   const { t } = useTranslation()
   const { data: roles, isFetching } = useRoles()
   const { data: groups = [] } = usePermissionTree()
@@ -105,6 +112,7 @@ export function RolesPage() {
           </div>
         ),
     },
+    ...extraColumns,
     {
       accessorKey: 'createdAt',
       meta: { title: t('system.user.fields.createdAt') },
@@ -115,13 +123,14 @@ export function RolesPage() {
       id: 'actions',
       header: t('common.actions'),
       enableHiding: false,
-      meta: { width: 100, permission: SYSTEM_PERMISSIONS.roleEdit },
+      meta: { width: rowActions ? 140 : 100, permission: SYSTEM_PERMISSIONS.roleEdit },
       cell: ({ row }) => (
         <Access
           permission={SYSTEM_PERMISSIONS.roleEdit}
           fallback={<span className="text-muted-foreground">-</span>}
         >
           <div className="flex gap-1">
+            {rowActions?.(row.original)}
             <Button
               variant="ghost"
               size="icon-sm"

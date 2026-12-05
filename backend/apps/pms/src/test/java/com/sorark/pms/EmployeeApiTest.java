@@ -47,9 +47,9 @@ class EmployeeApiTest extends ApiTestSupport {
         mvc.perform(get("/api/employees?status=active&pageSize=100").header(HttpHeaders.AUTHORIZATION, token))
                 .andExpect(jsonPath("$.total").value(14));
 
-        // 部署筛选包含下位部署：開発本部 = 本部直属 + 第一部 + 第二部
-        var dev = idOf("/api/depts", "DEV", token);
-        mvc.perform(get("/api/employees?pageSize=100&deptId=" + dev).header(HttpHeaders.AUTHORIZATION, token))
+        // 部署筛选包含下位部署：事業本部 = 各事業部 + 第一・第二開発部
+        var biz = idOf("/api/depts", "BIZ", token);
+        mvc.perform(get("/api/employees?pageSize=100&deptId=" + biz).header(HttpHeaders.AUTHORIZATION, token))
                 .andExpect(jsonPath("$.total").value(12));
 
         // 关键字：カナ、ローマ字、コード
@@ -68,7 +68,7 @@ class EmployeeApiTest extends ApiTestSupport {
     @Test
     void crudFlow() throws Exception {
         var token = adminToken();
-        var dev1 = idOf("/api/depts", "DEV1", token);
+        var dev1 = idOf("/api/depts", "SS1", token);
         var created = body(json(post("/api/employees"), token, newEmployee(",\"deptId\":\"" + dev1 + "\"")));
         String id = JsonPath.read(created, "$.id");
         org.assertj.core.api.Assertions.assertThat(JsonPath.<String>read(created, "$.postalCode"))

@@ -22,7 +22,8 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 
 /**
  * 社員情報変更申請（マイページから申請 → 人事担当が承認 → 反映）。
- * 演示数据：viewer = E0005 田中 健太（申請者）、hr = E0002 佐藤 花子（employee:edit / employee:bank を持つ唯一の担当者）。
+ * 演示数据：viewer = E0005 田中 健太（申請者）、hr = E0002 佐藤 花子（人事部：employee:edit を持つ唯一の担当者）、
+ * keiri = E0010 加藤 由美（財務経理部：employee:bank を持つ唯一の担当者）。いずれも権限ルールで付与。
  */
 class EmployeeChangeRequestApiTest extends ApiTestSupport {
 
@@ -41,11 +42,13 @@ class EmployeeChangeRequestApiTest extends ApiTestSupport {
 
     String viewer;
     String hr;
+    String keiri;
 
     @BeforeEach
     void setUp() throws Exception {
         viewer = login("viewer", "viewer123");
         hr = login("hr", "viewer123");
+        keiri = login("keiri", "viewer123");
     }
 
     private ResultActions send(MockHttpServletRequestBuilder request, String token, String body) throws Exception {
@@ -142,12 +145,15 @@ class EmployeeChangeRequestApiTest extends ApiTestSupport {
     @Test
     void bankAccountChangeIsAppliedWithoutOwnerNotification() throws Exception {
         var id = submit("/api/me/bank-account-requests", viewer, BANK);
-        mvc.perform(get("/api/approvals/" + id).header(HttpHeaders.AUTHORIZATION, hr))
+        // 承認者は経理担当（人事担当は承認できない）
+        assertThat(notificationTypes("keiri")).containsExactly("approval.requested");
+        assertThat(notificationTypes("hr")).isEmpty();
+        mvc.perform(get("/api/approvals/" + id).header(HttpHeaders.AUTHORIZATION, keiri))
                 .andExpect(jsonPath("$.snapshot.accountNumber").value("1234564"))
                 // 名義は変換、口座番号は 7 桁
                 .andExpect(jsonPath("$.payload.accountHolder").value("タナカ ケンタ"))
                 .andExpect(jsonPath("$.payload.accountNumber").value("0000765"));
-        act(hr, id, "approve", null).andExpect(status().isOk());
+        act(keiri, id, "approve", null).andExpect(status().isOk());
         var account = me("bank-account");
         assertThat(JsonPath.<String>read(account, "$.accountNumber")).isEqualTo("0000765");
         assertThat(JsonPath.<String>read(account, "$.bankName")).isEqualTo("三菱ＵＦＪ銀行");

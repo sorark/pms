@@ -29,7 +29,9 @@ function useCreditLimitFields(): FieldConfig<CreditLimitFormValues>[] {
       label: t('creditLimit.newLimit'),
       type: 'amount',
       currency: (v) => v.currency ?? money.defaultCurrency,
-      description: t('creditLimit.newLimitHint'),
+      // 说明随输入变化：空着时提醒承认后会取消额度
+      description: (v) =>
+        v.creditLimit ? t('creditLimit.newLimitHint') : t('creditLimit.removeHint'),
     },
     { name: 'reason', label: t('creditLimit.reason'), type: 'textarea' },
   ]

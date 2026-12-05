@@ -53,7 +53,7 @@ class BankAccountChangeApproval implements ApprovalHandler<BankAccountChange> {
 
     @Override
     public List<ApprovalStepDef> route(BankAccountChange p, Applicant applicant) {
-        return List.of(ApprovalStepDef.permission("approval.step.hr", PmsPermissions.EMPLOYEE_BANK));
+        return List.of(ApprovalStepDef.permission("approval.step.accounting", PmsPermissions.EMPLOYEE_BANK));
     }
 
     @Override

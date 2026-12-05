@@ -14,6 +14,7 @@ import type {
 import type { Position, PositionFormValues } from '@/types/position'
 import { bankSnapshot, db, employeeStatus, profileSnapshot, sameValues, system } from '@/mocks/db'
 import { MESSAGES } from '@/mocks/messages'
+import { roleRuleHandlers } from '@/mocks/role-rule-handlers'
 
 const API = '*/api'
 
@@ -195,6 +196,8 @@ export const handlers = [
       return mockError(request, MESSAGES.deptHasChildren, 409)
     if (db.employees.some((e) => e.deptId === before.id))
       return mockError(request, MESSAGES.deptHasEmployees, 409)
+    if (db.roleRules.some((r) => r.deptId === before.id))
+      return mockError(request, MESSAGES.deptInRoleRule, 409)
     db.depts = db.depts.filter((d) => d.id !== before.id)
     system.audit(request, {
       action: 'dept.delete',
@@ -264,6 +267,8 @@ export const handlers = [
     if (conflict) return conflict
     if (db.employees.some((e) => e.positionId === before.id))
       return mockError(request, MESSAGES.positionInUse, 409)
+    if (db.roleRules.some((r) => r.positionId === before.id))
+      return mockError(request, MESSAGES.positionInRoleRule, 409)
     db.positions = db.positions.filter((p) => p.id !== before.id)
     system.audit(request, {
       action: 'position.delete',
@@ -273,6 +278,8 @@ export const handlers = [
     })
     return new HttpResponse(null, { status: 204 })
   }),
+
+  ...roleRuleHandlers,
 
   // ---------- 社員 ----------
   http.get(`${API}/employees`, async ({ request }) => {

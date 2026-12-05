@@ -37,69 +37,72 @@ class BankAccountApiTest extends ApiTestSupport {
 
     @Test
     void onlyBankPermissionCanSeeAccountsAndEmployeeApiDoesNotIncludeThem() throws Exception {
-        var hr = login("hr", "viewer123");
+        var keiri = login("keiri", "viewer123");
         var viewer = login("viewer", "viewer123");
-        var id = employeeId("E0001", hr);
+        var id = employeeId("E0001", keiri);
 
         mvc.perform(get(url(id)).header(HttpHeaders.AUTHORIZATION, viewer)).andExpect(status().isForbidden());
-        mvc.perform(get(url(id)).header(HttpHeaders.AUTHORIZATION, hr))
+        // 人事担当は社員情報のみ（口座は財務経理部の経理担当）
+        var hrOnly = login("hr", "viewer123");
+        mvc.perform(get(url(id)).header(HttpHeaders.AUTHORIZATION, hrOnly)).andExpect(status().isForbidden());
+        mvc.perform(get(url(id)).header(HttpHeaders.AUTHORIZATION, keiri))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.bankCode").value("0001"))
                 .andExpect(jsonPath("$.accountNumber").value("1234560"))
                 .andExpect(jsonPath("$.accountHolder").value("ヤマダ タロウ"));
         // 社員の詳細には口座を含めない
-        mvc.perform(get("/api/employees/" + id).header(HttpHeaders.AUTHORIZATION, hr))
+        mvc.perform(get("/api/employees/" + id).header(HttpHeaders.AUTHORIZATION, keiri))
                 .andExpect(jsonPath("$.bankCode").doesNotExist())
                 .andExpect(jsonPath("$.accountNumber").doesNotExist());
     }
 
     @Test
     void registerChangeAndDeleteWithOptimisticLock() throws Exception {
-        var hr = login("hr", "viewer123");
-        var id = employeeId("E0007", hr);
-        mvc.perform(get(url(id)).header(HttpHeaders.AUTHORIZATION, hr)).andExpect(status().isNoContent());
+        var keiri = login("keiri", "viewer123");
+        var id = employeeId("E0007", keiri);
+        mvc.perform(get(url(id)).header(HttpHeaders.AUTHORIZATION, keiri)).andExpect(status().isNoContent());
 
         // 登録：口座番号は 7 桁に、名義の平仮名・半角カナ・全角空白は全角カタカナ・半角空白に
         var created = body(put(url(id))
-                .header(HttpHeaders.AUTHORIZATION, hr)
+                .header(HttpHeaders.AUTHORIZATION, keiri)
                 .header(HttpHeaders.ACCEPT_LANGUAGE, "zh-CN")
                 .contentType("application/json")
                 .content(account("123", "すずき　ｲﾁﾛｳ", "")));
-        mvc.perform(get(url(id)).header(HttpHeaders.AUTHORIZATION, hr))
+        mvc.perform(get(url(id)).header(HttpHeaders.AUTHORIZATION, keiri))
                 .andExpect(jsonPath("$.accountNumber").value("0000123"))
                 .andExpect(jsonPath("$.accountHolder").value("スズキ イチロウ"))
                 .andExpect(jsonPath("$.accountType").value("ordinary"))
-                .andExpect(jsonPath("$.updatedByName").value("佐藤 花子"));
+                .andExpect(jsonPath("$.updatedByName").value("加藤 由美"));
         int version = JsonPath.read(created, "$.version");
 
         // 他の人が先に登録していた（version なし）
-        mvc.perform(json(put(url(id)), hr, account("1", "スズキ イチロウ", ""))).andExpect(status().isConflict());
-        mvc.perform(json(put(url(id)), hr, account("7654321", "スズキ イチロウ", ",\"version\":" + version)))
+        mvc.perform(json(put(url(id)), keiri, account("1", "スズキ イチロウ", ""))).andExpect(status().isConflict());
+        mvc.perform(json(put(url(id)), keiri, account("7654321", "スズキ イチロウ", ",\"version\":" + version)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.accountNumber").value("7654321"))
                 .andExpect(jsonPath("$.version").value(version + 1));
         // 古い version
-        mvc.perform(json(put(url(id)), hr, account("1111111", "スズキ イチロウ", ",\"version\":" + version)))
+        mvc.perform(json(put(url(id)), keiri, account("1111111", "スズキ イチロウ", ",\"version\":" + version)))
                 .andExpect(status().isConflict());
 
-        mvc.perform(delete(url(id)).param("version", String.valueOf(version)).header(HttpHeaders.AUTHORIZATION, hr))
+        mvc.perform(delete(url(id)).param("version", String.valueOf(version)).header(HttpHeaders.AUTHORIZATION, keiri))
                 .andExpect(status().isConflict());
         mvc.perform(delete(url(id))
                         .param("version", String.valueOf(version + 1))
-                        .header(HttpHeaders.AUTHORIZATION, hr))
+                        .header(HttpHeaders.AUTHORIZATION, keiri))
                 .andExpect(status().isNoContent());
-        mvc.perform(get(url(id)).header(HttpHeaders.AUTHORIZATION, hr)).andExpect(status().isNoContent());
+        mvc.perform(get(url(id)).header(HttpHeaders.AUTHORIZATION, keiri)).andExpect(status().isNoContent());
         // 削除後に再登録できる（部分ユニークインデックス）
-        mvc.perform(json(put(url(id)), hr, account("1", "スズキ イチロウ", ""))).andExpect(status().isOk());
+        mvc.perform(json(put(url(id)), keiri, account("1", "スズキ イチロウ", ""))).andExpect(status().isOk());
     }
 
     @Test
     void validatesCodesNumberAndHolder() throws Exception {
-        var hr = login("hr", "viewer123");
-        var id = employeeId("E0007", hr);
+        var keiri = login("keiri", "viewer123");
+        var id = employeeId("E0007", keiri);
         mvc.perform(json(
                         put(url(id)),
-                        hr,
+                        keiri,
                         ACCOUNT.replace("\"0001\"", "\"12\"")
                                 .replace("\"001\"", "\"1\"")
                                 .formatted("12345678", "スズキ", "")))
@@ -108,28 +111,28 @@ class BankAccountApiTest extends ApiTestSupport {
                 .andExpect(jsonPath("$.fieldErrors.branchCode").exists())
                 .andExpect(jsonPath("$.fieldErrors.accountNumber").exists());
         // 漢字は使えない
-        mvc.perform(json(put(url(id)), hr, account("1", "鈴木 一郎", "")))
+        mvc.perform(json(put(url(id)), keiri, account("1", "鈴木 一郎", "")))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.fieldErrors.accountHolder").exists());
     }
 
     @Test
     void notifiesTheEmployeeWhenSomeoneElseChangesTheAccount() throws Exception {
-        var hr = login("hr", "viewer123");
+        var keiri = login("keiri", "viewer123");
         var viewer = login("viewer", "viewer123"); // E0005 にログインユーザー viewer が紐付いている
-        var id = employeeId("E0005", hr);
-        int version = JsonPath.read(body(get(url(id)).header(HttpHeaders.AUTHORIZATION, hr)), "$.version");
+        var id = employeeId("E0005", keiri);
+        int version = JsonPath.read(body(get(url(id)).header(HttpHeaders.AUTHORIZATION, keiri)), "$.version");
 
-        mvc.perform(json(put(url(id)), hr, account("1", "タナカ ケンタ", ",\"version\":" + version)))
+        mvc.perform(json(put(url(id)), keiri, account("1", "タナカ ケンタ", ",\"version\":" + version)))
                 .andExpect(status().isOk());
 
         mvc.perform(get("/api/notifications")
                         .header(HttpHeaders.AUTHORIZATION, viewer)
                         .header(HttpHeaders.ACCEPT_LANGUAGE, "ja"))
                 .andExpect(jsonPath("$.total").value(1))
-                .andExpect(jsonPath("$.list[0].title").value("佐藤 花子 さんがあなたの振込口座を変更しました。心当たりがない場合は管理者に連絡してください。"));
+                .andExpect(jsonPath("$.list[0].title").value("加藤 由美 さんがあなたの振込口座を変更しました。心当たりがない場合は管理者に連絡してください。"));
         // メールも送る（システムタスク）
-        mvc.perform(get("/api/notifications/unread-count").header(HttpHeaders.AUTHORIZATION, hr))
+        mvc.perform(get("/api/notifications/unread-count").header(HttpHeaders.AUTHORIZATION, keiri))
                 .andExpect(jsonPath("$.count").value(0));
         org.assertj.core.api.Assertions.assertThat(
                         jdbc.sql("select count(*) from sys.job where type = 'raku.mail' and created_by is null")

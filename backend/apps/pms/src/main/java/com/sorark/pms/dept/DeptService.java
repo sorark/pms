@@ -3,6 +3,7 @@ package com.sorark.pms.dept;
 import com.sorark.pms.dept.DeptDtos.DeptRequest;
 import com.sorark.pms.dept.DeptDtos.DeptResponse;
 import com.sorark.pms.employee.EmployeeRepository;
+import com.sorark.pms.rolerule.RoleRuleRepository;
 import com.sorark.raku.core.error.ApiException;
 import com.sorark.raku.core.error.OptimisticLock;
 import com.sorark.raku.system.user.UserNames;
@@ -21,11 +22,17 @@ public class DeptService {
 
     private final DeptRepository repository;
     private final EmployeeRepository employees;
+    private final RoleRuleRepository roleRules;
     private final UserNames userNames;
 
-    public DeptService(DeptRepository repository, EmployeeRepository employees, UserNames userNames) {
+    public DeptService(
+            DeptRepository repository,
+            EmployeeRepository employees,
+            RoleRuleRepository roleRules,
+            UserNames userNames) {
         this.repository = repository;
         this.employees = employees;
+        this.roleRules = roleRules;
         this.userNames = userNames;
     }
 
@@ -84,6 +91,7 @@ public class DeptService {
         OptimisticLock.check(version, dept.getVersion());
         if (repository.existsByParentId(id)) throw ApiException.conflict("error.deptHasChildren");
         if (employees.existsByDeptId(id)) throw ApiException.conflict("error.deptHasEmployees");
+        if (roleRules.existsByDeptId(id)) throw ApiException.conflict("error.deptInRoleRule");
         repository.delete(dept);
     }
 

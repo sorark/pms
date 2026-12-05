@@ -179,7 +179,11 @@ export function SchemaForm<S extends AnySchema>({
                           )}
                         </FormControl>
                         {config.description && (
-                          <FormDescription>{config.description}</FormDescription>
+                          <FormDescription>
+                            {typeof config.description === 'function'
+                              ? config.description(values)
+                              : config.description}
+                          </FormDescription>
                         )}
                         <FormMessage />
                       </FormItem>

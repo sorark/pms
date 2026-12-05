@@ -33,6 +33,7 @@ const ja = {
     current: '現在の限度額',
     newLimit: '変更後の限度額',
     newLimitHint: '空欄にすると限度額なしになります',
+    removeHint: '未入力のため、承認されると限度額なしになります',
     reason: '申請理由',
     submit: '申請する',
     applied: '申請しました。承認をお待ちください',

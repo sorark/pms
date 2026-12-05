@@ -14,6 +14,9 @@ import com.sorark.pms.employee.EmployeeType;
 import com.sorark.pms.employee.Gender;
 import com.sorark.pms.position.Position;
 import com.sorark.pms.position.PositionRepository;
+import com.sorark.pms.rolerule.RoleRule;
+import com.sorark.pms.rolerule.RoleRuleRepository;
+import com.sorark.pms.rolerule.RuleConditions;
 import com.sorark.raku.system.permission.SystemPermissions;
 import com.sorark.raku.system.role.Role;
 import com.sorark.raku.system.role.RoleRepository;
@@ -22,6 +25,7 @@ import com.sorark.raku.system.user.SysUser;
 import com.sorark.raku.system.user.SysUserRepository;
 import com.sorark.raku.system.user.UserStatus;
 import java.time.LocalDate;
+import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -39,7 +43,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * 空库时写入开发用的演示数据（与前端 MSW mock 数据一致）：部署、役職、社員、角色（manager / viewer）与演示账号。
+ * 空库时写入开发用的演示数据（与前端 MSW mock 数据一致）：部署、役職、社員、角色与权限规则、演示账号。
  * 超级管理员 admin 由框架的 AdminBootstrap 创建。生产环境 APP_DEMO_DATA=false。
  */
 @Component
@@ -72,7 +76,7 @@ public class DemoDataInitializer implements ApplicationRunner {
                     "ヤマダ タロウ",
                     "Taro Yamada",
                     Gender.MALE,
-                    "DEV",
+                    "HQ",
                     "P10",
                     "2010-04-01",
                     null,
@@ -85,8 +89,8 @@ public class DemoDataInitializer implements ApplicationRunner {
                     "サトウ ハナコ",
                     "Hanako Sato",
                     Gender.FEMALE,
-                    "ADM",
-                    "P10",
+                    "HR",
+                    "P50",
                     "2012-04-01",
                     null,
                     null,
@@ -98,8 +102,8 @@ public class DemoDataInitializer implements ApplicationRunner {
                     "スズキ イチロウ",
                     "Ichiro Suzuki",
                     Gender.MALE,
-                    "DEV1",
-                    "P20",
+                    "SS",
+                    "P40",
                     "2015-04-01",
                     null,
                     null,
@@ -111,8 +115,8 @@ public class DemoDataInitializer implements ApplicationRunner {
                     "タカハシ ミサキ",
                     "Misaki Takahashi",
                     Gender.FEMALE,
-                    "DEV2",
-                    "P20",
+                    "SS2",
+                    "P60",
                     "2016-04-01",
                     null,
                     null,
@@ -124,8 +128,8 @@ public class DemoDataInitializer implements ApplicationRunner {
                     "タナカ ケンタ",
                     "Kenta Tanaka",
                     Gender.MALE,
-                    "DEV1",
-                    "P30",
+                    "SS1",
+                    "P70",
                     "2018-04-01",
                     null,
                     null,
@@ -137,8 +141,8 @@ public class DemoDataInitializer implements ApplicationRunner {
                     "イトウ サクラ",
                     "Sakura Ito",
                     Gender.FEMALE,
-                    "SALES",
-                    "P20",
+                    "GA",
+                    "P60",
                     "2017-10-01",
                     null,
                     null,
@@ -150,8 +154,8 @@ public class DemoDataInitializer implements ApplicationRunner {
                     "ワタナベ ショウ",
                     "Sho Watanabe",
                     Gender.MALE,
-                    "DEV2",
-                    "P40",
+                    "SS2",
+                    "P80",
                     "2021-04-01",
                     null,
                     null,
@@ -163,8 +167,8 @@ public class DemoDataInitializer implements ApplicationRunner {
                     "ナカムラ アイ",
                     "Ai Nakamura",
                     Gender.FEMALE,
-                    "DEV1",
-                    "P40",
+                    "SS1",
+                    "P80",
                     "2022-04-01",
                     null,
                     null,
@@ -176,8 +180,8 @@ public class DemoDataInitializer implements ApplicationRunner {
                     "コバヤシ ダイスケ",
                     "Daisuke Kobayashi",
                     Gender.MALE,
-                    "DEV2",
-                    "P40",
+                    "AI",
+                    "P80",
                     "2023-07-01",
                     null,
                     null,
@@ -189,8 +193,8 @@ public class DemoDataInitializer implements ApplicationRunner {
                     "カトウ ユミ",
                     "Yumi Kato",
                     Gender.FEMALE,
-                    "ADM",
-                    "P40",
+                    "FIN",
+                    "P80",
                     "2024-01-15",
                     null,
                     null,
@@ -202,8 +206,8 @@ public class DemoDataInitializer implements ApplicationRunner {
                     "キムラ ユウコ",
                     "Yuko Kimura",
                     Gender.FEMALE,
-                    "SALES",
-                    "P40",
+                    "DS",
+                    "P80",
                     "2019-04-01",
                     "2025-03-31",
                     null,
@@ -215,7 +219,7 @@ public class DemoDataInitializer implements ApplicationRunner {
                     "ヨシダ タクヤ",
                     "Takuya Yoshida",
                     Gender.MALE,
-                    "DEV1",
+                    "SS1",
                     null,
                     "2024-04-01",
                     null,
@@ -228,7 +232,7 @@ public class DemoDataInitializer implements ApplicationRunner {
                     "ヤマモト ナオキ",
                     "Naoki Yamamoto",
                     Gender.MALE,
-                    "DEV1",
+                    "SS1",
                     null,
                     "2025-01-06",
                     null,
@@ -241,7 +245,7 @@ public class DemoDataInitializer implements ApplicationRunner {
                     "マツモト メグミ",
                     "Megumi Matsumoto",
                     Gender.FEMALE,
-                    "DEV2",
+                    "SS2",
                     null,
                     "2025-04-01",
                     null,
@@ -254,7 +258,7 @@ public class DemoDataInitializer implements ApplicationRunner {
                     "イノウエ リョウ",
                     "Ryo Inoue",
                     Gender.MALE,
-                    "DEV2",
+                    "DS",
                     null,
                     "2025-10-01",
                     null,
@@ -267,7 +271,7 @@ public class DemoDataInitializer implements ApplicationRunner {
                     "ハヤシ マサト",
                     "Masato Hayashi",
                     Gender.MALE,
-                    "DEV1",
+                    "SS1",
                     null,
                     "2024-01-09",
                     "2025-06-30",
@@ -280,6 +284,7 @@ public class DemoDataInitializer implements ApplicationRunner {
     private final EmployeeBankAccountRepository bankAccounts;
     private final SysUserRepository users;
     private final RoleRepository roles;
+    private final RoleRuleRepository roleRules;
     private final PasswordPolicy passwordPolicy;
     private final String viewerPassword;
 
@@ -290,6 +295,7 @@ public class DemoDataInitializer implements ApplicationRunner {
             EmployeeBankAccountRepository bankAccounts,
             SysUserRepository users,
             RoleRepository roles,
+            RoleRuleRepository roleRules,
             PasswordPolicy passwordPolicy,
             @Value("${app.demo-data.viewer-password}") String viewerPassword) {
         this.depts = depts;
@@ -298,6 +304,7 @@ public class DemoDataInitializer implements ApplicationRunner {
         this.bankAccounts = bankAccounts;
         this.users = users;
         this.roles = roles;
+        this.roleRules = roleRules;
         this.passwordPolicy = passwordPolicy;
         this.viewerPassword = viewerPassword;
     }
@@ -309,18 +316,29 @@ public class DemoDataInitializer implements ApplicationRunner {
 
         var dept = new HashMap<String, UUID>();
         var hq = save(dept, null, "HQ", "本社", 0);
-        save(dept, hq, "ADM", "管理部", 1);
-        save(dept, hq, "SALES", "営業部", 2);
-        var dev = save(dept, hq, "DEV", "開発本部", 3);
-        save(dept, dev, "DEV1", "開発第一部", 1);
-        save(dept, dev, "DEV2", "開発第二部", 2);
+        var adm = save(dept, hq, "ADM", "管理本部", 1);
+        save(dept, adm, "FIN", "財務経理部", 1);
+        save(dept, adm, "GA", "総務部", 2);
+        save(dept, adm, "HR", "人事部", 3);
+        var biz = save(dept, hq, "BIZ", "事業本部", 2);
+        var ss = save(dept, biz, "SS", "システムソリューション事業部", 1);
+        save(dept, ss, "SS1", "第一開発部", 1);
+        save(dept, ss, "SS2", "第二開発部", 2);
+        save(dept, biz, "DS", "デジタルサービス事業部", 2);
+        save(dept, biz, "AI", "AIソリューション事業部", 3);
+        save(dept, biz, "BD", "事業推進部", 9);
 
+        // 役職：sort が小さいほど上位（権限ルールの「○○以上」に使う）
         var position = new HashMap<String, UUID>();
         for (var p : List.of(
-                new String[] {"P10", "部長", "10"},
-                new String[] {"P20", "課長", "20"},
-                new String[] {"P30", "主任", "30"},
-                new String[] {"P40", "一般", "40"})) {
+                new String[] {"P10", "代表取締役社長", "10"},
+                new String[] {"P20", "取締役", "20"},
+                new String[] {"P30", "本部長", "30"},
+                new String[] {"P40", "事業部長", "40"},
+                new String[] {"P50", "部長", "50"},
+                new String[] {"P60", "課長", "60"},
+                new String[] {"P70", "主任", "70"},
+                new String[] {"P80", "一般", "80"})) {
             position.put(
                     p[0],
                     positions
@@ -328,21 +346,55 @@ public class DemoDataInitializer implements ApplicationRunner {
                             .getId());
         }
 
-        var manager = roles.save(new Role(
-                "manager",
+        // 角色：viewer 以外は権限ルールで自動付与する
+        var staff = roles.save(new Role("staff", "一般社員", "正社員・契約社員の共通権限（権限ルールで付与）", Set.of()));
+        var deptHead = roles.save(new Role("dept_head", "部門長", "部長以上（権限ルールで付与）", Set.of(PmsPermissions.EMPLOYEE_VIEW)));
+        var hr = roles.save(new Role(
+                "hr",
                 "人事担当",
-                "社員・部署・役職を管理できる",
+                "社員・部署・役職を管理できる（人事部に権限ルールで付与）",
                 Set.of(
                         PmsPermissions.EMPLOYEE_VIEW,
                         PmsPermissions.EMPLOYEE_EDIT,
-                        PmsPermissions.EMPLOYEE_BANK,
                         PmsPermissions.DEPT_EDIT,
                         PmsPermissions.POSITION_EDIT,
                         SystemPermissions.USER_VIEW)));
-        var viewer = roles.save(new Role("viewer", "閲覧者", "社員を閲覧のみ", Set.of(PmsPermissions.EMPLOYEE_VIEW)));
+        var accounting = roles.save(new Role(
+                "accounting",
+                "経理担当",
+                "振込口座の参照・変更・変更申請の承認（財務経理部に権限ルールで付与）",
+                Set.of(PmsPermissions.EMPLOYEE_VIEW, PmsPermissions.EMPLOYEE_BANK)));
+        var sysops = roles.save(new Role(
+                "sysops",
+                "システム運用担当",
+                "ユーザー・ロール・権限ルール・操作ログ・ジョブの管理（総務部に権限ルールで付与）",
+                Set.of(
+                        SystemPermissions.USER_VIEW,
+                        SystemPermissions.USER_EDIT,
+                        SystemPermissions.ROLE_VIEW,
+                        SystemPermissions.ROLE_EDIT,
+                        SystemPermissions.AUDIT_VIEW,
+                        SystemPermissions.JOB_VIEW,
+                        SystemPermissions.JOB_EDIT,
+                        SystemPermissions.APPROVAL_VIEW)));
+        var executive =
+                roles.save(new Role("executive", "経営層", "取締役以上（権限ルールで付与）", Set.of(PmsPermissions.EMPLOYEE_VIEW)));
+        var viewer = roles.save(new Role("viewer", "閲覧者", "社員を閲覧のみ（手動で付与）", Set.of(PmsPermissions.EMPLOYEE_VIEW)));
+
+        rule(null, false, null, false, EnumSet.of(EmployeeType.REGULAR, EmployeeType.CONTRACT), staff, "全正社員・契約社員");
+        rule(null, false, position.get("P50"), true, null, deptHead, null);
+        rule(null, false, position.get("P20"), true, null, executive, null);
+        rule(dept.get("HR"), true, null, false, null, hr, null);
+        rule(dept.get("FIN"), true, null, false, null, accounting, null);
+        rule(dept.get("GA"), true, null, false, null, sysops, null);
+
         var accounts = Map.of(
-                "E0002", user("hr", "佐藤 花子", manager),
-                "E0005", user("viewer", "田中 健太", viewer));
+                "E0002", user("hr", "佐藤 花子", List.of()),
+                "E0005", user("viewer", "田中 健太", List.of(viewer.getId())),
+                "E0003", user("bucho", "鈴木 一郎", List.of()),
+                "E0006", user("sysops", "伊藤 さくら", List.of()),
+                "E0008", user("member", "中村 愛", List.of()),
+                "E0010", user("keiri", "加藤 由美", List.of()));
 
         for (int i = 0; i < EMPLOYEES.size(); i++) {
             var d = EMPLOYEES.get(i);
@@ -373,7 +425,10 @@ public class DemoDataInitializer implements ApplicationRunner {
                     null)));
             if (i < 6) bankAccounts.save(new EmployeeBankAccount(saved.getId(), demoBankAccount(i, d.kana())));
         }
-        log.info("Demo data created: 6 departments, 4 positions, {} employees, accounts hr / viewer", EMPLOYEES.size());
+        log.info(
+                "Demo data created: {} departments, 8 positions, {} employees, role rules, accounts hr / viewer / bucho / sysops / member / keiri",
+                dept.size(),
+                EMPLOYEES.size());
     }
 
     /** 演示用の振込口座（先頭の 6 人） */
@@ -395,9 +450,21 @@ public class DemoDataInitializer implements ApplicationRunner {
         return id;
     }
 
-    private SysUser user(String username, String name, Role role) {
+    private SysUser user(String username, String name, List<UUID> roleIds) {
         var u = new SysUser(username, passwordPolicy.encode(viewerPassword), name, UserStatus.ACTIVE);
-        u.update(name, username + "@example.com", null, List.of(role.getId()), UserStatus.ACTIVE);
+        u.update(name, username + "@example.com", null, roleIds, UserStatus.ACTIVE);
         return users.save(u);
+    }
+
+    private void rule(
+            UUID deptId,
+            boolean includeChildren,
+            UUID positionId,
+            boolean andAbove,
+            Set<EmployeeType> types,
+            Role role,
+            String note) {
+        roleRules.save(new RoleRule(
+                new RuleConditions(deptId, includeChildren, positionId, andAbove, types), role.getId(), note));
     }
 }
