@@ -1,4 +1,11 @@
-import { BadgeIcon, BuildingIcon, IdCardIcon, SettingsIcon, UsersIcon } from 'lucide-react'
+import {
+  BadgeIcon,
+  BuildingIcon,
+  CircleUserRoundIcon,
+  IdCardIcon,
+  SettingsIcon,
+  UsersIcon,
+} from 'lucide-react'
 import type { MenuItem } from '@sorark/raku/layout'
 import { systemMenuItems, type SystemMenuKey } from '@sorark/raku/system'
 import type { AppMessages } from '@/i18n/locales/zh-CN'
@@ -8,6 +15,8 @@ type MenuKey = `menu.${keyof AppMessages['menu'] & string}` | SystemMenuKey
 
 /** 侧边栏菜单 & 面包屑数据源：新增页面后在这里登记 */
 export const menu: MenuItem<MenuKey>[] = [
+  // 本人的社員信息（登录即可）
+  { title: 'menu.myPage', to: '/me', icon: CircleUserRoundIcon },
   {
     title: 'menu.personnel',
     icon: UsersIcon,

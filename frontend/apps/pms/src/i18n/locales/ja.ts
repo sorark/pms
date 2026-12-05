@@ -7,6 +7,7 @@ const ja = {
       '開発用ユーザー admin / admin123、hr / viewer123（人事）、viewer / viewer123（閲覧）',
   },
   menu: {
+    myPage: 'マイページ',
     personnel: '人員管理',
     employees: '社員',
     depts: '部署',
@@ -103,6 +104,16 @@ const ja = {
     types: { regular: '正社員', contract: '契約社員', freelance: '個人事業主', partner: 'BP' },
     genders: { male: '男性', female: '女性', other: 'その他' },
     statuses: { active: '在籍', retired: '退職' },
+  },
+  me: {
+    title: 'マイページ',
+    description:
+      '電話番号・住所などの連絡先は直接変更できます（変更すると人事担当者に通知されます）。その他の情報の変更は人事担当者に連絡してください',
+    notLinked: 'このユーザーには社員情報が紐付けられていません。人事担当者に連絡してください',
+    editContact: '連絡先の変更',
+    editContactDescription: '保存すると人事担当者に通知されます',
+    bankAccountDescription:
+      '給与振込・報酬支払に使用します。変更が必要な場合は人事担当者に連絡してください',
   },
   bankAccount: {
     title: '振込口座',

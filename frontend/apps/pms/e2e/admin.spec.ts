@@ -285,3 +285,39 @@ test('振込口座：人事担当が登録・変更すると本人に通知、�
   await expect(page.getByRole('heading', { name: '田中 健太' })).toBeVisible()
   await expect(page.getByTestId('bank-account')).toHaveCount(0)
 })
+
+test('マイページ：本人が連絡先を変更すると人事担当に通知、口座は参照のみ', async ({ page }) => {
+  await login(page, 'viewer', 'viewer123')
+  await nav(page).getByRole('link', { name: '我的信息' }).click()
+  await expect(page.getByRole('heading', { name: '我的信息' })).toBeVisible()
+  await expect(page.getByText('E0005')).toBeVisible()
+  const bank = page.getByTestId('my-bank-account')
+  await expect(bank.getByText('1234564')).toBeVisible()
+  await expect(bank.getByRole('button')).toHaveCount(0)
+
+  const contact = page.getByTestId('my-contact')
+  await contact.getByRole('button', { name: '编辑' }).click()
+  const dialog = page.getByRole('dialog', { name: '修改联系方式' })
+  await dialog.getByLabel('邮政编码').fill('1000001')
+  await dialog.getByLabel('最近车站').fill('東京')
+  await dialog.getByRole('button', { name: '确定' }).click()
+  await expect(dialog).toBeHidden()
+  await expect(contact.getByText('100-0001')).toBeVisible()
+
+  // 人事担当（employee:edit）に通知。リンクで社員詳細へ
+  await page.getByRole('button', { name: '用户菜单' }).click()
+  await page.getByRole('menuitem', { name: '退出登录' }).click()
+  await page.getByLabel('用户名').fill('hr')
+  await page.getByLabel('密码').fill('viewer123')
+  await page.getByRole('button', { name: '登录' }).click()
+  await page.getByRole('button', { name: '通知（1 条未读）' }).click()
+  await page.getByText('田中 健太 修改了联系方式').click()
+  await expect(page.getByRole('heading', { name: '田中 健太' })).toBeVisible()
+  await expect(page.getByText('100-0001')).toBeVisible()
+})
+
+test('マイページ：社員が紐付いていないユーザーには案内を表示', async ({ page }) => {
+  await login(page)
+  await nav(page).getByRole('link', { name: '我的信息' }).click()
+  await expect(page.getByText('当前用户没有关联社员信息。如需使用请联系人事负责人')).toBeVisible()
+})

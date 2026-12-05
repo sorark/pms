@@ -1,0 +1,184 @@
+import { createFileRoute } from '@tanstack/react-router'
+import { PencilIcon, UserRoundXIcon } from 'lucide-react'
+import { useState, type ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
+import { ApiError } from '@sorark/raku/core'
+import {
+  Descriptions,
+  EnumTag,
+  ModalForm,
+  PageContainer,
+  SectionTitle,
+  type DescriptionItem,
+} from '@sorark/raku/pro'
+import { Button } from '@sorark/raku/ui/button'
+import { Card, CardContent, CardDescription, CardHeader } from '@sorark/raku/ui/card'
+import { Skeleton } from '@sorark/raku/ui/skeleton'
+import { useEmployeeLabels } from '@/components/employee/use-employee-labels'
+import { useMyBankAccount, useMyEmployee, useUpdateMyContact } from '@/services/me'
+import { BANK_ACCOUNT_TYPES, type BankAccount } from '@/types/bank-account'
+import { myContactSchema, type MyEmployee } from '@/types/employee'
+
+/** マイページ：登录即可。本人的社員信息、振込口座（只读），联系方式可以直接修改 */
+export const Route = createFileRoute('/_layout/me')({
+  component: MyPage,
+})
+
+function MyPage() {
+  const { t } = useTranslation()
+  const { data: me, isPending, error } = useMyEmployee()
+
+  return (
+    <PageContainer title={t('me.title')} description={me ? t('me.description') : undefined}>
+      {me ? (
+        <Profile me={me} />
+      ) : isPending ? (
+        <Skeleton className="h-96" />
+      ) : (
+        <Card>
+          <CardContent className="flex flex-col items-center gap-3 py-10 text-center text-sm text-muted-foreground">
+            <UserRoundXIcon className="size-8" />
+            {error instanceof ApiError && error.status === 404 ? t('me.notLinked') : error?.message}
+          </CardContent>
+        </Card>
+      )}
+    </PageContainer>
+  )
+}
+
+function Section({
+  title,
+  description,
+  extra,
+  items,
+  testId,
+}: {
+  title: string
+  description?: string
+  extra?: ReactNode
+  items: DescriptionItem[]
+  testId?: string
+}) {
+  return (
+    <Card className="gap-4" data-testid={testId}>
+      <CardHeader className="flex flex-wrap items-start justify-between gap-2">
+        <div className="space-y-1.5">
+          <SectionTitle as="h2" className="text-base">
+            {title}
+          </SectionTitle>
+          {description && <CardDescription>{description}</CardDescription>}
+        </div>
+        {extra}
+      </CardHeader>
+      <CardContent>
+        <Descriptions items={items} columns={2} />
+      </CardContent>
+    </Card>
+  )
+}
+
+function Profile({ me }: { me: MyEmployee }) {
+  const { t } = useTranslation()
+  const { f, typeMap, statusMap, genderLabel } = useEmployeeLabels()
+  const [editing, setEditing] = useState(false)
+  const update = useUpdateMyContact()
+
+  return (
+    <div className="grid gap-4 lg:grid-cols-2">
+      <Section
+        title={t('employee.sections.basic')}
+        items={[
+          { label: f.code, value: me.code },
+          { label: f.type, value: <EnumTag value={me.type} map={typeMap} /> },
+          { label: f.name, value: me.name },
+          { label: f.nameKana, value: me.nameKana },
+          { label: f.nameRomaji, value: me.nameRomaji ?? '-' },
+          { label: f.gender, value: genderLabel(me.gender) },
+          { label: f.birthDate, value: me.birthDate ?? '-' },
+        ]}
+      />
+      <Section
+        title={t('employee.sections.affiliation')}
+        items={[
+          { label: f.dept, value: me.deptName ?? '-' },
+          { label: f.position, value: me.positionName ?? '-' },
+          { label: f.company, value: me.company ?? '-' },
+          { label: f.status, value: <EnumTag value={me.status} map={statusMap} /> },
+          { label: f.hireDate, value: me.hireDate },
+          { label: f.retireDate, value: me.retireDate ?? '-' },
+        ]}
+      />
+      <Section
+        title={t('employee.sections.contact')}
+        testId="my-contact"
+        extra={
+          <Button variant="outline" size="sm" onClick={() => setEditing(true)}>
+            <PencilIcon />
+            {t('common.edit')}
+          </Button>
+        }
+        items={[
+          { label: f.email, value: me.email ?? '-' },
+          { label: f.phone, value: me.phone ?? '-' },
+          { label: f.postalCode, value: me.postalCode ?? '-' },
+          { label: f.nearestStation, value: me.nearestStation ?? '-' },
+          { label: f.address, value: me.address ?? '-', span: 2 },
+        ]}
+      />
+      <MyBankAccount />
+
+      <ModalForm
+        title={t('me.editContact')}
+        description={t('me.editContactDescription')}
+        open={editing}
+        onOpenChange={setEditing}
+        schema={myContactSchema}
+        defaultValues={{
+          phone: me.phone ?? '',
+          postalCode: me.postalCode ?? '',
+          address: me.address ?? '',
+          nearestStation: me.nearestStation ?? '',
+          version: me.version,
+        }}
+        fields={[
+          { name: 'phone', label: f.phone, placeholder: '090-1234-5678' },
+          { name: 'postalCode', label: f.postalCode, placeholder: '123-4567' },
+          { name: 'nearestStation', label: f.nearestStation },
+          { name: 'address', label: f.address },
+        ]}
+        onSubmit={(data) => update.mutateAsync(data)}
+      />
+    </div>
+  )
+}
+
+/** 振込口座（只读）。修改需要联系人事负责人 */
+function MyBankAccount() {
+  const { t } = useTranslation()
+  const { data: account, isPending } = useMyBankAccount()
+  const f = (k: string) => t(`bankAccount.fields.${k as 'bank'}`)
+  const typeLabel = (v: string) =>
+    BANK_ACCOUNT_TYPES.includes(v as BankAccount['accountType'])
+      ? t(`bankAccount.types.${v as BankAccount['accountType']}`)
+      : v
+
+  if (isPending) return <Skeleton className="h-40" />
+  return (
+    <Section
+      title={t('bankAccount.title')}
+      description={t('me.bankAccountDescription')}
+      testId="my-bank-account"
+      items={
+        account
+          ? [
+              { label: f('bank'), value: `${account.bankCode} ${account.bankName}` },
+              { label: f('branch'), value: `${account.branchCode} ${account.branchName}` },
+              { label: f('accountType'), value: typeLabel(account.accountType) },
+              { label: f('accountNumber'), value: account.accountNumber },
+              { label: f('accountHolder'), value: account.accountHolder, span: 2 },
+            ]
+          : [{ label: t('bankAccount.title'), value: t('bankAccount.notRegistered') }]
+      }
+    />
+  )
+}

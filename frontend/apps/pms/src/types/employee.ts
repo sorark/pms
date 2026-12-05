@@ -59,6 +59,21 @@ type Flat<T> = { [K in keyof T]: T[K] }
 /** 新建社員时同时创建的登录账号（姓名、邮箱、电话取自社員） */
 const newAccountSchema = userCreateSchema.pick({ username: true, password: true, roleIds: true })
 
+/** 联系方式（社員编辑、本人的マイページ共用） */
+const contactFields = {
+  phone: optionalPattern(/^[0-9+() -]+$/, 'rules.phone', 20),
+  /** 1234567 也可以，提交为 123-4567 */
+  postalCode: z
+    .string()
+    .trim()
+    .overwrite((v) => v.normalize('NFKC'))
+    .refine((v) => !v || /^\d{3}-?\d{4}$/.test(v), zodMsg('rules.postalCode'))
+    .transform((v) => (v ? `${v.slice(0, 3)}-${v.slice(-4)}` : null))
+    .optional(),
+  address: optionalText(200),
+  nearestStation: optionalText(50),
+}
+
 /** 新增 / 编辑表单。规则与后台 EmployeeRequest 的 Bean Validation 一致 */
 export const employeeFormSchema = z
   .object({
@@ -93,17 +108,7 @@ export const employeeFormSchema = z
       .refine((v) => !v || z.email().safeParse(v).success, zodMsg('validation.email'))
       .transform((v) => v || null)
       .optional(),
-    phone: optionalPattern(/^[0-9+() -]+$/, 'rules.phone', 20),
-    /** 1234567 也可以，提交为 123-4567 */
-    postalCode: z
-      .string()
-      .trim()
-      .overwrite((v) => v.normalize('NFKC'))
-      .refine((v) => !v || /^\d{3}-?\d{4}$/.test(v), zodMsg('rules.postalCode'))
-      .transform((v) => (v ? `${v.slice(0, 3)}-${v.slice(-4)}` : null))
-      .optional(),
-    address: optionalText(200),
-    nearestStation: optionalText(50),
+    ...contactFields,
     userId: optionalId,
     note: optionalText(500),
     version: z.number().nullable().optional(),
@@ -171,3 +176,15 @@ export interface EmployeeQuery extends Partial<PageParams> {
   /** 排序 field.asc | field.desc，默认社員コード升序 */
   sort?: string
 }
+
+/** マイページ：本人的社員信息（GET /me/employee） */
+export type MyEmployee = Schemas['MyEmployeeResponse']
+
+/** 本人在マイページ直接修改的联系方式（修改后通知有社員编辑权限的人） */
+export const myContactSchema = z.object({ ...contactFields, version: z.number() })
+export type MyContactValues = z.output<typeof myContactSchema>
+
+export const _myContractCheck: [
+  AssertEqual<MyContactValues, Schemas['MyContactRequest']>,
+  AssertEqual<MyEmployee['type'], EmployeeType>,
+] = [true, true]

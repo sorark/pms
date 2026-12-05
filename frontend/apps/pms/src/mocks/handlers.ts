@@ -3,7 +3,13 @@ import type { AuditFields } from '@sorark/raku/core'
 import { checkVersion, mockError, versionParam } from '@sorark/raku/mocks'
 import type { BankAccountFormValues } from '@/types/bank-account'
 import type { Dept, DeptFormValues } from '@/types/dept'
-import type { Employee, EmployeeAccountValues, EmployeeFormValues } from '@/types/employee'
+import type {
+  Employee,
+  EmployeeAccountValues,
+  EmployeeFormValues,
+  MyContactValues,
+  MyEmployee,
+} from '@/types/employee'
 import type { Position, PositionFormValues } from '@/types/position'
 import { db, employeeStatus, system } from '@/mocks/db'
 import { MESSAGES } from '@/mocks/messages'
@@ -482,6 +488,69 @@ export const handlers = [
     notifyBankAccount(request, employee, 'deleted')
     return new HttpResponse(null, { status: 204 })
   }),
+  // ---------- マイページ（登录即可；本人的社員信息） ----------
+  http.get(`${API}/me/employee`, ({ request }) => {
+    const denied = system.authorize(request)
+    if (denied) return denied
+    const employee = myEmployee(request)
+    if (!employee) return mockError(request, MESSAGES.myEmployeeNotFound, 404)
+    return HttpResponse.json(toMyEmployee(employee))
+  }),
+  http.put(`${API}/me/employee/contact`, async ({ request }) => {
+    const denied = system.authorize(request)
+    if (denied) return denied
+    await delay(200)
+    const before = myEmployee(request)
+    if (!before) return mockError(request, MESSAGES.myEmployeeNotFound, 404)
+    const data = (await request.json()) as MyContactValues
+    const conflict = checkVersion(request, before, data)
+    if (conflict) return conflict
+    const contact = {
+      phone: data.phone ?? null,
+      postalCode: data.postalCode ?? null,
+      address: data.address ?? null,
+      nearestStation: data.nearestStation ?? null,
+    }
+    const changed = (Object.keys(contact) as (keyof typeof contact)[]).some(
+      (k) => (before[k] ?? null) !== contact[k],
+    )
+    const employee: Employee = {
+      ...before,
+      ...contact,
+      version: before.version + 1,
+      ...system.touched(request),
+    }
+    db.employees = db.employees.map((e) => (e.id === before.id ? employee : e))
+    system.audit(request, {
+      action: 'employee.contact.update',
+      targetType: 'employee',
+      targetId: employee.id,
+      before,
+      after: employee,
+    })
+    // 有社員编辑权限的人（没有时为超级管理员），本人除外（与后台 MyEmployeeService 相同）
+    if (changed) {
+      const name = employee.name
+      system.notify(request, system.permissionRecipients('employee:edit', [employee.userId!]), {
+        type: 'employee.contactChanged',
+        title: {
+          'zh-CN': `${name} 修改了联系方式`,
+          ja: `${name} さんが連絡先を変更しました`,
+          en: `${name} updated their contact information`,
+        },
+        link: `/employees/${employee.id}`,
+      })
+    }
+    return HttpResponse.json(toMyEmployee(employee))
+  }),
+  http.get(`${API}/me/bank-account`, ({ request }) => {
+    const denied = system.authorize(request)
+    if (denied) return denied
+    const employee = myEmployee(request)
+    if (!employee) return mockError(request, MESSAGES.myEmployeeNotFound, 404)
+    const account = db.bankAccounts.find((a) => a.employeeId === employee.id)
+    return account ? HttpResponse.json(account) : new HttpResponse(null, { status: 204 })
+  }),
 ]
 
 /** 口座が変わったことを本人（ログインユーザー）に通知（与后台 BankAccountService 相同） */
@@ -505,4 +574,36 @@ function notifyBankAccount(
       en: `${actor} ${verb.en} your bank account for payments. Contact the administrator if this is unexpected.`,
     },
   })
+}
+
+/** 登录用户本人的社員 */
+const myEmployee = (request: Request) => {
+  const userId = system.currentUser(request)?.id
+  return userId ? db.employees.find((e) => e.userId === userId) : undefined
+}
+
+function toMyEmployee(e: Employee): MyEmployee {
+  return {
+    id: e.id,
+    code: e.code,
+    type: e.type,
+    name: e.name,
+    nameKana: e.nameKana,
+    nameRomaji: e.nameRomaji,
+    gender: e.gender,
+    birthDate: e.birthDate,
+    deptName: db.depts.find((d) => d.id === e.deptId)?.name ?? null,
+    positionName: db.positions.find((p) => p.id === e.positionId)?.name ?? null,
+    company: e.company,
+    hireDate: e.hireDate,
+    retireDate: e.retireDate,
+    status: employeeStatus(e.retireDate),
+    email: e.email,
+    phone: e.phone,
+    postalCode: e.postalCode,
+    address: e.address,
+    nearestStation: e.nearestStation,
+    version: e.version,
+    updatedAt: e.updatedAt,
+  }
 }

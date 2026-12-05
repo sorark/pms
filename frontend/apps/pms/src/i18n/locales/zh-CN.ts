@@ -11,6 +11,7 @@ const zhCN = {
       '开发用登录用户 admin / admin123、hr / viewer123（人事）、viewer / viewer123（只读）',
   },
   menu: {
+    myPage: '我的信息',
     personnel: '人员管理',
     employees: '社员',
     depts: '部门',
@@ -105,6 +106,16 @@ const zhCN = {
     types: { regular: '正式员工', contract: '合同工', freelance: '个人事业主', partner: 'BP' },
     genders: { male: '男', female: '女', other: '其他' },
     statuses: { active: '在职', retired: '离职' },
+  },
+  /** マイページ：本人的社員信息 */
+  me: {
+    title: '我的信息',
+    description:
+      '电话、住址等联系方式可以直接修改，修改后会通知人事负责人。其他信息需要修改时请联系人事负责人',
+    notLinked: '当前用户没有关联社员信息。如需使用请联系人事负责人',
+    editContact: '修改联系方式',
+    editContactDescription: '保存后会通知人事负责人',
+    bankAccountDescription: '给与振込、报酬支付使用。需要修改时请联系人事负责人',
   },
   bankAccount: {
     title: '振込口座',
