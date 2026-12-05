@@ -201,7 +201,11 @@ test('只读用户：可以查看社员详细，不能新建和编辑', async ({
   await expect(page.getByText('Taro Yamada')).toBeVisible()
   await expect(page.getByText('開発本部')).toBeVisible()
   await expect(page.getByRole('link', { name: '编辑' })).toHaveCount(0)
-  await expect(page.getByRole('tab', { name: '修改历史' })).toHaveCount(0)
+  // 修改历史を見られない人には「基本信息」だけなのでタブ自体を出さない
+  await expect(page.getByRole('tab')).toHaveCount(0)
+  // 返回：一覧に戻る
+  await page.getByRole('button', { name: '返回' }).click()
+  await expect(page.getByText('共 16 条')).toBeVisible()
 })
 
 test('从社员画面创建登录用户，用新用户登录', async ({ page }) => {

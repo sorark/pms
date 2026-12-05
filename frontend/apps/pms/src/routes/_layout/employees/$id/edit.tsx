@@ -3,7 +3,6 @@ import { useTranslation } from 'react-i18next'
 import { requirePermission } from '@sorark/raku/core'
 import { PageContainer } from '@sorark/raku/pro'
 import { Skeleton } from '@sorark/raku/ui/skeleton'
-import { BackTitle } from '@/components/employee/back-title'
 import { EmployeeForm } from '@/components/employee/employee-form'
 import { toFormValues } from '@/components/employee/form-values'
 import { EmployeeNotFound } from '@/components/employee/employee-not-found'
@@ -26,7 +25,10 @@ function EmployeeEditPage() {
     return isPending ? <Skeleton className="h-96 max-w-4xl" /> : <EmployeeNotFound />
   }
   return (
-    <PageContainer title={<BackTitle title={t('employee.edit', { name: employee.name })} />}>
+    <PageContainer
+      title={t('employee.edit', { name: employee.name })}
+      back={`/employees/${employee.id}`}
+    >
       {/* 已被他人修改（409）时框架刷新数据，表单随之重置为最新内容 */}
       <EmployeeForm
         allowCreateAccount={!employee.userId}

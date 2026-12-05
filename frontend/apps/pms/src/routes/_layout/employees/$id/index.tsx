@@ -27,7 +27,6 @@ import { Button } from '@sorark/raku/ui/button'
 import { Card, CardContent, CardHeader } from '@sorark/raku/ui/card'
 import { Skeleton } from '@sorark/raku/ui/skeleton'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@sorark/raku/ui/tabs'
-import { BackTitle } from '@/components/employee/back-title'
 import { BankAccountCard } from '@/components/employee/bank-account-card'
 import { EmployeeNotFound } from '@/components/employee/employee-not-found'
 import { useEmployeeLabels } from '@/components/employee/use-employee-labels'
@@ -62,8 +61,9 @@ function EmployeeDetailPage() {
   // 账号可以分配角色：需要社員编辑和用户编辑两种权限
   const canCreateAccount = can(['employee:edit', SYSTEM_PERMISSIONS.userEdit])
   const [accountOpen, setAccountOpen] = useState(false)
+  const canViewHistory = can(SYSTEM_PERMISSIONS.auditView)
   // 没有查看修改历史的权限时（如分享来的链接）显示基本信息
-  const activeTab = tab === 'history' && !can(SYSTEM_PERMISSIONS.auditView) ? 'basic' : tab
+  const activeTab = tab === 'history' && !canViewHistory ? 'basic' : tab
 
   if (!employee) {
     return isPending ? <Skeleton className="h-96" /> : <EmployeeNotFound />
@@ -72,7 +72,8 @@ function EmployeeDetailPage() {
 
   return (
     <PageContainer
-      title={<BackTitle title={e.name} />}
+      title={e.name}
+      back="/employees"
       description={`${e.code} · ${e.nameKana}`}
       extra={
         <>
@@ -105,36 +106,51 @@ function EmployeeDetailPage() {
         </>
       }
     >
-      <Tabs
-        value={activeTab}
-        onValueChange={(v) =>
-          navigate({ search: { tab: v === 'basic' ? undefined : (v as 'history') }, replace: true })
-        }
-      >
-        <TabsList>
-          <TabsTrigger value="basic">{t('employee.tabs.basic')}</TabsTrigger>
-          {can(SYSTEM_PERMISSIONS.auditView) && (
+      {canViewHistory ? (
+        <Tabs
+          value={activeTab}
+          onValueChange={(v) =>
+            navigate({
+              search: { tab: v === 'basic' ? undefined : (v as 'history') },
+              replace: true,
+            })
+          }
+        >
+          <TabsList>
+            <TabsTrigger value="basic">{t('employee.tabs.basic')}</TabsTrigger>
             <TabsTrigger value="history">{t('system.audit.history')}</TabsTrigger>
-          )}
-        </TabsList>
-        <TabsContent value="basic" className="space-y-4">
-          <BasicInfo employee={e} />
-          {/* 振込口座：敏感な情報のため employee:bank の人だけ */}
-          <Access permission="employee:bank">
-            <BankAccountCard employee={e} />
-          </Access>
-        </TabsContent>
-        <Access permission={SYSTEM_PERMISSIONS.auditView}>
+          </TabsList>
+          <TabsContent value="basic" className="space-y-4">
+            <Basic employee={e} />
+          </TabsContent>
           <TabsContent value="history">
             <History employee={e} />
           </TabsContent>
-        </Access>
-      </Tabs>
+        </Tabs>
+      ) : (
+        // 没有查看修改历史的权限时只有基本信息，不显示标签
+        <div className="space-y-4">
+          <Basic employee={e} />
+        </div>
+      )}
 
       {canCreateAccount && (
         <AccountForm employee={e} open={accountOpen} onOpenChange={setAccountOpen} />
       )}
     </PageContainer>
+  )
+}
+
+/** 基本信息与振込口座 */
+function Basic({ employee }: { employee: Employee }) {
+  return (
+    <>
+      <BasicInfo employee={employee} />
+      {/* 振込口座：敏感な情報のため employee:bank の人だけ */}
+      <Access permission="employee:bank">
+        <BankAccountCard employee={employee} />
+      </Access>
+    </>
   )
 }
 
