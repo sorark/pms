@@ -12,6 +12,8 @@ raku/
 ├─ backend/                     Maven 多模块
 │  ├─ framework/raku-core/      ← 后台框架：统一错误、分页、多语言、OpenAPI
 │  ├─ framework/raku-security/  ← 后台框架：JWT 鉴权、权限、401/403
+│  ├─ framework/raku-system/    ← 后台框架：登录、用户、角色、操作日志、文件、任务、通知、承认
+│  ├─ framework/raku-ai/        ← 后台框架：AI 功能（Spring AI，可选）
 │  ├─ apps/sample/              ← 示例系统
 │  └─ apps/pms/                 ← PMS（数据库见 apps/pms/compose.yaml）
 ├─ deploy/                      测试服务器部署（Caddy + 后台 + PostgreSQL + 备份）
@@ -25,7 +27,7 @@ raku/
 ## 框架与业务系统的边界
 
 - **依赖方向只能是「业务系统 → 框架」**：框架不能引用任何业务系统，业务系统之间也不能互相引用。前端由 ESLint 规则检查，后台由 Maven 模块依赖保证。
-- **业务系统只通过公开入口使用框架**：前端是 `@sorark/raku/ui/*`、`/pro`、`/layout`、`/core`、`/i18n`、`/pages`、`/system`、`/mocks`、`/testing`、`/styles.css`；后台引入 `raku-core`、`raku-security`、`raku-system` 依赖即自动生效（Spring Boot 自动配置）。
+- **业务系统只通过公开入口使用框架**：前端是 `@sorark/raku/ui/*`、`/pro`、`/layout`、`/core`、`/i18n`、`/pages`、`/system`、`/mocks`、`/testing`、`/styles.css`；后台引入 `raku-core`、`raku-security`、`raku-system`（需要 AI 功能时再加 `raku-ai`）依赖即自动生效（Spring Boot 自动配置）。
 - **业务系统不复制、不修改框架代码**：需要定制时，用框架提供的扩展方式——主题 token、组件属性/插槽、配置项（如 `raku.security.*`）、覆盖 Bean。确实需要改框架时，在 `framework/` 中修改，并保证所有业务系统的测试通过。
 - **业务专属组件**放在各自的 `apps/<名称>/src/components/`；若第二个系统也需要，再移入框架。
 
@@ -114,7 +116,8 @@ backend/
 ├─ framework/
 │  ├─ raku-core/                    com.sorark.raku.core：统一错误、分页（Pageables）、多语言、OpenAPI
 │  ├─ raku-security/                com.sorark.raku.security：JWT、401/403（配置项 raku.security.*）
-│  └─ raku-system/                  com.sorark.raku.system：登录、用户、角色与权限、操作日志、文件、后台任务（配置项 raku.system.*）
+│  ├─ raku-system/                  com.sorark.raku.system：登录、用户、角色与权限、操作日志、文件、后台任务（配置项 raku.system.*）
+│  └─ raku-ai/                      com.sorark.raku.ai：AI 功能（粘贴内容填表），基于 Spring AI（配置项 raku.ai.*）
 └─ apps/sample/                     com.sorark.sample
    ├─ customer/    业务示例：客户管理（实体、仓库、服务、接口）
    ├─ dashboard/   仪表盘
@@ -156,6 +159,10 @@ backend/
   - 提交与再申请由业务系统的接口调用 `ApprovalService.submit(type, payload)` / `resubmit(id, version, payload)`（申请表单因种类而异，参数有类型）；承认、差し戻し（退回，申请人修改后再申请，从第 1 步重新开始）、却下（结束）、取下げ（申请人随时撤回）与一览、详细由框架的 `/api/approvals` 提供（`/inbox`、`/inbox/count`、`/processed`、`/mine`、全部、`/types`、`/{id}`、`/{id}/approve|return|reject|withdraw`，`{version, comment}`，差し戻し・却下必须写理由）。
   - 最后一步承认时 `onApproved` 与承认在同一事务中执行；申请后对象已被他人修改时抛出 `ApiException.conflict("error.approvalTargetChanged")`（承认整体取消，承认人差し戻し）。同一对象只允许一个进行中的申请时实现 `subjectKey`（重复提交返回 409 `error.approvalDuplicate`）。
   - 通知（铃铛 + 邮件）：提交・再申请・轮到下一步 → 该步的承认人（由权限决定的步骤发给明确拥有该权限的人，没有时发给超级管理员）；最终承认・差し戻し・却下 → 申请人；取下げ → 这一回已处理的人与正轮到的人。
+- **AI 功能**（`raku-ai`，可选模块）：基于 Spring AI 2.1，框架只依赖通用的 `ChatModel` 接口，**用哪家模型由业务系统引入的 starter 决定**（sample 为 `spring-ai-starter-model-anthropic`，配置 `spring.ai.anthropic.*`，API Key 只用环境变量 `ANTHROPIC_API_KEY`）。Spring AI 的小版本与 Spring Boot 的小版本对应（2.1.x ↔ Boot 4.2.x），升级 Boot 前先确认。
+  - 默认关闭（`raku.ai.enabled=false`）：开启后用户输入的内容会发送给外部的模型服务，由各系统明确开启；没有可用的模型时同样视为关闭。使用需要权限 `system:ai:use`（`raku.ai.permission`，空字符串为登录即可）。
+  - **粘贴内容填表**：`POST /api/ai/form-fill`（multipart：`request` 为项目定义与文字，`file` 为可选的图片 / PDF，按文件内容判断类型）。模型只返回 `[{name, value}]`（结构化输出），后台按项目种类转换和校验（不在项目中的名称、不在选项中的值、格式不对的日期 / 金额都丢弃），只返回结果、不保存；操作日志记为 `ai.formFill`，用量（token 数）写在应用日志中。前端 `SchemaForm` / `ModalForm` 设 `aiFill` 即可（见 `frontend/README.md`）。
+  - 测试中用替身 `ChatModel`（sample 的 `StubChatModel`），不调用外部服务。
   - 可查看详细的人：申请人、各步骤的承认人、`viewPermission` 的人、`system:approval:view`（查看所有申请）。文案：种类名 `approval.type.<type>`、步骤名为 `nameKey`。
 
 在业务系统中新增一个模块：在 `com.sorark.<系统>.<模块>` 下按 `customer/` 的结构建 实体 / Repository / Service / Controller / Dtos，写 Flyway 迁移脚本，接口加 `@PreAuthorize`，在本系统的 `PermissionProvider` 中登记新权限码，然后补集成测试（详见 `.claude/skills/crud-module`）。

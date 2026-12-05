@@ -1,5 +1,6 @@
 package com.sorark.sample.config;
 
+import com.sorark.raku.ai.AiPermissions;
 import com.sorark.raku.system.permission.SystemPermissions;
 import com.sorark.raku.system.role.Role;
 import com.sorark.raku.system.role.RoleRepository;
@@ -71,8 +72,12 @@ public class DemoDataInitializer implements ApplicationRunner {
         var editor = roles.save(new Role(
                 "editor",
                 "编辑",
-                "可维护客户，可查看用户",
-                Set.of(SamplePermissions.CUSTOMER_VIEW, SamplePermissions.CUSTOMER_EDIT, SystemPermissions.USER_VIEW)));
+                "可维护客户，可查看用户，可使用 AI 填表",
+                Set.of(
+                        SamplePermissions.CUSTOMER_VIEW,
+                        SamplePermissions.CUSTOMER_EDIT,
+                        SystemPermissions.USER_VIEW,
+                        AiPermissions.USE)));
         var viewer = roles.save(new Role("viewer", "访客", "只读", Set.of(SamplePermissions.CUSTOMER_VIEW)));
         // 承认机制的示例：信用額度変更申請的第 2 步由「承认者」承认
         var approver = roles.save(new Role(

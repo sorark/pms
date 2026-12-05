@@ -405,6 +405,8 @@ function CustomersPage() {
         fields={formFields}
         // 示例：新建时先显示确认画面再提交（编辑不需要）。是否需要确认画面按业务规格决定
         confirm={!editingCustomer}
+        // 示例：粘贴邮件、名片等内容由 AI 读取后填入（后台未启用 AI 或没有权限时不显示）
+        aiFill={{ context: t('customer.title') }}
         defaultValues={
           editingCustomer
             ? {

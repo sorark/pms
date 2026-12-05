@@ -63,6 +63,20 @@ const zhCN = {
     leave: '离开',
     stay: '继续编辑',
   },
+  /** AI 功能（粘贴内容填表等） */
+  ai: {
+    fill: 'AI 填入',
+    fillTitle: '从文字或文件读取内容，填入表单',
+    placeholder: '粘贴邮件、聊天记录、签名等文字',
+    attach: '附加图片 / PDF',
+    removeFile: '移除附件',
+    read: '读取并填入',
+    privacy: '内容会发送给外部的 AI 服务读取，不会保存。',
+    filled: '已填入 {{count}} 项：{{fields}}。请确认内容后再保存。',
+    /** 项目名之间的分隔 */
+    separator: '、',
+    nothing: '没有找到可以填入的内容',
+  },
   /** 后台任务（任务中心、任务一览、提交与完成通知） */
   job: {
     center: '后台任务',

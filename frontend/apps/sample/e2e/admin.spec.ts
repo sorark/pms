@@ -611,3 +611,27 @@ test('承认：申请 → 退回 → 修改再申请 → 两步承认后更新�
   await page.getByRole('link', { name: '客户管理' }).click()
   await expect(page.getByRole('row', { name: /customer1@example\.com/ })).toContainText('8,000,000')
 })
+
+test('AI 填入：粘贴文字后读取并填入客户表单，确认后再保存', async ({ page }) => {
+  await login(page)
+  await nav(page).getByRole('button', { name: '业务示例' }).click()
+  await page.getByRole('link', { name: '客户管理' }).click()
+  await page.getByRole('button', { name: '新建客户' }).click()
+  const dialog = page.getByRole('dialog')
+
+  await dialog.getByRole('button', { name: 'AI 填入' }).click()
+  await dialog
+    .getByLabel('粘贴邮件、聊天记录、签名等文字')
+    .fill('名称：AI 测试客户\n等级：重点客户\n信用额度：¥2,000,000\n担当 ai-e2e@example.com')
+  await dialog.getByRole('button', { name: '读取并填入' }).click()
+
+  await expect(dialog.getByRole('status')).toContainText('已填入 4 项')
+  await expect(dialog.getByLabel('名称')).toHaveValue('AI 测试客户')
+  await expect(dialog.getByLabel('邮箱')).toHaveValue('ai-e2e@example.com')
+  await expect(dialog.getByLabel('信用额度')).toHaveValue('2000000')
+  // 填入后照常走确认画面
+  await dialog.getByRole('button', { name: '下一步' }).click()
+  await expect(dialog.getByRole('definition').filter({ hasText: '重点客户' })).toBeVisible()
+  await dialog.getByRole('button', { name: '确定' }).click()
+  await expect(page.getByText('创建成功')).toBeVisible()
+})

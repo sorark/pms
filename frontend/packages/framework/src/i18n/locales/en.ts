@@ -60,6 +60,20 @@ const en = {
     leave: 'Leave',
     stay: 'Keep editing',
   },
+  /** AI features (filling forms from pasted content, etc.) */
+  ai: {
+    fill: 'Fill with AI',
+    fillTitle: 'Read text or a file and fill in the form',
+    placeholder: 'Paste an email, chat message, signature, etc.',
+    attach: 'Attach image / PDF',
+    removeFile: 'Remove attachment',
+    read: 'Read and fill',
+    privacy: 'The content is sent to an external AI service to be read. It is not stored.',
+    filled: 'Filled {{count}} fields: {{fields}}. Please check them before saving.',
+    /** 项目名之间的分隔 */
+    separator: ', ',
+    nothing: 'Nothing to fill in was found',
+  },
   job: {
     center: 'Background jobs',
     centerActive: 'Background jobs ({{count}} in progress)',

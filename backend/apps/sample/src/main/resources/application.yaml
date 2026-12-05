@@ -19,6 +19,13 @@ spring:
   mail:
     host: ${MAIL_HOST:localhost}
     port: ${MAIL_PORT:1025}
+  # AI 使用的模型（Claude）。API Key 只通过环境变量设置，不写进仓库
+  ai:
+    anthropic:
+      api-key: ${ANTHROPIC_API_KEY:}
+      chat:
+        model: ${AI_MODEL:claude-opus-5-5}
+        max-tokens: 16000
   messages:
     basename: messages
     encoding: UTF-8
@@ -30,6 +37,10 @@ server:
     include-message: never
 
 raku:
+  # AI 功能（粘贴内容填表等）。默认关闭：开启后表单内容会发送给外部的模型服务。
+  # 本地试用：export ANTHROPIC_API_KEY=... RAKU_AI_ENABLED=true 后启动
+  ai:
+    enabled: ${RAKU_AI_ENABLED:false}
   money:
     # 启用的币种（第一个为默认）。只有一种时前端不显示币种选择；扩展外币时追加，如 [JPY, USD, CNY]
     currencies: [JPY]

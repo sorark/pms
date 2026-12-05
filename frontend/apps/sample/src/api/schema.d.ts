@@ -388,6 +388,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/ai/form-fill": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["formFill"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/system/users/options": {
         parameters: {
             query?: never;
@@ -756,6 +772,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/ai/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["settings"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1060,6 +1092,28 @@ export interface components {
             actedAt?: string | null;
             comment?: string | null;
         };
+        FieldOption: {
+            value: string;
+            label?: string;
+        };
+        FormField: {
+            name: string;
+            label?: string;
+            /** @enum {string} */
+            kind: "text" | "number" | "amount" | "date" | "boolean" | "select";
+            description?: string;
+            options?: components["schemas"]["FieldOption"][];
+        };
+        FormFillRequest: {
+            fields: components["schemas"]["FormField"][];
+            text?: string;
+            context?: string;
+        };
+        FormFillResponse: {
+            values: {
+                [key: string]: unknown;
+            };
+        };
         PageResultUserResponse: {
             list: components["schemas"]["UserResponse"][];
             /** Format: int64 */
@@ -1222,6 +1276,9 @@ export interface components {
         InboxCount: {
             /** Format: int64 */
             count: number;
+        };
+        AiSettings: {
+            formFill: boolean;
         };
     };
     responses: never;
@@ -2039,6 +2096,34 @@ export interface operations {
             };
         };
     };
+    formFill: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "multipart/form-data": {
+                    request: components["schemas"]["FormFillRequest"];
+                    /** Format: binary */
+                    file?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["FormFillResponse"];
+                };
+            };
+        };
+    };
     options: {
         parameters: {
             query?: {
@@ -2579,6 +2664,26 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["InboxCount"];
+                };
+            };
+        };
+    };
+    settings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AiSettings"];
                 };
             };
         };

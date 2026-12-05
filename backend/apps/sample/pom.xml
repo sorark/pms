@@ -30,6 +30,15 @@
 			<groupId>com.sorark</groupId>
 			<artifactId>raku-system</artifactId>
 		</dependency>
+		<dependency>
+			<groupId>com.sorark</groupId>
+			<artifactId>raku-ai</artifactId>
+		</dependency>
+		<!-- AI 使用的模型：Claude（换厂商时替换为对应的 starter，框架代码不用改） -->
+		<dependency>
+			<groupId>org.springframework.ai</groupId>
+			<artifactId>spring-ai-starter-model-anthropic</artifactId>
+		</dependency>
 
 		<dependency>
 			<groupId>org.springframework.boot</groupId>

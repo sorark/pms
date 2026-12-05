@@ -14,6 +14,7 @@ COPY mvnw pom.xml ./
 COPY framework/raku-core/pom.xml framework/raku-core/
 COPY framework/raku-security/pom.xml framework/raku-security/
 COPY framework/raku-system/pom.xml framework/raku-system/
+COPY framework/raku-ai/pom.xml framework/raku-ai/
 COPY apps/${APP}/pom.xml apps/${APP}/
 RUN --mount=type=cache,target=/root/.m2 ./mvnw -B -q -pl apps/${APP} -am dependency:go-offline
 
