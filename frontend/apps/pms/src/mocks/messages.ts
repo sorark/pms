@@ -38,6 +38,11 @@ export const MESSAGES = {
     en: 'This position is assigned to employees',
   },
   employeeNotFound: { 'zh-CN': '社员不存在', ja: '社員が存在しません', en: 'Employee not found' },
+  myEmployeeNotFound: {
+    'zh-CN': '你的用户没有关联社员信息',
+    ja: 'あなたのユーザーには社員情報が紐付けられていません',
+    en: 'No employee information is linked to your user',
+  },
   retireBeforeHire: {
     'zh-CN': '离职日不能早于入职日',
     ja: '退職日は入社日以降の日付を入力してください',

@@ -7,6 +7,7 @@ const en = {
       'Development users: admin / admin123, hr / viewer123 (HR), viewer / viewer123 (read-only)',
   },
   menu: {
+    myPage: 'My profile',
     personnel: 'Personnel',
     employees: 'Employees',
     depts: 'Departments',
@@ -109,6 +110,16 @@ const en = {
     },
     genders: { male: 'Male', female: 'Female', other: 'Other' },
     statuses: { active: 'Active', retired: 'Left' },
+  },
+  me: {
+    title: 'My profile',
+    description:
+      'You can update your phone number, address and other contact details directly; HR will be notified. Contact HR to change anything else',
+    notLinked: 'No employee record is linked to this user. Please contact HR',
+    editContact: 'Edit contact details',
+    editContactDescription: 'HR will be notified when you save',
+    bankAccountDescription:
+      'Used for salary transfers and payments. Contact HR if it needs to be changed',
   },
   bankAccount: {
     title: 'Bank account',

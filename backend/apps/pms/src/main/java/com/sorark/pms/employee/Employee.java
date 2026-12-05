@@ -133,6 +133,14 @@ public class Employee extends AuditableEntity {
         this.note = r.note();
     }
 
+    /** 本人修改联系方式（マイページ）：电话、邮编、住所、最寄駅 */
+    public void updateContact(String phone, String postalCode, String address, String nearestStation) {
+        this.phone = phone;
+        this.postalCode = postalCode;
+        this.address = address;
+        this.nearestStation = nearestStation;
+    }
+
     /** 关联登录账号（从社員画面创建账号时） */
     public void linkUser(UUID userId) {
         this.userId = userId;
