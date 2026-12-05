@@ -81,6 +81,12 @@ public class Customer extends AuditableEntity {
         this.currency = currency;
     }
 
+    /** 信用额度变更申请承认后 */
+    public void changeCreditLimit(BigDecimal creditLimit, Currency currency) {
+        this.creditLimit = creditLimit;
+        this.currency = currency;
+    }
+
     public Customer withCreatedAt(Instant createdAt) {
         initCreatedAt(createdAt);
         return this;

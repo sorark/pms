@@ -9,6 +9,7 @@ const ja = {
     dashboard: 'ダッシュボード',
     business: '業務サンプル',
     customers: '顧客管理',
+    approvals: '申請・承認',
     examples: 'コンポーネント例',
     formExample: 'フォーム部品',
   },
@@ -26,6 +27,15 @@ const ja = {
       orders: '本日の注文',
       revenue: '本日の売上',
     },
+  },
+  creditLimit: {
+    apply: '与信限度額変更申請',
+    current: '現在の限度額',
+    newLimit: '変更後の限度額',
+    newLimitHint: '空欄にすると限度額なしになります',
+    reason: '申請理由',
+    submit: '申請する',
+    applied: '申請しました。承認をお待ちください',
   },
   customer: {
     title: '顧客管理',

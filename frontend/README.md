@@ -95,6 +95,7 @@ frontend/
 | `Amount`                                 | 金额显示：千分位、按币种的小数位与符号（JPY 0 位）；`SchemaForm` 的 `amount` 字段类型用于输入                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | `AmountInput`                            | 金额输入：离开后显示千位分隔符，编辑时为原始数字，值为不带分隔符的字符串（`SchemaForm` 的 `amount` 类型即此控件）                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | `Descriptions`                           | 详情描述列表                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| `ChangeDiff`                             | 变更前后对比表（改动的行高亮，手机上上下排列），用于承认画面等                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | `Upload`                                 | 拖拽/点击选择文件（只选择，不上传）                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | `FileUpload`                             | 选择后立即上传到 `/api/files`，显示进度，可下载、移除；值为 `FileInfo[]`（提交时通常只传 id）                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 
@@ -102,22 +103,23 @@ frontend/
 
 ## 业务系统如何使用框架
 
-| 位置                                   | 用法                                                                                                                                  |
-| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| `src/i18n/index.ts`                    | `initI18n({ 'zh-CN': zhCN, ja, en })`：传入本系统文案，与框架文案合并                                                                 |
-| `src/routes/__root.tsx`                | `component: () => <AppRoot />`、`notFoundComponent: NotFoundPage`                                                                     |
-| `src/routes/login.tsx`                 | `...loginRouteOptions`，组件渲染 `<LoginPage title=... hint=... />`                                                                   |
-| `src/routes/403.tsx`                   | `component: ForbiddenPage`                                                                                                            |
-| `src/routes/_layout.tsx`               | `beforeLoad: requireAuth`，组件渲染 `<AppShell title=... menu={menu} />`                                                              |
-| `src/router.tsx`                       | `setUnauthorizedHandler(...)`：接口返回 401 时用路由跳转到登录页                                                                      |
-| `src/styles.css`                       | `@import '@sorark/raku/styles.css'`，之后覆盖主题 token                                                                               |
-| `src/test/setup.ts`                    | `import '@sorark/raku/testing'`                                                                                                       |
-| `src/routes/_layout/system/*.tsx`      | 薄路由：`component: UsersPage / RolesPage / AuditLogsPage`（`@sorark/raku/system`）                                                   |
-| `src/routes/_layout/jobs.tsx`          | 薄路由：`validateSearch: jobSearchSchema`、`component: JobsPage`（顶栏任务中心的「查看全部」）                                        |
-| `src/routes/_layout/notifications.tsx` | 薄路由：`validateSearch: notificationSearchSchema`、`component: NotificationsPage`（顶栏通知的「查看全部」，手机上点铃铛直接打开）    |
-| `src/config/menu.ts`                   | `{ title: 'system.menu.group', children: systemMenuItems }` 加入系统管理菜单                                                          |
-| `src/mocks/db.ts`                      | `createSystemMocks({ permissionGroups, roles, users })`（`@sorark/raku/mocks`），本系统接口用 `system.authorize(request, 'xxx:edit')` |
-| `src/api/contract.ts`                  | 用 `AssertEqual` 检查框架约定的登录结构与本系统后台一致                                                                               |
+| 位置                                   | 用法                                                                                                                                                                      |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/i18n/index.ts`                    | `initI18n({ 'zh-CN': zhCN, ja, en })`：传入本系统文案，与框架文案合并                                                                                                     |
+| `src/routes/__root.tsx`                | `component: () => <AppRoot />`、`notFoundComponent: NotFoundPage`                                                                                                         |
+| `src/routes/login.tsx`                 | `...loginRouteOptions`，组件渲染 `<LoginPage title=... hint=... />`                                                                                                       |
+| `src/routes/403.tsx`                   | `component: ForbiddenPage`                                                                                                                                                |
+| `src/routes/_layout.tsx`               | `beforeLoad: requireAuth`，组件渲染 `<AppShell title=... menu={menu} />`                                                                                                  |
+| `src/router.tsx`                       | `setUnauthorizedHandler(...)`：接口返回 401 时用路由跳转到登录页                                                                                                          |
+| `src/styles.css`                       | `@import '@sorark/raku/styles.css'`，之后覆盖主题 token                                                                                                                   |
+| `src/test/setup.ts`                    | `import '@sorark/raku/testing'`                                                                                                                                           |
+| `src/routes/_layout/system/*.tsx`      | 薄路由：`component: UsersPage / RolesPage / AuditLogsPage`（`@sorark/raku/system`）                                                                                       |
+| `src/routes/_layout/jobs.tsx`          | 薄路由：`validateSearch: jobSearchSchema`、`component: JobsPage`（顶栏任务中心的「查看全部」）                                                                            |
+| `src/routes/_layout/notifications.tsx` | 薄路由：`validateSearch: notificationSearchSchema`、`component: NotificationsPage`（顶栏通知的「查看全部」，手机上点铃铛直接打开）                                        |
+| `src/config/menu.ts`                   | `{ title: 'system.menu.group', children: systemMenuItems }` 加入系统管理菜单                                                                                              |
+| 使用承认时                             | 薄路由 `/approvals`（`ApprovalsPage`）、`/approvals/$id`（`<ApprovalDetailPage types={approvalTypes} />`）、`/requests`（`MyRequestsPage`），菜单加入 `approvalMenuItems` |
+| `src/mocks/db.ts`                      | `createSystemMocks({ permissionGroups, roles, users })`（`@sorark/raku/mocks`），本系统接口用 `system.authorize(request, 'xxx:edit')`                                     |
+| `src/api/contract.ts`                  | 用 `AssertEqual` 检查框架约定的登录结构与本系统后台一致                                                                                                                   |
 
 ## 校验错误的显示（含项目间检查）
 
@@ -148,6 +150,16 @@ frontend/
 - 通知一览 `/notifications`：`NotificationsPage`（可只看未读、翻页）。
 - 文字由后台按查看者的语言翻译（`messages*.properties` 的 `notification.<type>`），前端不用加文案。
 - mock：`system.notify(request, userIds, { type, title: { 'zh-CN', ja, en }, link })`，与后台一样不通知操作人本人、已禁用的用户。示例见 sample 客户的「分享给同事」。
+
+## 承认（申请 → 多级承认）
+
+后台为每种申请实现 `ApprovalHandler`（见根 README「承认」）。前端：
+
+- 页面（`@sorark/raku/system`）：`ApprovalsPage`（`/approvals`：承認待ち / 処理済み / 全部）、`MyRequestsPage`（`/requests`：自己的申请）、`ApprovalDetailPage`（`/approvals/$id`：申请内容、承认路线、处理记录；承认人「承认 / 退回 / 驳回」，申请人「撤回 / 修改并重新提交」，手机上按钮固定在底部）。URL 参数 `approvalSearchSchema`。
+- 菜单 `approvalMenuItems`：「待我承认」显示件数（菜单项的 `badge` 是返回件数的 hook，每 60 秒、回到画面时刷新）。
+- 各申请种类的显示用 `defineApprovalTypes({ 'customer.creditLimit': { Detail, Resubmit } })` 定义，传给 `ApprovalDetailPage types`：`Detail` 显示申请内容（变更前后用 `@sorark/raku/pro` 的 `ChangeDiff`，改动的行高亮），`Resubmit` 是差し戻し后修改再申请的表单（通常是 `ModalForm`）。没有定义时按字段列出 payload。
+- 提交：业务系统自己的接口（如 `POST /api/credit-limit-requests`），成功后调用 `useInvalidateApprovals()` 刷新一览与件数。
+- mock：`createSystemMocks({ approvalTypes: [{ type, name, route: () => [{ name, permission }], onApproved }] })`，提交接口中 `system.submitApproval(request, type, { summary, payload, snapshot, subjectKey })`，再申请 `system.resubmitApproval(request, id, version, {...})`。示例见 sample 的 `mocks/db.ts`、`components/credit-limit.tsx`。
 
 ## 新增一个 CRUD 页面
 

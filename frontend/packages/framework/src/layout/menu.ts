@@ -14,6 +14,11 @@ export interface MenuItem<TKey extends string = string> {
   icon?: LucideIcon
   /** 所需权限码，无权限时菜单自动隐藏 */
   permission?: string
+  /**
+   * 角标的件数（如待处理件数）。是一个 React hook（在菜单项组件内调用），返回 0 或 undefined 时不显示
+   * @example badge: useApprovalInboxCount
+   */
+  badge?: () => number | undefined
   children?: MenuItem<TKey>[]
 }
 

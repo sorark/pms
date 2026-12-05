@@ -9,6 +9,7 @@ const en = {
     dashboard: 'Dashboard',
     business: 'Business demo',
     customers: 'Customers',
+    approvals: 'Requests',
     examples: 'Examples',
     formExample: 'Form controls',
   },
@@ -26,6 +27,15 @@ const en = {
       orders: 'Orders today',
       revenue: 'Revenue today',
     },
+  },
+  creditLimit: {
+    apply: 'Request credit limit change',
+    current: 'Current limit',
+    newLimit: 'New limit',
+    newLimitHint: 'Leave blank to remove the limit',
+    reason: 'Reason',
+    submit: 'Submit request',
+    applied: 'Request submitted. Waiting for approval',
   },
   customer: {
     title: 'Customers',

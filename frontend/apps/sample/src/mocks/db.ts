@@ -1,4 +1,6 @@
-import { createSystemMocks, seeded } from '@sorark/raku/mocks'
+import { createSystemMocks, mockError, seeded } from '@sorark/raku/mocks'
+import { MESSAGES } from '@/mocks/messages'
+import type { CreditLimitChange } from '@/types/credit-limit'
 import { CUSTOMER_LEVELS, CUSTOMER_STATUSES, type Customer } from '@/types/customer'
 
 const NAMES = ['张伟', '王芳', '李娜', '刘洋', '陈静', '杨磊', '赵敏', '黄磊', '周杰', '吴琳']
@@ -34,6 +36,7 @@ export const system = createSystemMocks({
       permissions: [
         { code: 'customer:view', label: { 'zh-CN': '查看', ja: '閲覧', en: 'View' } },
         { code: 'customer:edit', label: { 'zh-CN': '编辑', ja: '編集', en: 'Edit' } },
+        { code: 'customer:approve', label: { 'zh-CN': '承认', ja: '承認', en: 'Approve' } },
       ],
     },
   ],
@@ -45,6 +48,12 @@ export const system = createSystemMocks({
       permissions: ['customer:view', 'customer:edit', 'system:user:view'],
     },
     { code: 'viewer', name: '访客', description: '只读', permissions: ['customer:view'] },
+    {
+      code: 'approver',
+      name: '承认者',
+      description: '承认信用额度变更申请',
+      permissions: ['customer:view', 'customer:approve'],
+    },
   ],
   users: [
     { username: 'viewer', password: 'viewer123', name: '访客', roles: ['viewer'] },
@@ -52,8 +61,34 @@ export const system = createSystemMocks({
       username: `user${i + 1}`,
       password: 'viewer123',
       name,
-      roles: [i % 3 === 0 ? 'editor' : 'viewer'],
+      roles: [i % 3 === 0 ? 'editor' : i === 1 ? 'approver' : 'viewer'],
     })),
+  ],
+  // 与后台 CreditLimitApproval 一致：customer:edit 确认 → customer:approve 承认，最终承认后更新信用额度
+  approvalTypes: [
+    {
+      type: 'customer.creditLimit',
+      name: { 'zh-CN': '信用额度变更', ja: '与信限度額変更', en: 'Credit limit change' },
+      viewPermission: 'customer:edit',
+      route: () => [
+        { name: { 'zh-CN': '确认', ja: '確認', en: 'Review' }, permission: 'customer:edit' },
+        { name: { 'zh-CN': '承认', ja: '承認', en: 'Approval' }, permission: 'customer:approve' },
+      ],
+      onApproved: (payload, request, { snapshot }) => {
+        const p = payload as unknown as CreditLimitChange
+        const customer = db.customers.find((c) => c.id === p.customerId)
+        if (!customer) return mockError(request, MESSAGES.customerNotFound, 404)
+        // 申请后额度已被他人修改：不更新（承认人差し戻し）
+        if ((snapshot?.creditLimit ?? null) !== (customer.creditLimit ?? null))
+          return mockError(request, MESSAGES.approvalTargetChanged, 409)
+        Object.assign(customer, {
+          creditLimit: p.creditLimit,
+          currency: p.currency,
+          version: customer.version + 1,
+          ...system.touched(request),
+        })
+      },
+    },
   ],
 })
 

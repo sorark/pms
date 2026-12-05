@@ -9,4 +9,6 @@ export const SYSTEM_PERMISSIONS = {
   jobView: 'system:job:view',
   /** 取消他人的后台任务 */
   jobEdit: 'system:job:edit',
+  /** 查看所有申请（自己提交的、轮到自己承认的无需权限） */
+  approvalView: 'system:approval:view',
 } as const

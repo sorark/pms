@@ -19,6 +19,8 @@ public final class SystemPermissions implements PermissionProvider {
     public static final String JOB_VIEW = "system:job:view";
     /** 取消他人的异步任务 */
     public static final String JOB_EDIT = "system:job:edit";
+    /** 查看所有申请（承认）；自己提交的、轮到自己承认的无需权限 */
+    public static final String APPROVAL_VIEW = "system:approval:view";
 
     @Override
     public List<PermissionGroup> permissionGroups() {
@@ -38,6 +40,8 @@ public final class SystemPermissions implements PermissionProvider {
                         "system:job",
                         "permission.system.job",
                         item(JOB_VIEW, "permission.view"),
-                        item(JOB_EDIT, "permission.edit")));
+                        item(JOB_EDIT, "permission.edit")),
+                PermissionGroup.of(
+                        "system:approval", "permission.system.approval", item(APPROVAL_VIEW, "permission.view")));
     }
 }

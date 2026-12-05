@@ -13,6 +13,7 @@ const zhCN = {
     dashboard: '仪表盘',
     business: '业务示例',
     customers: '客户管理',
+    approvals: '申请与承认',
     examples: '组件示例',
     formExample: '表单控件',
   },
@@ -30,6 +31,15 @@ const zhCN = {
       orders: '今日订单',
       revenue: '今日收入',
     },
+  },
+  creditLimit: {
+    apply: '信用额度变更申请',
+    current: '当前额度',
+    newLimit: '变更后的额度',
+    newLimitHint: '不填表示取消额度',
+    reason: '申请理由',
+    submit: '提交申请',
+    applied: '已提交申请，等待承认',
   },
   customer: {
     title: '客户管理',

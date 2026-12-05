@@ -155,8 +155,8 @@ test('系统管理：新建角色 → 新建用户并分配角色 → 新用户�
   await page.getByRole('link', { name: '客户管理' }).click()
   await expect(page.getByText('共 57 条')).toBeVisible()
   await expect(page.getByRole('button', { name: '新建客户' })).toHaveCount(0)
-  // 只读：没有操作列和多选框
-  await expect(page.getByRole('columnheader', { name: '操作' })).toHaveCount(0)
+  // 只读：操作列中只有信用额度变更申请（有查看权限即可申请），不能编辑；没有多选框
+  await expect(page.getByRole('button', { name: '信用额度变更申请' }).first()).toBeVisible()
   await expect(page.getByRole('button', { name: '编辑' })).toHaveCount(0)
   await expect(page.getByRole('checkbox')).toHaveCount(0)
 })
@@ -530,4 +530,84 @@ test.describe('多语言', () => {
     await expect(page.locator('html')).toHaveAttribute('lang', 'ja')
     await context.close()
   })
+})
+
+test('承认：申请 → 退回 → 修改再申请 → 两步承认后更新信用额度', async ({ page }) => {
+  const openApprovals = async (link: RegExp) => {
+    const group = nav(page).getByRole('button', { name: '申请与承认' })
+    if ((await group.getAttribute('aria-expanded')) !== 'true') await group.click()
+    await nav(page).getByRole('link', { name: link }).click()
+  }
+
+  // 访客（customer:view）提交信用额度变更申请
+  await login(page, 'viewer', 'viewer123')
+  await nav(page).getByRole('button', { name: '业务示例' }).click()
+  await page.getByRole('link', { name: '客户管理' }).click()
+  await page
+    .getByRole('row', { name: /customer1@example\.com/ })
+    .getByRole('button', { name: '信用额度变更申请' })
+    .click()
+  const apply = page.getByRole('dialog', { name: '信用额度变更申请' })
+  await apply.getByLabel('变更后的额度').fill('9000000')
+  await apply.getByRole('button', { name: '下一步' }).click()
+  await expect(apply.getByText('必填')).toBeVisible()
+  await apply.getByLabel('申请理由').fill('交易扩大')
+  await apply.getByRole('button', { name: '下一步' }).click()
+  await apply.getByRole('button', { name: '提交申请' }).click()
+  await expect(page.getByText('已提交申请，等待承认')).toBeVisible()
+
+  await openApprovals(/我的申请/)
+  await expect(page.getByRole('row', { name: /张伟1.*承认中（确认）/ })).toBeVisible()
+
+  // 第 1 步（customer:edit 的 user1）：菜单显示件数，退回必须写理由
+  await relogin(page, 'user1', 'viewer123')
+  await openApprovals(/待我承认/)
+  await expect(nav(page).getByRole('link', { name: /待我承认/ })).toContainText('1')
+  await page.getByRole('link', { name: '张伟1' }).click()
+  await expect(page.getByRole('heading', { name: '信用额度变更：张伟1' })).toBeVisible()
+  await expect(page.getByText('交易扩大')).toBeVisible()
+  await page.getByRole('button', { name: '退回' }).click()
+  const back = page.getByRole('dialog', { name: '退回' })
+  await back.getByRole('button', { name: '退回' }).click()
+  await expect(back.getByText('请填写理由')).toBeVisible()
+  await back.getByLabel('理由').fill('请写明依据')
+  await back.getByRole('button', { name: '退回' }).click()
+  await expect(page.getByText('已退回').first()).toBeVisible()
+
+  // 申请人收到通知，修改后重新提交（从第 1 步重新开始）
+  await relogin(page, 'viewer', 'viewer123')
+  await page.getByRole('button', { name: /通知/ }).click()
+  await page.getByRole('button', { name: /退回了你的申请：信用额度变更「张伟1」/ }).click()
+  await expect(page.getByRole('heading', { name: '信用额度变更：张伟1' })).toBeVisible()
+  await expect(page.getByRole('list', { name: '承认路线' }).getByText('请写明依据')).toBeVisible()
+  await page.getByRole('button', { name: '修改并重新提交' }).click()
+  const resubmit = page.getByRole('dialog', { name: '修改并重新提交' })
+  await resubmit.getByLabel('变更后的额度').fill('8000000')
+  await resubmit.getByLabel('申请理由').fill('年交易额 1 亿日元')
+  await resubmit.getByRole('button', { name: '下一步' }).click()
+  await resubmit.getByRole('button', { name: '提交申请' }).click()
+  await expect(page.getByText('已重新提交')).toBeVisible()
+  await expect(page.getByText('第 2 回').first()).toBeVisible()
+
+  // 第 1 步 → 第 2 步（customer:approve 的 user2）
+  await relogin(page, 'user1', 'viewer123')
+  await openApprovals(/待我承认/)
+  await page.getByRole('link', { name: '张伟1' }).click()
+  await page.getByRole('main').getByRole('button', { name: '承认', exact: true }).click()
+  await page.getByRole('dialog', { name: '承认' }).getByRole('button', { name: '承认' }).click()
+  await expect(page.getByText('承认中（承认）').first()).toBeVisible()
+
+  await relogin(page, 'user2', 'viewer123')
+  await openApprovals(/待我承认/)
+  await page.getByRole('link', { name: '张伟1' }).click()
+  await page.getByRole('main').getByRole('button', { name: '承认', exact: true }).click()
+  const last = page.getByRole('dialog', { name: '承认' })
+  await last.getByLabel('意见（可不填）').fill('OK')
+  await last.getByRole('button', { name: '承认' }).click()
+  await expect(page.getByText('已承认').first()).toBeVisible()
+
+  // 最终承认后客户的信用额度已更新
+  await nav(page).getByRole('button', { name: '业务示例' }).click()
+  await page.getByRole('link', { name: '客户管理' }).click()
+  await expect(page.getByRole('row', { name: /customer1@example\.com/ })).toContainText('8,000,000')
 })

@@ -6,7 +6,7 @@ import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
-/** 测试用的任务（异常重试、执行中取消）与邮件发送（不连接 SMTP）。 */
+/** 测试用的任务（异常重试、执行中取消）、申请种类与邮件发送（不连接 SMTP）。 */
 @TestConfiguration(proxyBeanMethods = false)
 public class TestJobs {
 
@@ -60,5 +60,33 @@ public class TestJobs {
     @Bean
     RecordingMailSender mailSender() {
         return new RecordingMailSender();
+    }
+
+    public record ApprovalParams(java.util.List<java.util.UUID> approvers) {}
+
+    /** 由指定用户承认的申请（承认人在参数中指定） */
+    @Bean
+    com.sorark.raku.system.approval.ApprovalHandler<ApprovalParams> designatedApproval() {
+        return new com.sorark.raku.system.approval.ApprovalHandler<>() {
+            public String type() {
+                return "test.designated";
+            }
+
+            public Class<ApprovalParams> payloadType() {
+                return ApprovalParams.class;
+            }
+
+            public String summary(ApprovalParams p, com.sorark.raku.system.approval.Applicant a) {
+                return "test";
+            }
+
+            public java.util.List<com.sorark.raku.system.approval.ApprovalStepDef> route(
+                    ApprovalParams p, com.sorark.raku.system.approval.Applicant a) {
+                return java.util.List.of(
+                        com.sorark.raku.system.approval.ApprovalStepDef.users("approval.step.check", p.approvers()));
+            }
+
+            public void onApproved(ApprovalParams p, com.sorark.raku.system.approval.ApprovalContext ctx) {}
+        };
     }
 }

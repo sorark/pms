@@ -15,6 +15,28 @@ function isActive(item: MenuItem, pathname: string): boolean {
   return !!item.children?.some((c) => isActive(c, pathname))
 }
 
+/** 菜单角标：badge 是 hook，放在独立组件中调用（菜单项增减不影响 hook 的调用顺序） */
+function MenuBadge({
+  useCount,
+  collapsed,
+}: {
+  useCount: () => number | undefined
+  collapsed: boolean
+}) {
+  const count = useCount()
+  if (!count) return null
+  const text = count > 99 ? '99+' : String(count)
+  if (collapsed)
+    return (
+      <span className="absolute top-1 right-1 size-2 rounded-full bg-primary" aria-label={text} />
+    )
+  return (
+    <span className="ml-auto rounded-full bg-primary px-1.5 text-xs leading-5 font-medium text-primary-foreground">
+      {text}
+    </span>
+  )
+}
+
 function NavLink({
   item,
   collapsed,
@@ -30,7 +52,7 @@ function NavLink({
   const link = (
     <Link
       to={item.to!}
-      className={cn(itemClass, depth > 0 && !collapsed && 'pl-8')}
+      className={cn(itemClass, 'relative', depth > 0 && !collapsed && 'pl-8')}
       activeProps={{ className: 'bg-sidebar-accent text-sidebar-primary font-medium' }}
     >
       {Icon ? (
@@ -39,6 +61,7 @@ function NavLink({
         collapsed && <span className="size-4 text-center text-xs">{title[0]}</span>
       )}
       {!collapsed && <span className="truncate">{title}</span>}
+      {item.badge && <MenuBadge useCount={item.badge} collapsed={collapsed} />}
     </Link>
   )
   if (!collapsed) return link
