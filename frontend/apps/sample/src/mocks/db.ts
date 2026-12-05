@@ -1,4 +1,4 @@
-import { createSystemMocks, mockError, seeded } from '@sorark/raku/mocks'
+import { createSystemMocks, labelValueFormFill, mockError, seeded } from '@sorark/raku/mocks'
 import { MESSAGES } from '@/mocks/messages'
 import type { CreditLimitChange } from '@/types/credit-limit'
 import { CUSTOMER_LEVELS, CUSTOMER_STATUSES, type Customer } from '@/types/customer'
@@ -29,6 +29,8 @@ export const system = createSystemMocks({
   currencies: ['JPY'],
   // 与后台 raku.system.user-options-permission 一致：所有登录用户都可以选择负责人
   userOptionsPermission: '',
+  // AI 填表：后台默认关闭（raku.ai.enabled）；mock 模式为了演示开启，用「项目名：值」的简单读取代替 AI
+  aiFormFill: labelValueFormFill,
   permissionGroups: [
     {
       code: 'customer',
@@ -44,8 +46,8 @@ export const system = createSystemMocks({
     {
       code: 'editor',
       name: '编辑',
-      description: '可维护客户，可查看用户',
-      permissions: ['customer:view', 'customer:edit', 'system:user:view'],
+      description: '可维护客户，可查看用户，可使用 AI 填表',
+      permissions: ['customer:view', 'customer:edit', 'system:user:view', 'system:ai:use'],
     },
     { code: 'viewer', name: '访客', description: '只读', permissions: ['customer:view'] },
     {
