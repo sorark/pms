@@ -11,6 +11,7 @@ import com.sorark.raku.system.approval.ApprovalDtos.ApprovalTypeResponse;
 import com.sorark.raku.system.approval.ApprovalDtos.StepResponse;
 import com.sorark.raku.system.notification.Notification;
 import com.sorark.raku.system.notification.NotificationService;
+import com.sorark.raku.system.permission.PermissionHolders;
 import com.sorark.raku.system.permission.SystemPermissions;
 import com.sorark.raku.system.user.UserNames;
 import java.sql.ResultSet;
@@ -76,6 +77,7 @@ public class ApprovalService {
     private final UserNames userNames;
     private final MessageSource messages;
     private final JsonMapper json;
+    private final PermissionHolders holders;
 
     ApprovalService(
             JdbcClient jdbc,
@@ -83,8 +85,10 @@ public class ApprovalService {
             NotificationService notifications,
             UserNames userNames,
             MessageSource messages,
-            JsonMapper json) {
+            JsonMapper json,
+            PermissionHolders holders) {
         this.jdbc = jdbc;
+        this.holders = holders;
         this.handlers = handlers.stream()
                 .collect(Collectors.toMap(ApprovalHandler::type, Function.identity(), (a, b) -> {
                     throw new IllegalStateException("duplicate approval type: " + a.type());
@@ -473,7 +477,7 @@ public class ApprovalService {
         var resolved = new ArrayList<ResolvedStep>();
         for (var def : route) {
             if (def.permission() != null) {
-                if (holders(def.permission(), applicant, true).isEmpty())
+                if (holders.all(def.permission(), Set.of(applicant)).isEmpty())
                     throw ApiException.badRequest("error.approvalNoApprover");
                 resolved.add(new ResolvedStep(def.nameKey(), def.permission(), List.of()));
             } else {
@@ -633,36 +637,8 @@ public class ApprovalService {
     private Set<UUID> currentApprovers(Request request) {
         var step = currentStep(request);
         if (step.permission() != null)
-            return new LinkedHashSet<>(holders(step.permission(), request.applicantId(), false));
+            return new LinkedHashSet<>(holders.recipients(step.permission(), Set.of(request.applicantId())));
         return new LinkedHashSet<>(stepApprovers(List.of(step.id())).getOrDefault(step.id(), List.of()));
-    }
-
-    /**
-     * 拥有权限的启用中的用户（申请人除外）。明确拥有该权限的人优先；没有时为超级管理员（* 权限）。
-     *
-     * @param includeWildcard true：明确拥有的人与超级管理员都算（判断是否有承认人时）
-     */
-    private List<UUID> holders(String permission, UUID applicant, boolean includeWildcard) {
-        var sql = """
-                select distinct u.id from sys.app_user u
-                  join sys.user_role ur on ur.user_id = u.id and ur.deleted_at is null
-                  join sys.role r on r.id = ur.role_id and r.deleted_at is null
-                  join sys.role_permission rp on rp.role_id = r.id and rp.deleted_at is null
-                 where u.deleted_at is null and u.status = 'ACTIVE' and u.id <> :applicant
-                   and rp.permission in (:perms)
-                """;
-        var explicit = jdbc.sql(sql)
-                .param("applicant", applicant)
-                .param("perms", List.of(permission))
-                .query(UUID.class)
-                .list();
-        if (!explicit.isEmpty() && !includeWildcard) return explicit;
-        var all = jdbc.sql(sql)
-                .param("applicant", applicant)
-                .param("perms", List.of(permission, SystemPermissions.ALL))
-                .query(UUID.class)
-                .list();
-        return includeWildcard || explicit.isEmpty() ? all : explicit;
     }
 
     private List<UUID> activeUsers(Collection<UUID> ids) {

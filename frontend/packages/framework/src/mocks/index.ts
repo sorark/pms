@@ -426,6 +426,18 @@ export function createSystemMocks(options: SystemMockOptions = {}) {
     return perms.has('*') ? ['*'] : [...perms].sort()
   }
 
+  /**
+   * 通知对象：拥有权限的启用中的用户（exclude 除外）。明确拥有的人优先，没有时为超级管理员
+   * （与后台 PermissionHolders.recipients 相同）
+   */
+  function permissionRecipients(permission: string, exclude: string[] = []) {
+    const active = state.users.filter((u) => u.status === 'active' && !exclude.includes(u.id))
+    const explicit = active.filter((u) => permissionsOf(u).includes(permission))
+    return (explicit.length ? explicit : active.filter((u) => permissionsOf(u).includes('*'))).map(
+      (u) => u.id,
+    )
+  }
+
   function toCurrentUser(user: SysUser): CurrentUser {
     return {
       id: user.id,
@@ -1109,6 +1121,7 @@ export function createSystemMocks(options: SystemMockOptions = {}) {
     resolveCurrency,
     submitJob,
     notify,
+    permissionRecipients,
     /** 提交申请（返回 201 或错误响应），见 MockApprovalType */
     submitApproval: approvalMocks.submitApproval,
     /** 差し戻し后再申请 */
