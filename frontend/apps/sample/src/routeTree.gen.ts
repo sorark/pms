@@ -16,6 +16,9 @@ import { Route as LoginRouteImport } from './routes/login'
 import { Route as LayoutDashboardRouteImport } from './routes/_layout/dashboard'
 import { Route as LayoutJobsRouteImport } from './routes/_layout/jobs'
 import { Route as LayoutNotificationsRouteImport } from './routes/_layout/notifications'
+import { Route as LayoutRequestsRouteImport } from './routes/_layout/requests'
+import { Route as LayoutApprovalsIndexRouteImport } from './routes/_layout/approvals/index'
+import { Route as LayoutApprovalsIdRouteImport } from './routes/_layout/approvals/$id'
 import { Route as LayoutCustomersIndexRouteImport } from './routes/_layout/customers/index'
 import { Route as LayoutExamplesFormRouteImport } from './routes/_layout/examples/form'
 import { Route as LayoutSystemAuditLogsRouteImport } from './routes/_layout/system/audit-logs'
@@ -56,6 +59,21 @@ const LayoutNotificationsRoute = LayoutNotificationsRouteImport.update({
   path: '/notifications',
   getParentRoute: () => LayoutRoute,
 } as any)
+const LayoutRequestsRoute = LayoutRequestsRouteImport.update({
+  id: '/requests',
+  path: '/requests',
+  getParentRoute: () => LayoutRoute,
+} as any)
+const LayoutApprovalsIndexRoute = LayoutApprovalsIndexRouteImport.update({
+  id: '/approvals/',
+  path: '/approvals/',
+  getParentRoute: () => LayoutRoute,
+} as any)
+const LayoutApprovalsIdRoute = LayoutApprovalsIdRouteImport.update({
+  id: '/approvals/$id',
+  path: '/approvals/$id',
+  getParentRoute: () => LayoutRoute,
+} as any)
 const LayoutCustomersIndexRoute = LayoutCustomersIndexRouteImport.update({
   id: '/customers/',
   path: '/customers/',
@@ -89,10 +107,13 @@ export interface FileRoutesByFullPath {
   '/dashboard': typeof LayoutDashboardRoute
   '/jobs': typeof LayoutJobsRoute
   '/notifications': typeof LayoutNotificationsRoute
+  '/requests': typeof LayoutRequestsRoute
+  '/approvals/$id': typeof LayoutApprovalsIdRoute
   '/examples/form': typeof LayoutExamplesFormRoute
   '/system/audit-logs': typeof LayoutSystemAuditLogsRoute
   '/system/roles': typeof LayoutSystemRolesRoute
   '/system/users': typeof LayoutSystemUsersRoute
+  '/approvals/': typeof LayoutApprovalsIndexRoute
   '/customers/': typeof LayoutCustomersIndexRoute
 }
 export interface FileRoutesByTo {
@@ -102,10 +123,13 @@ export interface FileRoutesByTo {
   '/dashboard': typeof LayoutDashboardRoute
   '/jobs': typeof LayoutJobsRoute
   '/notifications': typeof LayoutNotificationsRoute
+  '/requests': typeof LayoutRequestsRoute
+  '/approvals/$id': typeof LayoutApprovalsIdRoute
   '/examples/form': typeof LayoutExamplesFormRoute
   '/system/audit-logs': typeof LayoutSystemAuditLogsRoute
   '/system/roles': typeof LayoutSystemRolesRoute
   '/system/users': typeof LayoutSystemUsersRoute
+  '/approvals': typeof LayoutApprovalsIndexRoute
   '/customers': typeof LayoutCustomersIndexRoute
 }
 export interface FileRoutesById {
@@ -117,10 +141,13 @@ export interface FileRoutesById {
   '/_layout/dashboard': typeof LayoutDashboardRoute
   '/_layout/jobs': typeof LayoutJobsRoute
   '/_layout/notifications': typeof LayoutNotificationsRoute
+  '/_layout/requests': typeof LayoutRequestsRoute
+  '/_layout/approvals/$id': typeof LayoutApprovalsIdRoute
   '/_layout/examples/form': typeof LayoutExamplesFormRoute
   '/_layout/system/audit-logs': typeof LayoutSystemAuditLogsRoute
   '/_layout/system/roles': typeof LayoutSystemRolesRoute
   '/_layout/system/users': typeof LayoutSystemUsersRoute
+  '/_layout/approvals/': typeof LayoutApprovalsIndexRoute
   '/_layout/customers/': typeof LayoutCustomersIndexRoute
 }
 export interface FileRouteTypes {
@@ -132,10 +159,13 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/jobs'
     | '/notifications'
+    | '/requests'
+    | '/approvals/$id'
     | '/examples/form'
     | '/system/audit-logs'
     | '/system/roles'
     | '/system/users'
+    | '/approvals/'
     | '/customers/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -145,10 +175,13 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/jobs'
     | '/notifications'
+    | '/requests'
+    | '/approvals/$id'
     | '/examples/form'
     | '/system/audit-logs'
     | '/system/roles'
     | '/system/users'
+    | '/approvals'
     | '/customers'
   id:
     | '__root__'
@@ -159,10 +192,13 @@ export interface FileRouteTypes {
     | '/_layout/dashboard'
     | '/_layout/jobs'
     | '/_layout/notifications'
+    | '/_layout/requests'
+    | '/_layout/approvals/$id'
     | '/_layout/examples/form'
     | '/_layout/system/audit-logs'
     | '/_layout/system/roles'
     | '/_layout/system/users'
+    | '/_layout/approvals/'
     | '/_layout/customers/'
   fileRoutesById: FileRoutesById
 }
@@ -224,6 +260,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LayoutNotificationsRouteImport
       parentRoute: typeof LayoutRoute
     }
+    '/_layout/requests': {
+      id: '/_layout/requests'
+      path: '/requests'
+      fullPath: '/requests'
+      preLoaderRoute: typeof LayoutRequestsRouteImport
+      parentRoute: typeof LayoutRoute
+    }
+    '/_layout/approvals/': {
+      id: '/_layout/approvals/'
+      path: '/approvals'
+      fullPath: '/approvals/'
+      preLoaderRoute: typeof LayoutApprovalsIndexRouteImport
+      parentRoute: typeof LayoutRoute
+    }
+    '/_layout/approvals/$id': {
+      id: '/_layout/approvals/$id'
+      path: '/approvals/$id'
+      fullPath: '/approvals/$id'
+      preLoaderRoute: typeof LayoutApprovalsIdRouteImport
+      parentRoute: typeof LayoutRoute
+    }
     '/_layout/customers/': {
       id: '/_layout/customers/'
       path: '/customers'
@@ -266,10 +323,13 @@ interface LayoutRouteChildren {
   LayoutDashboardRoute: typeof LayoutDashboardRoute
   LayoutJobsRoute: typeof LayoutJobsRoute
   LayoutNotificationsRoute: typeof LayoutNotificationsRoute
+  LayoutRequestsRoute: typeof LayoutRequestsRoute
+  LayoutApprovalsIdRoute: typeof LayoutApprovalsIdRoute
   LayoutExamplesFormRoute: typeof LayoutExamplesFormRoute
   LayoutSystemAuditLogsRoute: typeof LayoutSystemAuditLogsRoute
   LayoutSystemRolesRoute: typeof LayoutSystemRolesRoute
   LayoutSystemUsersRoute: typeof LayoutSystemUsersRoute
+  LayoutApprovalsIndexRoute: typeof LayoutApprovalsIndexRoute
   LayoutCustomersIndexRoute: typeof LayoutCustomersIndexRoute
 }
 
@@ -277,10 +337,13 @@ const LayoutRouteChildren: LayoutRouteChildren = {
   LayoutDashboardRoute: LayoutDashboardRoute,
   LayoutJobsRoute: LayoutJobsRoute,
   LayoutNotificationsRoute: LayoutNotificationsRoute,
+  LayoutRequestsRoute: LayoutRequestsRoute,
+  LayoutApprovalsIdRoute: LayoutApprovalsIdRoute,
   LayoutExamplesFormRoute: LayoutExamplesFormRoute,
   LayoutSystemAuditLogsRoute: LayoutSystemAuditLogsRoute,
   LayoutSystemRolesRoute: LayoutSystemRolesRoute,
   LayoutSystemUsersRoute: LayoutSystemUsersRoute,
+  LayoutApprovalsIndexRoute: LayoutApprovalsIndexRoute,
   LayoutCustomersIndexRoute: LayoutCustomersIndexRoute,
 }
 

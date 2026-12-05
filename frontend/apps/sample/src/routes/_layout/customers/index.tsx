@@ -8,6 +8,7 @@ import {
   PencilIcon,
   PlusIcon,
   Share2Icon,
+  StampIcon,
   Trash2Icon,
   UploadIcon,
 } from 'lucide-react'
@@ -55,6 +56,7 @@ import {
 } from '@sorark/raku/core'
 import { tr, useLocale, zodMsg } from '@sorark/raku/i18n'
 import { toast } from 'sonner'
+import { CreditLimitApplyDialog } from '@/components/credit-limit'
 import { customerHooks, customersApi } from '@/services/customers'
 import {
   CUSTOMER_LEVELS,
@@ -145,6 +147,7 @@ function CustomersPage() {
   const [importing, setImporting] = useState(false)
   const [mailing, setMailing] = useState<Customer | null>(null)
   const [sharing, setSharing] = useState<Customer | null>(null)
+  const [applying, setApplying] = useState<Customer | null>(null)
   // 邮件在后台发送（失败自动重试），结果在任务中心查看
   const sendMail = useSubmitJob((v: { id: string; data: CustomerMailValues }) =>
     customersApi.sendMail(v.id, v.data),
@@ -244,10 +247,18 @@ function CustomersPage() {
       id: 'actions',
       header: t('common.actions'),
       enableHiding: false,
-      // 只读用户（没有其中任一权限）不显示操作列
-      meta: { width: 180, permission: [SYSTEM_PERMISSIONS.auditView, 'customer:edit'] },
+      // 与信限度額変更申請：有查看权限即可申请（承认机制的示例）
+      meta: { width: 210, permission: [SYSTEM_PERMISSIONS.auditView, 'customer:view'] },
       cell: ({ row }) => (
         <div className="flex gap-1">
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label={t('creditLimit.apply')}
+            onClick={() => setApplying(row.original)}
+          >
+            <StampIcon />
+          </Button>
           <Access permission={SYSTEM_PERMISSIONS.auditView}>
             <Button
               variant="ghost"
@@ -481,6 +492,8 @@ function CustomersPage() {
           toast.success(tr('customer.share.done', { count: notified }))
         }}
       />
+      {/* 承认机制的示例：提交后 customer:edit → customer:approve 两步承认，最终承认后更新信用额度 */}
+      <CreditLimitApplyDialog customer={applying} onClose={() => setApplying(null)} />
       <Dialog open={historyOf !== null} onOpenChange={(o) => !o && setHistoryOf(null)}>
         <DialogContent className="sm:max-w-2xl">
           <DialogHeader>

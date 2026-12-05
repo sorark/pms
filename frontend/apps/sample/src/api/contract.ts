@@ -7,6 +7,9 @@ import type {
 } from '@sorark/raku/core'
 import type {
   AppNotification,
+  ApprovalDetail,
+  ApprovalRequest,
+  ApprovalTypeInfo,
   AuditChange,
   AuditLog,
   Job,
@@ -35,4 +38,25 @@ export const _frameworkContract: [
   AssertEqual<Job, Schemas['JobResponse']>,
   AssertEqual<RecentJobs, Schemas['RecentJobs']>,
   AssertEqual<AppNotification, Schemas['NotificationResponse']>,
-] = [true, true, true, true, true, true, true, true, true, true, true, true, true, true]
+  AssertEqual<ApprovalRequest, Schemas['ApprovalResponse']>,
+  AssertEqual<ApprovalDetail, Schemas['ApprovalDetail']>,
+  AssertEqual<ApprovalTypeInfo, Schemas['ApprovalTypeResponse']>,
+] = [
+  true,
+  true,
+  true,
+  true,
+  true,
+  true,
+  true,
+  true,
+  true,
+  true,
+  true,
+  true,
+  true,
+  true,
+  true,
+  true,
+  true,
+]

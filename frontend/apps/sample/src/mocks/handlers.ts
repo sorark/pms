@@ -7,6 +7,11 @@ import {
   versionParam,
 } from '@sorark/raku/mocks'
 import type { CustomerFormValues } from '@/types/customer'
+import type {
+  CreditLimitApplyRequest,
+  CreditLimitChange,
+  CreditLimitResubmitRequest,
+} from '@/types/credit-limit'
 import { db, system } from '@/mocks/db'
 import { MESSAGES } from '@/mocks/messages'
 import { jobHandlers } from '@/mocks/jobs'
@@ -147,6 +152,26 @@ export const handlers = [
     return HttpResponse.json(db.customers[idx])
   }),
 
+  // 承认机制的示例：与信限度額変更申請（与后台 CreditLimitController / CreditLimitApproval 一致）
+  http.post(`${API}/credit-limit-requests`, async ({ request }) => {
+    const denied = system.authorize(request, 'customer:view')
+    if (denied) return denied
+    const body = (await request.json()) as CreditLimitApplyRequest
+    const checked = checkCreditLimit(request, body.customerId, body)
+    if (checked instanceof Response) return checked
+    return system.submitApproval(request, 'customer.creditLimit', checked)
+  }),
+  http.put(`${API}/credit-limit-requests/:id`, async ({ params, request }) => {
+    const denied = system.authorize(request, 'customer:view')
+    if (denied) return denied
+    const current = system.approvalPayload(String(params.id)) as CreditLimitChange | undefined
+    if (!current) return mockError(request, 'notFound', 404)
+    const body = (await request.json()) as CreditLimitResubmitRequest
+    const checked = checkCreditLimit(request, current.customerId, body)
+    if (checked instanceof Response) return checked
+    return system.resubmitApproval(request, String(params.id), body.version, checked)
+  }),
+
   // 系统内通知示例：通知对方（顶栏铃铛）
   http.post(`${API}/customers/:id/share`, async ({ params, request }) => {
     const denied = system.authorize(request, 'customer:edit')
@@ -186,3 +211,36 @@ export const handlers = [
     return new HttpResponse(null, { status: 204 })
   }),
 ]
+
+/** 申请内容的校验（与后台 CreditLimitApproval.validate 一致），返回 submitApproval 的参数或错误响应 */
+function checkCreditLimit(
+  request: Request,
+  customerId: string,
+  body: { creditLimit?: string | null; currency?: string | null; reason: string },
+) {
+  const customer = db.customers.find((c) => c.id === customerId)
+  if (!customer) return mockError(request, MESSAGES.customerNotFound, 404, 'customerId')
+  const currency = system.resolveCurrency(request, body.currency)
+  if (currency instanceof Response) return currency
+  const scaleError = checkAmountScale(request, body.creditLimit, currency)
+  if (scaleError) return scaleError
+  const creditLimit = scaledAmount(body.creditLimit, currency)
+  if ((creditLimit ?? null) === (customer.creditLimit ?? null) && currency === customer.currency)
+    return mockError(request, MESSAGES.creditLimitUnchanged, 400, 'creditLimit')
+  const payload: CreditLimitChange = {
+    customerId,
+    creditLimit,
+    currency,
+    reason: body.reason.trim(),
+  }
+  return {
+    summary: customer.name,
+    subjectKey: `customer:${customerId}`,
+    payload: payload as unknown as Record<string, unknown>,
+    snapshot: {
+      name: customer.name,
+      creditLimit: customer.creditLimit,
+      currency: customer.currency,
+    },
+  }
+}

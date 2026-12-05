@@ -74,6 +74,12 @@ public class DemoDataInitializer implements ApplicationRunner {
                 "可维护客户，可查看用户",
                 Set.of(SamplePermissions.CUSTOMER_VIEW, SamplePermissions.CUSTOMER_EDIT, SystemPermissions.USER_VIEW)));
         var viewer = roles.save(new Role("viewer", "访客", "只读", Set.of(SamplePermissions.CUSTOMER_VIEW)));
+        // 承认机制的示例：信用額度変更申請的第 2 步由「承认者」承认
+        var approver = roles.save(new Role(
+                "approver",
+                "承认者",
+                "承认信用额度变更申请",
+                Set.of(SamplePermissions.CUSTOMER_VIEW, SamplePermissions.CUSTOMER_APPROVE)));
 
         users.findByUsernameIgnoreCase("admin")
                 .ifPresent(admin -> admin.update(
@@ -81,7 +87,7 @@ public class DemoDataInitializer implements ApplicationRunner {
         users.save(user("viewer", viewerPassword, "访客", viewer));
         var base = Instant.parse("2026-01-01T00:00:00Z");
         for (int i = 0; i < 10; i++) {
-            var role = i % 3 == 0 ? editor : viewer;
+            var role = i % 3 == 0 ? editor : i == 1 ? approver : viewer;
             users.save(user("user" + (i + 1), viewerPassword, NAMES[i], role)
                     .withCreatedAt(base.plus(i, ChronoUnit.DAYS)));
         }
@@ -98,7 +104,7 @@ public class DemoDataInitializer implements ApplicationRunner {
                     .withCreatedAt(base.plus(i * 3L, ChronoUnit.DAYS)));
         }
         customers.saveAll(list);
-        log.info("Demo data created: roles (editor, viewer), account viewer, 10 users, 57 customers");
+        log.info("Demo data created: roles (editor, viewer, approver), account viewer, 10 users, 57 customers");
     }
 
     /** 演示数据的信用额度（日元）：每 7 个客户有 1 个未设定 */

@@ -13,6 +13,8 @@ public class SamplePermissions implements PermissionProvider {
 
     public static final String CUSTOMER_VIEW = "customer:view";
     public static final String CUSTOMER_EDIT = "customer:edit";
+    /** 信用額度変更申請的最终承认（承认机制的示例） */
+    public static final String CUSTOMER_APPROVE = "customer:approve";
 
     @Override
     public List<PermissionGroup> permissionGroups() {
@@ -20,6 +22,7 @@ public class SamplePermissions implements PermissionProvider {
                 "customer",
                 "permission.customer",
                 item(CUSTOMER_VIEW, "permission.view"),
-                item(CUSTOMER_EDIT, "permission.edit")));
+                item(CUSTOMER_EDIT, "permission.edit"),
+                item(CUSTOMER_APPROVE, "permission.approve")));
     }
 }
