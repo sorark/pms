@@ -113,7 +113,7 @@ frontend/
 | `src/router.tsx`                       | `setUnauthorizedHandler(...)`：接口返回 401 时用路由跳转到登录页                                                                                                          |
 | `src/styles.css`                       | `@import '@sorark/raku/styles.css'`，之后覆盖主题 token                                                                                                                   |
 | `src/test/setup.ts`                    | `import '@sorark/raku/testing'`                                                                                                                                           |
-| `src/routes/_layout/system/*.tsx`      | 薄路由：`component: UsersPage / RolesPage / AuditLogsPage`（`@sorark/raku/system`）                                                                                       |
+| `src/routes/_layout/system/*.tsx`      | 薄路由：`component: UsersPage / RolesPage / AuditLogsPage`（`@sorark/raku/system`；`RolesPage` 可追加列 / 行操作）                                                        |
 | `src/routes/_layout/jobs.tsx`          | 薄路由：`validateSearch: jobSearchSchema`、`component: JobsPage`（顶栏任务中心的「查看全部」）                                                                            |
 | `src/routes/_layout/notifications.tsx` | 薄路由：`validateSearch: notificationSearchSchema`、`component: NotificationsPage`（顶栏通知的「查看全部」，手机上点铃铛直接打开）                                        |
 | `src/config/menu.ts`                   | `{ title: 'system.menu.group', children: systemMenuItems }` 加入系统管理菜单                                                                                              |

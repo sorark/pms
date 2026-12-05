@@ -24,7 +24,7 @@ export { AuditLogsPage } from './pages/audit-logs-page'
 export { JobsPage } from './pages/jobs-page'
 export { MyRequestsPage } from './pages/my-requests-page'
 export { NotificationsPage } from './pages/notifications-page'
-export { RolesPage } from './pages/roles-page'
+export { RolesPage, type RolesPageProps } from './pages/roles-page'
 export { UsersPage } from './pages/users-page'
 export {
   approvalSearchSchema,
