@@ -22,6 +22,7 @@ const ja = {
     edit: '編集',
     delete: '削除',
     actions: '操作',
+    back: '戻る',
     backHome: 'ホームに戻る',
     createSuccess: '作成しました',
     saveSuccess: '保存しました',

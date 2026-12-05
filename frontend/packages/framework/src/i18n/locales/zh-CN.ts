@@ -24,6 +24,7 @@ const zhCN = {
     edit: '编辑',
     delete: '删除',
     actions: '操作',
+    back: '返回',
     backHome: '返回首页',
     createSuccess: '创建成功',
     saveSuccess: '保存成功',

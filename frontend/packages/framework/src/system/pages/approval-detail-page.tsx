@@ -48,29 +48,44 @@ const requiredComment = z.object({
  * 以及承认人的「承認 / 差し戻し / 却下」、申请人的「取下げ / 修改再申请」。
  * 业务系统的路由：component: () => <ApprovalDetailPage types={approvalTypes} />
  */
-export function ApprovalDetailPage({ types = {} }: { types?: ApprovalTypes }) {
+export function ApprovalDetailPage({
+  types = {},
+  back = '/approvals',
+}: {
+  types?: ApprovalTypes
+  /** 「返回」按钮在直接打开（通知中的链接等）时跳转的路径 */
+  back?: string
+}) {
   const { t } = useTranslation()
   const { id } = useParams({ strict: false }) as { id: string }
   const { data, isPending, isError } = useApprovalDetail(id)
 
   if (isPending) {
     return (
-      <PageContainer title={t('approval.detail.title')}>
+      <PageContainer title={t('approval.detail.title')} back={back}>
         <Skeleton className="h-40 w-full" />
       </PageContainer>
     )
   }
   if (isError || !data) {
     return (
-      <PageContainer title={t('approval.detail.title')}>
+      <PageContainer title={t('approval.detail.title')} back={back}>
         <p className="py-12 text-center text-sm text-muted-foreground">{t('approval.notFound')}</p>
       </PageContainer>
     )
   }
-  return <Detail detail={data} config={types[data.request.type] ?? {}} />
+  return <Detail detail={data} config={types[data.request.type] ?? {}} back={back} />
 }
 
-function Detail({ detail, config }: { detail: ApprovalDetail; config: ApprovalTypes[string] }) {
+function Detail({
+  detail,
+  config,
+  back,
+}: {
+  detail: ApprovalDetail
+  config: ApprovalTypes[string]
+  back: string
+}) {
   const { t } = useTranslation()
   const r = detail.request
   const Content = config.Detail ?? ApprovalPayload
@@ -80,6 +95,7 @@ function Detail({ detail, config }: { detail: ApprovalDetail; config: ApprovalTy
   return (
     <PageContainer
       title={`${r.typeName}：${r.summary}`}
+      back={back}
       extra={<ApprovalStatusTag request={r} />}
       className={hasActions ? 'pb-24 md:pb-0' : undefined}
     >

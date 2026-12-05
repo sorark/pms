@@ -22,6 +22,7 @@ const en = {
     edit: 'Edit',
     delete: 'Delete',
     actions: 'Actions',
+    back: 'Back',
     backHome: 'Back to home',
     createSuccess: 'Created successfully',
     saveSuccess: 'Saved successfully',
