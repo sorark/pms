@@ -110,6 +110,41 @@ const en = {
     genders: { male: 'Male', female: 'Female', other: 'Other' },
     statuses: { active: 'Active', retired: 'Left' },
   },
+  bankAccount: {
+    title: 'Bank account',
+    description:
+      'Used for salary transfers and payments to freelancers. The employee is notified when it is registered or changed',
+    notRegistered: 'Not registered',
+    register: 'Register',
+    registerTitle: 'Register the bank account of "{{name}}"',
+    editTitle: 'Change the bank account of "{{name}}"',
+    deleteConfirm: 'Delete the bank account of "{{name}}"?',
+    types: { ordinary: 'Ordinary', checking: 'Checking', savings: 'Savings' },
+    fields: {
+      bank: 'Bank',
+      bankCode: 'Bank code',
+      bankName: 'Bank name',
+      branch: 'Branch',
+      branchCode: 'Branch code',
+      branchName: 'Branch name',
+      accountType: 'Account type',
+      accountNumber: 'Account number',
+      accountHolder: 'Account holder (katakana)',
+    },
+    hints: {
+      bankCode: '4 digits, e.g. 0001 (Mizuho Bank)',
+      branchCode: '3 digits. For Japan Post Bank, enter the branch number for transfers',
+      accountNumber: 'Padded with leading zeros to 7 digits',
+      accountHolder:
+        'Same as the katakana name on the passbook. Hiragana, half-width katakana and lowercase letters are converted automatically',
+    },
+    rules: {
+      bankCode: 'Enter 4 digits',
+      branchCode: 'Enter 3 digits',
+      accountNumber: 'Enter up to 7 digits',
+      accountHolder: 'Use katakana, uppercase letters, digits, spaces and ( ) . , / - only',
+    },
+  },
 } satisfies AppMessages
 
 export default en

@@ -1,6 +1,7 @@
 import { delay, http, HttpResponse } from 'msw'
 import type { AuditFields } from '@sorark/raku/core'
 import { checkVersion, mockError, versionParam } from '@sorark/raku/mocks'
+import type { BankAccountFormValues } from '@/types/bank-account'
 import type { Dept, DeptFormValues } from '@/types/dept'
 import type { Employee, EmployeeAccountValues, EmployeeFormValues } from '@/types/employee'
 import type { Position, PositionFormValues } from '@/types/position'
@@ -431,4 +432,77 @@ export const handlers = [
     })
     return new HttpResponse(null, { status: 204 })
   }),
+  // ---------- 振込口座（权限 employee:bank；变更后通知本人） ----------
+  http.get(`${API}/employees/:id/bank-account`, ({ params, request }) => {
+    const denied = system.authorize(request, 'employee:bank')
+    if (denied) return denied
+    if (!db.employees.some((e) => e.id === params.id))
+      return mockError(request, MESSAGES.employeeNotFound, 404)
+    const account = db.bankAccounts.find((a) => a.employeeId === params.id)
+    return account ? HttpResponse.json(account) : new HttpResponse(null, { status: 204 })
+  }),
+  http.put(`${API}/employees/:id/bank-account`, async ({ params, request }) => {
+    const denied = system.authorize(request, 'employee:bank')
+    if (denied) return denied
+    await delay(200)
+    const employee = db.employees.find((e) => e.id === params.id)
+    if (!employee) return mockError(request, MESSAGES.employeeNotFound, 404)
+    const data = (await request.json()) as BankAccountFormValues
+    const idx = db.bankAccounts.findIndex((a) => a.employeeId === employee.id)
+    const before = idx < 0 ? undefined : db.bankAccounts[idx]
+    // 登録（version なし）・変更（version あり）。食い違いは 409（与后台相同）
+    if (!before !== (data.version == null)) {
+      return checkVersion(request, { version: -1 }, { version: data.version ?? -2 })!
+    }
+    if (before) {
+      const conflict = checkVersion(request, before, data)
+      if (conflict) return conflict
+    }
+    const account = {
+      ...(before ?? { id: newId('ba'), employeeId: employee.id, ...system.created(request) }),
+      ...data,
+      accountNumber: data.accountNumber.padStart(7, '0'),
+      version: before ? before.version + 1 : 0,
+      ...system.touched(request),
+    }
+    if (before) db.bankAccounts[idx] = account
+    else db.bankAccounts.push(account)
+    notifyBankAccount(request, employee, before ? 'changed' : 'registered')
+    return HttpResponse.json(account)
+  }),
+  http.delete(`${API}/employees/:id/bank-account`, ({ params, request }) => {
+    const denied = system.authorize(request, 'employee:bank')
+    if (denied) return denied
+    const employee = db.employees.find((e) => e.id === params.id)
+    const account = db.bankAccounts.find((a) => a.employeeId === params.id)
+    if (!employee || !account) return mockError(request, MESSAGES.bankAccountNotFound, 404)
+    const conflict = checkVersion(request, account, versionParam(request))
+    if (conflict) return conflict
+    db.bankAccounts = db.bankAccounts.filter((a) => a !== account)
+    notifyBankAccount(request, employee, 'deleted')
+    return new HttpResponse(null, { status: 204 })
+  }),
 ]
+
+/** 口座が変わったことを本人（ログインユーザー）に通知（与后台 BankAccountService 相同） */
+function notifyBankAccount(
+  request: Request,
+  employee: Employee,
+  action: 'registered' | 'changed' | 'deleted',
+) {
+  if (!employee.userId) return
+  const actor = system.currentUser(request)?.name ?? ''
+  const verb = {
+    registered: { 'zh-CN': '登记', ja: '登録', en: 'registered' },
+    changed: { 'zh-CN': '修改', ja: '変更', en: 'changed' },
+    deleted: { 'zh-CN': '删除', ja: '削除', en: 'deleted' },
+  }[action]
+  system.notify(request, [employee.userId], {
+    type: `employee.bankAccount.${action}`,
+    title: {
+      'zh-CN': `${actor} ${verb['zh-CN']}了你的振込口座。如有疑问请联系管理员。`,
+      ja: `${actor} さんがあなたの振込口座を${verb.ja}しました。心当たりがない場合は管理者に連絡してください。`,
+      en: `${actor} ${verb.en} your bank account for payments. Contact the administrator if this is unexpected.`,
+    },
+  })
+}

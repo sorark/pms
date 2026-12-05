@@ -1,5 +1,10 @@
 /** 本系统接口的本地化错误信息（与后台 messages*.properties 一致；框架接口的错误由 @sorark/raku/mocks 提供） */
 export const MESSAGES = {
+  bankAccountNotFound: {
+    'zh-CN': '尚未登记振込口座',
+    ja: '振込口座が登録されていません',
+    en: 'No bank account is registered',
+  },
   codeExists: {
     'zh-CN': '该编码已被使用',
     ja: 'このコードは既に使用されています',
