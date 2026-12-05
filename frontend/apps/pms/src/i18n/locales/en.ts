@@ -9,6 +9,7 @@ const en = {
   menu: {
     myPage: 'My profile',
     personnel: 'Personnel',
+    approvals: 'Approvals',
     employees: 'Employees',
     depts: 'Departments',
     positions: 'Positions',
@@ -114,12 +115,26 @@ const en = {
   me: {
     title: 'My profile',
     description:
-      'You can update your phone number, address and other contact details directly; HR will be notified. Contact HR to change anything else',
+      'You can update your phone number, address and other contact details directly; HR will be notified. Changes to your name, date of birth, gender and bank account take effect after approval',
     notLinked: 'No employee record is linked to this user. Please contact HR',
     editContact: 'Edit contact details',
     editContactDescription: 'HR will be notified when you save',
     bankAccountDescription:
-      'Used for salary transfers and payments. Contact HR if it needs to be changed',
+      'Used for salary transfers and payments. Changes take effect after approval',
+    requestChange: 'Request change',
+    requestRegister: 'Request registration',
+    pending: 'Pending approval',
+    returned: 'Returned. Please revise and resubmit',
+    viewRequest: 'View request',
+    profileRequest: 'Name / personal details change request',
+    profileRequestDescription: 'Your employee record is updated after HR approves',
+    bankAccountRequest: 'Bank account change request',
+    bankAccountRequestDescription:
+      'Takes effect after approval. Please check carefully: salary cannot be paid to a wrong account',
+    reason: 'Reason',
+    reasonPlaceholder: 'e.g. Name change due to marriage',
+    submit: 'Submit request',
+    requested: 'Request submitted. It takes effect after approval',
   },
   bankAccount: {
     title: 'Bank account',

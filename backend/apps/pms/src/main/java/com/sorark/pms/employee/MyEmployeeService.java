@@ -3,12 +3,16 @@ package com.sorark.pms.employee;
 import com.sorark.pms.PmsPermissions;
 import com.sorark.pms.dept.DeptRepository;
 import com.sorark.pms.employee.BankAccountDtos.BankAccountResponse;
+import com.sorark.pms.employee.EmployeeChangeDtos.BankAccountChangeRequest;
+import com.sorark.pms.employee.EmployeeChangeDtos.ProfileChangeRequest;
 import com.sorark.pms.employee.MyEmployeeDtos.MyContactRequest;
 import com.sorark.pms.employee.MyEmployeeDtos.MyEmployeeResponse;
 import com.sorark.pms.position.PositionRepository;
 import com.sorark.raku.core.error.ApiException;
 import com.sorark.raku.core.error.OptimisticLock;
 import com.sorark.raku.system.RakuSystemProperties;
+import com.sorark.raku.system.approval.ApprovalDtos.ApprovalResponse;
+import com.sorark.raku.system.approval.ApprovalService;
 import com.sorark.raku.system.notification.Notification;
 import com.sorark.raku.system.notification.NotificationService;
 import com.sorark.raku.system.permission.PermissionHolders;
@@ -39,6 +43,7 @@ public class MyEmployeeService {
     private final BankAccountService bankAccounts;
     private final NotificationService notifications;
     private final PermissionHolders holders;
+    private final ApprovalService approvals;
     private final RakuSystemProperties system;
     private final Clock clock;
 
@@ -49,6 +54,7 @@ public class MyEmployeeService {
             BankAccountService bankAccounts,
             NotificationService notifications,
             PermissionHolders holders,
+            ApprovalService approvals,
             RakuSystemProperties system,
             Clock clock) {
         this.repository = repository;
@@ -57,6 +63,7 @@ public class MyEmployeeService {
         this.bankAccounts = bankAccounts;
         this.notifications = notifications;
         this.holders = holders;
+        this.approvals = approvals;
         this.system = system;
         this.clock = clock;
     }
@@ -90,6 +97,31 @@ public class MyEmployeeService {
     /** 本人の振込口座（参照のみ）。未登録は空 */
     public Optional<BankAccountResponse> bankAccount(UUID userId) {
         return bankAccounts.get(find(userId).getId());
+    }
+
+    /** 氏名・生年月日・性別の変更申請 */
+    @Transactional
+    public ApprovalResponse submitProfile(UUID userId, ProfileChangeRequest request) {
+        return approvals.submit(
+                ProfileChangeApproval.TYPE, request.toChange(find(userId).getId()));
+    }
+
+    /** 差し戻し後の再申請 */
+    @Transactional
+    public ApprovalResponse resubmitProfile(UUID userId, UUID id, long version, ProfileChangeRequest request) {
+        return approvals.resubmit(id, version, request.toChange(find(userId).getId()));
+    }
+
+    /** 振込口座の登録・変更申請 */
+    @Transactional
+    public ApprovalResponse submitBankAccount(UUID userId, BankAccountChangeRequest request) {
+        return approvals.submit(
+                BankAccountChangeApproval.TYPE, request.toChange(find(userId).getId()));
+    }
+
+    @Transactional
+    public ApprovalResponse resubmitBankAccount(UUID userId, UUID id, long version, BankAccountChangeRequest request) {
+        return approvals.resubmit(id, version, request.toChange(find(userId).getId()));
     }
 
     private Employee find(UUID userId) {

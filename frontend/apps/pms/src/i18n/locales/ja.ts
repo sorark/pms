@@ -9,6 +9,7 @@ const ja = {
   menu: {
     myPage: 'マイページ',
     personnel: '人員管理',
+    approvals: '申請・承認',
     employees: '社員',
     depts: '部署',
     positions: '役職',
@@ -108,12 +109,25 @@ const ja = {
   me: {
     title: 'マイページ',
     description:
-      '電話番号・住所などの連絡先は直接変更できます（変更すると人事担当者に通知されます）。その他の情報の変更は人事担当者に連絡してください',
+      '電話番号・住所などの連絡先は直接変更できます（人事担当者に通知されます）。氏名・生年月日・性別・振込口座の変更は申請し、承認後に反映されます',
     notLinked: 'このユーザーには社員情報が紐付けられていません。人事担当者に連絡してください',
     editContact: '連絡先の変更',
     editContactDescription: '保存すると人事担当者に通知されます',
-    bankAccountDescription:
-      '給与振込・報酬支払に使用します。変更が必要な場合は人事担当者に連絡してください',
+    bankAccountDescription: '給与振込・報酬支払に使用します。変更は申請し、承認後に反映されます',
+    requestChange: '変更を申請',
+    requestRegister: '登録を申請',
+    pending: '申請中',
+    returned: '差し戻されました。修正して再申請してください',
+    viewRequest: '申請を見る',
+    profileRequest: '氏名等変更申請',
+    profileRequestDescription: '人事担当者の承認後、社員情報に反映されます',
+    bankAccountRequest: '振込口座変更申請',
+    bankAccountRequestDescription:
+      '担当者の承認後に反映されます。口座が誤っていると給与が届かないため、よく確認してください',
+    reason: '申請理由',
+    reasonPlaceholder: '例：結婚による改姓',
+    submit: '申請する',
+    requested: '申請しました。承認後に反映されます',
   },
   bankAccount: {
     title: '振込口座',

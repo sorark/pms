@@ -1,7 +1,7 @@
 import { delay, http, HttpResponse } from 'msw'
 import type { AuditFields } from '@sorark/raku/core'
 import { checkVersion, mockError, versionParam } from '@sorark/raku/mocks'
-import type { BankAccountFormValues } from '@/types/bank-account'
+import type { BankAccountChangeValues, BankAccountFormValues } from '@/types/bank-account'
 import type { Dept, DeptFormValues } from '@/types/dept'
 import type {
   Employee,
@@ -9,9 +9,10 @@ import type {
   EmployeeFormValues,
   MyContactValues,
   MyEmployee,
+  ProfileChangeValues,
 } from '@/types/employee'
 import type { Position, PositionFormValues } from '@/types/position'
-import { db, employeeStatus, system } from '@/mocks/db'
+import { bankSnapshot, db, employeeStatus, profileSnapshot, sameValues, system } from '@/mocks/db'
 import { MESSAGES } from '@/mocks/messages'
 
 const API = '*/api'
@@ -543,6 +544,29 @@ export const handlers = [
     }
     return HttpResponse.json(toMyEmployee(employee))
   }),
+  // 社員情報変更申請（与后台 MyEmployeeController 一致；承認後の反映は db.ts の approvalTypes）
+  http.post(`${API}/me/profile-requests`, async ({ request }) => {
+    const prepared = await profileRequest(request)
+    if (prepared instanceof Response) return prepared
+    return system.submitApproval(request, 'employee.profile', prepared)
+  }),
+  http.put(`${API}/me/profile-requests/:id`, async ({ params, request }) => {
+    const prepared = await profileRequest(request)
+    if (prepared instanceof Response) return prepared
+    const { version } = versionParam(request)
+    return system.resubmitApproval(request, String(params.id), version ?? undefined, prepared)
+  }),
+  http.post(`${API}/me/bank-account-requests`, async ({ request }) => {
+    const prepared = await bankAccountRequest(request)
+    if (prepared instanceof Response) return prepared
+    return system.submitApproval(request, 'employee.bankAccount', prepared)
+  }),
+  http.put(`${API}/me/bank-account-requests/:id`, async ({ params, request }) => {
+    const prepared = await bankAccountRequest(request)
+    if (prepared instanceof Response) return prepared
+    const { version } = versionParam(request)
+    return system.resubmitApproval(request, String(params.id), version ?? undefined, prepared)
+  }),
   http.get(`${API}/me/bank-account`, ({ request }) => {
     const denied = system.authorize(request)
     if (denied) return denied
@@ -605,5 +629,47 @@ function toMyEmployee(e: Employee): MyEmployee {
     nearestStation: e.nearestStation,
     version: e.version,
     updatedAt: e.updatedAt,
+  }
+}
+
+/** 氏名等変更申請の内容（変更がない場合は 400） */
+async function profileRequest(request: Request) {
+  const denied = system.authorize(request)
+  if (denied) return denied
+  const employee = myEmployee(request)
+  if (!employee) return mockError(request, MESSAGES.myEmployeeNotFound, 404)
+  const body = (await request.json()) as ProfileChangeValues
+  const payload = { employeeId: employee.id, ...body, reason: body.reason ?? null }
+  const snapshot = profileSnapshot(employee)
+  if (sameValues(snapshot, payload)) return mockError(request, MESSAGES.profileUnchanged, 400)
+  return {
+    summary: `${employee.code} ${employee.name}`,
+    payload,
+    snapshot,
+    subjectKey: `employee:${employee.id}`,
+  }
+}
+
+/** 振込口座変更申請の内容（口座番号は 7 桁に。現在と同じ場合は 400） */
+async function bankAccountRequest(request: Request) {
+  const denied = system.authorize(request)
+  if (denied) return denied
+  const employee = myEmployee(request)
+  if (!employee) return mockError(request, MESSAGES.myEmployeeNotFound, 404)
+  const body = (await request.json()) as BankAccountChangeValues
+  const payload = {
+    employeeId: employee.id,
+    ...body,
+    accountNumber: body.accountNumber.padStart(7, '0'),
+    reason: body.reason ?? null,
+  }
+  const snapshot = bankSnapshot(db.bankAccounts.find((a) => a.employeeId === employee.id))
+  if (snapshot && sameValues(snapshot, payload))
+    return mockError(request, MESSAGES.bankAccountUnchanged, 400)
+  return {
+    summary: `${employee.code} ${employee.name}`,
+    payload,
+    snapshot,
+    subjectKey: `employee:${employee.id}`,
   }
 }

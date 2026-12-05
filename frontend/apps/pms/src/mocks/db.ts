@@ -1,10 +1,47 @@
-import { createSystemMocks, seeded } from '@sorark/raku/mocks'
+import { createSystemMocks, mockError, seeded } from '@sorark/raku/mocks'
 import type { Dept } from '@/types/dept'
-import type { BankAccount } from '@/types/bank-account'
-import type { Employee, EmployeeType, Gender } from '@/types/employee'
+import type { BankAccount, BankAccountChange, BankAccountSnapshot } from '@/types/bank-account'
+import type {
+  Employee,
+  EmployeeType,
+  Gender,
+  ProfileChange,
+  ProfileSnapshot,
+} from '@/types/employee'
+import { MESSAGES } from '@/mocks/messages'
 import type { Position } from '@/types/position'
 
 const view = { 'zh-CN': '查看', ja: '閲覧', en: 'View' }
+const hrStep = { 'zh-CN': '人事负责人', ja: '人事担当', en: 'HR' }
+
+/** 申請時の現在値（与后台 ProfileSnapshot / BankAccountSnapshot 相同的项目） */
+export const profileSnapshot = (e: Employee): ProfileSnapshot => ({
+  name: e.name,
+  nameKana: e.nameKana,
+  nameRomaji: e.nameRomaji ?? null,
+  gender: e.gender ?? null,
+  birthDate: e.birthDate ?? null,
+})
+export const bankSnapshot = (a?: BankAccount): BankAccountSnapshot | null =>
+  a
+    ? {
+        bankCode: a.bankCode,
+        bankName: a.bankName,
+        branchCode: a.branchCode,
+        branchName: a.branchName,
+        accountType: a.accountType,
+        accountNumber: a.accountNumber,
+        accountHolder: a.accountHolder,
+      }
+    : null
+/** snapshot の項目がすべて同じか */
+export const sameValues = (
+  snapshot: object | null,
+  values: Record<string, unknown> | null,
+): boolean =>
+  !snapshot || !values
+    ? snapshot === values
+    : Object.entries(snapshot).every(([k, v]) => (v ?? null) === (values[k] ?? null))
 const edit = { 'zh-CN': '编辑', ja: '編集', en: 'Edit' }
 
 /** 登录与系统管理接口由框架模拟；数据与后台演示数据（DemoDataInitializer）一致 */
@@ -58,6 +95,56 @@ export const system = createSystemMocks({
   users: [
     { username: 'hr', password: 'viewer123', name: '佐藤 花子', roles: ['manager'] },
     { username: 'viewer', password: 'viewer123', name: '田中 健太', roles: ['viewer'] },
+  ],
+  // 社員情報変更申請（与后台 ProfileChangeApproval / BankAccountChangeApproval 一致）
+  approvalTypes: [
+    {
+      type: 'employee.profile',
+      name: { 'zh-CN': '姓名等变更', ja: '氏名等変更', en: 'Name / personal details change' },
+      viewPermission: 'employee:edit',
+      route: () => [{ name: hrStep, permission: 'employee:edit' }],
+      onApproved: (payload, request, { snapshot }) => {
+        const p = payload as unknown as ProfileChange
+        const employee = db.employees.find((e) => e.id === p.employeeId)
+        if (!employee) return mockError(request, MESSAGES.employeeNotFound, 404)
+        // 申請後に人事担当が変更していた場合は反映しない
+        if (!sameValues(profileSnapshot(employee), snapshot))
+          return mockError(request, MESSAGES.approvalTargetChanged, 409)
+        Object.assign(employee, {
+          name: p.name,
+          nameKana: p.nameKana,
+          nameRomaji: p.nameRomaji ?? null,
+          gender: p.gender ?? null,
+          birthDate: p.birthDate ?? null,
+          version: employee.version + 1,
+          ...system.touched(request),
+        })
+      },
+    },
+    {
+      type: 'employee.bankAccount',
+      name: { 'zh-CN': '振込口座变更', ja: '振込口座変更', en: 'Bank account change' },
+      viewPermission: 'employee:bank',
+      route: () => [{ name: hrStep, permission: 'employee:bank' }],
+      onApproved: (payload, request, { snapshot }) => {
+        const { employeeId, reason: _, ...values } = payload as unknown as BankAccountChange
+        const account = db.bankAccounts.find((a) => a.employeeId === employeeId)
+        if (!sameValues(bankSnapshot(account), snapshot))
+          return mockError(request, MESSAGES.approvalTargetChanged, 409)
+        // 本人の申請なので「口座が変更された」通知は送らない
+        if (account)
+          Object.assign(account, values, { version: account.version + 1 }, system.touched(request))
+        else
+          db.bankAccounts.push({
+            id: `ba-new-${db.nextId++}`,
+            employeeId,
+            ...values,
+            version: 0,
+            ...system.created(request),
+            ...system.touched(request),
+          })
+      },
+    },
   ],
 })
 

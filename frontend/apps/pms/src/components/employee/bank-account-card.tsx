@@ -14,13 +14,9 @@ import { Button } from '@sorark/raku/ui/button'
 import { Card, CardContent, CardDescription, CardHeader } from '@sorark/raku/ui/card'
 import { Skeleton } from '@sorark/raku/ui/skeleton'
 import { HistoryDialog } from '@/components/history-dialog'
+import { useBankAccountLabels } from './bank-account-fields'
 import { useBankAccount, useRemoveBankAccount, useSaveBankAccount } from '@/services/bank-account'
-import {
-  BANK_ACCOUNT_TYPES,
-  bankAccountFormSchema,
-  toAccountHolder,
-  type BankAccount,
-} from '@/types/bank-account'
+import { bankAccountFormSchema, toAccountHolder } from '@/types/bank-account'
 import type { Employee } from '@/types/employee'
 
 /**
@@ -34,11 +30,7 @@ export function BankAccountCard({ employee }: { employee: Employee }) {
   const remove = useRemoveBankAccount(employee.id)
   const [editing, setEditing] = useState(false)
   const [history, setHistory] = useState(false)
-  const f = (k: keyof typeof FIELDS) => t(`bankAccount.fields.${k}`)
-  const typeLabel = (v: string) =>
-    BANK_ACCOUNT_TYPES.includes(v as BankAccount['accountType'])
-      ? t(`bankAccount.types.${v as BankAccount['accountType']}`)
-      : v
+  const { f, typeLabel, fields } = useBankAccountLabels()
 
   const historyLabels: ChangeLabels = {
     fields: Object.fromEntries(Object.keys(FIELDS).map((k) => [k, f(k as keyof typeof FIELDS)])),
@@ -128,42 +120,7 @@ export function BankAccountCard({ employee }: { employee: Employee }) {
         widthClassName="sm:max-w-2xl"
         // 振込先は間違えると給与が届かない：保存前に確認画面
         confirm
-        fields={[
-          {
-            name: 'bankCode',
-            label: f('bankCode'),
-            placeholder: '0001',
-            description: t('bankAccount.hints.bankCode'),
-          },
-          { name: 'bankName', label: f('bankName') },
-          {
-            name: 'branchCode',
-            label: f('branchCode'),
-            placeholder: '001',
-            description: t('bankAccount.hints.branchCode'),
-          },
-          { name: 'branchName', label: f('branchName') },
-          {
-            name: 'accountType',
-            label: f('accountType'),
-            type: 'radio',
-            options: BANK_ACCOUNT_TYPES.map((v) => ({ value: v, label: typeLabel(v) })),
-          },
-          {
-            name: 'accountNumber',
-            label: f('accountNumber'),
-            placeholder: '1234567',
-            description: t('bankAccount.hints.accountNumber'),
-          },
-          {
-            name: 'accountHolder',
-            label: f('accountHolder'),
-            placeholder: 'ヤマダ タロウ',
-            description: t('bankAccount.hints.accountHolder'),
-            normalize: toAccountHolder,
-            span: 2,
-          },
-        ]}
+        fields={fields}
         defaultValues={
           account
             ? {

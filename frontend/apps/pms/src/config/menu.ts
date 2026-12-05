@@ -4,14 +4,20 @@ import {
   CircleUserRoundIcon,
   IdCardIcon,
   SettingsIcon,
+  StampIcon,
   UsersIcon,
 } from 'lucide-react'
 import type { MenuItem } from '@sorark/raku/layout'
-import { systemMenuItems, type SystemMenuKey } from '@sorark/raku/system'
+import {
+  approvalMenuItems,
+  systemMenuItems,
+  type ApprovalMenuKey,
+  type SystemMenuKey,
+} from '@sorark/raku/system'
 import type { AppMessages } from '@/i18n/locales/zh-CN'
 
 /** 菜单 key 限定为本系统 menu.* 文案或框架系统管理菜单，写错会编译报错 */
-type MenuKey = `menu.${keyof AppMessages['menu'] & string}` | SystemMenuKey
+type MenuKey = `menu.${keyof AppMessages['menu'] & string}` | SystemMenuKey | ApprovalMenuKey
 
 /** 侧边栏菜单 & 面包屑数据源：新增页面后在这里登记 */
 export const menu: MenuItem<MenuKey>[] = [
@@ -26,6 +32,8 @@ export const menu: MenuItem<MenuKey>[] = [
       { title: 'menu.positions', to: '/positions', icon: BadgeIcon },
     ],
   },
+  // 框架提供的申请与承认（待我承认 / 我的申请）
+  { title: 'menu.approvals', icon: StampIcon, children: approvalMenuItems },
   // 框架提供的系统管理：用户、角色、操作日志
   { title: 'system.menu.group', icon: SettingsIcon, children: systemMenuItems },
 ]

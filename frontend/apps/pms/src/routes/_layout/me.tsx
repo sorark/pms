@@ -1,5 +1,5 @@
-import { createFileRoute } from '@tanstack/react-router'
-import { PencilIcon, UserRoundXIcon } from 'lucide-react'
+import { createFileRoute, Link } from '@tanstack/react-router'
+import { FileClockIcon, FilePenIcon, PencilIcon, UserRoundXIcon } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ApiError } from '@sorark/raku/core'
@@ -14,7 +14,9 @@ import {
 import { Button } from '@sorark/raku/ui/button'
 import { Card, CardContent, CardDescription, CardHeader } from '@sorark/raku/ui/card'
 import { Skeleton } from '@sorark/raku/ui/skeleton'
+import { BankAccountChangeDialog, ProfileChangeDialog } from '@/components/employee/change-requests'
 import { useEmployeeLabels } from '@/components/employee/use-employee-labels'
+import { useActiveChangeRequest, type ChangeRequestKind } from '@/services/change-requests'
 import { useMyBankAccount, useMyEmployee, useUpdateMyContact } from '@/services/me'
 import { BANK_ACCOUNT_TYPES, type BankAccount } from '@/types/bank-account'
 import { myContactSchema, type MyEmployee } from '@/types/employee'
@@ -81,12 +83,15 @@ function Profile({ me }: { me: MyEmployee }) {
   const { t } = useTranslation()
   const { f, typeMap, statusMap, genderLabel } = useEmployeeLabels()
   const [editing, setEditing] = useState(false)
+  const [requesting, setRequesting] = useState(false)
   const update = useUpdateMyContact()
 
   return (
     <div className="grid gap-4 lg:grid-cols-2">
       <Section
         title={t('employee.sections.basic')}
+        testId="my-profile"
+        extra={<RequestButton kind="profile" onRequest={() => setRequesting(true)} />}
         items={[
           { label: f.code, value: me.code },
           { label: f.type, value: <EnumTag value={me.type} map={typeMap} /> },
@@ -125,7 +130,8 @@ function Profile({ me }: { me: MyEmployee }) {
           { label: f.address, value: me.address ?? '-', span: 2 },
         ]}
       />
-      <MyBankAccount />
+      <MyBankAccount me={me} />
+      <ProfileChangeDialog me={me} open={requesting} onOpenChange={setRequesting} />
 
       <ModalForm
         title={t('me.editContact')}
@@ -152,10 +158,43 @@ function Profile({ me }: { me: MyEmployee }) {
   )
 }
 
-/** 振込口座（只读）。修改需要联系人事负责人 */
-function MyBankAccount() {
+/**
+ * 变更申请的按钮：有进行中（承认中・已退回）的申请时，改为打开该申请（同一种类只能有一个）
+ */
+function RequestButton({
+  kind,
+  label,
+  onRequest,
+}: {
+  kind: ChangeRequestKind
+  label?: string
+  onRequest: () => void
+}) {
+  const { t } = useTranslation()
+  const active = useActiveChangeRequest(kind)
+  if (active) {
+    return (
+      <Button variant="outline" size="sm" asChild>
+        <Link to="/approvals/$id" params={{ id: active.id }}>
+          <FileClockIcon />
+          {t(active.status === 'returned' ? 'me.returned' : 'me.pending')}
+        </Link>
+      </Button>
+    )
+  }
+  return (
+    <Button variant="outline" size="sm" onClick={onRequest}>
+      <FilePenIcon />
+      {label ?? t('me.requestChange')}
+    </Button>
+  )
+}
+
+/** 振込口座（只读）。变更需要申请 */
+function MyBankAccount({ me }: { me: MyEmployee }) {
   const { t } = useTranslation()
   const { data: account, isPending } = useMyBankAccount()
+  const [requesting, setRequesting] = useState(false)
   const f = (k: string) => t(`bankAccount.fields.${k as 'bank'}`)
   const typeLabel = (v: string) =>
     BANK_ACCOUNT_TYPES.includes(v as BankAccount['accountType'])
@@ -164,21 +203,36 @@ function MyBankAccount() {
 
   if (isPending) return <Skeleton className="h-40" />
   return (
-    <Section
-      title={t('bankAccount.title')}
-      description={t('me.bankAccountDescription')}
-      testId="my-bank-account"
-      items={
-        account
-          ? [
-              { label: f('bank'), value: `${account.bankCode} ${account.bankName}` },
-              { label: f('branch'), value: `${account.branchCode} ${account.branchName}` },
-              { label: f('accountType'), value: typeLabel(account.accountType) },
-              { label: f('accountNumber'), value: account.accountNumber },
-              { label: f('accountHolder'), value: account.accountHolder, span: 2 },
-            ]
-          : [{ label: t('bankAccount.title'), value: t('bankAccount.notRegistered') }]
-      }
-    />
+    <>
+      <Section
+        title={t('bankAccount.title')}
+        description={t('me.bankAccountDescription')}
+        testId="my-bank-account"
+        extra={
+          <RequestButton
+            kind="bankAccount"
+            label={account ? undefined : t('me.requestRegister')}
+            onRequest={() => setRequesting(true)}
+          />
+        }
+        items={
+          account
+            ? [
+                { label: f('bank'), value: `${account.bankCode} ${account.bankName}` },
+                { label: f('branch'), value: `${account.branchCode} ${account.branchName}` },
+                { label: f('accountType'), value: typeLabel(account.accountType) },
+                { label: f('accountNumber'), value: account.accountNumber },
+                { label: f('accountHolder'), value: account.accountHolder, span: 2 },
+              ]
+            : [{ label: t('bankAccount.title'), value: t('bankAccount.notRegistered') }]
+        }
+      />
+      <BankAccountChangeDialog
+        me={me}
+        account={account ?? null}
+        open={requesting}
+        onOpenChange={setRequesting}
+      />
+    </>
   )
 }

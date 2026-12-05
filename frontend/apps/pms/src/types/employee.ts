@@ -59,6 +59,24 @@ type Flat<T> = { [K in keyof T]: T[K] }
 /** 新建社員时同时创建的登录账号（姓名、邮箱、电话取自社員） */
 const newAccountSchema = userCreateSchema.pick({ username: true, password: true, roleIds: true })
 
+/** 氏名・生年月日・性別（社員编辑、本人的变更申请共用） */
+const profileFields = {
+  name: nameSchema(50),
+  nameKana: z
+    .string()
+    .trim()
+    .overwrite(toKatakana)
+    .min(1, zodMsg('validation.required'))
+    .max(100, zodMsg('validation.maxLength', { count: 100 }))
+    .regex(/^[\u30A1-\u30FC\u3000 ]+$/, zodMsg('rules.kana')),
+  nameRomaji: optionalPattern(/^[A-Za-z .,'-]+$/, 'rules.romaji', 100),
+  gender: z
+    .enum([...GENDERS, ''])
+    .transform((v) => v || null)
+    .optional(),
+  birthDate: optionalDate,
+}
+
 /** 联系方式（社員编辑、本人的マイページ共用） */
 const contactFields = {
   phone: optionalPattern(/^[0-9+() -]+$/, 'rules.phone', 20),
@@ -82,20 +100,7 @@ export const employeeFormSchema = z
       EMPLOYEE_TYPES,
       zodMsg('validation.select', () => ({ label: tr('employee.fields.type') })),
     ),
-    name: nameSchema(50),
-    nameKana: z
-      .string()
-      .trim()
-      .overwrite(toKatakana)
-      .min(1, zodMsg('validation.required'))
-      .max(100, zodMsg('validation.maxLength', { count: 100 }))
-      .regex(/^[\u30A1-\u30FC\u3000 ]+$/, zodMsg('rules.kana')),
-    nameRomaji: optionalPattern(/^[A-Za-z .,'-]+$/, 'rules.romaji', 100),
-    gender: z
-      .enum([...GENDERS, ''])
-      .transform((v) => v || null)
-      .optional(),
-    birthDate: optionalDate,
+    ...profileFields,
     deptId: optionalId,
     positionId: optionalId,
     company: optionalText(100),
@@ -188,3 +193,20 @@ export const _myContractCheck: [
   AssertEqual<MyContactValues, Schemas['MyContactRequest']>,
   AssertEqual<MyEmployee['type'], EmployeeType>,
 ] = [true, true]
+
+/** 申请理由（可不填） */
+const reasonSchema = optionalText(500)
+
+/** 氏名等变更申请（承认后反映）。规则与社員编辑相同 */
+export const profileChangeSchema = z.object({ ...profileFields, reason: reasonSchema })
+export type ProfileChangeValues = z.output<typeof profileChangeSchema>
+export type ProfileChangeInput = z.input<typeof profileChangeSchema>
+
+/** 申请内容（承认画面），与后台 ProfileChange 一致 */
+export type ProfileChange = Schemas['ProfileChangeRequest'] & { employeeId: string }
+/** 申请时的当前值 */
+export type ProfileSnapshot = Omit<Schemas['ProfileChangeRequest'], 'reason'>
+
+export const _profileChangeContract: [
+  AssertEqual<ProfileChangeValues, Schemas['ProfileChangeRequest']>,
+] = [true]
