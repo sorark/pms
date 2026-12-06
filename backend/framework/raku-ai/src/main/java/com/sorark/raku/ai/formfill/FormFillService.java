@@ -18,7 +18,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Optional;
 import java.util.regex.Pattern;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -102,12 +101,14 @@ public class FormFillService {
         List<Message> messages = List.of(new SystemMessage(SYSTEM_PROMPT), user.build());
 
         var schema = outputSchema(request.fields());
-        var prompt = structuredOptions(model, schema)
-                .map(options -> new Prompt(messages, options))
-                .orElseGet(() -> new Prompt(List.of(
-                        new SystemMessage(SYSTEM_PROMPT
-                                + "\nRespond with only a JSON object matching this JSON schema:\n" + schema),
-                        messages.get(1))));
+        var call = options(model, schema, limits.model());
+        // 模型不支持结构化输出时，在提示中说明回答的格式
+        if (call.schema() == null)
+            messages = List.of(
+                    new SystemMessage(
+                            SYSTEM_PROMPT + "\nRespond with only a JSON object matching this JSON schema:\n" + schema),
+                    messages.get(1));
+        var prompt = call.options() == null ? new Prompt(messages) : new Prompt(messages, call.options());
 
         ChatResponse response;
         try {
@@ -218,11 +219,24 @@ public class FormFillService {
         return jsonMapper.writeValueAsString(root);
     }
 
-    /** 模型支持结构化输出时，在默认选项上加上 JSON Schema；不支持时改为在提示中说明 */
-    private static Optional<ChatOptions> structuredOptions(ChatModel model, String schema) {
-        if (model.getDefaultOptions() instanceof StructuredOutputChatOptions options)
-            return Optional.of(options.mutate().outputSchema(schema).build());
-        return Optional.empty();
+    /** 本次调用的选项：schema 为 null 时模型不支持结构化输出（改为在提示中说明格式） */
+    private record CallOptions(ChatOptions options, String schema) {}
+
+    /**
+     * 在模型的默认选项上：指定了模型时换成该模型；模型支持结构化输出时加上 JSON Schema。
+     * 只用 Spring AI 的通用接口，不依赖具体厂商。
+     */
+    private static CallOptions options(ChatModel model, String schema, String modelName) {
+        var defaults = model.getDefaultOptions();
+        boolean hasModel = modelName != null && !modelName.isBlank();
+        if (defaults instanceof StructuredOutputChatOptions structured) {
+            var builder = structured.mutate().outputSchema(schema);
+            if (hasModel) builder.model(modelName.strip());
+            return new CallOptions(builder.build(), schema);
+        }
+        if (defaults != null && hasModel)
+            return new CallOptions(defaults.mutate().model(modelName.strip()).build(), null);
+        return new CallOptions(defaults, null);
     }
 
     // ---------- 结果 ----------

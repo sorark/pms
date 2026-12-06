@@ -19,7 +19,7 @@ import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.request.MockMultipartHttpServletRequestBuilder;
 
 /** 粘贴内容填表（raku-ai）：用替身模型验证提示、结果的校验与权限，不调用外部服务。 */
-@TestPropertySource(properties = "raku.ai.enabled=true")
+@TestPropertySource(properties = {"raku.ai.enabled=true", "raku.ai.form-fill.model=fast-model"})
 @Import(AiFormFillApiTest.StubModelConfig.class)
 class AiFormFillApiTest extends ApiTestSupport {
 
@@ -113,6 +113,8 @@ class AiFormFillApiTest extends ApiTestSupport {
         // 模型支持结构化输出时，用 JSON Schema 限定回答的格式（项目名只能是表单中的项目）
         var options = (org.springframework.ai.model.tool.StructuredOutputChatOptions) prompt.getOptions();
         assertThat(options.getOutputSchema()).contains("\"enum\":[\"name\",\"email\",\"level\"");
+        // 填表可以用单独指定的模型（raku.ai.form-fill.model）
+        assertThat(options.getModel()).isEqualTo("fast-model");
     }
 
     @Test

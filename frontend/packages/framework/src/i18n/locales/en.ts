@@ -68,7 +68,8 @@ const en = {
     attach: 'Attach image / PDF',
     removeFile: 'Remove attachment',
     read: 'Read and fill',
-    privacy: 'The content is sent to an external AI service to be read. It is not stored.',
+    privacy:
+      'The content is sent to an external AI service to be read (it is not stored). Paste only what the form needs; do not include unnecessary personal information such as dates of birth or bank accounts.',
     filled: 'Filled {{count}} fields: {{fields}}. Please check them before saving.',
     /** 项目名之间的分隔 */
     separator: ', ',
