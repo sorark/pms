@@ -15,6 +15,37 @@ export const MESSAGES = {
     ja: '選択した金融機関にこの支店はありません',
     en: 'This branch does not exist at the selected financial institution',
   },
+  badRequest: { 'zh-CN': '请求参数不正确', ja: 'リクエストが正しくありません', en: 'Bad request' },
+  partnerNotFound: {
+    'zh-CN': '取引先不存在',
+    ja: '取引先が存在しません',
+    en: 'Business partner not found',
+  },
+  partnerContactNotFound: {
+    'zh-CN': '担当者不存在',
+    ja: '担当者が存在しません',
+    en: 'Contact person not found',
+  },
+  corporateNumberExists: {
+    'zh-CN': '该法人番号已登记',
+    ja: 'この法人番号は既に登録されています',
+    en: 'This corporate number is already registered',
+  },
+  corporateNumberInvalid: {
+    'zh-CN': '请输入正确的 13 位法人番号',
+    ja: '正しい 13 桁の法人番号を入力してください',
+    en: 'Enter a valid 13-digit corporate number',
+  },
+  partnerTypeRequired: {
+    'zh-CN': '请至少选择顾客、协力会社中的一项',
+    ja: '顧客・協力会社のいずれかを選択してください',
+    en: 'Select customer, supplier or both',
+  },
+  paymentTermsIncomplete: {
+    'zh-CN': '締日、支付月、支付日请一起填写',
+    ja: '締日・支払月・支払日はすべて入力してください',
+    en: 'Enter the closing day, payment month and payment day together',
+  },
   codeExists: {
     'zh-CN': '该编码已被使用',
     ja: 'このコードは既に使用されています',

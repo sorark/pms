@@ -438,3 +438,62 @@ test('角色管理の自動付与：総務部のシステム運用担当が条�
     '課長及以上・正式员工',
   )
 })
+
+test('取引先：事業部長が登録（コード自動採番）・担当者を追加、一般社員は参照のみ', async ({
+  page,
+}) => {
+  await login(page, 'bucho', 'viewer123')
+  await nav(page).getByRole('button', { name: '业务管理' }).click()
+  await nav(page).getByRole('link', { name: '取引先' }).click()
+  await expect(page.getByRole('heading', { name: '取引先管理' })).toBeVisible()
+  await expect(page.getByText('共 4 条')).toBeVisible()
+
+  await page.getByRole('link', { name: '新建取引先' }).click()
+  await page.getByLabel('取引先名', { exact: true }).fill('株式会社テスト商事')
+  await page.getByLabel('取引先名（假名）').fill('てすとしょうじ')
+  // 区分を外すと表单上方にエラー
+  await page.getByLabel('顾客').uncheck()
+  await page.getByLabel('締日').click()
+  await page.getByRole('option', { name: '20日', exact: true }).click()
+  await page.getByRole('button', { name: '保存' }).click()
+  await expect(page.getByRole('alert')).toContainText('请至少选择顾客、协力会社中的一项')
+  await expect(page.getByText('締日、支付月、支付日请一起填写', { exact: true })).toBeVisible()
+  await page.getByLabel('协力会社').check()
+  await page.getByLabel('支付月').click()
+  await page.getByRole('option', { name: '次月', exact: true }).click()
+  await page.getByLabel('支付日').click()
+  await page.getByRole('option', { name: '月末' }).click()
+  await page.getByRole('combobox', { name: '本公司担当' }).click()
+  await page.getByPlaceholder('输入关键字搜索').fill('鈴木')
+  await page.getByRole('option', { name: 'E0003 鈴木 一郎' }).click()
+  await page.getByRole('button', { name: '保存' }).click()
+
+  // 詳細：コードは自動採番、支払条件の表示
+  await expect(page.getByRole('heading', { name: '株式会社テスト商事' })).toBeVisible()
+  await expect(page.getByText('T00005 · テストショウジ')).toBeVisible()
+  await expect(page.getByText('20日截止，次月月末支付')).toBeVisible()
+
+  // 担当者を追加（最初の担当者は主担当）
+  const contacts = page.getByTestId('partner-contacts')
+  await expect(contacts.getByText('还没有担当者')).toBeVisible()
+  await contacts.getByRole('button', { name: '添加担当者' }).click()
+  const dialog = page.getByRole('dialog', { name: '添加担当者' })
+  await dialog.getByLabel('姓名', { exact: true }).fill('青木 学')
+  await dialog.getByLabel('邮箱').fill('aoki@example.com')
+  await dialog.getByRole('button', { name: '确定' }).click()
+  await expect(dialog).toBeHidden()
+  await expect(contacts.getByText('青木 学')).toBeVisible()
+  await expect(contacts.getByText('主担当', { exact: true })).toBeVisible()
+
+  // 一般社員：参照のみ（登録・編集ボタンなし）。mock はページ読み込みで初期データに戻る
+  await page.getByRole('button', { name: '用户菜单' }).click()
+  await page.getByRole('menuitem', { name: '退出登录' }).click()
+  await login(page, 'member', 'viewer123')
+  await page.goto('/partners')
+  await expect(page.getByText('共 4 条')).toBeVisible()
+  await expect(page.getByRole('link', { name: '新建取引先' })).toHaveCount(0)
+  await page.getByRole('link', { name: /株式会社さくらシステムズ/ }).click()
+  await expect(page.getByText('桜井 一郎')).toBeVisible()
+  await expect(page.getByRole('button', { name: '添加担当者' })).toHaveCount(0)
+  await expect(page.getByRole('link', { name: '编辑' })).toHaveCount(0)
+})

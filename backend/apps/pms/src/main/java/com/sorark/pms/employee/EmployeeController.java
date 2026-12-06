@@ -1,12 +1,14 @@
 package com.sorark.pms.employee;
 
 import com.sorark.pms.employee.EmployeeDtos.EmployeeAccountRequest;
+import com.sorark.pms.employee.EmployeeDtos.EmployeeOption;
 import com.sorark.pms.employee.EmployeeDtos.EmployeeQuery;
 import com.sorark.pms.employee.EmployeeDtos.EmployeeRequest;
 import com.sorark.pms.employee.EmployeeDtos.EmployeeResponse;
 import com.sorark.raku.core.api.PageResult;
 import com.sorark.raku.system.audit.AuditLog;
 import jakarta.validation.Valid;
+import java.util.List;
 import java.util.UUID;
 import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.http.HttpStatus;
@@ -36,6 +38,13 @@ public class EmployeeController {
     @PreAuthorize("hasAuthority('employee:view')")
     public PageResult<EmployeeResponse> list(@ParameterObject EmployeeQuery query) {
         return service.list(query);
+    }
+
+    /** 选择社員的下拉框（取引先の自社担当など）：社員コード・氏名のみ、登录即可 */
+    @GetMapping("/options")
+    public List<EmployeeOption> options(
+            @RequestParam(required = false) String keyword, @RequestParam(required = false) List<UUID> ids) {
+        return service.options(keyword, ids);
     }
 
     @GetMapping("/{id}")

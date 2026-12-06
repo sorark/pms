@@ -23,7 +23,7 @@ export const toKatakana = (v: string) =>
     .replace(/[\u3041-\u3096]/g, (c) => String.fromCharCode(c.charCodeAt(0) + 0x60))
 
 /** 可不填的文字：空字符串提交为 null */
-const optionalText = (max: number) =>
+export const optionalText = (max: number) =>
   z
     .string()
     .trim()
@@ -32,7 +32,11 @@ const optionalText = (max: number) =>
     .optional()
 
 /** 可不填的格式检查：空字符串提交为 null */
-const optionalPattern = (pattern: RegExp, message: Parameters<typeof zodMsg>[0], max: number) =>
+export const optionalPattern = (
+  pattern: RegExp,
+  message: Parameters<typeof zodMsg>[0],
+  max: number,
+) =>
   z
     .string()
     .trim()
@@ -49,7 +53,7 @@ const optionalDate = z
   .optional()
 
 /** 下拉框可选「-」清空：空字符串提交为 null */
-const optionalId = z
+export const optionalId = z
   .string()
   .transform((v) => v || null)
   .optional()

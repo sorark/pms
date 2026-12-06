@@ -2,6 +2,8 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { createCrudHooks, http, type PageResult } from '@sorark/raku/core'
 import { tr } from '@sorark/raku/i18n'
+import type { Option, RemoteOptions } from '@sorark/raku/pro'
+import type { Schemas } from '@/api'
 import type {
   Employee,
   EmployeeAccountValues,
@@ -35,4 +37,26 @@ export function useCreateAccount() {
       return queryClient.invalidateQueries()
     },
   })
+}
+
+/** 选择社員的下拉框选项（社員コード・氏名，登录即可） */
+export type EmployeeOption = Schemas['EmployeeOption']
+
+const employeeOption = (e: EmployeeOption): Option => ({ value: e.id, code: e.code, label: e.name })
+
+/**
+ * 选择社員的可搜索下拉框（远程搜索在籍社員），值为社員 ID，显示为「社員コード + 氏名」：
+ * { name: 'ownerId', type: 'combobox', remote: employeeRemoteOptions }
+ */
+export const employeeRemoteOptions: RemoteOptions = {
+  queryKey: ['employees', 'options'],
+  search: (keyword, signal) =>
+    http
+      .get<EmployeeOption[]>('/employees/options', { keyword }, { signal, showError: false })
+      .then((list) => list.map(employeeOption)),
+  // 退職者など検索に出ない社員も ID で取れる
+  resolve: (id, signal) =>
+    http
+      .get<EmployeeOption[]>('/employees/options', { ids: [id] }, { signal, showError: false })
+      .then((list) => list.map(employeeOption)[0]),
 }
