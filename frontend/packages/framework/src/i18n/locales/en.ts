@@ -359,7 +359,8 @@ const en = {
         resetDescription:
           'The user opens the link and sets a new password. Earlier unused links stop working. The current password keeps working until a new one is set.',
         created: 'User "{{name}}" has been created. Send them a set-password link.',
-        mail: 'Email to {{email}}',
+        mail: 'Send email',
+        mailTo: 'Recipient: {{email}}',
         link: 'Create link',
         noEmail: 'This user has no email address. Create a link and pass it to them securely.',
         later: 'Later',

@@ -72,7 +72,7 @@ describe('设置密码链接', () => {
     const dialog = await screen.findByTestId('password-link-dialog')
     expect(within(dialog).getByText('已创建用户「太郎」。请把设置密码链接发给本人。')).toBeVisible()
     // 没有邮箱：只能生成链接
-    expect(within(dialog).queryByRole('button', { name: /发送邮件/ })).toBeNull()
+    expect(within(dialog).queryByRole('button', { name: '发送邮件' })).toBeNull()
     await userEvent.click(within(dialog).getByRole('button', { name: '生成链接' }))
     const url = (await within(dialog).findByTestId('password-link-url')) as HTMLInputElement
     expect(url.value).toMatch(/^http:\/\/[^/]+\/set-password\?token=/)
@@ -85,9 +85,8 @@ describe('设置密码链接', () => {
     await userEvent.click(within(row).getByRole('button', { name: '重置密码' }))
     const dialog = await screen.findByTestId('password-link-dialog')
     expect(within(dialog).getByText('重置「管理员」的密码')).toBeVisible()
-    await userEvent.click(
-      within(dialog).getByRole('button', { name: '发送邮件到 admin@example.com' }),
-    )
+    expect(within(dialog).getByText('收件地址：admin@example.com')).toBeVisible()
+    await userEvent.click(within(dialog).getByRole('button', { name: '发送邮件' }))
     expect(await within(dialog).findByText(/已发送到 admin@example\.com/)).toBeVisible()
   })
 
