@@ -74,6 +74,15 @@ const en = {
     /** 项目名之间的分隔 */
     separator: ', ',
     nothing: 'Nothing to fill in was found',
+    /** 自然语言筛选（SearchForm 的 aiSearch） */
+    search: {
+      condition: '{{label}}: {{value}}',
+      label: 'Describe the data you are looking for',
+      placeholder: 'Describe what you are looking for, e.g. inactive key customers',
+      button: 'AI filter',
+      applied: 'Filtered by: {{conditions}}',
+      nothing: 'No filter conditions found. Try rephrasing.',
+    },
     /** AI 助手（对话） */
     chat: {
       title: 'AI assistant',

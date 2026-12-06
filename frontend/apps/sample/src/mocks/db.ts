@@ -2,6 +2,7 @@ import {
   createSystemMocks,
   labelValueFormFill,
   mockError,
+  optionLabelSearch,
   screenGuideChat,
   seeded,
 } from '@sorark/raku/mocks'
@@ -39,6 +40,8 @@ export const system = createSystemMocks({
   aiFormFill: labelValueFormFill,
   // AI 对话：同样只在 mock 模式下演示，按画面名称给出链接
   aiChat: screenGuideChat,
+  // AI 筛选：按选项名称读取（演示）
+  aiSearch: optionLabelSearch,
   permissionGroups: [
     {
       code: 'customer',

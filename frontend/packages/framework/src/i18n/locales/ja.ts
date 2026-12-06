@@ -74,6 +74,15 @@ const ja = {
     /** 项目名之间的分隔 */
     separator: '、',
     nothing: '入力できる内容が見つかりませんでした',
+    /** 自然语言筛选（SearchForm 的 aiSearch） */
+    search: {
+      condition: '{{label}}：{{value}}',
+      label: '探したいデータを一文で入力',
+      placeholder: '探したいデータを一文で入力（例：停止中の重要顧客）',
+      button: 'AI で絞り込み',
+      applied: '次の条件で絞り込みました：{{conditions}}',
+      nothing: '絞り込み条件を読み取れませんでした。言い方を変えてお試しください',
+    },
     /** AI 助手（对话） */
     chat: {
       title: 'AI アシスタント',

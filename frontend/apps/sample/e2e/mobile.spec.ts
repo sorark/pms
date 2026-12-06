@@ -22,13 +22,13 @@ test('手机：客户管理的查看、筛选、新建、编辑、删除', async
   )
 
   // 筛选条件在底部面板中，下拉框为原生 <select>
-  await page.getByRole('button', { name: '筛选' }).click()
+  await page.getByRole('button', { name: '筛选', exact: true }).click()
   const sheet = page.getByRole('dialog', { name: '筛选' })
   await sheet.getByLabel('等级').selectOption({ label: '重点客户' })
   await sheet.getByRole('button', { name: '查询' }).click()
   await expect(page).toHaveURL(/level=key/)
-  await expect(page.getByRole('button', { name: /筛选\s*1/ })).toBeVisible()
-  await page.getByRole('button', { name: /筛选/ }).click()
+  await expect(page.getByRole('button', { name: /^筛选\s*1/ })).toBeVisible()
+  await page.getByRole('button', { name: /^筛选/ }).click()
   await sheet.getByRole('button', { name: '重置' }).click()
   await expect(page.getByText('共 57 条')).toBeVisible()
 

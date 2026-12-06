@@ -388,6 +388,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/ai/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["search"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/ai/form-fill": {
         parameters: {
             query?: never;
@@ -1315,6 +1331,7 @@ export interface components {
         AiSettings: {
             formFill: boolean;
             chat: boolean;
+            search: boolean;
         };
     };
     responses: never;
@@ -2128,6 +2145,30 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ApprovalDetail"];
+                };
+            };
+        };
+    };
+    search: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FormFillRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["FormFillResponse"];
                 };
             };
         };

@@ -38,16 +38,17 @@ public class AiController {
     /**
      * 当前用户能使用的 AI 功能（前端据此显示「AI 填入」按钮、AI 助手等）。
      *
-     * @param formFill 粘贴内容填表、自然语言筛选
+     * @param formFill 粘贴内容填表
      * @param chat 对话（AI 助手）
+     * @param search 自然语言筛选
      */
-    public record AiSettings(boolean formFill, boolean chat) {}
+    public record AiSettings(boolean formFill, boolean chat, boolean search) {}
 
     @GetMapping("/api/ai/settings")
     @PreAuthorize("isAuthenticated()")
     public AiSettings settings(Authentication auth) {
         var usable = access.usable(auth);
-        return new AiSettings(usable, usable && properties.chat().enabled());
+        return new AiSettings(usable, usable && properties.chat().enabled(), usable);
     }
 
     /**
@@ -75,5 +76,16 @@ public class AiController {
             @RequestPart(value = "file", required = false) MultipartFile file,
             Authentication auth) {
         return formFill.fill(access.require(auth), request, file);
+    }
+
+    /**
+     * 自然语言筛选：从一句话（如「停用的重点客户」）读取列表的筛选条件。只返回条件，不查询数据。
+     * 与填表使用同一个模型（raku.ai.form-fill.model）。
+     */
+    @PostMapping("/api/ai/search")
+    @PreAuthorize("isAuthenticated()")
+    @AuditLog("ai.search")
+    public FormFillResponse search(@Valid @RequestBody FormFillRequest request, Authentication auth) {
+        return formFill.search(access.require(auth), request);
     }
 }
