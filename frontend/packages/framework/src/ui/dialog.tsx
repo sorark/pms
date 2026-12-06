@@ -130,7 +130,8 @@ function DialogTitle({ className, ...props }: React.ComponentProps<typeof Dialog
   return (
     <DialogPrimitive.Title
       data-slot="dialog-title"
-      className={cn('text-lg leading-none font-semibold', className)}
+      // 给右上角的关闭按钮留出间距（raku 扩展）：手机上标题居中，两侧同样留白；标题较长换行时行距不挤
+      className={cn('px-8 text-lg leading-snug font-semibold sm:pr-8 sm:pl-0 md:pr-6', className)}
       {...props}
     />
   )
