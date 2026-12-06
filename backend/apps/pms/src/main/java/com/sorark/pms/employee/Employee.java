@@ -66,9 +66,8 @@ public class Employee extends AuditableEntity {
     /** 役職 */
     private UUID positionId;
 
-    /** 所属会社（BP・個人事業主） */
-    @Column(length = 100)
-    private String company;
+    /** 所属会社（BP・個人事業主の契約元）：取引先（協力会社）の ID */
+    private UUID partnerId;
 
     /** 入社日 */
     @Column(nullable = false)
@@ -121,7 +120,7 @@ public class Employee extends AuditableEntity {
         this.birthDate = r.birthDate();
         this.deptId = r.deptId();
         this.positionId = r.positionId();
-        this.company = r.company();
+        this.partnerId = r.partnerId();
         this.hireDate = r.hireDate();
         this.retireDate = r.retireDate();
         this.email = r.email();
@@ -204,8 +203,8 @@ public class Employee extends AuditableEntity {
         return positionId;
     }
 
-    public String getCompany() {
-        return company;
+    public UUID getPartnerId() {
+        return partnerId;
     }
 
     public LocalDate getHireDate() {

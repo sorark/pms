@@ -107,7 +107,7 @@ function Profile({ me }: { me: MyEmployee }) {
         items={[
           { label: f.dept, value: me.deptName ?? '-' },
           { label: f.position, value: me.positionName ?? '-' },
-          { label: f.company, value: me.company ?? '-' },
+          { label: f.company, value: me.partnerName ?? '-' },
           { label: f.status, value: <EnumTag value={me.status} map={statusMap} /> },
           { label: f.hireDate, value: me.hireDate },
           { label: f.retireDate, value: me.retireDate ?? '-' },

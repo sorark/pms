@@ -30,7 +30,8 @@ public final class MyEmployeeDtos {
             @Schema(nullable = true) LocalDate birthDate,
             @Schema(nullable = true) String deptName,
             @Schema(nullable = true) String positionName,
-            @Schema(nullable = true) String company,
+            /** 所属会社（取引先）の名称 */
+            @Schema(nullable = true) String partnerName,
             LocalDate hireDate,
             @Schema(nullable = true) LocalDate retireDate,
             EmployeeStatus status,

@@ -123,7 +123,7 @@ const ja = {
     },
     hints: {
       nameKana: 'ひらがな・半角カナは自動で変換されます',
-      company: 'BP・個人事業主の契約元',
+      company: 'BP・個人事業主の契約元。取引先管理に登録した協力会社から選びます',
       retireDate: '退職日の翌日から退職扱いになります',
     },
     account: {
@@ -281,6 +281,16 @@ const ja = {
         primary: '主担当にする',
         note: '備考',
       },
+    },
+    bankAccount: {
+      description:
+        '協力会社への支払いに使う振込口座です。登録・変更すると他の口座担当に通知されます',
+      supplierOnly: '協力会社のみ登録できます',
+    },
+    employees: {
+      title: '所属社員',
+      description: 'この取引先を所属会社とする BP・個人事業主',
+      empty: '所属社員はいません',
     },
   },
 } satisfies AppMessages

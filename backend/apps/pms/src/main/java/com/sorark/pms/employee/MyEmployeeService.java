@@ -8,6 +8,8 @@ import com.sorark.pms.employee.EmployeeChangeDtos.BankAccountChangeRequest;
 import com.sorark.pms.employee.EmployeeChangeDtos.ProfileChangeRequest;
 import com.sorark.pms.employee.MyEmployeeDtos.MyContactRequest;
 import com.sorark.pms.employee.MyEmployeeDtos.MyEmployeeResponse;
+import com.sorark.pms.partner.Partner;
+import com.sorark.pms.partner.PartnerRepository;
 import com.sorark.pms.position.PositionRepository;
 import com.sorark.raku.core.error.ApiException;
 import com.sorark.raku.core.error.OptimisticLock;
@@ -48,6 +50,7 @@ public class MyEmployeeService {
     private final RakuSystemProperties system;
     private final Clock clock;
     private final BankMaster banks;
+    private final PartnerRepository partners;
 
     public MyEmployeeService(
             EmployeeRepository repository,
@@ -59,8 +62,10 @@ public class MyEmployeeService {
             ApprovalService approvals,
             RakuSystemProperties system,
             Clock clock,
-            BankMaster banks) {
+            BankMaster banks,
+            PartnerRepository partners) {
         this.banks = banks;
+        this.partners = partners;
         this.repository = repository;
         this.depts = depts;
         this.positions = positions;
@@ -139,6 +144,9 @@ public class MyEmployeeService {
         var positionName = e.getPositionId() == null
                 ? null
                 : positions.findById(e.getPositionId()).map(p -> p.getName()).orElse(null);
+        var partnerName = e.getPartnerId() == null
+                ? null
+                : partners.findById(e.getPartnerId()).map(Partner::getName).orElse(null);
         var today = LocalDate.now(clock.withZone(system.zone()));
         return new MyEmployeeResponse(
                 e.getId(),
@@ -151,7 +159,7 @@ public class MyEmployeeService {
                 e.getBirthDate(),
                 deptName,
                 positionName,
-                e.getCompany(),
+                partnerName,
                 e.getHireDate(),
                 e.getRetireDate(),
                 e.status(today),

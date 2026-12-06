@@ -126,7 +126,8 @@ const en = {
     },
     hints: {
       nameKana: 'Hiragana and half-width katakana are converted automatically',
-      company: 'Contracting company of partner staff and freelancers',
+      company:
+        'Contracting company of partner staff and freelancers. Select from the suppliers in business partners',
       retireDate: 'Treated as left from the day after',
     },
     account: {
@@ -291,6 +292,16 @@ const en = {
         primary: 'Primary contact',
         note: 'Notes',
       },
+    },
+    bankAccount: {
+      description:
+        'Bank account for payments to this supplier. Other bank account staff are notified when it is registered or changed',
+      supplierOnly: 'Only suppliers can have a bank account',
+    },
+    employees: {
+      title: 'Staff from this company',
+      description: 'Partner staff and freelancers whose company is this business partner',
+      empty: 'No staff from this company',
     },
   },
 } satisfies AppMessages

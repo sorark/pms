@@ -2,6 +2,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { createCrudHooks, http, type PageResult } from '@sorark/raku/core'
 import { tr } from '@sorark/raku/i18n'
+import type { Option, RemoteOptions } from '@sorark/raku/pro'
+import type { Schemas } from '@/api'
 import type {
   ContactFormValues,
   Partner,
@@ -59,4 +61,54 @@ export function useContactWrites(partnerId: string) {
       onError: refresh,
     }),
   }
+}
+
+/** 选择取引先的下拉框选项（コード・名称，登录即可） */
+export type PartnerOption = Schemas['PartnerOption']
+
+const partnerOption = (p: PartnerOption): Option => ({ value: p.id, code: p.code, label: p.name })
+
+/**
+ * 选择協力会社的可搜索下拉框（远程搜索取引中的協力会社），值为取引先 ID，显示为「コード + 名称」：
+ * { name: 'partnerId', type: 'combobox', remote: supplierRemoteOptions }
+ */
+export const supplierRemoteOptions: RemoteOptions = {
+  queryKey: ['partners', 'options', 'supplier'],
+  search: (keyword, signal) =>
+    http
+      .get<PartnerOption[]>(
+        '/partners/options',
+        { keyword, type: 'supplier' },
+        { signal, showError: false },
+      )
+      .then((list) => list.map(partnerOption)),
+  // 取引停止になった取引先も ID で取れる
+  resolve: (id, signal) =>
+    http
+      .get<PartnerOption[]>('/partners/options', { ids: [id] }, { signal, showError: false })
+      .then((list) => list.map(partnerOption)[0]),
+}
+
+/**
+ * 協力会社の ID → 名称（修改历史中显示所属会社名）。取引中の協力会社と、指定した ID（現在の所属会社）を取得する。
+ * 見つからない ID は undefined（履歴では ID のまま表示）
+ */
+export function usePartnerNames(currentId?: string | null) {
+  const { data } = useQuery({
+    queryKey: ['partners', 'options', 'names', currentId ?? null],
+    queryFn: async () => {
+      const [suppliers, current] = await Promise.all([
+        http.get<PartnerOption[]>('/partners/options', { type: 'supplier' }, { showError: false }),
+        currentId
+          ? http.get<PartnerOption[]>(
+              '/partners/options',
+              { ids: [currentId] },
+              { showError: false },
+            )
+          : Promise.resolve([]),
+      ])
+      return new Map([...suppliers, ...current].map((p) => [p.id, p.name]))
+    },
+  })
+  return data ?? new Map<string, string>()
 }

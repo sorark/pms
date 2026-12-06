@@ -8,6 +8,10 @@ export type BankAccountType = (typeof BANK_ACCOUNT_TYPES)[number]
 
 /** 振込口座（与后台 BankAccountResponse 一致） */
 export type BankAccount = Schemas['BankAccountResponse']
+/** 取引先の振込口座（与后台 PartnerBankAccountResponse 一致。登録・変更の请求は社員と同じ） */
+export type PartnerBankAccount = Schemas['PartnerBankAccountResponse']
+/** 社員・取引先に共通の口座の項目（口座カードの表示用） */
+export type BankAccountInfo = Omit<BankAccount, 'employeeId'>
 
 /**
  * 口座名義の入力補助：NFKC（半角カナ → 全角、全角英数 → 半角）、平仮名 → 片仮名、英字 → 大文字、空白をまとめる。
@@ -56,8 +60,9 @@ export type BankAccountFormValues = z.output<typeof bankAccountFormSchema>
 
 export const _bankAccountContract: [
   AssertEqual<BankAccountType, BankAccount['accountType']>,
+  AssertEqual<BankAccountInfo, Omit<PartnerBankAccount, 'partnerId'>>,
   AssertEqual<BankAccountFormValues, Schemas['BankAccountRequest']>,
-] = [true, true]
+] = [true, true, true]
 
 /** 振込口座の登録・変更申請（本人がマイページから申請、承認後に反映）。规则与登録フォームと同じ */
 export const bankAccountChangeSchema = bankAccountFormSchema.omit({ version: true }).extend({

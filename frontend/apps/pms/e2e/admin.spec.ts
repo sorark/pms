@@ -446,7 +446,7 @@ test('取引先：事業部長が登録（コード自動採番）・担当者�
   await nav(page).getByRole('button', { name: '业务管理' }).click()
   await nav(page).getByRole('link', { name: '取引先' }).click()
   await expect(page.getByRole('heading', { name: '取引先管理' })).toBeVisible()
-  await expect(page.getByText('共 4 条')).toBeVisible()
+  await expect(page.getByText('共 5 条')).toBeVisible()
 
   await page.getByRole('link', { name: '新建取引先' }).click()
   await page.getByLabel('取引先名', { exact: true }).fill('株式会社テスト商事')
@@ -470,7 +470,7 @@ test('取引先：事業部長が登録（コード自動採番）・担当者�
 
   // 詳細：コードは自動採番、支払条件の表示
   await expect(page.getByRole('heading', { name: '株式会社テスト商事' })).toBeVisible()
-  await expect(page.getByText('T00005 · テストショウジ')).toBeVisible()
+  await expect(page.getByText('T00006 · テストショウジ')).toBeVisible()
   await expect(page.getByText('20日截止，次月月末支付')).toBeVisible()
 
   // 担当者を追加（最初の担当者は主担当）
@@ -490,10 +490,57 @@ test('取引先：事業部長が登録（コード自動採番）・担当者�
   await page.getByRole('menuitem', { name: '退出登录' }).click()
   await login(page, 'member', 'viewer123')
   await page.goto('/partners')
-  await expect(page.getByText('共 4 条')).toBeVisible()
+  await expect(page.getByText('共 5 条')).toBeVisible()
   await expect(page.getByRole('link', { name: '新建取引先' })).toHaveCount(0)
   await page.getByRole('link', { name: /株式会社さくらシステムズ/ }).click()
   await expect(page.getByText('桜井 一郎')).toBeVisible()
   await expect(page.getByRole('button', { name: '添加担当者' })).toHaveCount(0)
   await expect(page.getByRole('link', { name: '编辑' })).toHaveCount(0)
+})
+
+test('取引先の振込口座・所属社員：経理担当が協力会社の口座を登録、社員の所属会社から取引先へ', async ({
+  page,
+}) => {
+  // 経理担当：取引先の参照（財務経理部の取引先管理）、口座（partner:bank）、社員の参照
+  await login(page, 'keiri', 'viewer123')
+  await nav(page).getByRole('button', { name: '业务管理' }).click()
+  await nav(page).getByRole('link', { name: '取引先' }).click()
+  await page.getByRole('link', { name: /有限会社システムワークス/ }).click()
+  await expect(page.getByRole('heading', { name: '有限会社システムワークス' })).toBeVisible()
+
+  // 所属社員（BP）
+  const staff = page.getByTestId('partner-employees')
+  await expect(staff.getByText('井上 亮')).toBeVisible()
+  await expect(staff.getByText('林 正人')).toBeVisible()
+
+  // 口座を登録（名義の初期値は取引先のカナ、確認画面あり）
+  const card = page.getByTestId('partner-bank-account')
+  await expect(card.getByText('未登记')).toBeVisible()
+  await card.getByRole('button', { name: '登记' }).click()
+  const dialog = page.getByRole('dialog', { name: /的振込口座/ })
+  await expect(dialog.getByLabel('口座名义（片假名）')).toHaveValue('システムワークス')
+  await dialog.getByRole('combobox', { name: '金融机构' }).click()
+  await page.getByPlaceholder('输入关键字搜索').fill('0009')
+  await page.getByRole('option', { name: '0009 三井住友銀行' }).click()
+  await dialog.getByRole('combobox', { name: '支店' }).click()
+  await page.getByPlaceholder('输入关键字搜索').fill('220')
+  await page.getByRole('option', { name: '220 神田駅前' }).click()
+  await dialog.getByLabel('口座号码').fill('12')
+  await dialog.getByRole('button', { name: '下一步' }).click()
+  await dialog.getByRole('button', { name: '确定' }).click()
+  await expect(dialog).toBeHidden()
+  await expect(card.getByText('0000012')).toBeVisible()
+
+  // 社員の所属会社から取引先の詳細へ
+  await staff.getByRole('link', { name: '井上 亮' }).click()
+  await expect(page.getByRole('heading', { name: '井上 亮' })).toBeVisible()
+  await page.getByRole('link', { name: '有限会社システムワークス' }).click()
+  await expect(page.getByRole('heading', { name: '有限会社システムワークス' })).toBeVisible()
+  await expect(card.getByText('0000012')).toBeVisible()
+
+  // 顧客だけの取引先には登録できない
+  await nav(page).getByRole('link', { name: '取引先' }).click()
+  await page.getByRole('link', { name: /株式会社さくらシステムズ/ }).click()
+  await expect(card.getByText('只有协力会社可以登记')).toBeVisible()
+  await expect(card.getByRole('button', { name: '登记' })).toHaveCount(0)
 })

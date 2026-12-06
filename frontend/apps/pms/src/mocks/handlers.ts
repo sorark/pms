@@ -42,8 +42,19 @@ function selfAndDescendants(id: string) {
 const usernameOf = (userId?: string | null) =>
   (userId && system.state.users.find((u) => u.id === userId)?.username) || null
 
+const internalType = (type: string) => type === 'regular' || type === 'contract'
+const partnerNameOf = (id?: string | null) =>
+  (id && db.partners.find((p) => p.id === id)?.name) || null
+
 /** 与后台 EmployeeService.validate 相同的业务检查 */
 function validateEmployee(request: Request, data: EmployeeFormValues, id?: string) {
+  // 所属会社は変更した場合だけ協力会社かどうかを確認する
+  const current = id ? db.employees.find((e) => e.id === id)?.partnerId : null
+  if (data.partnerId && !internalType(data.type) && data.partnerId !== current) {
+    const partner = db.partners.find((p) => p.id === data.partnerId)
+    if (!partner) return mockError(request, MESSAGES.partnerNotFound, 400, 'partnerId')
+    if (!partner.supplier) return mockError(request, MESSAGES.partnerNotSupplier, 400, 'partnerId')
+  }
   if (data.retireDate && data.retireDate < data.hireDate)
     return mockError(request, MESSAGES.retireBeforeHire, 400, 'retireDate')
   const others = db.employees.filter((e) => e.id !== id)
@@ -104,7 +115,9 @@ function toEmployee(
     birthDate: data.birthDate ?? null,
     deptId: data.deptId ?? null,
     positionId: data.positionId ?? null,
-    company: data.company ?? null,
+    // 正社員・契約社員は自社所属（与后台 EmployeeRequest.normalized 相同）
+    partnerId: internalType(data.type) ? null : (data.partnerId ?? null),
+    partnerName: internalType(data.type) ? null : partnerNameOf(data.partnerId),
     retireDate: data.retireDate ?? null,
     email: data.email ?? null,
     phone: data.phone ?? null,
@@ -298,11 +311,16 @@ export const handlers = [
     const type = q('type')
     const deptId = q('deptId')
     const positionId = q('positionId')
+    const partnerId = q('partnerId')
     const status = q('status')
     const depts = deptId ? selfAndDescendants(deptId) : null
     // 在籍状态按今天重新计算（与后台一致）
     let list = db.employees
-      .map((e) => ({ ...e, status: employeeStatus(e.retireDate) }))
+      .map((e) => ({
+        ...e,
+        status: employeeStatus(e.retireDate),
+        partnerName: partnerNameOf(e.partnerId),
+      }))
       .filter(
         (e) =>
           (!keyword ||
@@ -312,6 +330,7 @@ export const handlers = [
           (!type || e.type === type) &&
           (!depts || (e.deptId && depts.has(e.deptId))) &&
           (!positionId || e.positionId === positionId) &&
+          (!partnerId || e.partnerId === partnerId) &&
           (!status || e.status === status),
       )
     const [field, dir] = (q('sort') ?? 'code.asc').split('.') as [keyof Employee, string]
@@ -332,7 +351,7 @@ export const handlers = [
     if (denied) return denied
     const employee = db.employees.find((e) => e.id === params.id)
     return employee
-      ? HttpResponse.json(employee)
+      ? HttpResponse.json({ ...employee, partnerName: partnerNameOf(employee.partnerId) })
       : mockError(request, MESSAGES.employeeNotFound, 404)
   }),
   http.post(`${API}/employees`, async ({ request }) => {
@@ -633,7 +652,7 @@ function toMyEmployee(e: Employee): MyEmployee {
     birthDate: e.birthDate,
     deptName: db.depts.find((d) => d.id === e.deptId)?.name ?? null,
     positionName: db.positions.find((p) => p.id === e.positionId)?.name ?? null,
-    company: e.company,
+    partnerName: partnerNameOf(e.partnerId),
     hireDate: e.hireDate,
     retireDate: e.retireDate,
     status: employeeStatus(e.retireDate),

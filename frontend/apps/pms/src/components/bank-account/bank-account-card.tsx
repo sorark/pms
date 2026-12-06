@@ -1,5 +1,5 @@
 import { HistoryIcon, LandmarkIcon, PencilIcon, PlusIcon, Trash2Icon } from 'lucide-react'
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   Access,
@@ -14,20 +14,50 @@ import { Button } from '@sorark/raku/ui/button'
 import { Card, CardContent, CardDescription, CardHeader } from '@sorark/raku/ui/card'
 import { Skeleton } from '@sorark/raku/ui/skeleton'
 import { HistoryDialog } from '@/components/history-dialog'
+import {
+  bankAccountFormSchema,
+  toAccountHolder,
+  type BankAccountFormValues,
+  type BankAccountInfo,
+} from '@/types/bank-account'
 import { useBankAccountLabels } from './bank-account-fields'
-import { useBankAccount, useRemoveBankAccount, useSaveBankAccount } from '@/services/bank-account'
-import { bankAccountFormSchema, toAccountHolder } from '@/types/bank-account'
-import type { Employee } from '@/types/employee'
+
+export interface BankAccountCardProps {
+  /** 口座の持ち主（社員の氏名・取引先名）：ダイアログのタイトル、削除確認に使う */
+  ownerName: string
+  /** 登録時の口座名義の初期値（カナ） */
+  defaultHolder: string
+  /** カードとダイアログの説明 */
+  description: string
+  /** 修改历史的对象种类 */
+  historyEntityType: 'employeeBankAccount' | 'partnerBankAccount'
+  /** 未登録は null */
+  account: BankAccountInfo | null | undefined
+  isPending: boolean
+  onSave: (values: BankAccountFormValues) => Promise<unknown>
+  onRemove: (version: number) => Promise<unknown>
+  /** 未登録のときに登録ボタンの代わりに表示する内容（登録できない理由など） */
+  registerDisabled?: ReactNode
+  testId?: string
+}
 
 /**
- * 振込口座（権限 employee:bank の人だけに表示）。登録・変更・削除すると本人に通知される。
- * 社員の詳細接口には含まれないので、ここで別に取得する
+ * 振込口座カード（社員・取引先で共用）。表示・登録・変更・削除・修改历史。
+ * 振込先を間違えると支払いが届かないので、保存前に確認画面を出す
  */
-export function BankAccountCard({ employee }: { employee: Employee }) {
+export function BankAccountCard({
+  ownerName,
+  defaultHolder,
+  description,
+  historyEntityType,
+  account,
+  isPending,
+  onSave,
+  onRemove,
+  registerDisabled,
+  testId = 'bank-account',
+}: BankAccountCardProps) {
   const { t } = useTranslation()
-  const { data: account, isPending } = useBankAccount(employee.id)
-  const save = useSaveBankAccount(employee.id)
-  const remove = useRemoveBankAccount(employee.id)
   const [editing, setEditing] = useState(false)
   const [history, setHistory] = useState(false)
   const { f, typeLabel, fields } = useBankAccountLabels()
@@ -41,13 +71,13 @@ export function BankAccountCard({ employee }: { employee: Employee }) {
   }
 
   return (
-    <Card className="gap-4" data-testid="bank-account">
+    <Card className="gap-4" data-testid={testId}>
       <CardHeader className="flex flex-wrap items-start justify-between gap-2">
         <div className="space-y-1.5">
           <SectionTitle as="h2" className="text-base">
             {t('bankAccount.title')}
           </SectionTitle>
-          <CardDescription>{t('bankAccount.description')}</CardDescription>
+          <CardDescription>{description}</CardDescription>
         </div>
         {account && (
           <div className="flex gap-1">
@@ -66,8 +96,8 @@ export function BankAccountCard({ employee }: { employee: Employee }) {
               size="icon-sm"
               aria-label={t('common.delete')}
               danger
-              title={t('bankAccount.deleteConfirm', { name: employee.name })}
-              onConfirm={() => remove.mutateAsync(account.version)}
+              title={t('bankAccount.deleteConfirm', { name: ownerName })}
+              onConfirm={() => onRemove(account.version)}
             >
               <Trash2Icon className="text-destructive" />
             </ConfirmButton>
@@ -100,25 +130,26 @@ export function BankAccountCard({ employee }: { employee: Employee }) {
           <div className="flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
             <LandmarkIcon className="size-4" />
             {t('bankAccount.notRegistered')}
-            <Button size="sm" variant="outline" onClick={() => setEditing(true)}>
-              <PlusIcon />
-              {t('bankAccount.register')}
-            </Button>
+            {registerDisabled ?? (
+              <Button size="sm" variant="outline" onClick={() => setEditing(true)}>
+                <PlusIcon />
+                {t('bankAccount.register')}
+              </Button>
+            )}
           </div>
         )}
       </CardContent>
 
       <ModalForm
         title={t(account ? 'bankAccount.editTitle' : 'bankAccount.registerTitle', {
-          name: employee.name,
+          name: ownerName,
         })}
-        description={t('bankAccount.description')}
+        description={description}
         open={editing}
         onOpenChange={setEditing}
         schema={bankAccountFormSchema}
         columns={2}
         widthClassName="sm:max-w-2xl"
-        // 振込先は間違えると給与が届かない：保存前に確認画面
         confirm
         fields={fields}
         defaultValues={
@@ -140,16 +171,15 @@ export function BankAccountCard({ employee }: { employee: Employee }) {
                 branchName: '',
                 accountType: 'ordinary',
                 accountNumber: '',
-                // 名義は社員のカナを初期値に
-                accountHolder: toAccountHolder(employee.nameKana),
+                accountHolder: toAccountHolder(defaultHolder),
                 version: null,
               }
         }
-        onSubmit={(values) => save.mutateAsync(values)}
+        onSubmit={onSave}
       />
       <HistoryDialog
-        entityType="employeeBankAccount"
-        target={history && account ? { id: account.id, name: employee.name } : null}
+        entityType={historyEntityType}
+        target={history && account ? { id: account.id, name: ownerName } : null}
         labels={historyLabels}
         onClose={() => setHistory(false)}
       />

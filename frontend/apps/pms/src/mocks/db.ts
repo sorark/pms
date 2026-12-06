@@ -1,6 +1,11 @@
 import { createSystemMocks, mockError, seeded } from '@sorark/raku/mocks'
 import type { Dept } from '@/types/dept'
-import type { BankAccount, BankAccountChange, BankAccountSnapshot } from '@/types/bank-account'
+import type {
+  BankAccount,
+  BankAccountChange,
+  BankAccountSnapshot,
+  PartnerBankAccount,
+} from '@/types/bank-account'
 import type {
   Employee,
   EmployeeType,
@@ -69,6 +74,10 @@ export const system = createSystemMocks({
       permissions: [
         { code: 'partner:view', label: view },
         { code: 'partner:edit', label: edit },
+        {
+          code: 'partner:bank',
+          label: { 'zh-CN': '振込口座', ja: '振込口座', en: 'Bank account' },
+        },
       ],
     },
     {
@@ -111,8 +120,9 @@ export const system = createSystemMocks({
     {
       code: 'accounting',
       name: '経理担当',
-      description: '振込口座の参照・変更・変更申請の承認（財務経理部に権限ルールで付与）',
-      permissions: ['employee:view', 'employee:bank'],
+      description:
+        '社員・取引先の振込口座の参照・変更、変更申請の承認（財務経理部に権限ルールで付与）',
+      permissions: ['employee:view', 'employee:bank', 'partner:bank'],
     },
     {
       code: 'sysops',
@@ -564,6 +574,7 @@ function seed() {
       i,
     ) => {
       const internal = company === null
+      const partner = company ? PARTNER_IDS[company] : null
       const username = ACCOUNTS[code] ?? null
       return {
         id: `e-${code}`,
@@ -578,7 +589,8 @@ function seed() {
           type === 'regular' ? `${1980 + ((i * 2) % 20)}-${pad((i % 12) + 1)}-${pad(i + 1)}` : null,
         deptId: `d-${dept}`,
         positionId: position ? `p-${position}` : null,
-        company,
+        partnerId: partner?.id ?? null,
+        partnerName: company,
         hireDate,
         retireDate,
         status: employeeStatus(retireDate),
@@ -632,11 +644,26 @@ function seed() {
       ...seeded(),
     }),
   )
-  const { partners, contacts } = seedPartners(employees)
-  return { depts, positions, employees, bankAccounts, roleRules, partners, contacts }
+  const { partners, contacts, partnerBankAccounts } = seedPartners(employees)
+  return {
+    depts,
+    positions,
+    employees,
+    bankAccounts,
+    roleRules,
+    partners,
+    contacts,
+    partnerBankAccounts,
+  }
 }
 
-/** 取引先と先方担当者（与后台 DemoDataInitializer.demoPartners 相同） */
+/** BP の所属会社（取引先）：名称 → ID */
+const PARTNER_IDS: Record<string, { id: string }> = {
+  株式会社テックパートナーズ: { id: 'pt-2' },
+  有限会社システムワークス: { id: 'pt-5' },
+}
+
+/** 取引先・先方担当者・振込口座（与后台 DemoDataInitializer.demoPartners 相同） */
 function seedPartners(employees: Employee[]) {
   const owner = (code: string) => {
     const e = employees.find((x) => x.code === code)!
@@ -752,6 +779,26 @@ function seedPartners(employees: Employee[]) {
       status: 'stopped',
       note: '2024 年度で取引終了',
     },
+    {
+      ...base,
+      id: 'pt-5',
+      code: 'T00005',
+      name: '有限会社システムワークス',
+      nameKana: 'システムワークス',
+      shortName: 'システムワークス',
+      customer: false,
+      supplier: true,
+      representative: '代表取締役 西村 透',
+      postalCode: '330-0854',
+      address: '埼玉県さいたま市大宮区桜木町1-7-5',
+      phone: '048-111-2222',
+      closingDay: 31,
+      paymentMonth: 2,
+      paymentDay: 10,
+      ...owner('E0004'),
+      status: 'active',
+      note: 'BP（井上さん）の所属会社',
+    },
   ]
   const contact = (
     id: string,
@@ -817,16 +864,31 @@ function seedPartners(employees: Employee[]) {
       true,
     ),
   ]
-  return { partners, contacts }
+  const partnerBankAccounts: PartnerBankAccount[] = [
+    {
+      id: 'pba-2',
+      partnerId: 'pt-2',
+      bankCode: '0005',
+      bankName: '三菱ＵＦＪ銀行',
+      branchCode: '135',
+      branchName: '渋谷',
+      accountType: 'checking',
+      accountNumber: '7654321',
+      accountHolder: 'カ)テツクパートナーズ',
+      version: 0,
+      ...seeded(),
+    },
+  ]
+  return { partners, contacts, partnerBankAccounts }
 }
 
 export const db = {
   ...seed(),
   nextId: 1,
   /** 取引先コードの採番（後台はシーケンス） */
-  nextPartnerCode: 5,
+  nextPartnerCode: 6,
   reset() {
-    Object.assign(this, seed(), { nextId: 1, nextPartnerCode: 5 })
+    Object.assign(this, seed(), { nextId: 1, nextPartnerCode: 6 })
     system.reset()
   },
 }

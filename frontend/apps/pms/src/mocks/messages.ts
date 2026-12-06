@@ -41,6 +41,21 @@ export const MESSAGES = {
     ja: '顧客・協力会社のいずれかを選択してください',
     en: 'Select customer, supplier or both',
   },
+  partnerNotSupplier: {
+    'zh-CN': '只能选择协力会社',
+    ja: '協力会社のみ選択できます',
+    en: 'Only suppliers can be selected',
+  },
+  partnerInUse: {
+    'zh-CN': '该取引先是社员的所属会社，不能删除。请改为「取引停止」',
+    ja: '社員の所属会社になっているため削除できません。状態を「取引停止」にしてください',
+    en: 'This business partner is the company of employees and cannot be deleted. Set the status to suspended instead',
+  },
+  partnerSupplierInUse: {
+    'zh-CN': '该取引先是社员的所属会社，不能取消「协力会社」',
+    ja: '社員の所属会社になっているため、協力会社の区分を外せません',
+    en: 'This business partner is the company of employees, so the supplier type cannot be removed',
+  },
   paymentTermsIncomplete: {
     'zh-CN': '締日、支付月、支付日请一起填写',
     ja: '締日・支払月・支払日はすべて入力してください',

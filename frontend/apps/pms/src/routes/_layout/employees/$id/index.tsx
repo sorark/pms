@@ -27,10 +27,11 @@ import { Button } from '@sorark/raku/ui/button'
 import { Card, CardContent, CardHeader } from '@sorark/raku/ui/card'
 import { Skeleton } from '@sorark/raku/ui/skeleton'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@sorark/raku/ui/tabs'
-import { BankAccountCard } from '@/components/employee/bank-account-card'
+import { EmployeeBankAccount } from '@/components/employee/employee-bank-account'
 import { EmployeeNotFound } from '@/components/employee/employee-not-found'
 import { useEmployeeLabels } from '@/components/employee/use-employee-labels'
 import { employeeHooks, useCreateAccount } from '@/services/employees'
+import { usePartnerNames } from '@/services/partners'
 import {
   employeeAccountSchema,
   type Employee,
@@ -148,7 +149,7 @@ function Basic({ employee }: { employee: Employee }) {
       <BasicInfo employee={employee} />
       {/* 振込口座：敏感な情報のため employee:bank の人だけ */}
       <Access permission="employee:bank">
-        <BankAccountCard employee={employee} />
+        <EmployeeBankAccount employee={employee} />
       </Access>
     </>
   )
@@ -176,7 +177,7 @@ function BasicInfo({ employee: e }: { employee: Employee }) {
       items: [
         { label: f.dept, value: deptName(e.deptId) ?? '-' },
         { label: f.position, value: positionName(e.positionId) ?? '-' },
-        { label: f.company, value: e.company ?? '-' },
+        { label: f.company, value: <PartnerLink id={e.partnerId} name={e.partnerName} /> },
         { label: f.status, value: <EnumTag value={e.status} map={statusMap} /> },
         { label: f.hireDate, value: e.hireDate },
         { label: f.retireDate, value: e.retireDate ?? '-' },
@@ -231,9 +232,22 @@ function BasicInfo({ employee: e }: { employee: Employee }) {
   )
 }
 
+/** 所属会社：取引先を参照できる人には詳細へのリンク */
+function PartnerLink({ id, name }: { id?: string | null; name?: string | null }) {
+  const can = useAccess()
+  if (!id || !name) return '-'
+  if (!can('partner:view')) return name
+  return (
+    <Link to="/partners/$id" params={{ id }} className="text-primary hover:underline">
+      {name}
+    </Link>
+  )
+}
+
 /** 修改历史：字段名、枚举值、部署 / 役職名显示为当前语言 */
 function History({ employee }: { employee: Employee }) {
   const { f, typeMap, genderLabel, deptName, positionName } = useEmployeeLabels()
+  const partnerNames = usePartnerNames(employee.partnerId)
   const labels: ChangeLabels = {
     fields: {
       code: f.code,
@@ -245,7 +259,9 @@ function History({ employee }: { employee: Employee }) {
       birthDate: f.birthDate,
       deptId: f.dept,
       positionId: f.position,
+      // company：取引先への紐付け前（文字列）の履歴
       company: f.company,
+      partnerId: f.company,
       hireDate: f.hireDate,
       retireDate: f.retireDate,
       email: f.email,
@@ -263,6 +279,7 @@ function History({ employee }: { employee: Employee }) {
       if (field === 'gender') return genderLabel(v as Gender)
       if (field === 'deptId') return deptName(value)
       if (field === 'positionId') return positionName(value)
+      if (field === 'partnerId') return partnerNames.get(value)
       return undefined
     },
   }

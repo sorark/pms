@@ -24,7 +24,7 @@ const input = (patch: Partial<EmployeeFormInput> = {}): EmployeeFormInput => ({
   birthDate: '',
   deptId: '',
   positionId: '',
-  company: '',
+  partnerId: '',
   hireDate: '2026-04-01',
   retireDate: '',
   email: '',

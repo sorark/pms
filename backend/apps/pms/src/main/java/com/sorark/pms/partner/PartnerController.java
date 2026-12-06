@@ -2,6 +2,7 @@ package com.sorark.pms.partner;
 
 import com.sorark.pms.partner.PartnerDtos.ContactRequest;
 import com.sorark.pms.partner.PartnerDtos.ContactResponse;
+import com.sorark.pms.partner.PartnerDtos.PartnerOption;
 import com.sorark.pms.partner.PartnerDtos.PartnerQuery;
 import com.sorark.pms.partner.PartnerDtos.PartnerRequest;
 import com.sorark.pms.partner.PartnerDtos.PartnerResponse;
@@ -39,6 +40,15 @@ public class PartnerController {
     @PreAuthorize("hasAuthority('partner:view')")
     public PageResult<PartnerResponse> list(@ParameterObject PartnerQuery query) {
         return service.list(query);
+    }
+
+    /** 选择取引先的下拉框（社員の所属会社など）：コード・名称のみ、登录即可。type = customer / supplier */
+    @GetMapping("/options")
+    public List<PartnerOption> options(
+            @RequestParam(required = false) String keyword,
+            @RequestParam(required = false) String type,
+            @RequestParam(required = false) List<UUID> ids) {
+        return service.options(keyword, type, ids);
     }
 
     @GetMapping("/{id}")

@@ -1,5 +1,6 @@
 package com.sorark.pms.partner;
 
+import com.sorark.pms.employee.BankAccountType;
 import com.sorark.raku.system.user.UserNames;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.Email;
@@ -217,6 +218,47 @@ public final class PartnerDtos {
      */
     public record PartnerQuery(
             Integer page, Integer pageSize, String keyword, String type, String status, UUID ownerId, String sort) {}
+
+    /** 選択用の取引先（所属会社の下拉框など）：コード・名称のみ */
+    public record PartnerOption(UUID id, String code, String name) {}
+
+    // ---------------------------------------------------------------- 振込口座
+
+    /** 取引先の振込口座。登録・変更の请求は社員の口座と同じ BankAccountRequest */
+    public record PartnerBankAccountResponse(
+            UUID id,
+            UUID partnerId,
+            String bankCode,
+            String bankName,
+            String branchCode,
+            String branchName,
+            BankAccountType accountType,
+            String accountNumber,
+            String accountHolder,
+            long version,
+            Instant createdAt,
+            @Schema(nullable = true) String createdByName,
+            Instant updatedAt,
+            @Schema(nullable = true) String updatedByName) {
+
+        static PartnerBankAccountResponse from(PartnerBankAccount a, UserNames.Lookup names) {
+            return new PartnerBankAccountResponse(
+                    a.getId(),
+                    a.getPartnerId(),
+                    a.getBankCode(),
+                    a.getBankName(),
+                    a.getBranchCode(),
+                    a.getBranchName(),
+                    a.getAccountType(),
+                    a.getAccountNumber(),
+                    a.getAccountHolder(),
+                    a.getVersion(),
+                    a.getCreatedAt(),
+                    names.name(a.getCreatedBy()),
+                    a.getUpdatedAt(),
+                    names.name(a.getUpdatedBy()));
+        }
+    }
 
     // ---------------------------------------------------------------- 先方担当者
 
