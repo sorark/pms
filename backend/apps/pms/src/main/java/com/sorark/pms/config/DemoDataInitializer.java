@@ -12,6 +12,10 @@ import com.sorark.pms.employee.EmployeeDtos.EmployeeRequest;
 import com.sorark.pms.employee.EmployeeRepository;
 import com.sorark.pms.employee.EmployeeType;
 import com.sorark.pms.employee.Gender;
+import com.sorark.pms.partner.PartnerDtos.ContactRequest;
+import com.sorark.pms.partner.PartnerDtos.PartnerRequest;
+import com.sorark.pms.partner.PartnerService;
+import com.sorark.pms.partner.PartnerStatus;
 import com.sorark.pms.position.Position;
 import com.sorark.pms.position.PositionRepository;
 import com.sorark.pms.rolerule.RoleRule;
@@ -286,6 +290,7 @@ public class DemoDataInitializer implements ApplicationRunner {
     private final RoleRepository roles;
     private final RoleRuleRepository roleRules;
     private final PasswordPolicy passwordPolicy;
+    private final PartnerService partners;
     private final String viewerPassword;
 
     public DemoDataInitializer(
@@ -297,6 +302,7 @@ public class DemoDataInitializer implements ApplicationRunner {
             RoleRepository roles,
             RoleRuleRepository roleRules,
             PasswordPolicy passwordPolicy,
+            PartnerService partners,
             @Value("${app.demo-data.viewer-password}") String viewerPassword) {
         this.depts = depts;
         this.positions = positions;
@@ -306,6 +312,7 @@ public class DemoDataInitializer implements ApplicationRunner {
         this.roles = roles;
         this.roleRules = roleRules;
         this.passwordPolicy = passwordPolicy;
+        this.partners = partners;
         this.viewerPassword = viewerPassword;
     }
 
@@ -347,7 +354,8 @@ public class DemoDataInitializer implements ApplicationRunner {
         }
 
         // 角色：viewer 以外は権限ルールで自動付与する
-        var staff = roles.save(new Role("staff", "一般社員", "正社員・契約社員の共通権限（権限ルールで付与）", Set.of()));
+        var staff =
+                roles.save(new Role("staff", "一般社員", "正社員・契約社員の共通権限（権限ルールで付与）", Set.of(PmsPermissions.PARTNER_VIEW)));
         var deptHead = roles.save(new Role("dept_head", "部門長", "部長以上（権限ルールで付与）", Set.of(PmsPermissions.EMPLOYEE_VIEW)));
         var hr = roles.save(new Role(
                 "hr",
@@ -387,6 +395,14 @@ public class DemoDataInitializer implements ApplicationRunner {
         rule(dept.get("HR"), true, null, false, null, hr, null);
         rule(dept.get("FIN"), true, null, false, null, accounting, null);
         rule(dept.get("GA"), true, null, false, null, sysops, null);
+        // 取引先：一般社員は参照、事業推進部・総務部・財務経理部と事業部長以上は登録・編集
+        var partnerEditor = roles.save(new Role(
+                "partner_editor",
+                "取引先管理",
+                "取引先の登録・編集（権限ルールで付与）",
+                Set.of(PmsPermissions.PARTNER_VIEW, PmsPermissions.PARTNER_EDIT)));
+        for (var code : List.of("BD", "GA", "FIN")) rule(dept.get(code), true, null, false, null, partnerEditor, null);
+        rule(null, false, position.get("P40"), true, null, partnerEditor, null);
 
         var accounts = Map.of(
                 "E0002", user("hr", "佐藤 花子", List.of()),
@@ -425,10 +441,148 @@ public class DemoDataInitializer implements ApplicationRunner {
                     null)));
             if (i < 6) bankAccounts.save(new EmployeeBankAccount(saved.getId(), demoBankAccount(i, d.kana())));
         }
+        var employeeIds = new HashMap<String, UUID>();
+        employees.findAll().forEach(e -> employeeIds.put(e.getCode(), e.getId()));
+        demoPartners(employeeIds);
         log.info(
                 "Demo data created: {} departments, 8 positions, {} employees, role rules, accounts hr / viewer / bucho / sysops / member / keiri",
                 dept.size(),
                 EMPLOYEES.size());
+    }
+
+    /** 演示用の取引先（架空の会社。コードは T00001 から採番）。B0001・B0002 の所属会社も含む */
+    private void demoPartners(Map<String, UUID> employeeIds) {
+        var sakura = partners.create(new PartnerRequest(
+                "株式会社さくらシステムズ",
+                "サクラシステムズ",
+                "さくらシステムズ",
+                "Sakura Systems Co., Ltd.",
+                "Sakura Systems",
+                true,
+                false,
+                "代表取締役 桜井 誠",
+                "4010001234567",
+                "T4010001234567",
+                "100-0005",
+                "東京都千代田区丸の内1-1-1",
+                "03-1234-5678",
+                "03-1234-5679",
+                "https://sakura-systems.example.com",
+                31,
+                1,
+                31,
+                employeeIds.get("E0003"),
+                PartnerStatus.ACTIVE,
+                "基幹システム保守の継続案件あり",
+                null));
+        partners.createContact(
+                sakura.id(),
+                new ContactRequest(
+                        "桜井 一郎",
+                        "サクライ イチロウ",
+                        "情報システム部",
+                        "部長",
+                        "ichiro.sakurai@sakura-systems.example.com",
+                        "03-1234-5600",
+                        "090-1111-2222",
+                        true,
+                        null,
+                        null));
+        partners.createContact(
+                sakura.id(),
+                new ContactRequest(
+                        "森 由紀",
+                        "モリ ユキ",
+                        "情報システム部",
+                        "主任",
+                        "yuki.mori@sakura-systems.example.com",
+                        "03-1234-5601",
+                        null,
+                        false,
+                        null,
+                        null));
+        var tech = partners.create(new PartnerRequest(
+                "株式会社テックパートナーズ",
+                "テックパートナーズ",
+                "テックパートナーズ",
+                "Tech Partners Inc.",
+                "Tech Partners",
+                false,
+                true,
+                "代表取締役 竹内 修",
+                "8010401098765",
+                "T8010401098765",
+                "220-0012",
+                "神奈川県横浜市西区みなとみらい2-2-1",
+                "045-123-4567",
+                null,
+                "https://techpartners.example.com",
+                31,
+                1,
+                31,
+                employeeIds.get("E0004"),
+                PartnerStatus.ACTIVE,
+                "BP（山本さん、松本さん）の所属会社",
+                null));
+        partners.createContact(
+                tech.id(),
+                new ContactRequest(
+                        "竹内 美穂",
+                        "タケウチ ミホ",
+                        "営業部",
+                        null,
+                        "miho.takeuchi@techpartners.example.com",
+                        "045-123-4500",
+                        null,
+                        true,
+                        null,
+                        null));
+        partners.create(new PartnerRequest(
+                "東都物産株式会社",
+                "トウトブッサン",
+                "東都物産",
+                "Toto Bussan Corporation",
+                null,
+                true,
+                true,
+                "代表取締役社長 東 健司",
+                "1011101055501",
+                "T1011101055501",
+                "103-0027",
+                "東京都中央区日本橋2-3-4",
+                "03-9876-5432",
+                "03-9876-5433",
+                null,
+                20,
+                1,
+                10,
+                employeeIds.get("E0003"),
+                PartnerStatus.ACTIVE,
+                null,
+                null));
+        partners.create(new PartnerRequest(
+                "株式会社みらいデータ",
+                "ミライデータ",
+                null,
+                null,
+                null,
+                true,
+                false,
+                null,
+                "2020001077777",
+                null,
+                null,
+                "大阪府大阪市北区梅田3-1-1",
+                "06-1111-2222",
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                PartnerStatus.STOPPED,
+                "2024 年度で取引終了",
+                null));
     }
 
     /** 演示用の振込口座（先頭の 6 人）。名称は金融機関マスタ（迁移 V4）と同じ */

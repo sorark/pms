@@ -1,6 +1,8 @@
 import {
   BadgeIcon,
+  BriefcaseBusinessIcon,
   BuildingIcon,
+  HandshakeIcon,
   CircleUserRoundIcon,
   IdCardIcon,
   SettingsIcon,
@@ -30,6 +32,13 @@ export const menu: MenuItem<MenuKey>[] = [
       { title: 'menu.employees', to: '/employees', icon: IdCardIcon, permission: 'employee:view' },
       { title: 'menu.depts', to: '/depts', icon: BuildingIcon },
       { title: 'menu.positions', to: '/positions', icon: BadgeIcon },
+    ],
+  },
+  {
+    title: 'menu.business',
+    icon: BriefcaseBusinessIcon,
+    children: [
+      { title: 'menu.partners', to: '/partners', icon: HandshakeIcon, permission: 'partner:view' },
     ],
   },
   // 框架提供的申请与承认（待我承认 / 我的申请）

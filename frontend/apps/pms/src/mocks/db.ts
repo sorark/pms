@@ -11,6 +11,7 @@ import type {
 import { MESSAGES } from '@/mocks/messages'
 import { candidates, matches, sourceLabel, type StoredRule } from '@/mocks/rule-match'
 import type { Position } from '@/types/position'
+import type { Partner, PartnerContact } from '@/types/partner'
 
 const view = { 'zh-CN': '查看', ja: '閲覧', en: 'View' }
 const hrStep = { 'zh-CN': '人事负责人', ja: '人事担当', en: 'HR' }
@@ -63,6 +64,14 @@ export const system = createSystemMocks({
       ],
     },
     {
+      code: 'partner',
+      label: { 'zh-CN': '取引先管理', ja: '取引先管理', en: 'Business partners' },
+      permissions: [
+        { code: 'partner:view', label: view },
+        { code: 'partner:edit', label: edit },
+      ],
+    },
+    {
       code: 'dept',
       label: { 'zh-CN': '部门管理', ja: '部署管理', en: 'Departments' },
       permissions: [{ code: 'dept:edit', label: edit }],
@@ -79,7 +88,7 @@ export const system = createSystemMocks({
       code: 'staff',
       name: '一般社員',
       description: '正社員・契約社員の共通権限（権限ルールで付与）',
-      permissions: [],
+      permissions: ['partner:view'],
     },
     {
       code: 'dept_head',
@@ -120,6 +129,12 @@ export const system = createSystemMocks({
         'system:job:edit',
         'system:approval:view',
       ],
+    },
+    {
+      code: 'partner_editor',
+      name: '取引先管理',
+      description: '取引先の登録・編集（権限ルールで付与）',
+      permissions: ['partner:view', 'partner:edit'],
     },
     {
       code: 'executive',
@@ -493,6 +508,11 @@ const RULES: [
   ['HR', true, null, false, [], 'hr', null],
   ['FIN', true, null, false, [], 'accounting', null],
   ['GA', true, null, false, [], 'sysops', null],
+  // 取引先：事業推進部・総務部・財務経理部と事業部長以上
+  ['BD', true, null, false, [], 'partner_editor', null],
+  ['GA', true, null, false, [], 'partner_editor', null],
+  ['FIN', true, null, false, [], 'partner_editor', null],
+  [null, false, 'P40', true, [], 'partner_editor', null],
 ]
 
 const pad = (n: number) => String(n).padStart(2, '0')
@@ -612,14 +632,201 @@ function seed() {
       ...seeded(),
     }),
   )
-  return { depts, positions, employees, bankAccounts, roleRules }
+  const { partners, contacts } = seedPartners(employees)
+  return { depts, positions, employees, bankAccounts, roleRules, partners, contacts }
+}
+
+/** 取引先と先方担当者（与后台 DemoDataInitializer.demoPartners 相同） */
+function seedPartners(employees: Employee[]) {
+  const owner = (code: string) => {
+    const e = employees.find((x) => x.code === code)!
+    return { ownerId: e.id, owner: { code: e.code, name: e.name } }
+  }
+  const none = { ownerId: null, owner: null }
+  const base = {
+    shortName: null,
+    nameEn: null,
+    shortNameEn: null,
+    representative: null,
+    corporateNumber: null,
+    invoiceNumber: null,
+    postalCode: null,
+    address: null,
+    phone: null,
+    fax: null,
+    url: null,
+    closingDay: null,
+    paymentMonth: null,
+    paymentDay: null,
+    note: null,
+    version: 0,
+    ...seeded(),
+  }
+  const partners: Partner[] = [
+    {
+      ...base,
+      id: 'pt-1',
+      code: 'T00001',
+      name: '株式会社さくらシステムズ',
+      nameKana: 'サクラシステムズ',
+      shortName: 'さくらシステムズ',
+      nameEn: 'Sakura Systems Co., Ltd.',
+      shortNameEn: 'Sakura Systems',
+      customer: true,
+      supplier: false,
+      representative: '代表取締役 桜井 誠',
+      corporateNumber: '4010001234567',
+      invoiceNumber: 'T4010001234567',
+      postalCode: '100-0005',
+      address: '東京都千代田区丸の内1-1-1',
+      phone: '03-1234-5678',
+      fax: '03-1234-5679',
+      url: 'https://sakura-systems.example.com',
+      closingDay: 31,
+      paymentMonth: 1,
+      paymentDay: 31,
+      ...owner('E0003'),
+      status: 'active',
+      note: '基幹システム保守の継続案件あり',
+    },
+    {
+      ...base,
+      id: 'pt-2',
+      code: 'T00002',
+      name: '株式会社テックパートナーズ',
+      nameKana: 'テックパートナーズ',
+      shortName: 'テックパートナーズ',
+      nameEn: 'Tech Partners Inc.',
+      shortNameEn: 'Tech Partners',
+      customer: false,
+      supplier: true,
+      representative: '代表取締役 竹内 修',
+      corporateNumber: '8010401098765',
+      invoiceNumber: 'T8010401098765',
+      postalCode: '220-0012',
+      address: '神奈川県横浜市西区みなとみらい2-2-1',
+      phone: '045-123-4567',
+      url: 'https://techpartners.example.com',
+      closingDay: 31,
+      paymentMonth: 1,
+      paymentDay: 31,
+      ...owner('E0004'),
+      status: 'active',
+      note: 'BP（山本さん、松本さん）の所属会社',
+    },
+    {
+      ...base,
+      id: 'pt-3',
+      code: 'T00003',
+      name: '東都物産株式会社',
+      nameKana: 'トウトブッサン',
+      shortName: '東都物産',
+      nameEn: 'Toto Bussan Corporation',
+      customer: true,
+      supplier: true,
+      representative: '代表取締役社長 東 健司',
+      corporateNumber: '1011101055501',
+      invoiceNumber: 'T1011101055501',
+      postalCode: '103-0027',
+      address: '東京都中央区日本橋2-3-4',
+      phone: '03-9876-5432',
+      fax: '03-9876-5433',
+      closingDay: 20,
+      paymentMonth: 1,
+      paymentDay: 10,
+      ...owner('E0003'),
+      status: 'active',
+    },
+    {
+      ...base,
+      id: 'pt-4',
+      code: 'T00004',
+      name: '株式会社みらいデータ',
+      nameKana: 'ミライデータ',
+      customer: true,
+      supplier: false,
+      corporateNumber: '2020001077777',
+      address: '大阪府大阪市北区梅田3-1-1',
+      phone: '06-1111-2222',
+      ...none,
+      status: 'stopped',
+      note: '2024 年度で取引終了',
+    },
+  ]
+  const contact = (
+    id: string,
+    partnerId: string,
+    name: string,
+    nameKana: string,
+    department: string,
+    title: string | null,
+    email: string,
+    phone: string,
+    mobile: string | null,
+    primary: boolean,
+  ): PartnerContact => ({
+    id,
+    partnerId,
+    name,
+    nameKana,
+    department,
+    title,
+    email,
+    phone,
+    mobile,
+    primary,
+    note: null,
+    version: 0,
+    ...seeded(),
+  })
+  const contacts: PartnerContact[] = [
+    contact(
+      'pc-1',
+      'pt-1',
+      '桜井 一郎',
+      'サクライ イチロウ',
+      '情報システム部',
+      '部長',
+      'ichiro.sakurai@sakura-systems.example.com',
+      '03-1234-5600',
+      '090-1111-2222',
+      true,
+    ),
+    contact(
+      'pc-2',
+      'pt-1',
+      '森 由紀',
+      'モリ ユキ',
+      '情報システム部',
+      '主任',
+      'yuki.mori@sakura-systems.example.com',
+      '03-1234-5601',
+      null,
+      false,
+    ),
+    contact(
+      'pc-3',
+      'pt-2',
+      '竹内 美穂',
+      'タケウチ ミホ',
+      '営業部',
+      null,
+      'miho.takeuchi@techpartners.example.com',
+      '045-123-4500',
+      null,
+      true,
+    ),
+  ]
+  return { partners, contacts }
 }
 
 export const db = {
   ...seed(),
   nextId: 1,
+  /** 取引先コードの採番（後台はシーケンス） */
+  nextPartnerCode: 5,
   reset() {
-    Object.assign(this, seed(), { nextId: 1 })
+    Object.assign(this, seed(), { nextId: 1, nextPartnerCode: 5 })
     system.reset()
   },
 }

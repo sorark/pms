@@ -208,6 +208,9 @@ public final class EmployeeDtos {
             @NotNull(message = "{validation.required}") Set<UUID> roleIds,
             @NotNull(message = "{validation.required}") Long version) {}
 
+    /** 选择社員的下拉框选项（社員コード・氏名） */
+    public record EmployeeOption(UUID id, String code, String name) {}
+
     /**
      * 列表查询参数。
      *

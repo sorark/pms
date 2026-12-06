@@ -3,6 +3,7 @@ package com.sorark.pms.employee;
 import com.sorark.pms.dept.DeptRepository;
 import com.sorark.pms.dept.DeptService;
 import com.sorark.pms.employee.EmployeeDtos.EmployeeAccountRequest;
+import com.sorark.pms.employee.EmployeeDtos.EmployeeOption;
 import com.sorark.pms.employee.EmployeeDtos.EmployeeQuery;
 import com.sorark.pms.employee.EmployeeDtos.EmployeeRequest;
 import com.sorark.pms.employee.EmployeeDtos.EmployeeResponse;
@@ -83,6 +84,23 @@ public class EmployeeService {
         var names = userNames.of(page.getContent());
         var usernames = usernames(page.getContent());
         return PageResult.of(page, e -> EmployeeResponse.from(e, today, usernames.get(e.getUserId()), names));
+    }
+
+    /**
+     * 选择社員的下拉框选项：ids 指定时按 ID 取（含已退職），否则按关键字搜索在籍社員，最多 50 件
+     */
+    public List<EmployeeOption> options(String keyword, List<UUID> ids) {
+        if (ids != null && !ids.isEmpty())
+            return repository.findAllById(ids).stream().map(this::option).toList();
+        var q = new EmployeeQuery(1, 50, keyword, null, null, null, EmployeeStatus.ACTIVE.value(), null);
+        return repository
+                .findAll(spec(q, today()), Pageables.of(1, 50, "code.asc", SORTABLE))
+                .map(this::option)
+                .getContent();
+    }
+
+    private EmployeeOption option(Employee e) {
+        return new EmployeeOption(e.getId(), e.getCode(), e.getName());
     }
 
     public EmployeeResponse get(UUID id) {
