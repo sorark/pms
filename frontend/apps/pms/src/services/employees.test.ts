@@ -1,4 +1,5 @@
 import { ApiError, useAuthStore } from '@sorark/raku/core'
+import { systemApi } from '@sorark/raku/system'
 import { deptsApi } from '@/services/organization'
 import { employeesApi } from '@/services/employees'
 import { employeeFormSchema, toKatakana, type EmployeeFormInput } from '@/types/employee'
@@ -68,20 +69,17 @@ describe('社員フォーム', () => {
   })
 
   it('ユーザー同時作成：オンのときだけ検証して account を送る', () => {
-    const account = { username: '', password: '', roleIds: [] }
+    const account = { username: '', roleIds: [] }
     expect(employeeFormSchema.parse(input({ createAccount: false, account })).account).toBeNull()
     const r = employeeFormSchema.safeParse(input({ createAccount: true, account }))
-    expect([...new Set(r.error?.issues.map((i) => i.path.join('.')))]).toEqual([
-      'account.username',
-      'account.password',
-    ])
+    expect([...new Set(r.error?.issues.map((i) => i.path.join('.')))]).toEqual(['account.username'])
     const v = employeeFormSchema.parse(
       input({
         createAccount: true,
-        account: { username: 'jiro', password: 'long-enough', roleIds: ['r-viewer'] },
+        account: { username: 'jiro', roleIds: ['r-viewer'] },
       }),
     )
-    expect(v.account).toEqual({ username: 'jiro', password: 'long-enough', roleIds: ['r-viewer'] })
+    expect(v.account).toEqual({ username: 'jiro', roleIds: ['r-viewer'] })
     expect(v).not.toHaveProperty('createAccount')
   })
 })
@@ -113,34 +111,26 @@ describe('社員 API（mock）', () => {
     await expect(employeesApi.create(data)).rejects.toMatchObject({ status: 403 })
   })
 
-  it('ログインユーザー作成：社員に紐付き、同じユーザー名・短いパスワードは項目のエラー', async () => {
+  it('ログインユーザー作成：社員に紐付き（パスワード未設定）、同じユーザー名は項目のエラー', async () => {
     const { list } = await employeesApi.list({ keyword: 'E0007' })
     const e = list[0]
     await expect(
       employeesApi.createAccount(e.id, {
         username: 'Viewer',
-        password: 'long-enough',
         roleIds: [],
         version: e.version,
       }),
     ).rejects.toMatchObject({ status: 409, fieldErrors: { username: '用户名已存在' } })
-    await expect(
-      employeesApi.createAccount(e.id, {
-        username: 'suzuki',
-        password: 'short',
-        roleIds: [],
-        version: e.version,
-      }),
-    ).rejects.toMatchObject({ status: 400, fieldErrors: { password: '密码至少 8 位' } })
-
     const linked = await employeesApi.createAccount(e.id, {
       username: 'suzuki',
-      password: 'long-enough',
       roleIds: ['r-viewer'],
       version: e.version,
     })
     expect(linked.username).toBe('suzuki')
     expect(linked.version).toBe(e.version + 1)
+    // パスワードは本人がパスワード設定リンクで設定する
+    const user = await systemApi.users.detail(linked.userId!)
+    expect(user.passwordSet).toBe(false)
   })
 
   it('人事担当（ユーザー編集権限なし）はユーザーを作成できない', async () => {
@@ -149,7 +139,6 @@ describe('社員 API（mock）', () => {
     await expect(
       employeesApi.createAccount(list[0].id, {
         username: 'takahashi',
-        password: 'long-enough',
         roleIds: [],
         version: 0,
       }),
@@ -161,14 +150,14 @@ describe('社員 API（mock）', () => {
     await expect(
       employeesApi.create({
         ...data,
-        account: { username: 'viewer', password: 'long-enough', roleIds: [] },
+        account: { username: 'viewer', roleIds: [] },
       }),
     ).rejects.toMatchObject({ status: 409, fieldErrors: { 'account.username': '用户名已存在' } })
     expect((await employeesApi.list({ keyword: 'E9101' })).total).toBe(0)
 
     const created = await employeesApi.create({
       ...data,
-      account: { username: 'jiro', password: 'long-enough', roleIds: [] },
+      account: { username: 'jiro', roleIds: [] },
     })
     expect(created.username).toBe('jiro')
     expect(created.userId).toBeTruthy()

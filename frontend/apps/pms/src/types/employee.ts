@@ -64,7 +64,7 @@ export const optionalId = z
 type Flat<T> = { [K in keyof T]: T[K] }
 
 /** 新建社員时同时创建的登录账号（姓名、邮箱、电话取自社員） */
-const newAccountSchema = userCreateSchema.pick({ username: true, password: true, roleIds: true })
+const newAccountSchema = userCreateSchema.pick({ username: true, roleIds: true })
 
 /** 氏名・生年月日・性別（社員编辑、本人的变更申请共用） */
 const profileFields = {
@@ -128,16 +128,14 @@ export const employeeFormSchema = z
     /** 新建时同时创建登录账号（画面上的开关，不提交） */
     createAccount: z.boolean().optional(),
     /** createAccount 时校验并提交，否则提交 null */
-    account: z
-      .object({ username: z.string(), password: z.string(), roleIds: z.array(z.string()) })
-      .optional(),
+    account: z.object({ username: z.string(), roleIds: z.array(z.string()) }).optional(),
   })
   // 项目间检查：退職日不能早于入社日（显示在退職日下；后台同样检查）
   .refine((v) => !v.retireDate || !v.hireDate || v.retireDate >= v.hireDate, {
     ...zodMsg('employee.retireBeforeHire'),
     path: ['retireDate'],
   })
-  // 同时创建账号时：用户名、初始密码的规则与「用户管理」相同，错误显示在各项下
+  // 同时创建账号时：用户名、角色的规则与「用户管理」相同，错误显示在各项下
   .superRefine((v, ctx) => {
     if (!v.createAccount) return
     const r = newAccountSchema.safeParse(v.account ?? {})
@@ -170,9 +168,9 @@ export const _contractCheck: [
   AssertEqual<EmployeeFormValues, Schemas['EmployeeRequest']>,
 ] = [true, true, true, true]
 
-/** 从社員画面创建登录账号：用户名、初始密码、角色的规则与「用户管理」相同（姓名、邮箱取自社員） */
+/** 从社員画面创建登录账号：用户名、角色的规则与「用户管理」相同（姓名、邮箱取自社員） */
 export const employeeAccountSchema = userCreateSchema
-  .pick({ username: true, password: true, roleIds: true })
+  .pick({ username: true, roleIds: true })
   .extend({ version: z.number() })
 export type EmployeeAccountValues = z.output<typeof employeeAccountSchema>
 

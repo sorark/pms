@@ -19,6 +19,28 @@ async function loggedIn(page: Page) {
 
 const nav = (page: Page) => page.getByRole('navigation', { name: '主导航' })
 
+/**
+ * 本人打开设置密码链接设置密码，然后回到登录页。
+ * mock 模式下刷新页面会重置模拟数据，所以退出后在应用内跳转到链接（不用 page.goto）
+ */
+async function setPasswordByLink(page: Page, url: string, password: string) {
+  await page.getByRole('button', { name: '用户菜单' }).click()
+  await page.getByRole('menuitem', { name: '退出登录' }).click()
+  await expect(page.getByRole('button', { name: '登录' })).toBeVisible()
+  const { pathname, search } = new URL(url)
+  await page.evaluate((href) => {
+    window.history.pushState({}, '', href)
+    window.dispatchEvent(new PopStateEvent('popstate'))
+  }, pathname + search)
+  await expect(page).toHaveURL(/\/set-password\?token=/)
+  await page.getByLabel('新密码', { exact: true }).fill(password)
+  await page.getByLabel('确认新密码').fill(password)
+  await page.getByRole('button', { name: '设置密码' }).click()
+  await expect(page.getByText('密码已设置。请用新密码登录。')).toBeVisible()
+  await page.getByRole('link', { name: '前往登录' }).click()
+  await expect(page).toHaveURL(/\/login/)
+}
+
 /** 退出后在当前页面重新登录（mock 模式下刷新页面会重置模拟数据，所以不用 page.goto） */
 async function relogin(page: Page, username: string, password: string) {
   await page.getByRole('button', { name: '用户菜单' }).click()
@@ -140,16 +162,31 @@ test('系统管理：新建角色 → 新建用户并分配角色 → 新用户�
   await page.getByRole('link', { name: '用户管理' }).click()
   await expect(page.getByText('共 12 条')).toBeVisible()
   await page.getByRole('button', { name: '新建用户' }).click()
+  // 不输入密码：创建后发设置密码链接，由本人设置
+  await expect(dialog.getByLabel(/密码/)).toHaveCount(0)
   await dialog.getByLabel('用户名').fill('auditor1')
-  await dialog.getByLabel('初始密码').fill('auditor-pass')
   await dialog.getByLabel('姓名').fill('审计一号')
   await dialog.getByLabel('审计员').check()
   await dialog.getByRole('button', { name: '确定' }).click()
   await expect(page.getByText('创建成功').last()).toBeVisible()
+  const linkDialog = page.getByTestId('password-link-dialog')
+  await expect(
+    linkDialog.getByText('已创建用户「审计一号」。请把设置密码链接发给本人。'),
+  ).toBeVisible()
+  // 没有邮箱：生成链接（只显示一次），由管理员转交
+  await linkDialog.getByRole('button', { name: '生成链接' }).click()
+  const url = await linkDialog.getByTestId('password-link-url').inputValue()
+  expect(url).toMatch(/\/set-password\?token=/)
+  await page.keyboard.press('Escape')
   await expect(page.getByRole('row', { name: /审计一号/ })).toContainText('审计员')
+  await expect(page.getByRole('row', { name: /审计一号/ })).toContainText('未设置密码')
 
-  // 新用户登录：只有客户菜单，没有系统管理，也不能新建客户
-  await relogin(page, 'auditor1', 'auditor-pass')
+  // 本人通过链接设置密码后登录：只有客户菜单，没有系统管理，也不能新建客户
+  await setPasswordByLink(page, url, 'auditor-pass')
+  await page.getByLabel('用户名').fill('auditor1')
+  await page.getByLabel('密码').fill('auditor-pass')
+  await page.getByRole('button', { name: '登录' }).click()
+  await loggedIn(page)
   await expect(nav(page).getByRole('button', { name: '系统管理' })).toHaveCount(0)
   await nav(page).getByRole('button', { name: '业务示例' }).click()
   await page.getByRole('link', { name: '客户管理' }).click()

@@ -20,22 +20,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/system/users/{id}/password": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put: operations["resetPassword"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/system/roles/{id}": {
         parameters: {
             query?: never;
@@ -254,6 +238,22 @@ export interface paths {
         get: operations["list"];
         put?: never;
         post: operations["create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/system/users/{id}/password-link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["issue"];
         delete?: never;
         options?: never;
         head?: never;
@@ -494,6 +494,38 @@ export interface paths {
         get: operations["list_7"];
         put?: never;
         post: operations["create_6"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/password-link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["setPassword"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/password-link/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["verify"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1092,6 +1124,7 @@ export interface components {
             /** @enum {string} */
             status: "active" | "disabled";
             locked: boolean;
+            passwordSet: boolean;
             /** Format: date-time */
             lastLoginAt?: string | null;
             /** Format: int64 */
@@ -1102,9 +1135,6 @@ export interface components {
             /** Format: date-time */
             updatedAt: string;
             updatedByName?: string | null;
-        };
-        PasswordResetRequest: {
-            password: string;
         };
         RoleUpdateRequest: {
             name: string;
@@ -1461,7 +1491,6 @@ export interface components {
         };
         NewAccount: {
             username: string;
-            password: string;
             roleIds: string[];
         };
         EmployeeResponse: {
@@ -1564,7 +1593,6 @@ export interface components {
         };
         UserCreateRequest: {
             username: string;
-            password: string;
             name: string;
             /** Format: email */
             email?: string | null;
@@ -1572,6 +1600,20 @@ export interface components {
             roleIds: string[];
             /** @enum {string} */
             status: "active" | "disabled";
+        };
+        PasswordLinkRequest: {
+            /** @enum {string} */
+            delivery: "mail" | "link";
+        };
+        PasswordLinkResponse: {
+            /** @enum {string} */
+            delivery: "mail" | "link";
+            /** @enum {string} */
+            purpose: "invite" | "reset";
+            url?: string | null;
+            email?: string | null;
+            /** Format: date-time */
+            expiresAt: string;
         };
         RoleCreateRequest: {
             code: string;
@@ -1640,10 +1682,24 @@ export interface components {
         };
         EmployeeAccountRequest: {
             username: string;
-            password: string;
             roleIds: string[];
             /** Format: int64 */
             version: number;
+        };
+        PasswordSetRequest: {
+            token: string;
+            password: string;
+        };
+        PasswordTokenRequest: {
+            token: string;
+        };
+        PasswordLinkInfo: {
+            username: string;
+            name: string;
+            /** @enum {string} */
+            purpose: "invite" | "reset";
+            /** Format: date-time */
+            expiresAt: string;
         };
         LoginRequest: {
             username: string;
@@ -1951,30 +2007,6 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
-        responses: {
-            /** @description No Content */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    resetPassword: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["PasswordResetRequest"];
-            };
-        };
         responses: {
             /** @description No Content */
             204: {
@@ -2682,6 +2714,32 @@ export interface operations {
             };
         };
     };
+    issue: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PasswordLinkRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PasswordLinkResponse"];
+                };
+            };
+        };
+    };
     list_1: {
         parameters: {
             query?: never;
@@ -3215,6 +3273,52 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["DeptResponse"];
+                };
+            };
+        };
+    };
+    setPassword: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PasswordSetRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    verify: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PasswordTokenRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PasswordLinkInfo"];
                 };
             };
         };

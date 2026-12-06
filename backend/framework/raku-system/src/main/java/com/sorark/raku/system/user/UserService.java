@@ -35,7 +35,6 @@ public class UserService {
 
     private final SysUserRepository repository;
     private final RoleRepository roles;
-    private final PasswordPolicy passwordPolicy;
     private final Clock clock;
     private final UserNames userNames;
     private final JdbcClient jdbc;
@@ -44,14 +43,12 @@ public class UserService {
     public UserService(
             SysUserRepository repository,
             RoleRepository roles,
-            PasswordPolicy passwordPolicy,
             Clock clock,
             UserNames userNames,
             JdbcClient jdbc,
             AutoRoles autoRoles) {
         this.repository = repository;
         this.roles = roles;
-        this.passwordPolicy = passwordPolicy;
         this.clock = clock;
         this.userNames = userNames;
         this.jdbc = jdbc;
@@ -109,8 +106,7 @@ public class UserService {
         if (repository.existsByUsernameIgnoreCase(username))
             throw ApiException.conflict("error.usernameExists").withField("username");
         validateRoles(r.roleIds());
-        var user = new SysUser(
-                        username, passwordPolicy.encode(r.password()), r.name().trim(), r.status())
+        var user = new SysUser(username, null, r.name().trim(), r.status())
                 .update(r.name().trim(), blankToNull(r.email()), blankToNull(r.phone()), r.roleIds(), r.status());
         return toResponse(repository.save(user));
     }
@@ -134,11 +130,6 @@ public class UserService {
 
     private UserResponse toResponse(SysUser user) {
         return UserResponse.from(user, autoRoles.of(user.getId()), clock.instant(), userNames.of(user));
-    }
-
-    @Transactional
-    public void resetPassword(UUID id, String password) {
-        find(id).changePassword(passwordPolicy.encode(password));
     }
 
     @Transactional

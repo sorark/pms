@@ -77,18 +77,18 @@ function validateEmployee(request: Request, data: EmployeeFormValues, id?: strin
  */
 function createUser(
   request: Request,
-  data: { username: string; password: string; roleIds: string[] },
+  data: { username: string; roleIds: string[] },
   from: { name: string; email?: string | null; phone?: string | null },
   prefix = '',
 ) {
   if (system.state.users.some((u) => sameCode(u.username, data.username)))
     return { error: mockError(request, MESSAGES.usernameExists, 409, `${prefix}username`) }
-  if (data.password.length < 8)
-    return { error: mockError(request, MESSAGES.passwordTooShort, 400, `${prefix}password`) }
   const user = {
     id: `u-${data.username}`,
     username: data.username,
-    password: data.password,
+    // 密码由本人通过设置密码链接设置
+    password: null,
+    passwordSet: false,
     name: from.name,
     email: from.email ?? null,
     phone: from.phone ?? null,

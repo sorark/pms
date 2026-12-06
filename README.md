@@ -133,7 +133,7 @@ backend/
 
 **PMS 的本地开发**：`mise run pms:api`（后台 :8081，自动拉起 `backend/apps/pms/compose.yaml` 中的 PostgreSQL :5433，数据库 `pms`）、`mise run pms:web`（前端 :5174 连接后台）或 `mise run pms:dev`（前端 + MSW mock）；改接口后 `mise run pms:api:gen`。端口与 sample 不同，两个系统可以同时运行。
 
-**系统管理（raku-system）**：表在 PostgreSQL 的 `sys` schema（`sys.app_user`、`sys.role` 等），由框架自带的 Flyway 迁移（`classpath:db/raku-system`）在业务系统迁移之前执行，两边版本号互不影响；业务表可以外键引用 `sys.app_user(id)`。token 只用于识别用户，权限每次请求按数据库中的角色计算，禁用账号或调整角色立即生效。系统中还没有用户时，用 `raku.system.bootstrap-admin-password` 创建超级管理员 `admin`。
+**系统管理（raku-system）**：表在 PostgreSQL 的 `sys` schema（`sys.app_user`、`sys.role` 等），由框架自带的 Flyway 迁移（`classpath:db/raku-system`）在业务系统迁移之前执行，两边版本号互不影响；业务表可以外键引用 `sys.app_user(id)`。token 只用于识别用户，权限每次请求按数据库中的角色计算，禁用账号或调整角色立即生效。系统中还没有用户时，用 `raku.system.bootstrap-admin-password` 创建超级管理员 `admin`。管理员不设定用户密码：新建用户、重置密码时发出**设置密码链接**（一次性，邀请 72 小时 / 重置 24 小时，`raku.system.password-link.*`），有邮箱时邮件发给本人（需要 `raku.system.base-url`，生产环境为环境变量 `APP_BASE_URL`），没有邮箱时在画面上生成链接由管理员转交；本人在 `/set-password` 页面设置密码。
 
 - **操作日志**：接口加 `@AuditLog("模块.动作")` 即记录谁、何时、对什么、结果与耗时；实体加 `@Audited` 即在同一事务中记录字段级修改前后值。在「系统管理 → 操作日志」查看，单条数据的修改历史可嵌入业务页面（前端 `ChangeHistory`）。
 - **文件上传**：`/api/files`。默认保存在本地目录 `raku.system.file.local-dir`（默认 `./data/files`），单个文件上限 `raku.system.file.max-size`（默认 20MB），只允许 `raku.system.file.allowed-extensions` 中的扩展名；下载需要登录。上线 AWS 前需提供基于 S3 的 `FileStorage` 实现（ECS 容器的本地磁盘不持久）。

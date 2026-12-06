@@ -1,13 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import { mapToOptions, SchemaForm, type FieldConfig } from '@sorark/raku/pro'
 import { useAccess } from '@sorark/raku/core'
-import {
-  CheckboxList,
-  SYSTEM_PERMISSIONS,
-  usePasswordPolicy,
-  useRoles,
-  userRemoteOptions,
-} from '@sorark/raku/system'
+import { CheckboxList, SYSTEM_PERMISSIONS, useRoles, userRemoteOptions } from '@sorark/raku/system'
 import { Button } from '@sorark/raku/ui/button'
 import { Card, CardContent } from '@sorark/raku/ui/card'
 import { supplierRemoteOptions } from '@/services/partners'
@@ -29,7 +23,6 @@ function useFormFields(allowCreateAccount: boolean): FieldConfig<EmployeeFormInp
   const can = useAccess()
   const withAccount = allowCreateAccount && can(['employee:edit', SYSTEM_PERMISSIONS.userEdit])
   const { data: roles = [] } = useRoles({ enabled: withAccount })
-  usePasswordPolicy()
   const account = t('employee.sections.account')
   const creating = (v: EmployeeFormInput) => !!v.createAccount
   const basic = t('employee.sections.basic')
@@ -128,14 +121,6 @@ function useFormFields(allowCreateAccount: boolean): FieldConfig<EmployeeFormInp
       section: account,
       name: 'account.username',
       label: t('employee.account.username'),
-      required: true,
-      hidden: (v) => !creating(v),
-    },
-    {
-      section: account,
-      name: 'account.password',
-      label: t('employee.account.password'),
-      type: 'password',
       required: true,
       hidden: (v) => !creating(v),
     },

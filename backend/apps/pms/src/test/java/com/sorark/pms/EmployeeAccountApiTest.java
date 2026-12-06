@@ -1,5 +1,6 @@
 package com.sorark.pms;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -30,20 +31,19 @@ class EmployeeAccountApiTest extends ApiTestSupport {
         var admin = adminToken();
         var id = employeeId("E0007", admin);
         var viewer = roleId("viewer", admin);
-        mvc.perform(json(
-                        post("/api/employees/" + id + "/account"),
-                        admin,
-                        "{\"username\":\"watanabe\",\"password\":\"watanabe-pass\",\"roleIds\":[\"" + viewer
-                                + "\"],\"version\":0}"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.username").value("watanabe"))
-                .andExpect(jsonPath("$.userId").isNotEmpty())
-                .andExpect(jsonPath("$.version").value(1));
+        var created = body(json(
+                post("/api/employees/" + id + "/account"),
+                admin,
+                "{\"username\":\"watanabe\",\"roleIds\":[\"" + viewer + "\"],\"version\":0}"));
+        assertThat(JsonPath.<String>read(created, "$.username")).isEqualTo("watanabe");
+        assertThat(JsonPath.<Integer>read(created, "$.version")).isEqualTo(1);
 
-        // 姓名、邮箱取自社員；可以用新账号登录，并按角色拥有权限
+        // 姓名、邮箱取自社員；密码未设置（本人通过设置密码链接设置后可以登录），并按角色拥有权限
         mvc.perform(get("/api/system/users?keyword=watanabe").header(HttpHeaders.AUTHORIZATION, admin))
                 .andExpect(jsonPath("$.list[0].name").value("渡辺 翔"))
-                .andExpect(jsonPath("$.list[0].email").value("sho.watanabe@example.com"));
+                .andExpect(jsonPath("$.list[0].email").value("sho.watanabe@example.com"))
+                .andExpect(jsonPath("$.list[0].passwordSet").value(false));
+        setPasswordByLink(JsonPath.read(created, "$.userId"), "watanabe-pass");
         var token = login("watanabe", "watanabe-pass");
         mvc.perform(get("/api/employees").header(HttpHeaders.AUTHORIZATION, token))
                 .andExpect(status().isOk());
@@ -52,7 +52,7 @@ class EmployeeAccountApiTest extends ApiTestSupport {
         mvc.perform(json(
                         post("/api/employees/" + id + "/account"),
                         admin,
-                        "{\"username\":\"watanabe2\",\"password\":\"watanabe-pass\",\"roleIds\":[],\"version\":1}"))
+                        "{\"username\":\"watanabe2\",\"roleIds\":[],\"version\":1}"))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("error.accountExists"));
     }
@@ -65,21 +65,14 @@ class EmployeeAccountApiTest extends ApiTestSupport {
         mvc.perform(json(
                         post("/api/employees/" + id + "/account"),
                         admin,
-                        "{\"username\":\"VIEWER\",\"password\":\"long-enough\",\"roleIds\":[],\"version\":0}"))
+                        "{\"username\":\"VIEWER\",\"roleIds\":[],\"version\":0}"))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.fieldErrors.username").exists());
-        // 密码太短：显示在密码下
-        mvc.perform(json(
-                        post("/api/employees/" + id + "/account"),
-                        admin,
-                        "{\"username\":\"takahashi\",\"password\":\"short\",\"roleIds\":[],\"version\":0}"))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.fieldErrors.password").exists());
         // 旧版本
         mvc.perform(json(
                         post("/api/employees/" + id + "/account"),
                         admin,
-                        "{\"username\":\"takahashi\",\"password\":\"long-enough\",\"roleIds\":[],\"version\":5}"))
+                        "{\"username\":\"takahashi\",\"roleIds\":[],\"version\":5}"))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("error.optimisticLock"));
         mvc.perform(get("/api/system/users?keyword=takahashi").header(HttpHeaders.AUTHORIZATION, admin))
@@ -96,7 +89,7 @@ class EmployeeAccountApiTest extends ApiTestSupport {
         mvc.perform(json(
                         post("/api/employees/" + id + "/account"),
                         hr,
-                        "{\"username\":\"ito\",\"password\":\"long-enough\",\"roleIds\":[],\"version\":0}"))
+                        "{\"username\":\"ito\",\"roleIds\":[],\"version\":0}"))
                 .andExpect(status().isForbidden());
     }
 
@@ -108,17 +101,15 @@ class EmployeeAccountApiTest extends ApiTestSupport {
     void createsEmployeeWithAccountInOneRequest() throws Exception {
         var admin = adminToken();
         var viewer = roleId("viewer", admin);
-        mvc.perform(json(
-                        post("/api/employees"),
-                        admin,
-                        NEW_EMPLOYEE.formatted(",\"account\":{\"username\":\"shiro\",\"password\":\"shiro-pass\","
-                                + "\"roleIds\":[\"" + viewer + "\"]}")))
-                .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.username").value("shiro"))
-                .andExpect(jsonPath("$.userId").isNotEmpty());
+        var created = body(json(
+                post("/api/employees"),
+                admin,
+                NEW_EMPLOYEE.formatted(",\"account\":{\"username\":\"shiro\",\"roleIds\":[\"" + viewer + "\"]}")));
+        assertThat(JsonPath.<String>read(created, "$.username")).isEqualTo("shiro");
         mvc.perform(get("/api/system/users?keyword=shiro").header(HttpHeaders.AUTHORIZATION, admin))
                 .andExpect(jsonPath("$.list[0].name").value("新人 四郎"))
                 .andExpect(jsonPath("$.list[0].email").value("shiro@example.com"));
+        setPasswordByLink(JsonPath.read(created, "$.userId"), "shiro-pass");
         login("shiro", "shiro-pass");
     }
 
@@ -129,26 +120,16 @@ class EmployeeAccountApiTest extends ApiTestSupport {
         mvc.perform(json(
                         post("/api/employees"),
                         admin,
-                        NEW_EMPLOYEE.formatted(
-                                ",\"account\":{\"username\":\"viewer\",\"password\":\"long-enough\",\"roleIds\":[]}")))
+                        NEW_EMPLOYEE.formatted(",\"account\":{\"username\":\"viewer\",\"roleIds\":[]}")))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.fieldErrors['account.username']").exists());
-        // 密码太短
-        mvc.perform(json(
-                        post("/api/employees"),
-                        admin,
-                        NEW_EMPLOYEE.formatted(
-                                ",\"account\":{\"username\":\"shiro\",\"password\":\"short\",\"roleIds\":[]}")))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.fieldErrors['account.password']").exists());
         // 格式错误（Bean Validation）
         mvc.perform(json(
                         post("/api/employees"),
                         admin,
-                        NEW_EMPLOYEE.formatted(",\"account\":{\"username\":\"x\",\"password\":\"\",\"roleIds\":[]}")))
+                        NEW_EMPLOYEE.formatted(",\"account\":{\"username\":\"x\",\"roleIds\":[]}")))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.fieldErrors['account.username']").exists())
-                .andExpect(jsonPath("$.fieldErrors['account.password']").exists());
+                .andExpect(jsonPath("$.fieldErrors['account.username']").exists());
         mvc.perform(get("/api/employees?keyword=E9101").header(HttpHeaders.AUTHORIZATION, admin))
                 .andExpect(jsonPath("$.total").value(0));
     }
@@ -159,8 +140,7 @@ class EmployeeAccountApiTest extends ApiTestSupport {
         mvc.perform(json(
                         post("/api/employees"),
                         hr,
-                        NEW_EMPLOYEE.formatted(
-                                ",\"account\":{\"username\":\"shiro\",\"password\":\"long-enough\",\"roleIds\":[]}")))
+                        NEW_EMPLOYEE.formatted(",\"account\":{\"username\":\"shiro\",\"roleIds\":[]}")))
                 .andExpect(status().isForbidden());
         // 不带账号时可以新建
         mvc.perform(json(post("/api/employees"), hr, NEW_EMPLOYEE.formatted("")))
@@ -176,8 +156,7 @@ class EmployeeAccountApiTest extends ApiTestSupport {
         mvc.perform(json(
                         put("/api/employees/" + id),
                         admin,
-                        edit.formatted(",\"version\":0,\"account\":{\"username\":\"shiro\",\"password\":\"shiro-pass\","
-                                + "\"roleIds\":[]}")))
+                        edit.formatted(",\"version\":0,\"account\":{\"username\":\"shiro\",\"roleIds\":[]}")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.username").value("shiro"))
                 .andExpect(jsonPath("$.version").value(1));
@@ -188,9 +167,7 @@ class EmployeeAccountApiTest extends ApiTestSupport {
         mvc.perform(json(
                         put("/api/employees/" + id),
                         admin,
-                        edit.formatted(
-                                ",\"version\":1,\"account\":{\"username\":\"shiro2\",\"password\":\"shiro-pass\","
-                                        + "\"roleIds\":[]}")))
+                        edit.formatted(",\"version\":1,\"account\":{\"username\":\"shiro2\",\"roleIds\":[]}")))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("error.accountExists"));
     }

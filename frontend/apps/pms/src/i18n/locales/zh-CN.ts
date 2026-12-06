@@ -132,13 +132,15 @@ const zhCN = {
     },
     account: {
       createWith: '同时创建登录用户',
-      createWithHint: '姓名、邮箱、电话取自社员信息。创建后可以在「用户管理」中修改、停用',
+      createWithHint:
+        '姓名、邮箱、电话取自社员信息。保存后发送设置密码链接，由本人设置密码。之后可以在「用户管理」中修改、停用',
       link: '关联已有用户',
       create: '创建登录用户',
       title: '为「{{name}}」创建登录用户',
-      description: '姓名、邮箱、电话取自社员信息。创建后可以在「用户管理」中修改、停用',
+      description:
+        '姓名、邮箱、电话取自社员信息。创建后发送设置密码链接，由本人设置密码。之后可以在「用户管理」中修改、停用',
       username: '用户名',
-      password: '初始密码',
+      passwordLink: '设置密码链接',
       roles: '角色',
       created: '已创建登录用户',
     },

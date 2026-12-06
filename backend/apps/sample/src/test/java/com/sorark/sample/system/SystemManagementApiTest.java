@@ -51,14 +51,16 @@ class SystemManagementApiTest extends ApiTestSupport {
         var created = mvc.perform(json(
                         post("/api/system/users"),
                         admin,
-                        "{\"username\":\"newbie\",\"password\":\"newbie-pass\",\"name\":\"新人\"," + "\"roleIds\":[\""
-                                + roleId(admin, "viewer") + "\"],\"status\":\"active\"}"))
+                        "{\"username\":\"newbie\",\"name\":\"新人\"," + "\"roleIds\":[\"" + roleId(admin, "viewer")
+                                + "\"],\"status\":\"active\"}"))
                 .andExpect(status().isCreated())
                 .andReturn()
                 .getResponse()
                 .getContentAsString();
         String id = JsonPath.read(created, "$.id");
 
+        // 新建的用户由本人通过设置密码链接设置密码
+        setPasswordByLink(id, "newbie-pass");
         var newbie = login("newbie", "newbie-pass");
         mvc.perform(get("/api/customers").header(HttpHeaders.AUTHORIZATION, newbie))
                 .andExpect(status().isOk());

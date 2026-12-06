@@ -54,7 +54,8 @@ export const isOptimisticLockError = (e: unknown) =>
 /** 由响应状态和响应体生成 ApiError；401 时退出登录并跳转（XHR 上传等非 ky 请求也使用） */
 export function apiErrorFrom(status: number, body: unknown): ApiError {
   const data: Partial<ApiErrorBody> = body && typeof body === 'object' ? (body as ApiErrorBody) : {}
-  if (status === 401) {
+  // 登录状态下才退出并跳转：已退出时（不需要登录的页面、退出前发出的请求）的 401 不跳转
+  if (status === 401 && getAuth().token) {
     getAuth().logout()
     onUnauthorized()
   }

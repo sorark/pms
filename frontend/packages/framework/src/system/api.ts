@@ -8,6 +8,9 @@ import type {
   AuditChange,
   AuditLog,
   AuditLogQuery,
+  PasswordLinkDelivery,
+  PasswordLinkInfo,
+  PasswordLinkResponse,
   PermissionGroup,
   Role,
   RoleCreateValues,
@@ -20,6 +23,15 @@ import type {
   UserUpdateValues,
 } from './types'
 
+/** 设置密码链接（不需要登录）：打开链接时确认、设置密码 */
+export const passwordLinkApi = {
+  verify: (token: string) =>
+    http.post<PasswordLinkInfo>('/auth/password-link/verify', { token }, { showError: false }),
+  setPassword: (token: string, password: string) =>
+    // 错误显示在表单中（密码不符合规则、链接已失效等）
+    http.post<void>('/auth/password-link', { token, password }, { showError: false }),
+}
+
 export const systemApi = {
   users: {
     list: (query: UserQuery) => http.get<PageResult<SysUser>>('/system/users', query),
@@ -30,8 +42,9 @@ export const systemApi = {
     update: (id: string, data: UserUpdateValues) => http.put<SysUser>(`/system/users/${id}`, data),
     remove: (id: string, version: number) =>
       http.delete<void>(`/system/users/${id}`, { searchParams: { version } }),
-    resetPassword: (id: string, password: string) =>
-      http.put<void>(`/system/users/${id}/password`, { password }),
+    /** 发出设置密码链接：没有密码时为邀请，有密码时为重置。之前未使用的链接失效 */
+    passwordLink: (id: string, delivery: PasswordLinkDelivery) =>
+      http.post<PasswordLinkResponse>(`/system/users/${id}/password-link`, { delivery }),
   },
   roles: {
     list: () => http.get<Role[]>('/system/roles'),
@@ -112,8 +125,8 @@ export const useChangeHistory = (entityType: string, entityId?: string) =>
   })
 
 /** 写操作：成功提示 + 让相关列表失效 */
-function useWrite<A>(
-  fn: (args: A) => Promise<unknown>,
+function useWrite<A, R>(
+  fn: (args: A) => Promise<R>,
   invalidate: readonly (readonly string[])[],
   message: () => string,
 ) {
@@ -153,13 +166,12 @@ export const useRemoveUser = () =>
     [KEYS.users],
     deleted,
   )
-export const useResetPassword = () =>
-  useWrite(
-    ({ id, password }: { id: string; password: string }) =>
-      systemApi.users.resetPassword(id, password),
-    [],
-    () => tr('system.user.resetSuccess'),
-  )
+/** 发出设置密码链接（结果在对话框中显示，不弹提示） */
+export const usePasswordLink = () =>
+  useMutation({
+    mutationFn: ({ id, delivery }: { id: string; delivery: PasswordLinkDelivery }) =>
+      systemApi.users.passwordLink(id, delivery),
+  })
 
 export const useCreateRole = () => useWrite(systemApi.roles.create, [KEYS.roles], created)
 export const useUpdateRole = () =>

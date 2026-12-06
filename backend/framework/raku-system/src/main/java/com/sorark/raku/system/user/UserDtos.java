@@ -28,6 +28,8 @@ public final class UserDtos {
             List<AssignedRole> autoRoles,
             UserStatus status,
             boolean locked,
+            /** 已设置密码。false：等待本人通过邀请链接设置 */
+            boolean passwordSet,
             @Schema(nullable = true) Instant lastLoginAt,
             long version,
             Instant createdAt,
@@ -46,6 +48,7 @@ public final class UserDtos {
                     autoRoles,
                     u.getStatus(),
                     u.isLocked(now),
+                    u.hasPassword(),
                     u.getLastLoginAt(),
                     u.getVersion(),
                     u.getCreatedAt(),
@@ -55,13 +58,12 @@ public final class UserDtos {
         }
     }
 
+    /** 新建用户：不设密码，之后发出邀请链接由本人设置（PasswordLinkService） */
     public record UserCreateRequest(
             @NotBlank(message = "{validation.required}")
             @Size(min = 3, max = 50, message = "{validation.size}")
             @Pattern(regexp = "[A-Za-z0-9_.@-]+", message = "{validation.username}")
             String username,
-
-            @NotBlank(message = "{validation.required}") String password,
 
             @NotBlank(message = "{validation.required}") @Size(max = 50, message = "{validation.size}")
             String name,
@@ -90,9 +92,6 @@ public final class UserDtos {
             @NotNull(message = "{validation.required}") UserStatus status,
             /** 读取时的版本号（乐观锁） */
             @NotNull(message = "{validation.required}") Long version) {}
-
-    public record PasswordResetRequest(
-            @NotBlank(message = "{validation.required}") String password) {}
 
     /**
      * 列表查询参数。

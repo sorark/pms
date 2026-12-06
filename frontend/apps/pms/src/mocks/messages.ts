@@ -159,9 +159,4 @@ export const MESSAGES = {
     ja: 'このユーザー名は既に使用されています',
     en: 'Username already exists',
   },
-  passwordTooShort: {
-    'zh-CN': '密码至少 8 位',
-    ja: 'パスワードは 8 文字以上で入力してください',
-    en: 'Password must be at least 8 characters',
-  },
 }

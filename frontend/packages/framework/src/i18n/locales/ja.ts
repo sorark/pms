@@ -308,6 +308,16 @@ const ja = {
     password: 'パスワード',
     login: 'ログイン',
     welcome: 'おかえりなさい、{{name}} さん',
+    setPassword: {
+      inviteTitle: 'パスワードの設定',
+      resetTitle: 'パスワードの再設定',
+      account: 'アカウント：{{username}}（{{name}}）',
+      expires: 'リンクの有効期限は {{expiresAt}} です。一度だけ使えます。',
+      submit: 'パスワードを設定',
+      success: 'パスワードを設定しました。新しいパスワードでログインしてください。',
+      invalid: 'このリンクは使用できません',
+      toLogin: 'ログイン画面へ',
+    },
   },
   system: {
     menu: {
@@ -328,15 +338,35 @@ const ja = {
       autoRoleSource: '割り当て元：{{source}}',
       editTitle: 'ユーザー「{{name}}」を編集',
       deleteConfirm: 'ユーザー「{{name}}」を削除しますか？',
-      resetPassword: 'パスワードをリセット',
-      resetPasswordTitle: '「{{name}}」のパスワードをリセット',
-      resetSuccess: 'パスワードをリセットしました',
       keyword: 'キーワード',
       keywordPlaceholder: 'ユーザー名 / 氏名 / メール',
       locked: 'ロック中',
+      passwordNotSet: 'パスワード未設定',
+      passwordNotSetHint: '本人がパスワード設定リンクから設定するとログインできます',
+      passwordLink: {
+        invite: 'パスワード設定リンクを送る',
+        reset: 'パスワードをリセット',
+        inviteTitle: '「{{name}}」のパスワード設定リンク',
+        resetTitle: '「{{name}}」のパスワードをリセット',
+        inviteDescription:
+          '本人がリンクを開いてパスワードを設定します。設定するまでログインできません。',
+        resetDescription:
+          '本人がリンクを開いて新しいパスワードを設定します。以前に発行した未使用のリンクは無効になります。新しいパスワードを設定するまでは現在のパスワードも使えます。',
+        created: 'ユーザー「{{name}}」を作成しました。パスワード設定リンクを本人に送ってください。',
+        mail: '{{email}} にメールで送る',
+        link: 'リンクを発行',
+        noEmail:
+          'このユーザーはメールアドレスが登録されていません。リンクを発行し、安全な方法で本人に渡してください。',
+        later: 'あとで送る',
+        mailSent: '{{email}} に送信しました。リンクの有効期限は {{expiresAt}} です。',
+        linkShown:
+          'リンクはこの一度だけ表示されます。安全な方法で本人に渡してください（複数人のグループには送らないでください）。有効期限は {{expiresAt}} です。',
+        linkLabel: 'パスワード設定リンク',
+        copy: 'コピー',
+        copied: 'コピーしました',
+      },
       fields: {
         username: 'ユーザー名',
-        password: '初期パスワード',
         name: '氏名',
         email: 'メールアドレス',
         phone: '電話番号',

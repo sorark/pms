@@ -20,6 +20,8 @@ raku:
   system:
     # 首次部署时设置，用于创建超级管理员 admin（登录后立即修改密码）；未设置则不创建
     bootstrap-admin-password: ${APP_DEMO_ADMIN_PASSWORD:}
+    # 画面的地址（https://…）：设置密码链接、通知邮件中的链接用。未设置时不能用邮件发送设置密码链接
+    base-url: ${APP_BASE_URL:}
   security:
     jwt-secret: ${APP_JWT_SECRET}
 

@@ -195,11 +195,10 @@ public final class EmployeeDtos {
             @Pattern(regexp = "[A-Za-z0-9_.@-]+", message = "{validation.username}")
             String username,
 
-            @NotBlank(message = "{validation.required}") String password,
             @NotNull(message = "{validation.required}") Set<UUID> roleIds) {}
 
     /**
-     * 从社員画面创建登录账号：姓名、邮箱、电话取自社員。
+     * 从社員画面创建登录账号：姓名、邮箱、电话取自社員。密码由本人通过设置密码链接设置（框架的用户管理同样）。
      *
      * @param version 社員读取时的版本号（乐观锁；创建后社員关联该账号）
      */
@@ -209,7 +208,6 @@ public final class EmployeeDtos {
             @Pattern(regexp = "[A-Za-z0-9_.@-]+", message = "{validation.username}")
             String username,
 
-            @NotBlank(message = "{validation.required}") String password,
             @NotNull(message = "{validation.required}") Set<UUID> roleIds,
             @NotNull(message = "{validation.required}") Long version) {}
 

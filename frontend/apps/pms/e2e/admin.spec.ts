@@ -11,6 +11,28 @@ async function login(page: Page, username = 'admin', password = 'admin123') {
 
 const nav = (page: Page) => page.getByRole('navigation', { name: '主导航' })
 
+/**
+ * 本人打开设置密码链接设置密码，然后回到登录页。
+ * mock 模式下刷新页面会重置模拟数据，所以退出后在应用内跳转到链接（不用 page.goto）
+ */
+async function setPasswordByLink(page: Page, url: string, password: string) {
+  await page.getByRole('button', { name: '用户菜单' }).click()
+  await page.getByRole('menuitem', { name: '退出登录' }).click()
+  await expect(page.getByRole('button', { name: '登录' })).toBeVisible()
+  const { pathname, search } = new URL(url)
+  await page.evaluate((href) => {
+    window.history.pushState({}, '', href)
+    window.dispatchEvent(new PopStateEvent('popstate'))
+  }, pathname + search)
+  await expect(page).toHaveURL(/\/set-password\?token=/)
+  await page.getByLabel('新密码', { exact: true }).fill(password)
+  await page.getByLabel('确认新密码').fill(password)
+  await page.getByRole('button', { name: '设置密码' }).click()
+  await expect(page.getByText('密码已设置。请用新密码登录。')).toBeVisible()
+  await page.getByRole('link', { name: '前往登录' }).click()
+  await expect(page).toHaveURL(/\/login/)
+}
+
 async function openMenu(page: Page, name: string) {
   const link = nav(page).getByRole('link', { name })
   if (!(await link.isVisible())) await nav(page).getByRole('button', { name: '人员管理' }).click()
@@ -93,7 +115,6 @@ test('新建社员时同时创建登录用户', async ({ page }) => {
   // 创建新用户时不能再关联已有用户
   await expect(account.getByRole('combobox', { name: '关联已有用户' })).toHaveCount(0)
   await account.getByLabel('用户名').fill('viewer')
-  await account.getByLabel('初始密码').fill('goro-pass')
   await account.getByLabel('閲覧者').check()
   await page.getByRole('button', { name: '保存' }).click()
   // 用户名重复：显示在用户名下，社员也没有保存
@@ -103,6 +124,15 @@ test('新建社员时同时创建登录用户', async ({ page }) => {
   await page.getByRole('button', { name: '保存' }).click()
   await expect(page.getByText('创建成功')).toBeVisible()
   await expect(page.getByRole('heading', { name: '同時 五郎' })).toBeVisible()
+  // 接着发设置密码链接：有公司邮箱时可以邮件发送
+  const linkDialog = page.getByTestId('password-link-dialog')
+  await expect(
+    linkDialog.getByText('已创建用户「同時 五郎」。请把设置密码链接发给本人。'),
+  ).toBeVisible()
+  await linkDialog.getByRole('button', { name: '发送邮件到 goro@example.com' }).click()
+  await expect(linkDialog.getByText(/已发送到 goro@example\.com/)).toBeVisible()
+  await linkDialog.getByRole('button', { name: '关闭' }).last().click()
+  await expect(page).not.toHaveURL(/passwordLink/)
   await expect(page.getByText('goro', { exact: true })).toBeVisible()
   await expect(page.getByRole('button', { name: '创建登录用户' })).toHaveCount(0)
 })
@@ -135,9 +165,11 @@ test('编辑还没有用户的社员时可以创建登录用户', async ({ page 
   await account.getByLabel('同时创建登录用户').click()
   // 用户名默认取公司邮箱的 @ 前部分
   await expect(account.getByLabel('用户名')).toHaveValue('misaki.takahashi')
-  await account.getByLabel('初始密码').fill('misaki-pass')
   await page.getByRole('button', { name: '保存' }).click()
   await expect(page.getByText('保存成功')).toBeVisible()
+  // 设置密码链接可以稍后再发（详细画面的「设置密码链接」按钮）
+  await page.getByTestId('password-link-dialog').getByRole('button', { name: '稍后再发' }).click()
+  await expect(page.getByRole('button', { name: '设置密码链接' })).toBeVisible()
   await expect(page.getByText('misaki.takahashi', { exact: true })).toBeVisible()
 
   // 已有用户的社员：编辑页面不显示「同时创建登录用户」
@@ -219,19 +251,19 @@ test('从社员画面创建登录用户，用新用户登录', async ({ page }) 
   const dialog = page.getByRole('dialog', { name: '为「渡辺 翔」创建登录用户' })
   // 用户名默认取公司邮箱的 @ 前部分
   await expect(dialog.getByLabel('用户名')).toHaveValue('sho.watanabe')
-  await dialog.getByLabel('初始密码').fill('short')
+  await expect(dialog.getByLabel(/密码/)).toHaveCount(0)
   await dialog.getByLabel('閲覧者').check()
-  await dialog.getByRole('button', { name: '确定' }).click()
-  await expect(dialog.getByText(/密码至少/)).toBeVisible()
-  await dialog.getByLabel('初始密码').fill('watanabe-pass')
   await dialog.getByRole('button', { name: '确定' }).click()
   await expect(page.getByText('已创建登录用户')).toBeVisible()
   await expect(page.getByText('sho.watanabe', { exact: true })).toBeVisible()
   await expect(page.getByRole('button', { name: '创建登录用户' })).toHaveCount(0)
 
-  // 退出后用新用户登录（mock 模式下刷新页面会重置数据，所以不用 page.goto）
-  await page.getByRole('button', { name: '用户菜单' }).click()
-  await page.getByRole('menuitem', { name: '退出登录' }).click()
+  // 接着生成设置密码链接，本人设置密码后登录
+  const linkDialog = page.getByTestId('password-link-dialog')
+  await linkDialog.getByRole('button', { name: '生成链接' }).click()
+  const url = await linkDialog.getByTestId('password-link-url').inputValue()
+  await page.keyboard.press('Escape')
+  await setPasswordByLink(page, url, 'watanabe-pass')
   await page.getByLabel('用户名').fill('sho.watanabe')
   await page.getByLabel('密码').fill('watanabe-pass')
   await page.getByRole('button', { name: '登录' }).click()
