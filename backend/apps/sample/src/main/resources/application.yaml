@@ -41,6 +41,9 @@ raku:
   # 本地试用：export ANTHROPIC_API_KEY=... RAKU_AI_ENABLED=true 后启动
   ai:
     enabled: ${RAKU_AI_ENABLED:false}
+    form-fill:
+      # 从文字中读取项目是简单任务，用便宜、快的模型（其他 AI 功能用 spring.ai.anthropic.chat.model）
+      model: ${AI_FORM_FILL_MODEL:claude-haiku-5-5}
   money:
     # 启用的币种（第一个为默认）。只有一种时前端不显示币种选择；扩展外币时追加，如 [JPY, USD, CNY]
     currencies: [JPY]

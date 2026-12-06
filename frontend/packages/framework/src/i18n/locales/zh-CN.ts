@@ -71,7 +71,8 @@ const zhCN = {
     attach: '附加图片 / PDF',
     removeFile: '移除附件',
     read: '读取并填入',
-    privacy: '内容会发送给外部的 AI 服务读取，不会保存。',
+    privacy:
+      '内容会发送给外部的 AI 服务读取（不会保存）。请只粘贴填表需要的内容，不要粘贴生日、银行账户等不必要的个人信息。',
     filled: '已填入 {{count}} 项：{{fields}}。请确认内容后再保存。',
     /** 项目名之间的分隔 */
     separator: '、',

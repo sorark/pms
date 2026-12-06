@@ -25,6 +25,8 @@ public record RakuAiProperties(
      * @param maxFileSize 附件（图片、PDF）的最大大小
      * @param fileTypes 可以附加的文件类型（MIME 类型）
      * @param maxFields 一次最多填写的项目数
+     * @param model 填表使用的模型（如 claude-haiku-5-5）。从文字中读取项目是简单任务，可以用便宜、快的模型；
+     *     为空时用模型 starter 的默认模型（如 spring.ai.anthropic.chat.model）
      */
     public record FormFill(
             @DefaultValue("20000") int maxTextLength,
@@ -33,5 +35,6 @@ public record RakuAiProperties(
             @DefaultValue({"image/png", "image/jpeg", "image/gif", "image/webp", "application/pdf"})
             List<String> fileTypes,
 
-            @DefaultValue("100") int maxFields) {}
+            @DefaultValue("100") int maxFields,
+            String model) {}
 }

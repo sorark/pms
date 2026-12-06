@@ -162,7 +162,9 @@ backend/
 - **AI 功能**（`raku-ai`，可选模块）：基于 Spring AI 2.1，框架只依赖通用的 `ChatModel` 接口，**用哪家模型由业务系统引入的 starter 决定**（sample 为 `spring-ai-starter-model-anthropic`，配置 `spring.ai.anthropic.*`，API Key 只用环境变量 `ANTHROPIC_API_KEY`）。Spring AI 的小版本与 Spring Boot 的小版本对应（2.1.x ↔ Boot 4.2.x），升级 Boot 前先确认。
   - 默认关闭（`raku.ai.enabled=false`）：开启后用户输入的内容会发送给外部的模型服务，由各系统明确开启；没有可用的模型时同样视为关闭。使用需要权限 `system:ai:use`（`raku.ai.permission`，空字符串为登录即可）。
   - **粘贴内容填表**：`POST /api/ai/form-fill`（multipart：`request` 为项目定义与文字，`file` 为可选的图片 / PDF，按文件内容判断类型）。模型只返回 `[{name, value}]`（结构化输出），后台按项目种类转换和校验（不在项目中的名称、不在选项中的值、格式不对的日期 / 金额都丢弃），只返回结果、不保存；操作日志记为 `ai.formFill`，用量（token 数）写在应用日志中。前端 `SchemaForm` / `ModalForm` 设 `aiFill` 即可（见 `frontend/README.md`）。
-  - 测试中用替身 `ChatModel`（sample 的 `StubChatModel`），不调用外部服务。
+    - 填表的模型可单独指定 `raku.ai.form-fill.model`（sample 为 `claude-haiku-5-5`：读取项目是简单任务，用便宜、快的模型），为空时用 starter 的默认模型。
+  - 数据保护：系统中保存的姓名、年龄、出生年月日、口座信息不发给 AI（今后的对话查询等功能按此设计）；粘贴填表时用户自己粘贴的内容不做处理，画面上提示不要粘贴不必要的个人信息。Anthropic 侧使用零数据保留（ZDR）。
+- 测试中用替身 `ChatModel`（sample 的 `StubChatModel`），不调用外部服务。
   - 可查看详细的人：申请人、各步骤的承认人、`viewPermission` 的人、`system:approval:view`（查看所有申请）。文案：种类名 `approval.type.<type>`、步骤名为 `nameKey`。
 
 在业务系统中新增一个模块：在 `com.sorark.<系统>.<模块>` 下按 `customer/` 的结构建 实体 / Repository / Service / Controller / Dtos，写 Flyway 迁移脚本，接口加 `@PreAuthorize`，在本系统的 `PermissionProvider` 中登记新权限码，然后补集成测试（详见 `.claude/skills/crud-module`）。
