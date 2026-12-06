@@ -12,6 +12,8 @@ import com.sorark.pms.employee.EmployeeDtos.EmployeeRequest;
 import com.sorark.pms.employee.EmployeeRepository;
 import com.sorark.pms.employee.EmployeeType;
 import com.sorark.pms.employee.Gender;
+import com.sorark.pms.partner.PartnerBankAccount;
+import com.sorark.pms.partner.PartnerBankAccountRepository;
 import com.sorark.pms.partner.PartnerDtos.ContactRequest;
 import com.sorark.pms.partner.PartnerDtos.PartnerRequest;
 import com.sorark.pms.partner.PartnerService;
@@ -291,6 +293,7 @@ public class DemoDataInitializer implements ApplicationRunner {
     private final RoleRuleRepository roleRules;
     private final PasswordPolicy passwordPolicy;
     private final PartnerService partners;
+    private final PartnerBankAccountRepository partnerBankAccounts;
     private final String viewerPassword;
 
     public DemoDataInitializer(
@@ -303,6 +306,7 @@ public class DemoDataInitializer implements ApplicationRunner {
             RoleRuleRepository roleRules,
             PasswordPolicy passwordPolicy,
             PartnerService partners,
+            PartnerBankAccountRepository partnerBankAccounts,
             @Value("${app.demo-data.viewer-password}") String viewerPassword) {
         this.depts = depts;
         this.positions = positions;
@@ -313,6 +317,7 @@ public class DemoDataInitializer implements ApplicationRunner {
         this.roleRules = roleRules;
         this.passwordPolicy = passwordPolicy;
         this.partners = partners;
+        this.partnerBankAccounts = partnerBankAccounts;
         this.viewerPassword = viewerPassword;
     }
 
@@ -370,8 +375,8 @@ public class DemoDataInitializer implements ApplicationRunner {
         var accounting = roles.save(new Role(
                 "accounting",
                 "経理担当",
-                "振込口座の参照・変更・変更申請の承認（財務経理部に権限ルールで付与）",
-                Set.of(PmsPermissions.EMPLOYEE_VIEW, PmsPermissions.EMPLOYEE_BANK)));
+                "社員・取引先の振込口座の参照・変更、変更申請の承認（財務経理部に権限ルールで付与）",
+                Set.of(PmsPermissions.EMPLOYEE_VIEW, PmsPermissions.EMPLOYEE_BANK, PmsPermissions.PARTNER_BANK)));
         var sysops = roles.save(new Role(
                 "sysops",
                 "システム運用担当",
@@ -412,46 +417,57 @@ public class DemoDataInitializer implements ApplicationRunner {
                 "E0008", user("member", "中村 愛", List.of()),
                 "E0010", user("keiri", "加藤 由美", List.of()));
 
-        for (int i = 0; i < EMPLOYEES.size(); i++) {
-            var d = EMPLOYEES.get(i);
-            var account = accounts.get(d.code());
-            var internal = d.company() == null;
-            var email = internal ? d.romaji().toLowerCase(Locale.ROOT).replace(' ', '.') + "@example.com" : null;
-            var saved = employees.save(new Employee(new EmployeeRequest(
-                    d.code(),
-                    d.type(),
-                    d.name(),
-                    d.kana(),
-                    d.romaji(),
-                    d.gender(),
-                    d.type() == EmployeeType.REGULAR ? LocalDate.of(1980 + i * 2 % 20, i % 12 + 1, i + 1) : null,
-                    dept.get(d.dept()),
-                    d.position() == null ? null : position.get(d.position()),
-                    d.company(),
-                    LocalDate.parse(d.hireDate()),
-                    d.retireDate() == null ? null : LocalDate.parse(d.retireDate()),
-                    email,
-                    "090-0000-%04d".formatted(i + 1),
-                    internal ? "105-0011" : null,
-                    internal ? "東京都港区芝公園4-2-8" : null,
-                    d.station(),
-                    account == null ? null : account.getId(),
-                    null,
-                    null,
-                    null)));
-            if (i < 6) bankAccounts.save(new EmployeeBankAccount(saved.getId(), demoBankAccount(i, d.kana())));
-        }
+        // 自社の社員 → 取引先（自社担当は社員）→ BP・個人事業主（所属会社は取引先）の順に作る
         var employeeIds = new HashMap<String, UUID>();
-        employees.findAll().forEach(e -> employeeIds.put(e.getCode(), e.getId()));
-        demoPartners(employeeIds);
+        for (int i = 0; i < EMPLOYEES.size(); i++)
+            if (EMPLOYEES.get(i).company() == null)
+                employeeIds.put(EMPLOYEES.get(i).code(), demoEmployee(i, accounts, dept, position, null));
+        var partnerIds = demoPartners(employeeIds);
+        for (int i = 0; i < EMPLOYEES.size(); i++) {
+            var company = EMPLOYEES.get(i).company();
+            if (company != null) demoEmployee(i, accounts, dept, position, partnerIds.get(company));
+        }
         log.info(
                 "Demo data created: {} departments, 8 positions, {} employees, role rules, accounts hr / viewer / bucho / sysops / member / keiri",
                 dept.size(),
                 EMPLOYEES.size());
     }
 
-    /** 演示用の取引先（架空の会社。コードは T00001 から採番）。B0001・B0002 の所属会社も含む */
-    private void demoPartners(Map<String, UUID> employeeIds) {
+    /** 演示用の社員（EMPLOYEES の i 番目）。partnerId は BP・個人事業主の所属会社 */
+    private UUID demoEmployee(
+            int i, Map<String, SysUser> accounts, Map<String, UUID> dept, Map<String, UUID> position, UUID partnerId) {
+        var d = EMPLOYEES.get(i);
+        var account = accounts.get(d.code());
+        var internal = partnerId == null;
+        var email = internal ? d.romaji().toLowerCase(Locale.ROOT).replace(' ', '.') + "@example.com" : null;
+        var saved = employees.save(new Employee(new EmployeeRequest(
+                d.code(),
+                d.type(),
+                d.name(),
+                d.kana(),
+                d.romaji(),
+                d.gender(),
+                d.type() == EmployeeType.REGULAR ? LocalDate.of(1980 + i * 2 % 20, i % 12 + 1, i + 1) : null,
+                dept.get(d.dept()),
+                d.position() == null ? null : position.get(d.position()),
+                partnerId,
+                LocalDate.parse(d.hireDate()),
+                d.retireDate() == null ? null : LocalDate.parse(d.retireDate()),
+                email,
+                "090-0000-%04d".formatted(i + 1),
+                internal ? "105-0011" : null,
+                internal ? "東京都港区芝公園4-2-8" : null,
+                d.station(),
+                account == null ? null : account.getId(),
+                null,
+                null,
+                null)));
+        if (i < 6) bankAccounts.save(new EmployeeBankAccount(saved.getId(), demoBankAccount(i, d.kana())));
+        return saved.getId();
+    }
+
+    /** 演示用の取引先（架空の会社。コードは T00001 から採番）。BP の所属会社も含み、名称 → ID を返す */
+    private Map<String, UUID> demoPartners(Map<String, UUID> employeeIds) {
         var sakura = partners.create(new PartnerRequest(
                 "株式会社さくらシステムズ",
                 "サクラシステムズ",
@@ -537,6 +553,18 @@ public class DemoDataInitializer implements ApplicationRunner {
                         true,
                         null,
                         null));
+        partnerBankAccounts.save(new PartnerBankAccount(
+                tech.id(),
+                new BankAccountRequest(
+                                "0005",
+                                "三菱ＵＦＪ銀行",
+                                "135",
+                                "渋谷",
+                                BankAccountType.CHECKING,
+                                "7654321",
+                                "カ）テツクパートナーズ",
+                                null)
+                        .normalized()));
         partners.create(new PartnerRequest(
                 "東都物産株式会社",
                 "トウトブッサン",
@@ -583,6 +611,30 @@ public class DemoDataInitializer implements ApplicationRunner {
                 PartnerStatus.STOPPED,
                 "2024 年度で取引終了",
                 null));
+        var works = partners.create(new PartnerRequest(
+                "有限会社システムワークス",
+                "システムワークス",
+                "システムワークス",
+                null,
+                null,
+                false,
+                true,
+                "代表取締役 西村 透",
+                null,
+                null,
+                "330-0854",
+                "埼玉県さいたま市大宮区桜木町1-7-5",
+                "048-111-2222",
+                null,
+                null,
+                31,
+                2,
+                10,
+                employeeIds.get("E0004"),
+                PartnerStatus.ACTIVE,
+                "BP（井上さん）の所属会社",
+                null));
+        return Map.of(tech.name(), tech.id(), works.name(), works.id());
     }
 
     /** 演示用の振込口座（先頭の 6 人）。名称は金融機関マスタ（迁移 V4）と同じ */

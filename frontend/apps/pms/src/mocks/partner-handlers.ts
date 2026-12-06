@@ -1,7 +1,9 @@
 import { delay, http, HttpResponse } from 'msw'
 import { checkVersion, mockError, versionParam } from '@sorark/raku/mocks'
 import { db, employeeStatus, system } from '@/mocks/db'
+import { bankNames } from '@/mocks/bank-handlers'
 import { MESSAGES } from '@/mocks/messages'
+import type { BankAccountFormValues, PartnerBankAccount } from '@/types/bank-account'
 import {
   isCorporateNumber,
   type ContactFormValues,
@@ -26,9 +28,40 @@ function validate(request: Request, d: PartnerFormValues, id?: string) {
     if (db.partners.some((p) => p.corporateNumber === d.corporateNumber && p.id !== id))
       return mockError(request, MESSAGES.corporateNumberExists, 409, 'corporateNumber')
   }
+  // 社員の所属会社になっている取引先は協力会社の区分を外せない
+  if (id && !d.supplier && inUse(id))
+    return mockError(request, MESSAGES.partnerSupplierInUse, 409, 'supplier')
   if (d.ownerId && !db.employees.some((e) => e.id === d.ownerId))
     return mockError(request, MESSAGES.employeeNotFound, 400, 'ownerId')
   return null
+}
+
+/** 社員の所属会社として参照されている */
+const inUse = (partnerId: string) => db.employees.some((e) => e.partnerId === partnerId)
+
+/** 取引先の振込口座の変更を他の口座担当に通知（与后台 PartnerBankAccountService 相同） */
+function notifyBankAccount(
+  request: Request,
+  partner: Partner,
+  action: 'registered' | 'changed' | 'deleted',
+) {
+  const actor = system.currentUser(request)
+  const name = actor?.name ?? ''
+  const verb = {
+    registered: { 'zh-CN': '登记', ja: '登録', en: 'registered' },
+    changed: { 'zh-CN': '修改', ja: '変更', en: 'changed' },
+    deleted: { 'zh-CN': '删除', ja: '削除', en: 'deleted' },
+  }[action]
+  const check = action === 'changed'
+  system.notify(request, system.permissionRecipients('partner:bank', actor ? [actor.id] : []), {
+    type: `partner.bankAccount.${action}`,
+    title: {
+      'zh-CN': `${name} ${verb['zh-CN']}了取引先「${partner.name}」的振込口座${check ? '。请确认是否为正当的变更' : ''}`,
+      ja: `${name} さんが取引先「${partner.name}」の振込口座を${verb.ja}しました${check ? '。正当な変更か確認してください' : ''}`,
+      en: `${name} ${verb.en} the bank account of ${partner.name}${check ? '. Check that the change is legitimate' : ''}`,
+    },
+    link: `/partners/${partner.id}`,
+  })
 }
 
 /** 请求 → 保存的项目（自社担当の表示を付ける） */
@@ -115,6 +148,31 @@ export const partnerHandlers = [
           .sort((a, b) => a.code.localeCompare(b.code))
           .slice(0, 50)
     return HttpResponse.json(list.map((e) => ({ id: e.id, code: e.code, name: e.name })))
+  }),
+
+  // ---------- 选择取引先的下拉框（登录即可；与后台 PartnerService.options 相同） ----------
+  http.get(`${API}/partners/options`, ({ request }) => {
+    const denied = system.authorize(request)
+    if (denied) return denied
+    const url = new URL(request.url)
+    const ids = url.searchParams.getAll('ids')
+    const keyword = url.searchParams.get('keyword')?.toLowerCase() ?? ''
+    const type = url.searchParams.get('type')
+    const list = ids.length
+      ? db.partners.filter((p) => ids.includes(p.id))
+      : db.partners
+          .filter((p) => p.status === 'active')
+          .filter((p) => !type || (type === 'customer' ? p.customer : p.supplier))
+          .filter(
+            (p) =>
+              !keyword ||
+              [p.code, p.name, p.nameKana, p.shortName, p.nameEn, p.shortNameEn, p.corporateNumber]
+                .filter((v): v is string => !!v)
+                .some((v) => v.toLowerCase().includes(keyword)),
+          )
+          .sort((a, b) => a.nameKana.localeCompare(b.nameKana))
+          .slice(0, 50)
+    return HttpResponse.json(list.map((p) => ({ id: p.id, code: p.code, name: p.name })))
   }),
 
   // ---------- 取引先 ----------
@@ -218,8 +276,10 @@ export const partnerHandlers = [
     if (!before) return mockError(request, MESSAGES.partnerNotFound, 404)
     const conflict = checkVersion(request, before, versionParam(request))
     if (conflict) return conflict
+    if (inUse(before.id)) return mockError(request, MESSAGES.partnerInUse, 409)
     db.partners = db.partners.filter((p) => p.id !== before.id)
     db.contacts = db.contacts.filter((c) => c.partnerId !== before.id)
+    db.partnerBankAccounts = db.partnerBankAccounts.filter((a) => a.partnerId !== before.id)
     system.audit(request, {
       action: 'partner.delete',
       targetType: 'partner',
@@ -300,6 +360,62 @@ export const partnerHandlers = [
       targetId: before.id,
       before,
     })
+    return new HttpResponse(null, { status: 204 })
+  }),
+
+  // ---------- 振込口座（権限 partner:bank；協力会社のみ。変更は他の口座担当に通知） ----------
+  http.get(`${API}/partners/:id/bank-account`, ({ params, request }) => {
+    const denied = system.authorize(request, 'partner:bank')
+    if (denied) return denied
+    if (!findPartner(params.id)) return mockError(request, MESSAGES.partnerNotFound, 404)
+    const account = db.partnerBankAccounts.find((a) => a.partnerId === params.id)
+    return account ? HttpResponse.json(account) : new HttpResponse(null, { status: 204 })
+  }),
+  http.put(`${API}/partners/:id/bank-account`, async ({ params, request }) => {
+    const denied = system.authorize(request, 'partner:bank')
+    if (denied) return denied
+    await delay(200)
+    const partner = findPartner(params.id)
+    if (!partner) return mockError(request, MESSAGES.partnerNotFound, 404)
+    const data = (await request.json()) as BankAccountFormValues
+    const names = bankNames(request, data.bankCode, data.branchCode)
+    if (names instanceof Response) return names
+    const before = db.partnerBankAccounts.find((a) => a.partnerId === partner.id)
+    if (!before && !partner.supplier) return mockError(request, MESSAGES.partnerNotSupplier, 400)
+    // 登録（version なし）・変更（version あり）。食い違いは 409（与后台相同）
+    if (!before !== (data.version == null)) {
+      return checkVersion(request, { version: -1 }, { version: data.version ?? -2 })!
+    }
+    if (before) {
+      const conflict = checkVersion(request, before, data)
+      if (conflict) return conflict
+    }
+    const { version: _version, ...values } = data
+    const account: PartnerBankAccount = {
+      ...(before ?? { id: newId('pba'), partnerId: partner.id, ...system.created(request) }),
+      ...values,
+      ...names,
+      accountNumber: data.accountNumber.padStart(7, '0'),
+      version: before ? before.version + 1 : 0,
+      ...system.touched(request),
+    }
+    db.partnerBankAccounts = before
+      ? db.partnerBankAccounts.map((a) => (a === before ? account : a))
+      : [...db.partnerBankAccounts, account]
+    notifyBankAccount(request, partner, before ? 'changed' : 'registered')
+    return HttpResponse.json(account)
+  }),
+  http.delete(`${API}/partners/:id/bank-account`, ({ params, request }) => {
+    const denied = system.authorize(request, 'partner:bank')
+    if (denied) return denied
+    const partner = findPartner(params.id)
+    if (!partner) return mockError(request, MESSAGES.partnerNotFound, 404)
+    const account = db.partnerBankAccounts.find((a) => a.partnerId === params.id)
+    if (!account) return mockError(request, MESSAGES.bankAccountNotFound, 404)
+    const conflict = checkVersion(request, account, versionParam(request))
+    if (conflict) return conflict
+    db.partnerBankAccounts = db.partnerBankAccounts.filter((a) => a !== account)
+    notifyBankAccount(request, partner, 'deleted')
     return new HttpResponse(null, { status: 204 })
   }),
 ]

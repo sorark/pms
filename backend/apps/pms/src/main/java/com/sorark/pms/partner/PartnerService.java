@@ -4,6 +4,7 @@ import com.sorark.pms.employee.EmployeeRepository;
 import com.sorark.pms.partner.PartnerDtos.ContactRequest;
 import com.sorark.pms.partner.PartnerDtos.ContactResponse;
 import com.sorark.pms.partner.PartnerDtos.OwnerInfo;
+import com.sorark.pms.partner.PartnerDtos.PartnerOption;
 import com.sorark.pms.partner.PartnerDtos.PartnerQuery;
 import com.sorark.pms.partner.PartnerDtos.PartnerRequest;
 import com.sorark.pms.partner.PartnerDtos.PartnerResponse;
@@ -28,7 +29,10 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** 取引先と先方担当者。取引先を削除すると担当者も削除する（どちらも逻辑删除）。 */
+/**
+ * 取引先と先方担当者。取引先を削除すると担当者・振込口座も削除する（どちらも逻辑删除）。社員の所属会社として参照されている取引先は
+ * 削除できず、協力会社の区分も外せない。
+ */
 @Service
 @Transactional(readOnly = true)
 public class PartnerService {
@@ -38,6 +42,7 @@ public class PartnerService {
 
     private final PartnerRepository repository;
     private final PartnerContactRepository contacts;
+    private final PartnerBankAccountService bankAccounts;
     private final EmployeeRepository employees;
     private final UserNames userNames;
     private final JdbcClient jdbc;
@@ -45,11 +50,13 @@ public class PartnerService {
     public PartnerService(
             PartnerRepository repository,
             PartnerContactRepository contacts,
+            PartnerBankAccountService bankAccounts,
             EmployeeRepository employees,
             UserNames userNames,
             JdbcClient jdbc) {
         this.repository = repository;
         this.contacts = contacts;
+        this.bankAccounts = bankAccounts;
         this.employees = employees;
         this.userNames = userNames;
         this.jdbc = jdbc;
@@ -61,6 +68,44 @@ public class PartnerService {
         var names = userNames.of(page.getContent());
         var owners = owners(page.getContent());
         return PageResult.of(page, p -> PartnerResponse.from(p, owners.get(p.getOwnerId()), names));
+    }
+
+    /**
+     * 选择取引先的下拉框选项：ids 指定时按 ID 取（含取引停止），否则按关键字搜索取引中的取引先（type 为 customer / supplier 时只限该区分），
+     * 最多 50 件
+     */
+    public List<PartnerOption> options(String keyword, String type, List<UUID> ids) {
+        if (ids != null && !ids.isEmpty())
+            return repository.findAllById(ids).stream()
+                    .map(PartnerService::option)
+                    .toList();
+        var q = new PartnerQuery(1, 50, keyword, type, PartnerStatus.ACTIVE.value(), null, null);
+        return repository
+                .findAll(spec(q), Pageables.of(1, 50, "nameKana.asc", SORTABLE))
+                .map(PartnerService::option)
+                .getContent();
+    }
+
+    private static PartnerOption option(Partner p) {
+        return new PartnerOption(p.getId(), p.getCode(), p.getName());
+    }
+
+    /** 取引先の名称（社員の所属会社の表示用，一次查询） */
+    public Map<UUID, String> names(Collection<UUID> ids) {
+        var result = new HashMap<UUID, String>();
+        var set = ids.stream().filter(Objects::nonNull).collect(Collectors.toSet());
+        if (!set.isEmpty()) repository.findAllById(set).forEach(p -> result.put(p.getId(), p.getName()));
+        return result;
+    }
+
+    /** 社員の所属会社にできる取引先か（存在し、協力会社であること）。错误显示在 field 下 */
+    public void requireSupplier(UUID id, String field) {
+        var partner = repository
+                .findById(id)
+                .orElseThrow(
+                        () -> ApiException.badRequest("error.partnerNotFound").withField(field));
+        if (!partner.isSupplier())
+            throw ApiException.badRequest("error.partnerNotSupplier").withField(field);
     }
 
     public PartnerResponse get(UUID id) {
@@ -91,7 +136,9 @@ public class PartnerService {
     public void delete(UUID id, long version) {
         var partner = find(id);
         OptimisticLock.check(version, partner.getVersion());
+        if (employees.existsByPartnerId(id)) throw ApiException.conflict("error.partnerInUse");
         contacts.deleteAll(contacts.findAllByPartnerId(id));
+        bankAccounts.deleteByPartner(id);
         repository.delete(partner);
     }
 
@@ -166,6 +213,9 @@ public class PartnerService {
                     : repository.existsByCorporateNumberAndIdNot(r.corporateNumber(), id))
                 throw ApiException.conflict("error.corporateNumberExists").withField("corporateNumber");
         }
+        // 社員の所属会社になっている取引先は協力会社の区分を外せない
+        if (id != null && !r.supplier() && employees.existsByPartnerId(id))
+            throw ApiException.conflict("error.partnerSupplierInUse").withField("supplier");
         if (r.ownerId() != null && !employees.existsById(r.ownerId()))
             throw ApiException.badRequest("error.employeeNotFound").withField("ownerId");
     }

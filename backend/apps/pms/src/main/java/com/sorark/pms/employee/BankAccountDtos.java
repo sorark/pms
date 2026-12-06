@@ -86,7 +86,7 @@ public final class BankAccountDtos {
             @Schema(nullable = true) Long version) {
 
         /** 口座名義に使える文字（変換後） */
-        static final java.util.regex.Pattern HOLDER =
+        public static final java.util.regex.Pattern HOLDER =
                 java.util.regex.Pattern.compile("[\\u30A1-\\u30FCA-Z0-9 ().,/-]+");
 
         /** 前后空白去除、口座番号 7 桁化、口座名義の変換（平假名→片假名、半角カナ→全角、英字→大写、全角空格→半角） */

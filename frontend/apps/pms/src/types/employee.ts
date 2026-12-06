@@ -13,6 +13,9 @@ export type EmployeeType = (typeof EMPLOYEE_TYPES)[number]
 export type Gender = (typeof GENDERS)[number]
 export type EmployeeStatus = (typeof EMPLOYEE_STATUSES)[number]
 
+/** 正社員・契約社員（自社所属。所属会社なし） */
+export const isInternal = (type: string | undefined) => type === 'regular' || type === 'contract'
+
 /** 社員（与后台 EmployeeResponse 一致） */
 export type Employee = Schemas['EmployeeResponse']
 
@@ -107,7 +110,8 @@ export const employeeFormSchema = z
     ...profileFields,
     deptId: optionalId,
     positionId: optionalId,
-    company: optionalText(100),
+    /** 所属会社：協力会社の取引先 ID（BP・個人事業主。正社員・契約社員は保存時に null） */
+    partnerId: optionalId,
     hireDate: z.string().min(1, zodMsg('validation.required')),
     retireDate: optionalDate,
     email: z
@@ -150,6 +154,8 @@ export const employeeFormSchema = z
       ...rest
     }): Flat<typeof rest & { account?: z.output<typeof newAccountSchema> | null }> => ({
       ...rest,
+      // 正社員・契約社員は自社所属：所属会社は入力欄を隠し、保存しない（后台同样处理）
+      partnerId: isInternal(rest.type) ? null : rest.partnerId,
       account: createAccount && account ? newAccountSchema.parse(account) : null,
     }),
   )
@@ -182,6 +188,8 @@ export interface EmployeeQuery extends Partial<PageParams> {
   deptId?: string
   positionId?: string
   status?: EmployeeStatus
+  /** 所属会社（取引先） */
+  partnerId?: string
   /** 排序 field.asc | field.desc，默认社員コード升序 */
   sort?: string
 }

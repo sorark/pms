@@ -34,12 +34,12 @@ class PartnerApiTest extends ApiTestSupport {
         var viewer = login("viewer", "viewer123"); // 一般社員：参照のみ
         mvc.perform(get("/api/partners").header(HttpHeaders.AUTHORIZATION, viewer))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.total").value(4))
+                .andExpect(jsonPath("$.total").value(5))
                 .andExpect(jsonPath("$.list[0].code").value("T00001"))
                 .andExpect(jsonPath("$.list[0].owner.name").value("鈴木 一郎"))
                 .andExpect(jsonPath("$.list[0].closingDay").value(31));
         mvc.perform(get("/api/partners").param("type", "supplier").header(HttpHeaders.AUTHORIZATION, viewer))
-                .andExpect(jsonPath("$.list[*].name", contains("株式会社テックパートナーズ", "東都物産株式会社")));
+                .andExpect(jsonPath("$.list[*].name", contains("株式会社テックパートナーズ", "東都物産株式会社", "有限会社システムワークス")));
         mvc.perform(get("/api/partners").param("status", "stopped").header(HttpHeaders.AUTHORIZATION, viewer))
                 .andExpect(jsonPath("$.list[*].name", contains("株式会社みらいデータ")));
         // 英語名・略称・法人番号でも検索
@@ -63,7 +63,7 @@ class PartnerApiTest extends ApiTestSupport {
         String id = JsonPath.read(created, "$.id");
         int version = JsonPath.read(created, "$.version");
         mvc.perform(get("/api/partners/" + id).header(HttpHeaders.AUTHORIZATION, bucho))
-                .andExpect(jsonPath("$.code").value("T00005"))
+                .andExpect(jsonPath("$.code").value("T00006"))
                 .andExpect(jsonPath("$.postalCode").value("100-0001"))
                 .andExpect(jsonPath("$.invoiceNumber").value("T4010001234567"))
                 .andExpect(jsonPath("$.createdByName").value("鈴木 一郎"));
@@ -74,7 +74,7 @@ class PartnerApiTest extends ApiTestSupport {
         mvc.perform(json(put("/api/partners/" + id), bucho, update))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.name").value("株式会社テスト物産"))
-                .andExpect(jsonPath("$.code").value("T00005"))
+                .andExpect(jsonPath("$.code").value("T00006"))
                 .andExpect(jsonPath("$.supplier").value(true))
                 .andExpect(jsonPath("$.version").value(version + 1));
         // 古い version
@@ -94,7 +94,7 @@ class PartnerApiTest extends ApiTestSupport {
         // 次の採番は欠番のまま続く
         mvc.perform(json(post("/api/partners"), bucho, partner("")))
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.code").value("T00006"));
+                .andExpect(jsonPath("$.code").value("T00007"));
     }
 
     @Test
@@ -226,5 +226,62 @@ class PartnerApiTest extends ApiTestSupport {
                         .param("ids", JsonPath.<String>read(retired, "$.list[0].id"))
                         .header(HttpHeaders.AUTHORIZATION, viewer))
                 .andExpect(jsonPath("$[0].code", startsWith("E0011")));
+    }
+
+    @Test
+    void employeeCompanyMustBeASupplierAndBlocksDeletion() throws Exception {
+        var hr = login("hr", "viewer123");
+        var bucho = login("bucho", "viewer123");
+        var tech = idByCode("T00002", bucho);
+        var sakura = idByCode("T00001", bucho); // 顧客のみ
+
+        // 社員の所属会社は取引先の名称で返す。取引先で絞り込める
+        mvc.perform(get("/api/employees")
+                        .param("partnerId", tech)
+                        .param("sort", "code.asc")
+                        .header(HttpHeaders.AUTHORIZATION, hr))
+                .andExpect(jsonPath("$.list[*].code", contains("B0001", "B0002")))
+                .andExpect(jsonPath("$.list[0].partnerName").value("株式会社テックパートナーズ"));
+
+        // 顧客だけの取引先は所属会社にできない
+        var b1 = body(get("/api/employees").param("keyword", "B0001").header(HttpHeaders.AUTHORIZATION, hr));
+        String b1Id = JsonPath.read(b1, "$.list[0].id");
+        var employee = body(get("/api/employees/" + b1Id).header(HttpHeaders.AUTHORIZATION, hr));
+        var request = employee.replaceAll("\"partnerId\":\"[^\"]+\"", "\"partnerId\":\"" + sakura + "\"");
+        mvc.perform(json(put("/api/employees/" + b1Id), hr, request))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.fieldErrors.partnerId").value("只能选择协力会社"));
+
+        // 所属社員がいる取引先は削除できず、協力会社の区分も外せない
+        var detail = body(get("/api/partners/" + tech).header(HttpHeaders.AUTHORIZATION, bucho));
+        int version = JsonPath.read(detail, "$.version");
+        mvc.perform(delete("/api/partners/" + tech)
+                        .param("version", String.valueOf(version))
+                        .header(HttpHeaders.AUTHORIZATION, bucho))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("error.partnerInUse"));
+        mvc.perform(json(
+                        put("/api/partners/" + tech),
+                        bucho,
+                        detail.replace("\"customer\":false", "\"customer\":true")
+                                .replace("\"supplier\":true", "\"supplier\":false")))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.fieldErrors.supplier").exists());
+    }
+
+    @Test
+    void partnerOptionsForCompanySelection() throws Exception {
+        var member = login("member", "viewer123"); // 一覧の権限に関係なく選べる
+        mvc.perform(get("/api/partners/options").param("type", "supplier").header(HttpHeaders.AUTHORIZATION, member))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[*].code", contains("T00005", "T00002", "T00003")));
+        mvc.perform(get("/api/partners/options").param("keyword", "システム").header(HttpHeaders.AUTHORIZATION, member))
+                .andExpect(jsonPath("$[*].name", contains("株式会社さくらシステムズ", "有限会社システムワークス")));
+        // 取引停止は検索に出ないが、ID 指定では取れる
+        mvc.perform(get("/api/partners/options").param("keyword", "みらい").header(HttpHeaders.AUTHORIZATION, member))
+                .andExpect(jsonPath("$", hasSize(0)));
+        var stopped = idByCode("T00004", member);
+        mvc.perform(get("/api/partners/options").param("ids", stopped).header(HttpHeaders.AUTHORIZATION, member))
+                .andExpect(jsonPath("$[0].code").value("T00004"));
     }
 }

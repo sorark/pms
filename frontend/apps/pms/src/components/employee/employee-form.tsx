@@ -10,10 +10,12 @@ import {
 } from '@sorark/raku/system'
 import { Button } from '@sorark/raku/ui/button'
 import { Card, CardContent } from '@sorark/raku/ui/card'
+import { supplierRemoteOptions } from '@/services/partners'
 import { deptOptions } from '@/types/dept'
 import {
   GENDERS,
   employeeFormSchema,
+  isInternal,
   toKatakana,
   type EmployeeFormInput,
   type EmployeeFormValues,
@@ -81,11 +83,15 @@ function useFormFields(allowCreateAccount: boolean): FieldConfig<EmployeeFormInp
     },
     {
       section: affiliation,
-      name: 'company',
+      name: 'partnerId',
       label: f.company,
       description: t('employee.hints.company'),
+      type: 'combobox',
+      emptyLabel: '-',
+      // 協力会社（取引中）から選ぶ
+      remote: supplierRemoteOptions,
       // 正社員・契約社員は自社所属なので入力しない
-      hidden: (v) => v.type === 'regular' || v.type === 'contract',
+      hidden: (v) => isInternal(v.type),
     },
     { section: affiliation, name: 'hireDate', label: f.hireDate, type: 'date' },
     {

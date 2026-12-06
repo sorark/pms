@@ -24,7 +24,7 @@ import {
   type ProfileChangeInput,
   type ProfileSnapshot,
 } from '@/types/employee'
-import { useBankAccountLabels } from './bank-account-fields'
+import { useBankAccountLabels } from '@/components/bank-account/bank-account-fields'
 import { useEmployeeLabels } from './use-employee-labels'
 
 // ---------------------------------------------------------------- 入力欄

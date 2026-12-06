@@ -127,7 +127,7 @@ const zhCN = {
     },
     hints: {
       nameKana: '平假名、半角片假名会自动转换',
-      company: 'BP、个人事业主的合同方',
+      company: 'BP、个人事业主的合同方。从取引先管理中登记的协力会社里选择',
       retireDate: '离职日之后视为离职',
     },
     account: {
@@ -280,6 +280,15 @@ const zhCN = {
         primary: '设为主担当',
         note: '备注',
       },
+    },
+    bankAccount: {
+      description: '支付给协力会社时的振込口座。登记或修改后会通知其他口座担当',
+      supplierOnly: '只有协力会社可以登记',
+    },
+    employees: {
+      title: '所属社员',
+      description: '以该取引先为所属会社的 BP、个人事业主',
+      empty: '没有所属社员',
     },
   },
 } as const

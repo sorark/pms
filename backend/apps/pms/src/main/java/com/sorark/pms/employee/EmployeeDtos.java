@@ -29,7 +29,10 @@ public final class EmployeeDtos {
             @Schema(nullable = true) LocalDate birthDate,
             @Schema(nullable = true) UUID deptId,
             @Schema(nullable = true) UUID positionId,
-            @Schema(nullable = true) String company,
+            /** 所属会社（取引先） */
+            @Schema(nullable = true) UUID partnerId,
+            /** 所属会社の名称 */
+            @Schema(nullable = true) String partnerName,
             LocalDate hireDate,
             @Schema(nullable = true) LocalDate retireDate,
             /** 在籍状态（按业务时区的今天计算） */
@@ -49,7 +52,8 @@ public final class EmployeeDtos {
             Instant updatedAt,
             @Schema(nullable = true) String updatedByName) {
 
-        static EmployeeResponse from(Employee e, LocalDate today, String username, UserNames.Lookup names) {
+        static EmployeeResponse from(
+                Employee e, LocalDate today, String username, String partnerName, UserNames.Lookup names) {
             return new EmployeeResponse(
                     e.getId(),
                     e.getCode(),
@@ -61,7 +65,8 @@ public final class EmployeeDtos {
                     e.getBirthDate(),
                     e.getDeptId(),
                     e.getPositionId(),
-                    e.getCompany(),
+                    e.getPartnerId(),
+                    partnerName,
                     e.getHireDate(),
                     e.getRetireDate(),
                     e.status(today),
@@ -109,8 +114,8 @@ public final class EmployeeDtos {
             @Schema(nullable = true) UUID deptId,
             @Schema(nullable = true) UUID positionId,
 
-            @Schema(nullable = true) @Size(max = 100, message = "{validation.size}")
-            String company,
+            /** 所属会社：協力会社の取引先 ID（BP・個人事業主） */
+            @Schema(nullable = true) UUID partnerId,
 
             @NotNull(message = "{validation.required}") LocalDate hireDate,
 
@@ -164,7 +169,7 @@ public final class EmployeeDtos {
                     birthDate,
                     deptId,
                     positionId,
-                    blankToNull(company),
+                    partnerId,
                     hireDate,
                     retireDate,
                     blankToNull(email),
@@ -227,5 +232,7 @@ public final class EmployeeDtos {
             UUID deptId,
             UUID positionId,
             String status,
+            /** 所属会社（取引先）で絞り込み */
+            UUID partnerId,
             String sort) {}
 }

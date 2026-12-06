@@ -7,6 +7,7 @@ import com.sorark.pms.employee.EmployeeDtos.EmployeeOption;
 import com.sorark.pms.employee.EmployeeDtos.EmployeeQuery;
 import com.sorark.pms.employee.EmployeeDtos.EmployeeRequest;
 import com.sorark.pms.employee.EmployeeDtos.EmployeeResponse;
+import com.sorark.pms.partner.PartnerService;
 import com.sorark.pms.position.PositionRepository;
 import com.sorark.raku.core.api.PageResult;
 import com.sorark.raku.core.api.Pageables;
@@ -49,6 +50,7 @@ public class EmployeeService {
     private final DeptRepository depts;
     private final DeptService deptService;
     private final PositionRepository positions;
+    private final PartnerService partners;
     private final SysUserRepository users;
     private final UserService userService;
     private final UserNames userNames;
@@ -60,6 +62,7 @@ public class EmployeeService {
             DeptRepository depts,
             DeptService deptService,
             PositionRepository positions,
+            PartnerService partners,
             SysUserRepository users,
             UserService userService,
             UserNames userNames,
@@ -69,6 +72,7 @@ public class EmployeeService {
         this.depts = depts;
         this.deptService = deptService;
         this.positions = positions;
+        this.partners = partners;
         this.users = users;
         this.userService = userService;
         this.userNames = userNames;
@@ -83,7 +87,12 @@ public class EmployeeService {
         var page = repository.findAll(spec(q, today), pageable);
         var names = userNames.of(page.getContent());
         var usernames = usernames(page.getContent());
-        return PageResult.of(page, e -> EmployeeResponse.from(e, today, usernames.get(e.getUserId()), names));
+        var partnerNames = partners.names(
+                page.getContent().stream().map(Employee::getPartnerId).toList());
+        return PageResult.of(
+                page,
+                e -> EmployeeResponse.from(
+                        e, today, usernames.get(e.getUserId()), partnerNames.get(e.getPartnerId()), names));
     }
 
     /**
@@ -92,7 +101,7 @@ public class EmployeeService {
     public List<EmployeeOption> options(String keyword, List<UUID> ids) {
         if (ids != null && !ids.isEmpty())
             return repository.findAllById(ids).stream().map(this::option).toList();
-        var q = new EmployeeQuery(1, 50, keyword, null, null, null, EmployeeStatus.ACTIVE.value(), null);
+        var q = new EmployeeQuery(1, 50, keyword, null, null, null, EmployeeStatus.ACTIVE.value(), null, null);
         return repository
                 .findAll(spec(q, today()), Pageables.of(1, 50, "code.asc", SORTABLE))
                 .map(this::option)
@@ -110,7 +119,7 @@ public class EmployeeService {
     @Transactional
     public EmployeeResponse create(EmployeeRequest request) {
         var r = request.normalized();
-        validate(r, null);
+        validate(r, null, null);
         var userId = newAccount(r);
         var employee = new Employee(r);
         if (userId != null) employee.linkUser(userId);
@@ -124,7 +133,7 @@ public class EmployeeService {
         var r = request.normalized();
         var employee = find(id);
         OptimisticLock.check(r.version(), employee.getVersion());
-        validate(r, id);
+        validate(r, id, employee.getPartnerId());
         // 还没有账号时可以在编辑中创建（已有账号时 409）
         if (r.account() != null && employee.getUserId() != null) throw ApiException.conflict("error.accountExists");
         // 账号先创建：创建用户时的查询会自动 flush，社員在此之后修改，版本号只加 1
@@ -201,8 +210,13 @@ public class EmployeeService {
         repository.delete(employee);
     }
 
-    /** 业务规则检查（各错误显示在对应输入项下）。id 为空表示新建 */
-    private void validate(EmployeeRequest r, UUID id) {
+    /**
+     * 业务规则检查（各错误显示在对应输入项下）。id 为空表示新建。所属会社は変更した場合だけ協力会社かどうかを確認する（後から区分が変わった
+     * 取引先のままでも他の項目は保存できるように）
+     */
+    private void validate(EmployeeRequest r, UUID id, UUID currentPartnerId) {
+        if (r.partnerId() != null && !r.partnerId().equals(currentPartnerId))
+            partners.requireSupplier(r.partnerId(), "partnerId");
         if (r.retireDate() != null && r.retireDate().isBefore(r.hireDate()))
             throw ApiException.badRequest("error.retireBeforeHire").withField("retireDate");
         if (id == null
@@ -227,7 +241,11 @@ public class EmployeeService {
     }
 
     private EmployeeResponse toResponse(Employee e) {
-        return EmployeeResponse.from(e, today(), usernames(List.of(e)).get(e.getUserId()), userNames.of(e));
+        var partnerName = e.getPartnerId() == null
+                ? null
+                : partners.names(List.of(e.getPartnerId())).get(e.getPartnerId());
+        return EmployeeResponse.from(
+                e, today(), usernames(List.of(e)).get(e.getUserId()), partnerName, userNames.of(e));
     }
 
     private LocalDate today() {
@@ -273,6 +291,7 @@ public class EmployeeService {
             var ids = deptService.selfAndDescendants(q.deptId());
             specs.add((root, query, cb) -> root.get("deptId").in(ids));
         }
+        if (q.partnerId() != null) specs.add((root, query, cb) -> cb.equal(root.get("partnerId"), q.partnerId()));
         if (q.positionId() != null) specs.add((root, query, cb) -> cb.equal(root.get("positionId"), q.positionId()));
         if (q.status() != null && !q.status().isBlank()) {
             var status = parseEnum(() -> EmployeeStatus.from(q.status()));

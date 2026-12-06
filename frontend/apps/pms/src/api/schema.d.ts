@@ -116,6 +116,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/partners/{id}/bank-account": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_3"];
+        put: operations["save"];
+        post?: never;
+        delete: operations["delete_5"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/me/profile-requests/{id}": {
         parameters: {
             query?: never;
@@ -171,10 +187,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_3"];
+        get: operations["get_4"];
         put: operations["update_5"];
         post?: never;
-        delete: operations["delete_5"];
+        delete: operations["delete_6"];
         options?: never;
         head?: never;
         patch?: never;
@@ -187,10 +203,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_4"];
-        put: operations["save"];
+        get: operations["get_5"];
+        put: operations["save_1"];
         post?: never;
-        delete: operations["delete_6"];
+        delete: operations["delete_7"];
         options?: never;
         head?: never;
         patch?: never;
@@ -206,7 +222,7 @@ export interface paths {
         get?: never;
         put: operations["update_6"];
         post?: never;
-        delete: operations["delete_7"];
+        delete: operations["delete_8"];
         options?: never;
         head?: never;
         patch?: never;
@@ -692,6 +708,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/partners/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["options_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/notifications": {
         parameters: {
             query?: never;
@@ -779,7 +811,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_5"];
+        get: operations["get_6"];
         put?: never;
         post?: never;
         delete?: never;
@@ -811,10 +843,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_6"];
+        get: operations["get_7"];
         put?: never;
         post?: never;
-        delete: operations["delete_8"];
+        delete: operations["delete_9"];
         options?: never;
         head?: never;
         patch?: never;
@@ -843,7 +875,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["options_1"];
+        get: operations["options_2"];
         put?: never;
         post?: never;
         delete?: never;
@@ -939,7 +971,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_7"];
+        get: operations["get_8"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1273,6 +1305,40 @@ export interface components {
             updatedAt: string;
             updatedByName?: string | null;
         };
+        BankAccountRequest: {
+            bankCode: string;
+            bankName: string;
+            branchCode: string;
+            branchName: string;
+            /** @enum {string} */
+            accountType: "ordinary" | "checking" | "savings";
+            accountNumber: string;
+            accountHolder: string;
+            /** Format: int64 */
+            version?: number | null;
+        };
+        PartnerBankAccountResponse: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            partnerId: string;
+            bankCode: string;
+            bankName: string;
+            branchCode: string;
+            branchName: string;
+            /** @enum {string} */
+            accountType: "ordinary" | "checking" | "savings";
+            accountNumber: string;
+            accountHolder: string;
+            /** Format: int64 */
+            version: number;
+            /** Format: date-time */
+            createdAt: string;
+            createdByName?: string | null;
+            /** Format: date-time */
+            updatedAt: string;
+            updatedByName?: string | null;
+        };
         ProfileChangeRequest: {
             name: string;
             nameKana: string;
@@ -1331,7 +1397,7 @@ export interface components {
             birthDate?: string | null;
             deptName?: string | null;
             positionName?: string | null;
-            company?: string | null;
+            partnerName?: string | null;
             /** Format: date */
             hireDate: string;
             /** Format: date */
@@ -1374,7 +1440,8 @@ export interface components {
             deptId?: string | null;
             /** Format: uuid */
             positionId?: string | null;
-            company?: string | null;
+            /** Format: uuid */
+            partnerId?: string | null;
             /** Format: date */
             hireDate: string;
             /** Format: date */
@@ -1414,7 +1481,9 @@ export interface components {
             deptId?: string | null;
             /** Format: uuid */
             positionId?: string | null;
-            company?: string | null;
+            /** Format: uuid */
+            partnerId?: string | null;
+            partnerName?: string | null;
             /** Format: date */
             hireDate: string;
             /** Format: date */
@@ -1438,18 +1507,6 @@ export interface components {
             /** Format: date-time */
             updatedAt: string;
             updatedByName?: string | null;
-        };
-        BankAccountRequest: {
-            bankCode: string;
-            bankName: string;
-            branchCode: string;
-            branchName: string;
-            /** @enum {string} */
-            accountType: "ordinary" | "checking" | "savings";
-            accountNumber: string;
-            accountHolder: string;
-            /** Format: int64 */
-            version?: number | null;
         };
         BankAccountResponse: {
             /** Format: uuid */
@@ -1733,6 +1790,12 @@ export interface components {
             page: number;
             /** Format: int32 */
             pageSize: number;
+        };
+        PartnerOption: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            name: string;
         };
         NotificationResponse: {
             /** Format: uuid */
@@ -2208,6 +2271,76 @@ export interface operations {
             };
         };
     };
+    get_3: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PartnerBankAccountResponse"];
+                };
+            };
+        };
+    };
+    save: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BankAccountRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PartnerBankAccountResponse"];
+                };
+            };
+        };
+    };
+    delete_5: {
+        parameters: {
+            query: {
+                version: number;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     resubmitProfile: {
         parameters: {
             query: {
@@ -2288,7 +2421,7 @@ export interface operations {
             };
         };
     };
-    get_3: {
+    get_4: {
         parameters: {
             query?: never;
             header?: never;
@@ -2336,7 +2469,7 @@ export interface operations {
             };
         };
     };
-    delete_5: {
+    delete_6: {
         parameters: {
             query: {
                 version: number;
@@ -2358,7 +2491,7 @@ export interface operations {
             };
         };
     };
-    get_4: {
+    get_5: {
         parameters: {
             query?: never;
             header?: never;
@@ -2380,7 +2513,7 @@ export interface operations {
             };
         };
     };
-    save: {
+    save_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -2406,7 +2539,7 @@ export interface operations {
             };
         };
     };
-    delete_6: {
+    delete_7: {
         parameters: {
             query: {
                 version: number;
@@ -2454,7 +2587,7 @@ export interface operations {
             };
         };
     };
-    delete_7: {
+    delete_8: {
         parameters: {
             query: {
                 version: number;
@@ -2972,6 +3105,7 @@ export interface operations {
                 deptId?: string;
                 positionId?: string;
                 status?: string;
+                partnerId?: string;
                 sort?: string;
             };
             header?: never;
@@ -3394,6 +3528,30 @@ export interface operations {
             };
         };
     };
+    options_1: {
+        parameters: {
+            query?: {
+                keyword?: string;
+                type?: string;
+                ids?: string[];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PartnerOption"][];
+                };
+            };
+        };
+    };
     list_9: {
         parameters: {
             query?: {
@@ -3505,7 +3663,7 @@ export interface operations {
             };
         };
     };
-    get_5: {
+    get_6: {
         parameters: {
             query?: never;
             header?: never;
@@ -3547,7 +3705,7 @@ export interface operations {
             };
         };
     };
-    get_6: {
+    get_7: {
         parameters: {
             query?: never;
             header?: never;
@@ -3569,7 +3727,7 @@ export interface operations {
             };
         };
     };
-    delete_8: {
+    delete_9: {
         parameters: {
             query?: never;
             header?: never;
@@ -3611,7 +3769,7 @@ export interface operations {
             };
         };
     };
-    options_1: {
+    options_2: {
         parameters: {
             query?: {
                 keyword?: string;
@@ -3746,7 +3904,7 @@ export interface operations {
             };
         };
     };
-    get_7: {
+    get_8: {
         parameters: {
             query?: never;
             header?: never;

@@ -19,6 +19,8 @@ import { Card, CardContent, CardHeader } from '@sorark/raku/ui/card'
 import { Skeleton } from '@sorark/raku/ui/skeleton'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@sorark/raku/ui/tabs'
 import { ContactsCard } from '@/components/partner/contacts-card'
+import { PartnerBankAccount } from '@/components/partner/partner-bank-account'
+import { PartnerEmployees } from '@/components/partner/partner-employees'
 import { PartnerNotFound } from '@/components/partner/partner-not-found'
 import { usePartnerLabels } from '@/components/partner/use-partner-labels'
 import { partnerHooks } from '@/services/partners'
@@ -55,6 +57,13 @@ function PartnerDetailPage() {
     <div className="space-y-4">
       <BasicInfo partner={p} />
       <ContactsCard partner={p} />
+      {/* 振込口座：支払先の口座のため partner:bank の人だけ */}
+      <Access permission="partner:bank">
+        <PartnerBankAccount partner={p} />
+      </Access>
+      <Access permission="employee:view">
+        <PartnerEmployees partner={p} />
+      </Access>
     </div>
   )
 
