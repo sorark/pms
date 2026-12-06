@@ -157,6 +157,8 @@ class EmployeeChangeRequestApiTest extends ApiTestSupport {
         var account = me("bank-account");
         assertThat(JsonPath.<String>read(account, "$.accountNumber")).isEqualTo("0000765");
         assertThat(JsonPath.<String>read(account, "$.bankName")).isEqualTo("三菱ＵＦＪ銀行");
+        // 支店名はマスタの名称（申請時の「渋谷支店」ではなく）
+        assertThat(JsonPath.<String>read(account, "$.branchName")).isEqualTo("渋谷");
         // 本人の申請なので「口座が変更された」通知は送らない（承認の通知だけ）
         assertThat(notificationTypes("viewer")).containsExactly("approval.approved");
     }
@@ -185,6 +187,10 @@ class EmployeeChangeRequestApiTest extends ApiTestSupport {
                                 .replace("たなか　ｹﾝﾀ", "タナカ ケンタ"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("error.bankAccountUnchanged"));
+        // マスタにない支店
+        send(post("/api/me/bank-account-requests"), viewer, BANK.replace("\"135\"", "\"999\""))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.fieldErrors.branchCode").exists());
         // 社員が紐付いていないユーザー
         send(post("/api/me/bank-account-requests"), login("admin", "admin123"), BANK)
                 .andExpect(status().isNotFound());

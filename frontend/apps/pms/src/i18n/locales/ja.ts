@@ -181,8 +181,11 @@ const ja = {
       accountHolder: '口座名義（カナ）',
     },
     hints: {
-      bankCode: '4 桁の数字（例：0001 みずほ銀行）',
-      branchCode: '3 桁の数字。ゆうちょ銀行は振込用の店番を入力してください',
+      bankCode: 'コード・名称・カナ・ローマ字で検索できます',
+      branchCode: 'ゆうちょ銀行は振込用の店名（例：〇一八）を選んでください',
+      bankPlaceholder: '金融機関を選択',
+      branchPlaceholder: '支店を選択',
+      selectBankFirst: '先に金融機関を選んでください',
       accountNumber: '7 桁に満たない場合は先頭に 0 を補います',
       accountHolder:
         '通帳のカナ名義と同じにしてください。ひらがな・半角カナ・小文字は自動で変換します',

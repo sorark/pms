@@ -431,13 +431,13 @@ public class DemoDataInitializer implements ApplicationRunner {
                 EMPLOYEES.size());
     }
 
-    /** 演示用の振込口座（先頭の 6 人） */
+    /** 演示用の振込口座（先頭の 6 人）。名称は金融機関マスタ（迁移 V4）と同じ */
     private static BankAccountRequest demoBankAccount(int i, String kana) {
         var banks = List.of(
                 new String[] {"0001", "みずほ銀行", "001", "東京営業部"},
-                new String[] {"0005", "三菱ＵＦＪ銀行", "135", "渋谷支店"},
-                new String[] {"0009", "三井住友銀行", "220", "新宿支店"},
-                new String[] {"9900", "ゆうちょ銀行", "018", "〇一八店"});
+                new String[] {"0005", "三菱ＵＦＪ銀行", "135", "渋谷"},
+                new String[] {"0009", "三井住友銀行", "220", "神田駅前"},
+                new String[] {"9900", "ゆうちょ銀行", "018", "〇一八"});
         var b = banks.get(i % banks.size());
         return new BankAccountRequest(
                         b[0], b[1], b[2], b[3], BankAccountType.ORDINARY, "%07d".formatted(1234560 + i), kana, null)

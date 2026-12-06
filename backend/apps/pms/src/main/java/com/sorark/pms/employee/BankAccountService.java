@@ -1,5 +1,6 @@
 package com.sorark.pms.employee;
 
+import com.sorark.pms.bank.BankMaster;
 import com.sorark.pms.employee.BankAccountDtos.BankAccountRequest;
 import com.sorark.pms.employee.BankAccountDtos.BankAccountResponse;
 import com.sorark.raku.core.error.ApiException;
@@ -31,12 +32,15 @@ public class BankAccountService {
     private final EmployeeRepository employees;
     private final NotificationService notifications;
     private final UserNames userNames;
+    private final BankMaster banks;
 
     public BankAccountService(
             EmployeeBankAccountRepository repository,
             EmployeeRepository employees,
             NotificationService notifications,
-            UserNames userNames) {
+            UserNames userNames,
+            BankMaster banks) {
+        this.banks = banks;
         this.repository = repository;
         this.employees = employees;
         this.notifications = notifications;
@@ -53,6 +57,7 @@ public class BankAccountService {
     @Transactional
     public BankAccountResponse save(UUID employeeId, BankAccountRequest request) {
         var r = request.normalized();
+        r = r.withNames(banks.names(r.bankCode(), r.branchCode()));
         if (!BankAccountRequest.HOLDER.matcher(r.accountHolder()).matches())
             throw ApiException.badRequest("validation.accountHolder").withField("accountHolder");
         var employee = employee(employeeId);

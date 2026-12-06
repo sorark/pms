@@ -97,6 +97,19 @@ class BankAccountApiTest extends ApiTestSupport {
     }
 
     @Test
+    void bankAndBranchNamesAreTakenFromTheMaster() throws Exception {
+        var keiri = login("keiri", "viewer123");
+        var id = employeeId("E0007", keiri);
+        mvc.perform(json(
+                        put(url(id)),
+                        keiri,
+                        account("1", "スズキ", "").replace("みずほ銀行", "ミズホ").replace("東京営業部", "x")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.bankName").value("みずほ銀行"))
+                .andExpect(jsonPath("$.branchName").value("東京営業部"));
+    }
+
+    @Test
     void validatesCodesNumberAndHolder() throws Exception {
         var keiri = login("keiri", "viewer123");
         var id = employeeId("E0007", keiri);
@@ -110,6 +123,13 @@ class BankAccountApiTest extends ApiTestSupport {
                 .andExpect(jsonPath("$.fieldErrors.bankCode").value("请输入 4 位金融机构代码"))
                 .andExpect(jsonPath("$.fieldErrors.branchCode").exists())
                 .andExpect(jsonPath("$.fieldErrors.accountNumber").exists());
+        // マスタにない金融機関・支店
+        mvc.perform(json(put(url(id)), keiri, account("1", "スズキ", "").replace("\"0001\"", "\"0002\"")))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.fieldErrors.bankCode").value("该金融机构代码不存在"));
+        mvc.perform(json(put(url(id)), keiri, account("1", "スズキ", "").replace("\"001\"", "\"999\"")))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.fieldErrors.branchCode").value("所选金融机构没有该支店"));
         // 漢字は使えない
         mvc.perform(json(put(url(id)), keiri, account("1", "鈴木 一郎", "")))
                 .andExpect(status().isBadRequest())

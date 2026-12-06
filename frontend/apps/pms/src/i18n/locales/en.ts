@@ -191,8 +191,11 @@ const en = {
       accountHolder: 'Account holder (katakana)',
     },
     hints: {
-      bankCode: '4 digits, e.g. 0001 (Mizuho Bank)',
-      branchCode: '3 digits. For Japan Post Bank, enter the branch number for transfers',
+      bankCode: 'Search by code, name, kana or romaji',
+      branchCode: 'For Japan Post Bank, select the branch for transfers (e.g. 〇一八)',
+      bankPlaceholder: 'Select a financial institution',
+      branchPlaceholder: 'Select a branch',
+      selectBankFirst: 'Select a financial institution first',
       accountNumber: 'Padded with leading zeros to 7 digits',
       accountHolder:
         'Same as the katakana name on the passbook. Hiragana, half-width katakana and lowercase letters are converted automatically',

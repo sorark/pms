@@ -75,6 +75,21 @@ describe('振込口座 API（mock）', () => {
     expect(await bankAccountApi.get('e-E0007')).toBeNull()
   })
 
+  it('金融機関・支店はマスタにあるもののみ、名称はマスタのもの', async () => {
+    loginAs('keiri')
+    await expect(
+      bankAccountApi.save('e-E0008', bankAccountFormSchema.parse(input({ bankCode: '0002' }))),
+    ).rejects.toMatchObject({ status: 400, fieldErrors: { bankCode: '该金融机构代码不存在' } })
+    await expect(
+      bankAccountApi.save('e-E0008', bankAccountFormSchema.parse(input({ branchCode: '999' }))),
+    ).rejects.toMatchObject({ status: 400, fieldErrors: { branchCode: '所选金融机构没有该支店' } })
+    const saved = await bankAccountApi.save(
+      'e-E0008',
+      bankAccountFormSchema.parse(input({ bankName: 'ミズホ', branchName: 'x' })),
+    )
+    expect(saved).toMatchObject({ bankName: 'みずほ銀行', branchName: '東京営業部' })
+  })
+
   it('変更すると本人（紐付いたログインユーザー）に通知', async () => {
     loginAs('keiri')
     const current = (await bankAccountApi.get('e-E0005'))!

@@ -1,5 +1,6 @@
 package com.sorark.pms.employee;
 
+import com.sorark.pms.bank.BankDtos.BankNames;
 import com.sorark.raku.system.user.UserNames;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotBlank;
@@ -52,7 +53,8 @@ public final class BankAccountDtos {
     }
 
     /**
-     * 登録 / 変更。规则与前端 bankAccountFormSchema 一致。
+     * 登録 / 変更。规则与前端 bankAccountFormSchema 一致。金融機関・支店はマスタ（BankMaster）にあるコードのみ、
+     * 名称はマスタのものを保存する。
      *
      * @param accountNumber 1〜7 桁（保存时前面补 0 为 7 桁）
      * @param accountHolder 口座名義：全角カタカナ・英大文字・数字・スペース・（）．－／，。 平假名、半角カナ、小写字母自动转换
@@ -98,6 +100,19 @@ public final class BankAccountDtos {
                     accountType,
                     "0".repeat(Math.max(0, 7 - number.length())) + number,
                     holder(accountHolder),
+                    version);
+        }
+
+        /** 金融機関名・支店名をマスタの名称にする */
+        public BankAccountRequest withNames(BankNames names) {
+            return new BankAccountRequest(
+                    bankCode,
+                    names.bankName(),
+                    branchCode,
+                    names.branchName(),
+                    accountType,
+                    accountNumber,
+                    accountHolder,
                     version);
         }
 
