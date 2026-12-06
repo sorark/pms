@@ -7,8 +7,10 @@ import com.sorark.raku.ai.chat.AiChatService;
 import com.sorark.raku.ai.formfill.FormFillDtos.FormFillRequest;
 import com.sorark.raku.ai.formfill.FormFillDtos.FormFillResponse;
 import com.sorark.raku.ai.formfill.FormFillService;
+import com.sorark.raku.ai.report.AiReportService;
 import com.sorark.raku.core.error.ApiException;
 import com.sorark.raku.system.audit.AuditLog;
+import com.sorark.raku.system.job.JobDtos.JobResponse;
 import jakarta.validation.Valid;
 import java.util.Map;
 import org.springframework.http.HttpStatus;
@@ -20,6 +22,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestPart;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -31,18 +34,34 @@ public class AiController {
     private final AiChatService chat;
     private final RakuAiProperties properties;
     private final AiActionService actions;
+    private final AiReportService reports;
 
     public AiController(
             AiAccess access,
             FormFillService formFill,
             AiChatService chat,
             RakuAiProperties properties,
-            AiActionService actions) {
+            AiActionService actions,
+            AiReportService reports) {
         this.access = access;
         this.formFill = formFill;
         this.chat = chat;
         this.properties = properties;
         this.actions = actions;
+        this.reports = reports;
+    }
+
+    /**
+     * AI 报告草稿：作为后台任务生成（任务中心显示进度，完成后下载 Markdown 文件）。params 为该报告的参数。
+     */
+    @PostMapping("/api/ai/reports/{type}")
+    @PreAuthorize("isAuthenticated()")
+    @ResponseStatus(HttpStatus.ACCEPTED)
+    @AuditLog(value = "ai.report", target = "job")
+    public JobResponse report(
+            @PathVariable String type, @RequestBody(required = false) Map<String, Object> params, Authentication auth) {
+        access.require(auth);
+        return reports.submit(type, params, auth);
     }
 
     /** @param message 执行结果（已按请求语言翻译） */
@@ -68,14 +87,15 @@ public class AiController {
      * @param formFill 粘贴内容填表
      * @param chat 对话（AI 助手）
      * @param search 自然语言筛选
+     * @param report 报告草稿
      */
-    public record AiSettings(boolean formFill, boolean chat, boolean search) {}
+    public record AiSettings(boolean formFill, boolean chat, boolean search, boolean report) {}
 
     @GetMapping("/api/ai/settings")
     @PreAuthorize("isAuthenticated()")
     public AiSettings settings(Authentication auth) {
         var usable = access.usable(auth);
-        return new AiSettings(usable, usable && properties.chat().enabled(), usable);
+        return new AiSettings(usable, usable && properties.chat().enabled(), usable, usable);
     }
 
     /**

@@ -14,13 +14,15 @@ import org.springframework.util.unit.DataSize;
  * @param permission 使用 AI 功能需要的权限码，默认 system:ai:use；空字符串为登录即可
  * @param formFill 粘贴内容填表
  * @param chat 对话
+ * @param report 报告草稿
  */
 @ConfigurationProperties("raku.ai")
 public record RakuAiProperties(
         @DefaultValue("false") boolean enabled,
         @DefaultValue(AiPermissions.USE) String permission,
         @DefaultValue FormFill formFill,
-        @DefaultValue Chat chat) {
+        @DefaultValue Chat chat,
+        @DefaultValue Report report) {
 
     /**
      * @param maxTextLength 粘贴文字的最大字数
@@ -53,4 +55,10 @@ public record RakuAiProperties(
             @DefaultValue("4000") int maxMessageLength,
             @DefaultValue("10") int maxToolCalls,
             String model) {}
+
+    /**
+     * @param maxDataLength 发给 AI 的数据（JSON）的最大字数，超过时报错（请缩小期间等）
+     * @param model 报告使用的模型；为空时用模型 starter 的默认模型
+     */
+    public record Report(@DefaultValue("200000") int maxDataLength, String model) {}
 }

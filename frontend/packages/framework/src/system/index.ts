@@ -3,6 +3,8 @@
  * 业务系统需提供路由 /system/users、/system/roles、/system/audit-logs、/jobs（后台任务）、/notifications（通知），
  * 并在菜单中加入 systemMenuItems。使用承认时再提供 /approvals、/approvals/$id、/requests 并加入 approvalMenuItems。
  */
+export * from './ai-report'
+export * from './ai-report-api'
 export * from './api'
 export * from './approval-components'
 export * from './approval-list'

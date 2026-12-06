@@ -34,6 +34,15 @@ describe('parseAiContent', () => {
     ])
   })
 
+  it('[[chart:ID]] 为图表（单独一行），其余照常解析', () => {
+    expect(parseAiContent('等级分布：\n[[chart:C1]]\n见 [客户](/customers)', {})).toEqual([
+      { type: 'text', text: '等级分布：\n' },
+      { type: 'chart', id: 'C1' },
+      { type: 'text', text: '见 ' },
+      { type: 'link', text: '客户', href: '/customers' },
+    ])
+  })
+
   it('只允许本系统内的路径', () => {
     expect(isAppPath('/customers?keyword=a%20b')).toBe(true)
     expect(isAppPath('//evil.example.com')).toBe(false)
@@ -160,6 +169,33 @@ describe('AiAssistant', () => {
     await userEvent.click(screen.getAllByRole('link', { name: '客户管理' })[0])
     await waitFor(() => expect(router.state.location.pathname).toBe('/customers'))
     expect(router.state.location.search).toEqual({ keyword: 'a b' })
+  })
+
+  it('图表按后台的数字显示，回答中没有引用的图表不显示', async () => {
+    login('ai', ['system:ai:use', 'customer:view'])
+    aiChat.mockImplementationOnce(
+      () =>
+        ({
+          content: '按等级：\n[[chart:C1]]\n重点客户最多',
+          names: {},
+          charts: {
+            C1: {
+              title: '等级别客户数',
+              unit: '件',
+              categories: ['重点', '普通'],
+              series: [{ name: '客户数', values: ['1200', '5'] }],
+            },
+          },
+        }) as never,
+    )
+    setup()
+    await userEvent.click(await screen.findByRole('button', { name: 'AI 助手' }))
+    await userEvent.type(screen.getByRole('textbox', { name: /输入问题/ }), '按等级统计{Enter}')
+    const table = await screen.findByRole('table', { name: '等级别客户数（件）' })
+    expect(within(table).getByRole('rowheader', { name: '重点' })).toBeInTheDocument()
+    expect(table).toHaveTextContent('1,200')
+    expect(screen.getByText(/重点客户最多/)).toBeInTheDocument()
+    expect(screen.queryByText(/chart:C1/)).not.toBeInTheDocument()
   })
 
   it('新对话清空之前的内容', async () => {

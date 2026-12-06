@@ -404,6 +404,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/ai/reports/{type}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["report"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/ai/form-fill": {
         parameters: {
             query?: never;
@@ -1180,6 +1196,12 @@ export interface components {
             before?: string | null;
             after: string;
         };
+        ChatChart: {
+            title: string;
+            unit?: string | null;
+            categories: string[];
+            series: components["schemas"]["ChatSeries"][];
+        };
         ChatProposal: {
             action: string;
             title: string;
@@ -1194,6 +1216,13 @@ export interface components {
                 [key: string]: string;
             };
             proposals: components["schemas"]["ChatProposal"][];
+            charts: {
+                [key: string]: components["schemas"]["ChatChart"];
+            };
+        };
+        ChatSeries: {
+            name: string;
+            values: (string | null)[];
         };
         ActionResult: {
             message: string;
@@ -1365,6 +1394,7 @@ export interface components {
             formFill: boolean;
             chat: boolean;
             search: boolean;
+            report: boolean;
         };
     };
     responses: never;
@@ -2202,6 +2232,34 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["FormFillResponse"];
+                };
+            };
+        };
+    };
+    report: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                type: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    [key: string]: unknown;
+                };
+            };
+        };
+        responses: {
+            /** @description Accepted */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["JobResponse"];
                 };
             };
         };

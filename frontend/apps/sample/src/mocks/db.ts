@@ -6,7 +6,7 @@ import {
   seeded,
 } from '@sorark/raku/mocks'
 import { MESSAGES } from '@/mocks/messages'
-import { aiActions, sampleChat } from './ai'
+import { aiActions, customerOverviewReport, sampleChat } from './ai'
 import type { CreditLimitChange } from '@/types/credit-limit'
 import { CUSTOMER_LEVELS, CUSTOMER_STATUSES, type Customer } from '@/types/customer'
 
@@ -45,6 +45,13 @@ export const system = createSystemMocks({
   },
   // AI 筛选：按选项名称读取（演示）
   aiSearch: optionLabelSearch,
+  aiReports: {
+    'customer.overview': {
+      permission: 'customer:view',
+      fileName: () => `customer-overview-${new Date().toISOString().slice(0, 10)}`,
+      run: (params, lang) => customerOverviewReport(params, lang),
+    },
+  },
   permissionGroups: [
     {
       code: 'customer',

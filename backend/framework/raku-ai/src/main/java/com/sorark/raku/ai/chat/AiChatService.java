@@ -4,12 +4,15 @@ import com.sorark.raku.ai.RakuAiProperties;
 import com.sorark.raku.ai.action.AiAction;
 import com.sorark.raku.ai.action.AiActionService;
 import com.sorark.raku.ai.action.AiProposal;
+import com.sorark.raku.ai.chat.AiChatDtos.ChatChart;
 import com.sorark.raku.ai.chat.AiChatDtos.ChatMessage;
 import com.sorark.raku.ai.chat.AiChatDtos.ChatProposal;
 import com.sorark.raku.ai.chat.AiChatDtos.ChatRequest;
 import com.sorark.raku.ai.chat.AiChatDtos.ChatResponse;
 import com.sorark.raku.ai.chat.AiChatDtos.ChatRole;
 import com.sorark.raku.ai.chat.AiChatDtos.ChatScreen;
+import com.sorark.raku.ai.chat.AiChatDtos.ChatSeries;
+import com.sorark.raku.ai.tool.AiChart;
 import com.sorark.raku.ai.tool.AiTool;
 import com.sorark.raku.ai.tool.AiToolResultWriter;
 import com.sorark.raku.core.error.ApiException;
@@ -78,6 +81,10 @@ public class AiChatService {
             information (age, date of birth, bank accounts) is never available to you.
             - Links: write [text](/path), using only paths from the screen list or from tool results. \
             Never write any other URL.
+            - Some tools return statistics as charts. The screen draws the chart from the same numbers; \
+            to show one, write its placeholder (e.g. [[chart:C1]]) on its own line. Summarize what the numbers \
+            show; do not repeat every value. Do not calculate new figures yourself unless the user asks; \
+            then say they are your calculation.
             - Times in tool results are UTC (ISO 8601); show them in the business time zone given below.
             """;
 
@@ -85,6 +92,7 @@ public class AiChatService {
     /** 一次回答中最多几个提案 */
     static final int MAX_PROPOSALS = 5;
 
+    private static final Pattern CHART = Pattern.compile("\\[\\[chart:(C\\d{1,3})]]");
     private static final Pattern TOKEN = Pattern.compile("\\[\\[P:[0-9a-f]{8}]]");
 
     private final List<AiTool<?>> tools;
@@ -135,7 +143,8 @@ public class AiChatService {
         while (history.getFirst().role() != ChatRole.USER) history = history.subList(1, history.size());
 
         var names = new LinkedHashMap<String, String>();
-        var writer = new AiToolResultWriter(jsonMapper, nameKey, names);
+        var charts = new LinkedHashMap<String, AiChart>();
+        var writer = new AiToolResultWriter(jsonMapper, nameKey, names, charts);
         var calls = new AtomicInteger();
         var usedTools = new ArrayList<String>();
         var proposals = new ArrayList<ChatProposal>();
@@ -167,7 +176,24 @@ public class AiChatService {
             var name = names.get(m.group());
             if (name != null) shown.put(m.group(), name);
         }
-        return new ChatResponse(content, shown, List.copyOf(proposals));
+        // 只返回回答中出现的图表
+        var shownCharts = new LinkedHashMap<String, ChatChart>();
+        var c = CHART.matcher(content);
+        while (c.find()) {
+            var chart = charts.get(c.group(1));
+            if (chart != null) shownCharts.put(c.group(1), chartOf(chart));
+        }
+        return new ChatResponse(content, shown, List.copyOf(proposals), shownCharts);
+    }
+
+    private static ChatChart chartOf(AiChart chart) {
+        return new ChatChart(
+                chart.title(),
+                chart.unit(),
+                chart.categories(),
+                chart.series().stream()
+                        .map(s -> new ChatSeries(s.name(), s.values()))
+                        .toList());
     }
 
     // ---------- 提示 ----------

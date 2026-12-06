@@ -9,6 +9,8 @@ export interface AiSettings {
   chat: boolean
   /** 自然语言筛选 */
   search: boolean
+  /** 报告草稿 */
+  report: boolean
 }
 
 /** 要填写的项目的值的种类（与后台 FormFillDtos.FieldKind 对应） */
@@ -69,6 +71,20 @@ export interface AiChatProposal {
   params: Record<string, unknown>
 }
 
+/** 回答中的图表：数字来自后台的统计结果（不是 AI 生成的） */
+export interface AiChatChart {
+  title: string
+  unit?: string | null
+  categories: string[]
+  series: AiChatSeries[]
+}
+
+export interface AiChatSeries {
+  name: string
+  /** 与 categories 一一对应（数值为字符串），null 为没有数据 */
+  values: (string | null)[]
+}
+
 export interface AiChatResponse {
   /** 回答（纯文字，链接为 [文字](/路径)，姓名为代号） */
   content: string
@@ -76,6 +92,8 @@ export interface AiChatResponse {
   names: Record<string, string>
   /** 本次回答中的修改提案 */
   proposals: AiChatProposal[]
+  /** 回答中 [[chart:ID]] 对应的图表 */
+  charts: Record<string, AiChatChart>
 }
 
 export interface AiActionResult {
@@ -123,5 +141,6 @@ export function useAiSettings(): AiSettings {
     formFill: data?.formFill ?? false,
     chat: data?.chat ?? false,
     search: data?.search ?? false,
+    report: data?.report ?? false,
   }
 }
