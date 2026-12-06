@@ -129,7 +129,8 @@ test('新建社员时同时创建登录用户', async ({ page }) => {
   await expect(
     linkDialog.getByText('已创建用户「同時 五郎」。请把设置密码链接发给本人。'),
   ).toBeVisible()
-  await linkDialog.getByRole('button', { name: '发送邮件到 goro@example.com' }).click()
+  await expect(linkDialog.getByText('收件地址：goro@example.com')).toBeVisible()
+  await linkDialog.getByRole('button', { name: '发送邮件' }).click()
   await expect(linkDialog.getByText(/已发送到 goro@example\.com/)).toBeVisible()
   await linkDialog.getByRole('button', { name: '关闭' }).last().click()
   await expect(page).not.toHaveURL(/passwordLink/)

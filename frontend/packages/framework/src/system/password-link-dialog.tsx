@@ -83,7 +83,8 @@ function PasswordLinkContent({
   const expiresAt = result ? formatDateTime(result.expiresAt) : ''
 
   return (
-    <DialogContent data-testid="password-link-dialog">
+    // 子元素可以收缩（min-w-0）：长的文字、按钮不会把对话框撑宽
+    <DialogContent data-testid="password-link-dialog" className="*:min-w-0">
       <DialogHeader>
         <DialogTitle>{t(`system.user.passwordLink.${k}Title`, { name: user.name })}</DialogTitle>
         <DialogDescription>
@@ -96,11 +97,16 @@ function PasswordLinkContent({
         </DialogDescription>
       </DialogHeader>
 
-      {!result && !user.email && (
-        <p className="text-sm text-muted-foreground">{t('system.user.passwordLink.noEmail')}</p>
-      )}
+      {!result &&
+        (user.email ? (
+          <p className="text-sm wrap-anywhere" data-testid="password-link-mail-to">
+            {t('system.user.passwordLink.mailTo', { email: user.email })}
+          </p>
+        ) : (
+          <p className="text-sm text-muted-foreground">{t('system.user.passwordLink.noEmail')}</p>
+        ))}
       {result?.delivery === 'mail' && (
-        <p className="text-sm" role="status">
+        <p className="text-sm wrap-anywhere" role="status">
           {t('system.user.passwordLink.mailSent', { email: result.email ?? '', expiresAt })}
         </p>
       )}
@@ -126,7 +132,8 @@ function PasswordLinkContent({
         </div>
       )}
 
-      <DialogFooter>
+      {/* 按钮放不下时换行 */}
+      <DialogFooter className="sm:flex-wrap">
         {result ? (
           <Button onClick={onClose}>{t('common.close')}</Button>
         ) : (
@@ -150,7 +157,7 @@ function PasswordLinkContent({
                 onClick={() => send('mail')}
               >
                 <MailIcon />
-                {t('system.user.passwordLink.mail', { email: user.email })}
+                {t('system.user.passwordLink.mail')}
               </Button>
             )}
           </>
