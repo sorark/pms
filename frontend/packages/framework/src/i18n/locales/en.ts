@@ -74,6 +74,21 @@ const en = {
     /** 项目名之间的分隔 */
     separator: ', ',
     nothing: 'Nothing to fill in was found',
+    /** AI 助手（对话） */
+    chat: {
+      title: 'AI assistant',
+      description:
+        'Ask about data or which screen to use. It can only look things up, not change data. Answers may be wrong; please check on the screen.',
+      newChat: 'New chat',
+      placeholder: 'Ask a question (Enter to send, Shift+Enter for a new line)',
+      send: 'Send',
+      thinking: 'Looking it up…',
+      empty: 'For example:',
+      example1: 'Which requests are waiting for my approval?',
+      example2: 'Where are the requests I submitted now?',
+      example3: 'Which screens can I use?',
+      unknownName: '(unknown)',
+    },
   },
   job: {
     center: 'Background jobs',

@@ -117,7 +117,7 @@ backend/
 │  ├─ raku-core/                    com.sorark.raku.core：统一错误、分页（Pageables）、多语言、OpenAPI
 │  ├─ raku-security/                com.sorark.raku.security：JWT、401/403（配置项 raku.security.*）
 │  ├─ raku-system/                  com.sorark.raku.system：登录、用户、角色与权限、操作日志、文件、后台任务（配置项 raku.system.*）
-│  └─ raku-ai/                      com.sorark.raku.ai：AI 功能（粘贴内容填表），基于 Spring AI（配置项 raku.ai.*）
+│  └─ raku-ai/                      com.sorark.raku.ai：AI 功能（粘贴内容填表、AI 助手），基于 Spring AI（配置项 raku.ai.*）
 └─ apps/sample/                     com.sorark.sample
    ├─ customer/    业务示例：客户管理（实体、仓库、服务、接口）
    ├─ dashboard/   仪表盘
@@ -163,7 +163,10 @@ backend/
   - 默认关闭（`raku.ai.enabled=false`）：开启后用户输入的内容会发送给外部的模型服务，由各系统明确开启；没有可用的模型时同样视为关闭。使用需要权限 `system:ai:use`（`raku.ai.permission`，空字符串为登录即可）。
   - **粘贴内容填表**：`POST /api/ai/form-fill`（multipart：`request` 为项目定义与文字，`file` 为可选的图片 / PDF，按文件内容判断类型）。模型只返回 `[{name, value}]`（结构化输出），后台按项目种类转换和校验（不在项目中的名称、不在选项中的值、格式不对的日期 / 金额都丢弃），只返回结果、不保存；操作日志记为 `ai.formFill`，用量（token 数）写在应用日志中。前端 `SchemaForm` / `ModalForm` 设 `aiFill` 即可（见 `frontend/README.md`）。
     - 填表的模型可单独指定 `raku.ai.form-fill.model`（sample 为 `claude-haiku-5-5`：读取项目是简单任务，用便宜、快的模型），为空时用 starter 的默认模型。
-  - 数据保护：系统中保存的姓名、年龄、出生年月日、口座信息不发给 AI（今后的对话查询等功能按此设计）；粘贴填表时用户自己粘贴的内容不做处理，画面上提示不要粘贴不必要的个人信息。Anthropic 侧使用零数据保留（ZDR）。
+  - **AI 助手（对话）**：顶栏的按钮（`AppShell` 自带，`/api/ai/settings` 的 `chat` 为 true 时显示；关闭用 `raku.ai.chat.enabled=false`）。`POST /api/ai/chat`：回答关于系统中数据的问题、告诉用户在哪个画面操作，**只能查询，不能修改数据**。对话不保存在服务器，前端每次带上最近的对话（`raku.ai.chat.max-messages`，默认 20 条）与当前用户有权限的画面（菜单的标题与路径），回答中只允许系统内的链接 `[文字](/路径)`。操作日志记为 `ai.chat`。
+    - AI 通过**工具**（`AiTool<P>` Bean）查询数据：`name`、`description`（英文，给 AI 看）、参数 record（组件都可省略，用 `@JsonPropertyDescription` 说明）、`permission()`（没有该权限的用户不提供这个工具）、`call(params)`。工具以当前用户的身份同步执行，Service 中的权限检查照常有效；一次回答最多调用 `raku.ai.chat.max-tool-calls`（默认 10）次。返回专用的精简 record（只含回答需要的项目，可带画面路径作为链接），不要直接返回画面用的 DTO。框架自带 `search_approvals`（承认待ち / 申请一览 / 処理済み / 全部申请）；sample 的示例为 `CustomerAiTool`（`search_customers`）。
+    - **个人信息**：结果 record 中姓名的组件加 `@AiSensitive(NAME)`，发给 AI 的是代号 `[[P:xxxxxxxx]]`（HMAC，密钥每次启动随机生成），回答中的代号由前端换回姓名（`names`）；年龄、出生年月日、口座信息等加 `@AiSensitive`（默认 `OMIT`，不发送），或者干脆不放进结果 record。对话的模型可单独指定 `raku.ai.chat.model`。
+  - 数据保护：系统中保存的姓名、年龄、出生年月日、口座信息不发给 AI（对话的工具结果按上面的规则处理，新增工具时必须遵守）；粘贴填表时用户自己粘贴的内容不做处理，画面上提示不要粘贴不必要的个人信息。Anthropic 侧使用零数据保留（ZDR）。
 - 测试中用替身 `ChatModel`（sample 的 `StubChatModel`），不调用外部服务。
   - 可查看详细的人：申请人、各步骤的承认人、`viewPermission` 的人、`system:approval:view`（查看所有申请）。文案：种类名 `approval.type.<type>`、步骤名为 `nameKey`。
 

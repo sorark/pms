@@ -42,6 +42,10 @@ export {
   type AiFormField,
   type AiFormFillRequest,
   type AiFormFillResponse,
+  type AiChatMessage,
+  type AiChatScreen,
+  type AiChatRequest,
+  type AiChatResponse,
 } from './ai'
 export { useResolvedTheme, useThemeEffect } from './hooks/use-theme'
 

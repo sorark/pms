@@ -13,12 +13,14 @@ import org.springframework.util.unit.DataSize;
  *     开启但没有可用的模型（未引入 starter）时同样视为关闭
  * @param permission 使用 AI 功能需要的权限码，默认 system:ai:use；空字符串为登录即可
  * @param formFill 粘贴内容填表
+ * @param chat 对话
  */
 @ConfigurationProperties("raku.ai")
 public record RakuAiProperties(
         @DefaultValue("false") boolean enabled,
         @DefaultValue(AiPermissions.USE) String permission,
-        @DefaultValue FormFill formFill) {
+        @DefaultValue FormFill formFill,
+        @DefaultValue Chat chat) {
 
     /**
      * @param maxTextLength 粘贴文字的最大字数
@@ -36,5 +38,19 @@ public record RakuAiProperties(
             List<String> fileTypes,
 
             @DefaultValue("100") int maxFields,
+            String model) {}
+
+    /**
+     * @param enabled 是否提供对话（AI 助手）。raku.ai.enabled 为 false 时无效
+     * @param maxMessages 每次发送的最近对话条数（更早的不发送）
+     * @param maxMessageLength 一条消息的最大字数
+     * @param maxToolCalls 一次回答中最多查询几次
+     * @param model 对话使用的模型；为空时用模型 starter 的默认模型
+     */
+    public record Chat(
+            @DefaultValue("true") boolean enabled,
+            @DefaultValue("20") int maxMessages,
+            @DefaultValue("4000") int maxMessageLength,
+            @DefaultValue("10") int maxToolCalls,
             String model) {}
 }
