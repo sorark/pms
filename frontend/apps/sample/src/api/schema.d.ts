@@ -436,6 +436,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/ai/actions/{action}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["execute"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/system/users/options": {
         parameters: {
             query?: never;
@@ -1159,11 +1175,28 @@ export interface components {
             title: string;
             path: string;
         };
+        AiChange: {
+            label: string;
+            before?: string | null;
+            after: string;
+        };
+        ChatProposal: {
+            action: string;
+            title: string;
+            changes: components["schemas"]["AiChange"][];
+            params: {
+                [key: string]: unknown;
+            };
+        };
         ChatResponse: {
             content: string;
             names: {
                 [key: string]: string;
             };
+            proposals: components["schemas"]["ChatProposal"][];
+        };
+        ActionResult: {
+            message: string;
         };
         PageResultUserResponse: {
             list: components["schemas"]["UserResponse"][];
@@ -2221,6 +2254,34 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ChatResponse"];
+                };
+            };
+        };
+    };
+    execute: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                action: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    [key: string]: unknown;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ActionResult"];
                 };
             };
         };

@@ -1,5 +1,8 @@
 import type {
+  AiActionResult,
+  AiChange,
   AiChatMessage,
+  AiChatProposal,
   AiChatRequest,
   AiChatResponse,
   AiChatScreen,
@@ -57,7 +60,13 @@ export const _frameworkContract: [
   AssertEqual<AiChatScreen, Schemas['ChatScreen']>,
   AssertEqual<AiChatRequest, Schemas['ChatRequest']>,
   AssertEqual<AiChatResponse, Schemas['ChatResponse']>,
+  AssertEqual<AiChange, Schemas['AiChange']>,
+  AssertEqual<AiChatProposal, Schemas['ChatProposal']>,
+  AssertEqual<AiActionResult, Schemas['ActionResult']>,
 ] = [
+  true,
+  true,
+  true,
   true,
   true,
   true,

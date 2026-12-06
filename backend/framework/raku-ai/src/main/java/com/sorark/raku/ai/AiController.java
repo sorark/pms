@@ -1,5 +1,6 @@
 package com.sorark.raku.ai;
 
+import com.sorark.raku.ai.action.AiActionService;
 import com.sorark.raku.ai.chat.AiChatDtos.ChatRequest;
 import com.sorark.raku.ai.chat.AiChatDtos.ChatResponse;
 import com.sorark.raku.ai.chat.AiChatService;
@@ -9,11 +10,13 @@ import com.sorark.raku.ai.formfill.FormFillService;
 import com.sorark.raku.core.error.ApiException;
 import com.sorark.raku.system.audit.AuditLog;
 import jakarta.validation.Valid;
+import java.util.Map;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestPart;
@@ -27,12 +30,36 @@ public class AiController {
     private final FormFillService formFill;
     private final AiChatService chat;
     private final RakuAiProperties properties;
+    private final AiActionService actions;
 
-    public AiController(AiAccess access, FormFillService formFill, AiChatService chat, RakuAiProperties properties) {
+    public AiController(
+            AiAccess access,
+            FormFillService formFill,
+            AiChatService chat,
+            RakuAiProperties properties,
+            AiActionService actions) {
         this.access = access;
         this.formFill = formFill;
         this.chat = chat;
         this.properties = properties;
+        this.actions = actions;
+    }
+
+    /** @param message 执行结果（已按请求语言翻译） */
+    public record ActionResult(String message) {}
+
+    /**
+     * 执行用户确认的提案（对话的回答中 proposals 的 action 与 params）。权限、校验、乐观锁与通常的修改相同；
+     * 提案后数据被他人修改时返回 409。
+     */
+    @PostMapping("/api/ai/actions/{action}")
+    @PreAuthorize("isAuthenticated()")
+    @AuditLog("ai.action")
+    public ActionResult execute(
+            @PathVariable String action, @RequestBody Map<String, Object> params, Authentication auth) {
+        access.require(auth);
+        if (!properties.chat().enabled()) throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "error.aiUnavailable");
+        return new ActionResult(actions.execute(action, params, auth));
     }
 
     /**

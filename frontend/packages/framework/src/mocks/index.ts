@@ -71,10 +71,18 @@ export interface SystemMockOptions {
    * AI 对话（与后台 raku-ai 的 /api/ai/chat 对应）：返回回答（纯文字，链接为 [文字](/路径)）。设置后显示顶栏的 AI 助手。
    * 没有真实的 AI，可用 screenGuideChat（按画面名称给出链接）演示
    */
-  aiChat?: (
-    request: AiChatRequest,
-    lang: Lang,
-  ) => string | AiChatResponse | Promise<string | AiChatResponse>
+  aiChat?: (request: AiChatRequest, lang: Lang) => MockChatAnswer | Promise<MockChatAnswer>
+  /**
+   * AI 的修改提案的执行（与后台 AiAction 对应，POST /api/ai/actions/{name}）：返回结果信息，
+   * 或错误的 Response（权限、乐观锁等用 authorize / checkVersion）
+   */
+  aiActions?: Record<
+    string,
+    (
+      params: Record<string, unknown>,
+      request: Request,
+    ) => MockActionResult | Promise<MockActionResult>
+  >
   /**
    * AI 筛选（与后台 /api/ai/search 对应）：返回读取到的条件（项目名 → 值）。设置后 SearchForm 显示「AI 筛选」。
    * 没有真实的 AI，可用 optionLabelSearch（按选项名称读取）演示
@@ -85,6 +93,13 @@ export interface SystemMockOptions {
   /** 使用 AI 需要的权限码（与后台 raku.ai.permission 一致），默认 system:ai:use；空字符串为登录即可 */
   aiPermission?: string
 }
+
+/** mock 的 AI 回答：只有文字时可以直接返回字符串 */
+export type MockChatAnswer =
+  | string
+  | (Omit<AiChatResponse, 'names' | 'proposals'> &
+      Partial<Pick<AiChatResponse, 'names' | 'proposals'>>)
+type MockActionResult = string | Response
 
 export type { MockApprovalStep, MockApprovalSubmit, MockApprovalType } from './approvals'
 export { labelValueFormFill, optionLabelSearch, screenGuideChat } from './ai'
@@ -709,7 +724,18 @@ export function createSystemMocks(options: SystemMockOptions = {}) {
       if (body.messages.at(-1)?.role !== 'user') return mockError(request, 'aiChatLastNotUser', 400)
       await delay(600)
       const result = await options.aiChat(body, langOf(request))
-      return HttpResponse.json(typeof result === 'string' ? { content: result, names: {} } : result)
+      const answer = typeof result === 'string' ? { content: result } : result
+      return HttpResponse.json({ names: {}, proposals: [], ...answer })
+    }),
+    http.post(`${API}/ai/actions/:action`, async ({ params, request }) => {
+      if (!options.aiChat) return mockError(request, 'aiUnavailable', 503)
+      const denied = authorize(request, aiPermission || undefined)
+      if (denied) return denied
+      const action = options.aiActions?.[String(params.action)]
+      if (!action) return mockError(request, 'notFound', 404)
+      await delay(300)
+      const result = await action((await request.json()) as Record<string, unknown>, request)
+      return result instanceof Response ? result : HttpResponse.json({ message: result })
     }),
     http.get(
       `${API}/auth/password-policy`,

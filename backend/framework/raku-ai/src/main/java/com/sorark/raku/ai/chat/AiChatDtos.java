@@ -2,6 +2,8 @@ package com.sorark.raku.ai.chat;
 
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
+import com.sorark.raku.ai.action.AiProposal.AiChange;
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
@@ -50,8 +52,24 @@ public final class AiChatDtos {
             @Valid @Size(max = 200) List<ChatScreen> screens) {}
 
     /**
+     * 修改的提案：用户确认后，前端把 params 原样发送到 POST /api/ai/actions/{action}。
+     *
+     * @param title 标题（显示给用户）
+     * @param changes 变更内容
+     * @param params 执行时的参数
+     */
+    public record ChatProposal(
+            String action,
+            String title,
+            List<AiChange> changes,
+
+            @Schema(additionalPropertiesSchema = Object.class)
+            Map<String, Object> params) {}
+
+    /**
      * @param content AI 的回答（姓名为代号 [[P:...]]；下次请求时原样带回）
      * @param names 回答中代号对应的姓名（只用于画面显示）
+     * @param proposals 本次回答中 AI 提出的修改（用户确认后才执行）
      */
-    public record ChatResponse(String content, Map<String, String> names) {}
+    public record ChatResponse(String content, Map<String, String> names, List<ChatProposal> proposals) {}
 }

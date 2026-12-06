@@ -46,6 +46,9 @@ export {
   type AiChatScreen,
   type AiChatRequest,
   type AiChatResponse,
+  type AiChatProposal,
+  type AiChange,
+  type AiActionResult,
 } from './ai'
 export { useResolvedTheme, useThemeEffect } from './hooks/use-theme'
 
