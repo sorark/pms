@@ -83,11 +83,18 @@ const en = {
       applied: 'Filtered by: {{conditions}}',
       nothing: 'No filter conditions found. Try rephrasing.',
     },
+    /** AI 的修改提案（确认后执行） */
+    proposal: {
+      title: 'Proposed change',
+      confirm: 'Confirm and apply',
+      to: 'changed to',
+      cancelled: 'Cancelled. Nothing was changed.',
+    },
     /** AI 助手（对话） */
     chat: {
       title: 'AI assistant',
       description:
-        'Ask about data or which screen to use. It can only look things up, not change data. Answers may be wrong; please check on the screen.',
+        'Ask about data or which screen to use, or ask for a change: AI proposes it and it is applied only after you confirm. Answers may be wrong; please check.',
       newChat: 'New chat',
       placeholder: 'Ask a question (Enter to send, Shift+Enter for a new line)',
       send: 'Send',

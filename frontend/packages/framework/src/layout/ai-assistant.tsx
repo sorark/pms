@@ -3,13 +3,20 @@ import { useMutation } from '@tanstack/react-query'
 import { Loader2Icon, SendIcon, SparklesIcon, SquarePenIcon } from 'lucide-react'
 import { Fragment, useEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { aiApi, useAiSettings, type AiChatMessage, type AiChatScreen } from '../core/ai'
+import {
+  aiApi,
+  useAiSettings,
+  type AiChatMessage,
+  type AiChatProposal,
+  type AiChatScreen,
+} from '../core/ai'
 import { useAccess } from '../core/hooks/use-access'
 import { cn } from '../lib/utils'
 import { Button } from '../ui/button'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '../ui/sheet'
 import { Textarea } from '../ui/textarea'
 import { parseAiContent } from './ai-content'
+import { AiProposalCard } from './ai-proposal'
 import { filterMenu, useLayoutConfig, useMenuTitle, type MenuItem } from './menu'
 
 /** 当前用户可以打开的画面（菜单中有权限的项目），分组的项目为「分组 / 项目」 */
@@ -41,6 +48,8 @@ function AiAssistantPanel() {
   const [open, setOpen] = useState(false)
   const [messages, setMessages] = useState<AiChatMessage[]>([])
   const [names, setNames] = useState<Record<string, string>>({})
+  // 回答（消息的位置）→ 该回答中的修改提案
+  const [proposals, setProposals] = useState<Record<number, AiChatProposal[]>>({})
   const [input, setInput] = useState('')
   const [error, setError] = useState<string | null>(null)
   const bottom = useRef<HTMLDivElement>(null)
@@ -64,6 +73,8 @@ function AiAssistantPanel() {
       onSuccess: (res) => {
         setNames((prev) => ({ ...prev, ...res.names }))
         setMessages([...history, { role: 'assistant', content: res.content }])
+        if (res.proposals?.length)
+          setProposals((prev) => ({ ...prev, [history.length]: res.proposals }))
       },
       onError: (e) => {
         // 失败的问题放回输入框，可以修改后重新发送
@@ -77,6 +88,7 @@ function AiAssistantPanel() {
   const reset = () => {
     setMessages([])
     setNames({})
+    setProposals({})
     setError(null)
     chat.reset()
   }
@@ -151,31 +163,35 @@ function AiAssistantPanel() {
               </div>
             )}
             {messages.map((m, i) => (
-              <div
-                key={i}
-                data-role={m.role}
-                className={cn(
-                  'max-w-[90%] rounded-lg px-3 py-2 text-sm break-words whitespace-pre-wrap',
-                  m.role === 'user' ? 'ml-auto bg-primary text-primary-foreground' : 'bg-muted',
-                )}
-              >
-                {m.role === 'user'
-                  ? m.content
-                  : parseAiContent(m.content, names, t('ai.chat.unknownName')).map((p, j) =>
-                      p.type === 'link' ? (
-                        <a
-                          key={j}
-                          href={p.href}
-                          onClick={(e) => openLink(e, p.href)}
-                          className="text-primary underline underline-offset-2"
-                        >
-                          {p.text}
-                        </a>
-                      ) : (
-                        <Fragment key={j}>{p.text}</Fragment>
-                      ),
-                    )}
-              </div>
+              <Fragment key={i}>
+                <div
+                  data-role={m.role}
+                  className={cn(
+                    'max-w-[90%] rounded-lg px-3 py-2 text-sm break-words whitespace-pre-wrap',
+                    m.role === 'user' ? 'ml-auto bg-primary text-primary-foreground' : 'bg-muted',
+                  )}
+                >
+                  {m.role === 'user'
+                    ? m.content
+                    : parseAiContent(m.content, names, t('ai.chat.unknownName')).map((p, j) =>
+                        p.type === 'link' ? (
+                          <a
+                            key={j}
+                            href={p.href}
+                            onClick={(e) => openLink(e, p.href)}
+                            className="text-primary underline underline-offset-2"
+                          >
+                            {p.text}
+                          </a>
+                        ) : (
+                          <Fragment key={j}>{p.text}</Fragment>
+                        ),
+                      )}
+                </div>
+                {proposals[i]?.map((p, j) => (
+                  <AiProposalCard key={j} proposal={p} />
+                ))}
+              </Fragment>
             ))}
             {chat.isPending && (
               <p className="flex items-center gap-2 text-sm text-muted-foreground">

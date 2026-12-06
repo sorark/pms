@@ -10,6 +10,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.Currency;
 import java.util.List;
+import java.util.UUID;
 import org.springframework.stereotype.Component;
 
 /**
@@ -40,6 +41,7 @@ public class CustomerAiTool implements AiTool<CustomerAiTool.Params> {
 
     /** @param link 客户一览中按名称筛选的画面 */
     public record Row(
+            UUID id,
             String name,
             CustomerLevel level,
             CustomerStatus status,
@@ -78,6 +80,7 @@ public class CustomerAiTool implements AiTool<CustomerAiTool.Params> {
         var page = customers.list(new CustomerQuery(1, MAX_ROWS, p.keyword(), p.level(), p.status(), sort));
         var rows = page.list().stream()
                 .map(c -> new Row(
+                        c.id(),
                         c.name(),
                         c.level(),
                         c.status(),

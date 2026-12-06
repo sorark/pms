@@ -7,12 +7,12 @@ import {
   Outlet,
   RouterProvider,
 } from '@tanstack/react-router'
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { setupServer } from 'msw/node'
 import type { AiChatRequest } from '../core/ai'
 import { useAuthStore } from '../core/stores/auth'
-import { createSystemMocks } from '../mocks'
+import { createSystemMocks, mockError } from '../mocks'
 import { AiAssistant } from './ai-assistant'
 import { isAppPath, parseAiContent } from './ai-content'
 import { LayoutContext, type MenuItem } from './menu'
@@ -50,6 +50,8 @@ const aiChat = vi.fn((request: AiChatRequest) => {
     names: { '[[P:0123abcd]]': '张伟' },
   }
 })
+const executed: Record<string, unknown>[] = []
+let conflict = false
 const system = createSystemMocks({
   roles: [
     { code: 'ai-user', name: 'AI', permissions: ['system:ai:use', 'customer:view'] },
@@ -60,6 +62,13 @@ const system = createSystemMocks({
     { username: 'plain', password: 'x', name: '普通用户', roles: ['plain'] },
   ],
   aiChat,
+  aiActions: {
+    update_customer: (params, request) => {
+      if (conflict) return mockError(request, 'optimisticLock', 409)
+      executed.push(params)
+      return '已更新客户「ABC 商事」'
+    },
+  },
 })
 const server = setupServer(...system.handlers)
 beforeAll(() => server.listen())
@@ -67,6 +76,8 @@ afterEach(() => {
   server.resetHandlers()
   system.reset()
   aiChat.mockClear()
+  executed.length = 0
+  conflict = false
 })
 afterAll(() => server.close())
 
@@ -169,5 +180,40 @@ describe('AiAssistant', () => {
     // 等设置读取完成
     await new Promise((r) => setTimeout(r, 50))
     expect(screen.queryByRole('button', { name: 'AI 助手' })).not.toBeInTheDocument()
+  })
+
+  it('修改提案：确认后才执行，取消则不执行；冲突时显示错误', async () => {
+    login('ai', ['system:ai:use', 'customer:view'])
+    const proposal = {
+      action: 'update_customer',
+      title: '修改客户「ABC 商事」',
+      changes: [{ label: '状态', before: '合作中', after: '已停止' }],
+      params: { id: 'c1', status: 'inactive', version: 3 },
+    }
+    aiChat.mockImplementationOnce(
+      () => ({ content: '请确认', names: {}, proposals: [proposal, proposal, proposal] }) as never,
+    )
+    setup()
+    await userEvent.click(await screen.findByRole('button', { name: 'AI 助手' }))
+    await userEvent.type(screen.getByRole('textbox', { name: /输入问题/ }), '停用 ABC 商事{Enter}')
+
+    const cards = await screen.findAllByRole('region', { name: '修改提案' })
+    expect(cards).toHaveLength(3)
+    expect(cards[0]).toHaveTextContent('修改客户「ABC 商事」')
+    expect(cards[0]).toHaveTextContent('合作中')
+    expect(cards[0]).toHaveTextContent('已停止')
+    expect(executed).toEqual([])
+
+    await userEvent.click(within(cards[0]).getByRole('button', { name: '确认执行' }))
+    expect(await within(cards[0]).findByRole('status')).toHaveTextContent('已更新客户「ABC 商事」')
+    expect(executed).toEqual([{ id: 'c1', status: 'inactive', version: 3 }])
+
+    await userEvent.click(within(cards[1]).getByRole('button', { name: '取消' }))
+    expect(within(cards[1]).getByRole('status')).toHaveTextContent('已取消')
+
+    conflict = true
+    await userEvent.click(within(cards[2]).getByRole('button', { name: '确认执行' }))
+    expect(await within(cards[2]).findByRole('alert')).toHaveTextContent(/已被他人修改|其他/)
+    expect(executed).toHaveLength(1)
   })
 })

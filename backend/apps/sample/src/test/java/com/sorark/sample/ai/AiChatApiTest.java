@@ -173,8 +173,8 @@ class AiChatApiTest extends ApiTestSupport {
         users.save(user);
 
         chat(login("aionly", "viewer123"), ask("有哪些客户？")).andExpect(status().isOk());
-        // 没有 customer:view：不提供客户查询；承认申请（自己的、轮到自己的）登录即可
-        assertThat(offeredTools()).containsExactly("search_approvals");
+        // 没有 customer:view / customer:edit：不提供客户的查询与修改；承认申请（自己的、轮到自己的）登录即可
+        assertThat(offeredTools()).containsExactlyInAnyOrder("search_approvals", "process_approval");
     }
 
     @Test

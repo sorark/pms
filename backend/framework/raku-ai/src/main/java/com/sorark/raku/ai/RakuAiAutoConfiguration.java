@@ -1,12 +1,16 @@
 package com.sorark.raku.ai;
 
+import com.sorark.raku.ai.action.AiAction;
+import com.sorark.raku.ai.action.AiActionService;
 import com.sorark.raku.ai.chat.AiChatService;
 import com.sorark.raku.ai.formfill.FormFillService;
 import com.sorark.raku.ai.tool.AiTool;
 import com.sorark.raku.ai.tools.ApprovalSearchTool;
+import com.sorark.raku.ai.tools.ProcessApprovalAction;
 import com.sorark.raku.system.RakuSystemAutoConfiguration;
 import com.sorark.raku.system.RakuSystemProperties;
 import com.sorark.raku.system.approval.ApprovalService;
+import jakarta.validation.Validator;
 import java.security.SecureRandom;
 import java.time.Clock;
 import org.springframework.ai.chat.model.ChatModel;
@@ -53,6 +57,20 @@ public class RakuAiAutoConfiguration {
         return new ApprovalSearchTool(approvals);
     }
 
+    /** 框架自带的提案：承认、差し戻し、却下 */
+    @Bean
+    @ConditionalOnMissingBean
+    ProcessApprovalAction processApprovalAction(ApprovalService approvals, MessageSource messageSource) {
+        return new ProcessApprovalAction(approvals, messageSource);
+    }
+
+    /** 执行用户确认的提案。提案是所有 {@link AiAction} Bean（框架自带 + 业务系统） */
+    @Bean
+    @ConditionalOnMissingBean
+    AiActionService aiActionService(ObjectProvider<AiAction<?>> actions, JsonMapper jsonMapper, Validator validator) {
+        return new AiActionService(actions.orderedStream().toList(), jsonMapper, validator);
+    }
+
     /**
      * 对话。工具是所有 {@link AiTool} Bean（框架自带 + 业务系统）。姓名代号的密钥每次启动随机生成
      * （代号只在一次对话中使用，多台服务器时代号不同，但每次回答都附带对应的姓名，不影响显示）。
@@ -61,6 +79,7 @@ public class RakuAiAutoConfiguration {
     @ConditionalOnMissingBean
     AiChatService aiChatService(
             ObjectProvider<AiTool<?>> tools,
+            AiActionService actions,
             RakuAiProperties properties,
             RakuSystemProperties systemProperties,
             JsonMapper jsonMapper,
@@ -69,6 +88,13 @@ public class RakuAiAutoConfiguration {
         var key = new byte[32];
         new SecureRandom().nextBytes(key);
         return new AiChatService(
-                tools.orderedStream().toList(), properties, systemProperties, jsonMapper, messageSource, clock, key);
+                tools.orderedStream().toList(),
+                actions,
+                properties,
+                systemProperties,
+                jsonMapper,
+                messageSource,
+                clock,
+                key);
     }
 }

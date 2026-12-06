@@ -9,6 +9,7 @@ import com.sorark.raku.system.approval.ApprovalStatus;
 import java.time.Instant;
 import java.util.List;
 import java.util.Locale;
+import java.util.UUID;
 
 /**
  * 框架自带的工具：查询承认申请。范围与画面相同（承认待ち、申请一览、処理済み、全部申请），权限由 ApprovalService 检查。
@@ -40,6 +41,7 @@ public class ApprovalSearchTool implements AiTool<ApprovalSearchTool.Params> {
             String keyword) {}
 
     public record Row(
+            UUID id,
             String link,
             String type,
             String typeName,
@@ -87,6 +89,7 @@ public class ApprovalSearchTool implements AiTool<ApprovalSearchTool.Params> {
         };
         var rows = page.list().stream()
                 .map(r -> new Row(
+                        r.id(),
                         "/approvals/" + r.id(),
                         r.type(),
                         r.typeName(),

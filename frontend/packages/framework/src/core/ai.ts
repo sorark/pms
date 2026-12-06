@@ -53,11 +53,34 @@ export interface AiChatRequest {
   screens?: AiChatScreen[]
 }
 
+/** 提案中的一项变更（修改前没有时 before 为空） */
+export interface AiChange {
+  label: string
+  before?: string | null
+  after: string
+}
+
+/** AI 提出的修改：用户确认后才执行（aiApi.executeAction） */
+export interface AiChatProposal {
+  action: string
+  title: string
+  changes: AiChange[]
+  /** 执行时原样发送的参数（含乐观锁的 version） */
+  params: Record<string, unknown>
+}
+
 export interface AiChatResponse {
   /** 回答（纯文字，链接为 [文字](/路径)，姓名为代号） */
   content: string
   /** 回答中的代号 → 姓名（只用于显示，姓名不发给 AI） */
   names: Record<string, string>
+  /** 本次回答中的修改提案 */
+  proposals: AiChatProposal[]
+}
+
+export interface AiActionResult {
+  /** 执行结果（已翻译） */
+  message: string
 }
 
 /** AI 读取需要一些时间（图片、PDF 更久），不用通常的 15 秒超时 */
@@ -76,6 +99,13 @@ export const aiApi = {
   /** 自然语言筛选：从一句话读取列表的筛选条件（项目名 → 值）。只返回条件，不查询数据 */
   search: (request: AiFormFillRequest) =>
     http.post<AiFormFillResponse>('/ai/search', request, { timeout: AI_TIMEOUT }),
+  /** 执行用户确认的提案（提案后数据被他人修改时为 409） */
+  executeAction: (proposal: Pick<AiChatProposal, 'action' | 'params'>) =>
+    http.post<AiActionResult>(
+      `/ai/actions/${encodeURIComponent(proposal.action)}`,
+      proposal.params,
+      { showError: false },
+    ),
   /** 对话：回答关于系统中数据的问题（只能查询）。对话不保存在服务器 */
   chat: (request: AiChatRequest) =>
     http.post<AiChatResponse>('/ai/chat', request, { timeout: AI_TIMEOUT, showError: false }),

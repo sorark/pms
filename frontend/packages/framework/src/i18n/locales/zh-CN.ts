@@ -86,11 +86,18 @@ const zhCN = {
       applied: '已按以下条件筛选：{{conditions}}',
       nothing: '没有读取到筛选条件，请换一种说法',
     },
+    /** AI 的修改提案（确认后执行） */
+    proposal: {
+      title: '修改提案',
+      confirm: '确认执行',
+      to: '改为',
+      cancelled: '已取消，没有修改数据',
+    },
     /** AI 助手（对话） */
     chat: {
       title: 'AI 助手',
       description:
-        '可以查询数据、询问在哪个画面操作。只能查询，不能修改数据；回答可能有误，请在画面上确认。',
+        '可以查询数据、询问在哪个画面操作，也可以让 AI 提出修改（确认后才执行）。回答可能有误，请确认内容。',
       newChat: '新对话',
       placeholder: '输入问题（Enter 发送，Shift+Enter 换行）',
       send: '发送',
