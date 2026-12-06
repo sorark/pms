@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as R403RouteImport } from './routes/403'
 import { Route as LayoutRouteImport } from './routes/_layout'
 import { Route as LoginRouteImport } from './routes/login'
+import { Route as SetPasswordRouteImport } from './routes/set-password'
 import { Route as LayoutJobsRouteImport } from './routes/_layout/jobs'
 import { Route as LayoutMeRouteImport } from './routes/_layout/me'
 import { Route as LayoutNotificationsRouteImport } from './routes/_layout/notifications'
@@ -50,6 +51,11 @@ const LayoutRoute = LayoutRouteImport.update({
 const LoginRoute = LoginRouteImport.update({
   id: '/login',
   path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SetPasswordRoute = SetPasswordRouteImport.update({
+  id: '/set-password',
+  path: '/set-password',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LayoutJobsRoute = LayoutJobsRouteImport.update({
@@ -152,6 +158,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/403': typeof R403Route
   '/login': typeof LoginRoute
+  '/set-password': typeof SetPasswordRoute
   '/jobs': typeof LayoutJobsRoute
   '/me': typeof LayoutMeRoute
   '/notifications': typeof LayoutNotificationsRoute
@@ -176,6 +183,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/403': typeof R403Route
   '/login': typeof LoginRoute
+  '/set-password': typeof SetPasswordRoute
   '/jobs': typeof LayoutJobsRoute
   '/me': typeof LayoutMeRoute
   '/notifications': typeof LayoutNotificationsRoute
@@ -202,6 +210,7 @@ export interface FileRoutesById {
   '/403': typeof R403Route
   '/_layout': typeof LayoutRouteWithChildren
   '/login': typeof LoginRoute
+  '/set-password': typeof SetPasswordRoute
   '/_layout/jobs': typeof LayoutJobsRoute
   '/_layout/me': typeof LayoutMeRoute
   '/_layout/notifications': typeof LayoutNotificationsRoute
@@ -228,6 +237,7 @@ export interface FileRouteTypes {
     | '/'
     | '/403'
     | '/login'
+    | '/set-password'
     | '/jobs'
     | '/me'
     | '/notifications'
@@ -252,6 +262,7 @@ export interface FileRouteTypes {
     | '/'
     | '/403'
     | '/login'
+    | '/set-password'
     | '/jobs'
     | '/me'
     | '/notifications'
@@ -277,6 +288,7 @@ export interface FileRouteTypes {
     | '/403'
     | '/_layout'
     | '/login'
+    | '/set-password'
     | '/_layout/jobs'
     | '/_layout/me'
     | '/_layout/notifications'
@@ -303,6 +315,7 @@ export interface RootRouteChildren {
   R403Route: typeof R403Route
   LayoutRoute: typeof LayoutRouteWithChildren
   LoginRoute: typeof LoginRoute
+  SetPasswordRoute: typeof SetPasswordRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -333,6 +346,13 @@ declare module '@tanstack/react-router' {
       path: '/login'
       fullPath: '/login'
       preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/set-password': {
+      id: '/set-password'
+      path: '/set-password'
+      fullPath: '/set-password'
+      preLoaderRoute: typeof SetPasswordRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_layout/jobs': {
@@ -523,6 +543,7 @@ const rootRouteChildren: RootRouteChildren = {
   R403Route: R403Route,
   LayoutRoute: LayoutRouteWithChildren,
   LoginRoute: LoginRoute,
+  SetPasswordRoute: SetPasswordRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

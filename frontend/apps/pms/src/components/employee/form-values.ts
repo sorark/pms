@@ -27,7 +27,6 @@ export function toFormValues(e: Employee): EmployeeFormInput {
     // 还没有账号时可在编辑中创建：用户名默认取公司邮箱的 @ 前部分，没有时用社員コード
     account: {
       username: e.email?.split('@')[0] ?? e.code.toLowerCase(),
-      password: '',
       roleIds: [],
     },
   }
@@ -56,6 +55,6 @@ export function emptyFormValues(deptId?: string): EmployeeFormInput {
     userId: '',
     note: '',
     createAccount: false,
-    account: { username: '', password: '', roleIds: [] },
+    account: { username: '', roleIds: [] },
   }
 }

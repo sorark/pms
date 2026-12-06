@@ -10,6 +10,8 @@ import type {
   AuditChange,
   AuditLog,
   Job,
+  PasswordLinkInfo,
+  PasswordLinkResponse,
   PasswordPolicy,
   PermissionGroup,
   RecentJobs,
@@ -30,9 +32,11 @@ export const _frameworkContract: [
   AssertEqual<AuditChange, Schemas['AuditChangeResponse']>,
   AssertEqual<FileInfo, Schemas['FileResponse']>,
   AssertEqual<PasswordPolicy, Schemas['PasswordPolicyResponse']>,
+  AssertEqual<PasswordLinkResponse, Schemas['PasswordLinkResponse']>,
+  AssertEqual<PasswordLinkInfo, Schemas['PasswordLinkInfo']>,
   AssertEqual<MoneySettings, Schemas['MoneySettings']>,
   AssertEqual<UserOption, Schemas['UserOption']>,
   AssertEqual<Job, Schemas['JobResponse']>,
   AssertEqual<RecentJobs, Schemas['RecentJobs']>,
   AssertEqual<AppNotification, Schemas['NotificationResponse']>,
-] = [true, true, true, true, true, true, true, true, true, true, true, true, true, true]
+] = [true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true]

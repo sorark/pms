@@ -34,8 +34,13 @@ function EmployeeEditPage() {
         allowCreateAccount={!employee.userId}
         defaultValues={toFormValues(employee)}
         onSubmit={async (values) => {
-          await update.mutateAsync({ id, data: values })
-          await toDetail()
+          const saved = await update.mutateAsync({ id, data: values })
+          // 编辑中创建了账号：在详细画面接着发设置密码链接
+          await navigate({
+            to: '/employees/$id',
+            params: { id },
+            search: values.account ? { passwordLink: !!saved.userId } : {},
+          })
         }}
         onCancel={toDetail}
       />

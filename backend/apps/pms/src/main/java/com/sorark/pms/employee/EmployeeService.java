@@ -154,13 +154,7 @@ public class EmployeeService {
         OptimisticLock.check(r.version(), employee.getVersion());
         if (employee.getUserId() != null) throw ApiException.conflict("error.accountExists");
         employee.linkUser(createUser(
-                employee.getName(),
-                employee.getEmail(),
-                employee.getPhone(),
-                r.username(),
-                r.password(),
-                r.roleIds(),
-                ""));
+                employee.getName(), employee.getEmail(), employee.getPhone(), r.username(), r.roleIds(), ""));
         repository.flush();
         return toResponse(employee);
     }
@@ -174,31 +168,21 @@ public class EmployeeService {
         if (account == null) return null;
         if (!hasAuthority(SystemPermissions.USER_EDIT)) throw new ApiException(HttpStatus.FORBIDDEN, "error.forbidden");
         if (r.userId() != null) throw ApiException.badRequest("error.badRequest");
-        return createUser(
-                r.name(), r.email(), r.phone(), account.username(), account.password(), account.roleIds(), "account.");
+        return createUser(r.name(), r.email(), r.phone(), account.username(), account.roleIds(), "account.");
     }
 
     /**
-     * 创建登录账号（姓名、邮箱、电话取自社員），返回用户 ID。
+     * 创建登录账号（姓名、邮箱、电话取自社員），返回用户 ID。密码由本人通过设置密码链接设置（画面上接着发出链接）。
      *
      * @param fieldPrefix 错误所属输入项的前缀（新建社員时账号在 account 下）
      */
     private UUID createUser(
-            String name,
-            String email,
-            String phone,
-            String username,
-            String password,
-            Set<UUID> roleIds,
-            String fieldPrefix) {
+            String name, String email, String phone, String username, Set<UUID> roleIds, String fieldPrefix) {
         try {
             return userService
-                    .create(new UserCreateRequest(username, password, name, email, phone, roleIds, UserStatus.ACTIVE))
+                    .create(new UserCreateRequest(username, name, email, phone, roleIds, UserStatus.ACTIVE))
                     .id();
         } catch (ApiException e) {
-            // 框架的密码策略错误不带字段：显示在「初始密码」下
-            if ("error.passwordTooShort".equals(e.code()) && e.field() == null)
-                throw e.withField(fieldPrefix + "password");
             throw e.field() == null ? e : e.withField(fieldPrefix + e.field());
         }
     }

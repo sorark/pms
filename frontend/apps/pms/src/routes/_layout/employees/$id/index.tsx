@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
-import { KeyRoundIcon, PencilIcon, Trash2Icon } from 'lucide-react'
+import { useQuery } from '@tanstack/react-query'
+import { KeyRoundIcon, LinkIcon, PencilIcon, Trash2Icon } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { z } from 'zod'
@@ -18,8 +19,9 @@ import {
 import {
   ChangeHistory,
   CheckboxList,
+  PasswordLinkDialog,
   SYSTEM_PERMISSIONS,
-  usePasswordPolicy,
+  systemApi,
   useRoles,
   type ChangeLabels,
 } from '@sorark/raku/system'
@@ -43,6 +45,8 @@ const TABS = ['basic', 'history'] as const
 
 const searchSchema = z.object({
   tab: z.enum(TABS).optional().catch(undefined),
+  /** 新建・编辑时同时创建了账号：打开设置密码链接对话框 */
+  passwordLink: z.boolean().optional().catch(undefined),
 })
 
 export const Route = createFileRoute('/_layout/employees/$id/')({
@@ -54,7 +58,7 @@ export const Route = createFileRoute('/_layout/employees/$id/')({
 function EmployeeDetailPage() {
   const { t } = useTranslation()
   const { id } = Route.useParams()
-  const { tab = 'basic' } = Route.useSearch()
+  const { tab = 'basic', passwordLink } = Route.useSearch()
   const navigate = Route.useNavigate()
   const { data: employee, isPending } = employeeHooks.useDetail(id)
   const remove = employeeHooks.useRemove()
@@ -62,6 +66,22 @@ function EmployeeDetailPage() {
   // 账号可以分配角色：需要社員编辑和用户编辑两种权限
   const canCreateAccount = can(['employee:edit', SYSTEM_PERMISSIONS.userEdit])
   const [accountOpen, setAccountOpen] = useState(false)
+  // 设置密码链接（发链接需要用户编辑权限）：刚创建账号时 justCreated
+  const canSendLink = can(SYSTEM_PERMISSIONS.userEdit)
+  const [linking, setLinking] = useState<{ justCreated: boolean } | null>(
+    passwordLink && canSendLink ? { justCreated: true } : null,
+  )
+  const userId = employee?.userId
+  const { data: linkUser } = useQuery({
+    queryKey: ['system-users', 'detail', userId],
+    queryFn: () => systemApi.users.detail(userId!),
+    enabled: !!linking && !!userId,
+  })
+  const closeLink = () => {
+    setLinking(null)
+    if (passwordLink)
+      navigate({ search: (prev) => ({ ...prev, passwordLink: undefined }), replace: true })
+  }
   const canViewHistory = can(SYSTEM_PERMISSIONS.auditView)
   // 没有查看修改历史的权限时（如分享来的链接）显示基本信息
   const activeTab = tab === 'history' && !canViewHistory ? 'basic' : tab
@@ -82,6 +102,12 @@ function EmployeeDetailPage() {
             <Button variant="outline" onClick={() => setAccountOpen(true)}>
               <KeyRoundIcon />
               {t('employee.account.create')}
+            </Button>
+          )}
+          {canSendLink && e.userId && (
+            <Button variant="outline" onClick={() => setLinking({ justCreated: false })}>
+              <LinkIcon />
+              {t('employee.account.passwordLink')}
             </Button>
           )}
           <Access permission="employee:edit">
@@ -136,8 +162,18 @@ function EmployeeDetailPage() {
       )}
 
       {canCreateAccount && (
-        <AccountForm employee={e} open={accountOpen} onOpenChange={setAccountOpen} />
+        <AccountForm
+          employee={e}
+          open={accountOpen}
+          onOpenChange={setAccountOpen}
+          onCreated={() => setLinking({ justCreated: true })}
+        />
       )}
+      <PasswordLinkDialog
+        user={linking && linkUser ? linkUser : null}
+        justCreated={linking?.justCreated}
+        onClose={closeLink}
+      />
     </PageContainer>
   )
 }
@@ -297,15 +333,17 @@ function AccountForm({
   employee: e,
   open,
   onOpenChange,
+  onCreated,
 }: {
   employee: Employee
   open: boolean
   onOpenChange: (open: boolean) => void
+  /** 创建后：接着发设置密码链接 */
+  onCreated: () => void
 }) {
   const { t } = useTranslation()
   const createAccount = useCreateAccount()
   const { data: roles = [] } = useRoles()
-  usePasswordPolicy()
   return (
     <ModalForm
       title={t('employee.account.title', { name: e.name })}
@@ -315,7 +353,6 @@ function AccountForm({
       schema={employeeAccountSchema}
       fields={[
         { name: 'username', label: t('employee.account.username') },
-        { name: 'password', label: t('employee.account.password'), type: 'password' },
         {
           name: 'roleIds',
           label: t('employee.account.roles'),
@@ -331,11 +368,13 @@ function AccountForm({
       defaultValues={{
         // 默认用公司邮箱的 @ 前部分，没有时用社員コード
         username: e.email?.split('@')[0] ?? e.code.toLowerCase(),
-        password: '',
         roleIds: [],
         version: e.version,
       }}
-      onSubmit={(data) => createAccount.mutateAsync({ id: e.id, data })}
+      onSubmit={async (data) => {
+        await createAccount.mutateAsync({ id: e.id, data })
+        onCreated()
+      }}
     />
   )
 }

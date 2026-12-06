@@ -59,4 +59,22 @@ public abstract class ApiTestSupport {
         return JsonPath.<List<String>>read(list, "$[?(@.code=='" + code + "')].id")
                 .getFirst();
     }
+
+    /** 新建的用户没有密码：管理员生成设置密码链接，以本人身份用链接设置密码（之后可以登录） */
+    protected void setPasswordByLink(String userId, String password) throws Exception {
+        var link = mvc.perform(post("/api/system/users/" + userId + "/password-link")
+                        .header(HttpHeaders.AUTHORIZATION, adminToken())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"delivery\":\"link\"}"))
+                .andExpect(status().isOk())
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+        String url = JsonPath.read(link, "$.url");
+        var token = url.substring(url.indexOf("token=") + "token=".length());
+        mvc.perform(post("/api/auth/password-link")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"token\":\"%s\",\"password\":\"%s\"}".formatted(token, password)))
+                .andExpect(status().isNoContent());
+    }
 }

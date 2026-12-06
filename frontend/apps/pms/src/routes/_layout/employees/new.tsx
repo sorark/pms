@@ -31,7 +31,13 @@ function EmployeeCreatePage() {
         onSubmit={async (values) => {
           const created = await create.mutateAsync(values)
           // 替换历史：浏览器返回时不再回到空白的新建画面
-          await navigate({ to: '/employees/$id', params: { id: created.id }, replace: true })
+          await navigate({
+            to: '/employees/$id',
+            params: { id: created.id },
+            // 同时创建了账号：在详细画面接着发设置密码链接
+            search: created.userId ? { passwordLink: true } : {},
+            replace: true,
+          })
         }}
         onCancel={() => navigate({ to: '/employees' })}
       />

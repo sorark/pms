@@ -133,14 +133,14 @@ const en = {
     account: {
       createWith: 'Also create a sign-in user',
       createWithHint:
-        'Name, email and phone are taken from the employee. You can change or disable it later in User management',
+        'Name, email and phone are taken from the employee. After saving, send a set-password link so the user sets their own password. You can change or disable the user later in User management',
       link: 'Link an existing user',
       create: 'Create sign-in user',
       title: 'Create sign-in user for "{{name}}"',
       description:
-        'Name, email and phone are taken from the employee. You can change or disable the user in Users later',
+        'Name, email and phone are taken from the employee. After creating, send a set-password link so the user sets their own password. You can change or disable the user later in User management',
       username: 'Username',
-      password: 'Initial password',
+      passwordLink: 'Set-password link',
       roles: 'Roles',
       created: 'Sign-in user created',
     },
