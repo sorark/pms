@@ -1,14 +1,20 @@
 package com.sorark.raku.ai;
 
+import com.sorark.raku.ai.chat.AiChatService;
 import com.sorark.raku.ai.formfill.FormFillService;
+import com.sorark.raku.ai.tool.AiTool;
+import com.sorark.raku.ai.tools.ApprovalSearchTool;
 import com.sorark.raku.system.RakuSystemAutoConfiguration;
 import com.sorark.raku.system.RakuSystemProperties;
+import com.sorark.raku.system.approval.ApprovalService;
+import java.security.SecureRandom;
 import java.time.Clock;
 import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.springframework.context.MessageSource;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import tools.jackson.databind.json.JsonMapper;
@@ -38,5 +44,31 @@ public class RakuAiAutoConfiguration {
     FormFillService formFillService(
             RakuAiProperties properties, RakuSystemProperties systemProperties, JsonMapper jsonMapper, Clock clock) {
         return new FormFillService(properties, systemProperties, jsonMapper, clock);
+    }
+
+    /** 框架自带的工具：查询承认申请 */
+    @Bean
+    @ConditionalOnMissingBean
+    ApprovalSearchTool approvalSearchTool(ApprovalService approvals) {
+        return new ApprovalSearchTool(approvals);
+    }
+
+    /**
+     * 对话。工具是所有 {@link AiTool} Bean（框架自带 + 业务系统）。姓名代号的密钥每次启动随机生成
+     * （代号只在一次对话中使用，多台服务器时代号不同，但每次回答都附带对应的姓名，不影响显示）。
+     */
+    @Bean
+    @ConditionalOnMissingBean
+    AiChatService aiChatService(
+            ObjectProvider<AiTool<?>> tools,
+            RakuAiProperties properties,
+            RakuSystemProperties systemProperties,
+            JsonMapper jsonMapper,
+            MessageSource messageSource,
+            Clock clock) {
+        var key = new byte[32];
+        new SecureRandom().nextBytes(key);
+        return new AiChatService(
+                tools.orderedStream().toList(), properties, systemProperties, jsonMapper, messageSource, clock, key);
     }
 }

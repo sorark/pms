@@ -37,6 +37,7 @@ import { useAppStore, type Theme } from '../core/stores/app'
 import { useAuthStore } from '../core/stores/auth'
 import { queryClient } from '../core/query-client'
 import { LanguageSwitcher } from './language-switcher'
+import { AiAssistant } from './ai-assistant'
 import { JobCenter } from '../system/job-center'
 import { NotificationCenter } from '../system/notification-center'
 import { ModalForm } from '../pro/modal-form'
@@ -183,6 +184,7 @@ export function Header({ onOpenMobileNav }: { onOpenMobileNav: () => void }) {
       </Button>
       <AppBreadcrumb />
       <div className="ml-auto flex items-center gap-1">
+        <AiAssistant />
         <NotificationCenter />
         <JobCenter />
         <LanguageSwitcher />

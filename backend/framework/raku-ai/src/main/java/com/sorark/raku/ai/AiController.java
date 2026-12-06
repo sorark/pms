@@ -1,15 +1,21 @@
 package com.sorark.raku.ai;
 
+import com.sorark.raku.ai.chat.AiChatDtos.ChatRequest;
+import com.sorark.raku.ai.chat.AiChatDtos.ChatResponse;
+import com.sorark.raku.ai.chat.AiChatService;
 import com.sorark.raku.ai.formfill.FormFillDtos.FormFillRequest;
 import com.sorark.raku.ai.formfill.FormFillDtos.FormFillResponse;
 import com.sorark.raku.ai.formfill.FormFillService;
+import com.sorark.raku.core.error.ApiException;
 import com.sorark.raku.system.audit.AuditLog;
 import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
@@ -19,19 +25,42 @@ public class AiController {
 
     private final AiAccess access;
     private final FormFillService formFill;
+    private final AiChatService chat;
+    private final RakuAiProperties properties;
 
-    public AiController(AiAccess access, FormFillService formFill) {
+    public AiController(AiAccess access, FormFillService formFill, AiChatService chat, RakuAiProperties properties) {
         this.access = access;
         this.formFill = formFill;
+        this.chat = chat;
+        this.properties = properties;
     }
 
-    /** 当前用户能使用的 AI 功能（前端据此显示「AI 填入」等按钮） */
-    public record AiSettings(boolean formFill) {}
+    /**
+     * 当前用户能使用的 AI 功能（前端据此显示「AI 填入」按钮、AI 助手等）。
+     *
+     * @param formFill 粘贴内容填表、自然语言筛选
+     * @param chat 对话（AI 助手）
+     */
+    public record AiSettings(boolean formFill, boolean chat) {}
 
     @GetMapping("/api/ai/settings")
     @PreAuthorize("isAuthenticated()")
     public AiSettings settings(Authentication auth) {
-        return new AiSettings(access.usable(auth));
+        var usable = access.usable(auth);
+        return new AiSettings(usable, usable && properties.chat().enabled());
+    }
+
+    /**
+     * 对话：回答关于系统中数据的问题（只能查询，不能修改）。对话不保存在服务器，前端每次带上之前的对话。
+     * 回答中的姓名为代号，{@code names} 是代号与姓名的对应（只用于显示）。
+     */
+    @PostMapping("/api/ai/chat")
+    @PreAuthorize("isAuthenticated()")
+    @AuditLog("ai.chat")
+    public ChatResponse chat(@Valid @RequestBody ChatRequest request, Authentication auth) {
+        var model = access.require(auth);
+        if (!properties.chat().enabled()) throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "error.aiUnavailable");
+        return chat.chat(model, request, auth);
     }
 
     /**

@@ -1,4 +1,10 @@
-import { createSystemMocks, labelValueFormFill, mockError, seeded } from '@sorark/raku/mocks'
+import {
+  createSystemMocks,
+  labelValueFormFill,
+  mockError,
+  screenGuideChat,
+  seeded,
+} from '@sorark/raku/mocks'
 import { MESSAGES } from '@/mocks/messages'
 import type { CreditLimitChange } from '@/types/credit-limit'
 import { CUSTOMER_LEVELS, CUSTOMER_STATUSES, type Customer } from '@/types/customer'
@@ -31,6 +37,8 @@ export const system = createSystemMocks({
   userOptionsPermission: '',
   // AI 填表：后台默认关闭（raku.ai.enabled）；mock 模式为了演示开启，用「项目名：值」的简单读取代替 AI
   aiFormFill: labelValueFormFill,
+  // AI 对话：同样只在 mock 模式下演示，按画面名称给出链接
+  aiChat: screenGuideChat,
   permissionGroups: [
     {
       code: 'customer',

@@ -11,7 +11,7 @@ import type { AuditFields } from '../core/types/api'
 import type { CurrentUser } from '../core/types/auth'
 import type { FileInfo } from '../core/files'
 import { amountScale, currencyDigits } from '../core/money'
-import type { AiFormFillRequest } from '../core/ai'
+import type { AiChatRequest, AiChatResponse, AiFormFillRequest } from '../core/ai'
 import { createApprovalMocks, type MockApprovalType } from './approvals'
 import type {
   AppNotification,
@@ -67,12 +67,20 @@ export interface SystemMockOptions {
     request: AiFormFillRequest,
     file?: File,
   ) => Record<string, unknown> | Promise<Record<string, unknown>>
+  /**
+   * AI 对话（与后台 raku-ai 的 /api/ai/chat 对应）：返回回答（纯文字，链接为 [文字](/路径)）。设置后显示顶栏的 AI 助手。
+   * 没有真实的 AI，可用 screenGuideChat（按画面名称给出链接）演示
+   */
+  aiChat?: (
+    request: AiChatRequest,
+    lang: Lang,
+  ) => string | AiChatResponse | Promise<string | AiChatResponse>
   /** 使用 AI 需要的权限码（与后台 raku.ai.permission 一致），默认 system:ai:use；空字符串为登录即可 */
   aiPermission?: string
 }
 
 export type { MockApprovalStep, MockApprovalSubmit, MockApprovalType } from './approvals'
-export { labelValueFormFill } from './ai'
+export { labelValueFormFill, screenGuideChat } from './ai'
 
 const view: Localized = { 'zh-CN': '查看', ja: '閲覧', en: 'View' }
 const edit: Localized = { 'zh-CN': '编辑', ja: '編集', en: 'Edit' }
@@ -115,6 +123,11 @@ const MESSAGES = {
     'zh-CN': '请粘贴文字或附加文件',
     ja: 'テキストを貼り付けるか、ファイルを添付してください',
     en: 'Paste text or attach a file',
+  },
+  aiChatLastNotUser: {
+    'zh-CN': '最后一条消息必须是用户的提问',
+    ja: '最後のメッセージはユーザーの質問である必要があります',
+    en: 'The last message must be from the user',
   },
   sessionExpired: {
     'zh-CN': '登录已过期，请重新登录',
@@ -381,7 +394,7 @@ export function createSystemMocks(options: SystemMockOptions = {}) {
   const API = options.apiBase ?? '*/api'
   const groups = [
     ...SYSTEM_GROUPS,
-    ...(options.aiFormFill ? [AI_GROUP] : []),
+    ...(options.aiFormFill || options.aiChat ? [AI_GROUP] : []),
     ...(options.permissionGroups ?? []),
   ]
   const aiPermission = options.aiPermission ?? 'system:ai:use'
@@ -640,7 +653,10 @@ export function createSystemMocks(options: SystemMockOptions = {}) {
       const denied = authorize(request)
       if (denied) return denied
       const permitted = !aiPermission || authorize(request, aiPermission) === null
-      return HttpResponse.json({ formFill: !!options.aiFormFill && permitted })
+      return HttpResponse.json({
+        formFill: !!options.aiFormFill && permitted,
+        chat: !!options.aiChat && permitted,
+      })
     }),
     http.post(`${API}/ai/form-fill`, async ({ request }) => {
       if (!options.aiFormFill) return mockError(request, 'aiUnavailable', 503)
@@ -659,6 +675,16 @@ export function createSystemMocks(options: SystemMockOptions = {}) {
       const names = new Set(body.fields.map((f) => f.name))
       const values = Object.fromEntries(Object.entries(result).filter(([k]) => names.has(k)))
       return HttpResponse.json({ values })
+    }),
+    http.post(`${API}/ai/chat`, async ({ request }) => {
+      if (!options.aiChat) return mockError(request, 'aiUnavailable', 503)
+      const denied = authorize(request, aiPermission || undefined)
+      if (denied) return denied
+      const body = (await request.json()) as AiChatRequest
+      if (body.messages.at(-1)?.role !== 'user') return mockError(request, 'aiChatLastNotUser', 400)
+      await delay(600)
+      const result = await options.aiChat(body, langOf(request))
+      return HttpResponse.json(typeof result === 'string' ? { content: result, names: {} } : result)
     }),
     http.get(
       `${API}/auth/password-policy`,

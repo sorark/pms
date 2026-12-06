@@ -635,3 +635,24 @@ test('AI 填入：粘贴文字后读取并填入客户表单，确认后再保�
   await dialog.getByRole('button', { name: '确定' }).click()
   await expect(page.getByText('创建成功')).toBeVisible()
 })
+
+test('AI 助手：询问画面，点击回答中的链接打开该画面', async ({ page }) => {
+  await login(page)
+  await page.getByRole('button', { name: 'AI 助手' }).click()
+  const panel = page.getByRole('dialog', { name: 'AI 助手' })
+  await expect(panel.getByText('只能查询，不能修改数据')).toBeVisible()
+  await panel.getByLabel(/输入问题/).fill('客户管理在哪里？')
+  await panel.getByLabel(/输入问题/).press('Enter')
+
+  await expect(panel.getByText('客户管理在哪里？')).toBeVisible()
+  await expect(panel.getByText('可以在以下画面操作')).toBeVisible()
+  await panel.getByRole('link', { name: '业务示例 / 客户管理' }).click()
+  await expect(page).toHaveURL(/\/customers/)
+  await expect(panel).toBeHidden()
+
+  // 再次打开时保留之前的对话
+  await page.getByRole('button', { name: 'AI 助手' }).click()
+  await expect(panel.getByText('客户管理在哪里？')).toBeVisible()
+  await panel.getByRole('button', { name: '新对话' }).click()
+  await expect(panel.getByText('客户管理在哪里？')).toBeHidden()
+})

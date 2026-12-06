@@ -74,6 +74,21 @@ const ja = {
     /** 项目名之间的分隔 */
     separator: '、',
     nothing: '入力できる内容が見つかりませんでした',
+    /** AI 助手（对话） */
+    chat: {
+      title: 'AI アシスタント',
+      description:
+        'データの照会や、どの画面で操作するかを質問できます。照会のみでデータは変更できません。回答は誤っている場合があるため、画面で確認してください。',
+      newChat: '新しい会話',
+      placeholder: '質問を入力（Enter で送信、Shift+Enter で改行）',
+      send: '送信',
+      thinking: '照会しています…',
+      empty: '例：',
+      example1: '私の承認待ちの申請は？',
+      example2: '私が出した申請は今どこまで進んでいますか？',
+      example3: '使える画面を教えてください',
+      unknownName: '（不明）',
+    },
   },
   job: {
     center: 'バックグラウンドジョブ',

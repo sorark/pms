@@ -5,6 +5,8 @@ import { http } from './request'
 export interface AiSettings {
   /** 粘贴内容填表 */
   formFill: boolean
+  /** 对话（AI 助手） */
+  chat: boolean
 }
 
 /** 要填写的项目的值的种类（与后台 FormFillDtos.FieldKind 对应） */
@@ -31,6 +33,31 @@ export interface AiFormFillResponse {
   values: Record<string, unknown>
 }
 
+export interface AiChatMessage {
+  role: 'user' | 'assistant'
+  /** AI 的回答原样保存（姓名为代号 [[P:...]]），下次提问时原样带回 */
+  content: string
+}
+
+/** 当前用户可以打开的画面（AI 回答「在哪里操作」时给出链接） */
+export interface AiChatScreen {
+  title: string
+  path: string
+}
+
+export interface AiChatRequest {
+  /** 对话（最后一条是用户的新问题） */
+  messages: AiChatMessage[]
+  screens?: AiChatScreen[]
+}
+
+export interface AiChatResponse {
+  /** 回答（纯文字，链接为 [文字](/路径)，姓名为代号） */
+  content: string
+  /** 回答中的代号 → 姓名（只用于显示，姓名不发给 AI） */
+  names: Record<string, string>
+}
+
 /** AI 读取需要一些时间（图片、PDF 更久），不用通常的 15 秒超时 */
 const AI_TIMEOUT = 120_000
 
@@ -44,6 +71,9 @@ export const aiApi = {
     if (file) body.append('file', file)
     return http.post<AiFormFillResponse>('/ai/form-fill', undefined, { body, timeout: AI_TIMEOUT })
   },
+  /** 对话：回答关于系统中数据的问题（只能查询）。对话不保存在服务器 */
+  chat: (request: AiChatRequest) =>
+    http.post<AiChatResponse>('/ai/chat', request, { timeout: AI_TIMEOUT, showError: false }),
 }
 
 /** AI 功能是否可用（未启用、没有权限时为 false，不显示 AI 相关的按钮） */
@@ -54,5 +84,5 @@ export function useAiSettings(): AiSettings {
     staleTime: Infinity,
     retry: false,
   })
-  return { formFill: data?.formFill ?? false }
+  return { formFill: data?.formFill ?? false, chat: data?.chat ?? false }
 }

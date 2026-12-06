@@ -77,6 +77,21 @@ const zhCN = {
     /** 项目名之间的分隔 */
     separator: '、',
     nothing: '没有找到可以填入的内容',
+    /** AI 助手（对话） */
+    chat: {
+      title: 'AI 助手',
+      description:
+        '可以查询数据、询问在哪个画面操作。只能查询，不能修改数据；回答可能有误，请在画面上确认。',
+      newChat: '新对话',
+      placeholder: '输入问题（Enter 发送，Shift+Enter 换行）',
+      send: '发送',
+      thinking: '正在查询…',
+      empty: '例如：',
+      example1: '待我承认的申请有哪些？',
+      example2: '我提交的申请现在到哪一步了？',
+      example3: '我能使用哪些画面？',
+      unknownName: '（未知）',
+    },
   },
   /** 后台任务（任务中心、任务一览、提交与完成通知） */
   job: {

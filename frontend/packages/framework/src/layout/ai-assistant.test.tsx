@@ -1,0 +1,173 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import {
+  createMemoryHistory,
+  createRootRoute,
+  createRoute,
+  createRouter,
+  Outlet,
+  RouterProvider,
+} from '@tanstack/react-router'
+import { render, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { setupServer } from 'msw/node'
+import type { AiChatRequest } from '../core/ai'
+import { useAuthStore } from '../core/stores/auth'
+import { createSystemMocks } from '../mocks'
+import { AiAssistant } from './ai-assistant'
+import { isAppPath, parseAiContent } from './ai-content'
+import { LayoutContext, type MenuItem } from './menu'
+
+describe('parseAiContent', () => {
+  it('代号换成姓名，系统内路径为链接，外部链接只显示文字', () => {
+    const names = { '[[P:0123abcd]]': '张伟' }
+    expect(
+      parseAiContent(
+        '[[P:0123abcd]] 的申请见 [详细](/approvals/1)，[[P:ffffffff]] 见 [外部](https://evil.example.com)',
+        names,
+        '（未知）',
+      ),
+    ).toEqual([
+      { type: 'text', text: '张伟 的申请见 ' },
+      { type: 'link', text: '详细', href: '/approvals/1' },
+      { type: 'text', text: '，（未知） 见 ' },
+      { type: 'text', text: '外部' },
+    ])
+  })
+
+  it('只允许本系统内的路径', () => {
+    expect(isAppPath('/customers?keyword=a%20b')).toBe(true)
+    expect(isAppPath('//evil.example.com')).toBe(false)
+    expect(isAppPath('/\\evil')).toBe(false)
+    expect(isAppPath('javascript:alert(1)')).toBe(false)
+    expect(isAppPath('/x/javascript:alert(1)')).toBe(false)
+  })
+})
+
+const aiChat = vi.fn((request: AiChatRequest) => {
+  void request
+  return {
+    content: '[[P:0123abcd]] 有 1 件申请待承认，见 [客户管理](/customers?keyword=a%20b)',
+    names: { '[[P:0123abcd]]': '张伟' },
+  }
+})
+const system = createSystemMocks({
+  roles: [
+    { code: 'ai-user', name: 'AI', permissions: ['system:ai:use', 'customer:view'] },
+    { code: 'plain', name: '普通', permissions: ['customer:view'] },
+  ],
+  users: [
+    { username: 'ai', password: 'x', name: 'AI 用户', roles: ['ai-user'] },
+    { username: 'plain', password: 'x', name: '普通用户', roles: ['plain'] },
+  ],
+  aiChat,
+})
+const server = setupServer(...system.handlers)
+beforeAll(() => server.listen())
+afterEach(() => {
+  server.resetHandlers()
+  system.reset()
+  aiChat.mockClear()
+})
+afterAll(() => server.close())
+
+function login(username: string, permissions: string[]) {
+  useAuthStore.getState().setAuth(`mock-token-u-${username}`, {
+    id: `u-${username}`,
+    username,
+    name: username,
+    avatar: null,
+    roles: [],
+    permissions,
+  })
+}
+
+const menu: MenuItem[] = [
+  { title: '客户管理', to: '/customers', permission: 'customer:view' },
+  {
+    title: '系统管理',
+    children: [{ title: '用户管理', to: '/system/users', permission: 'system:user:view' }],
+  },
+]
+
+function setup() {
+  const root = createRootRoute({
+    component: () => (
+      <LayoutContext.Provider value={{ title: 'test', menu }}>
+        <AiAssistant />
+        <Outlet />
+      </LayoutContext.Provider>
+    ),
+  })
+  const routes = [
+    createRoute({ getParentRoute: () => root, path: '/', component: () => <p>home</p> }),
+    createRoute({
+      getParentRoute: () => root,
+      path: '/customers',
+      component: () => <p>customers</p>,
+    }),
+  ]
+  const router = createRouter({
+    routeTree: root.addChildren(routes),
+    history: createMemoryHistory({ initialEntries: ['/'] }),
+  })
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <RouterProvider router={router} />
+    </QueryClientProvider>,
+  )
+  return { router }
+}
+
+describe('AiAssistant', () => {
+  it('提问后显示回答：代号显示为姓名，链接打开系统内画面；带上有权限的画面与之前的对话', async () => {
+    login('ai', ['system:ai:use', 'customer:view'])
+    const { router } = setup()
+    await userEvent.click(await screen.findByRole('button', { name: 'AI 助手' }))
+    const input = screen.getByRole('textbox', { name: /输入问题/ })
+    await userEvent.type(input, '待承认的申请？{Enter}')
+
+    expect(await screen.findByText(/张伟 有 1 件申请待承认/)).toBeInTheDocument()
+    expect(screen.queryByText(/P:0123abcd/)).not.toBeInTheDocument()
+    expect(aiChat).toHaveBeenCalledTimes(1)
+    const first = aiChat.mock.calls[0][0]
+    expect(first.messages).toEqual([{ role: 'user', content: '待承认的申请？' }])
+    // 没有权限的画面（用户管理）不发送
+    expect(first.screens).toEqual([{ title: '客户管理', path: '/customers' }])
+
+    // 第二次提问：AI 的回答原样（含代号）带回
+    await userEvent.type(input, '谢谢{Enter}')
+    await waitFor(() => expect(aiChat).toHaveBeenCalledTimes(2))
+    expect(aiChat.mock.calls[1][0].messages).toEqual([
+      { role: 'user', content: '待承认的申请？' },
+      {
+        role: 'assistant',
+        content: '[[P:0123abcd]] 有 1 件申请待承认，见 [客户管理](/customers?keyword=a%20b)',
+      },
+      { role: 'user', content: '谢谢' },
+    ])
+
+    await userEvent.click(screen.getAllByRole('link', { name: '客户管理' })[0])
+    await waitFor(() => expect(router.state.location.pathname).toBe('/customers'))
+    expect(router.state.location.search).toEqual({ keyword: 'a b' })
+  })
+
+  it('新对话清空之前的内容', async () => {
+    login('ai', ['system:ai:use', 'customer:view'])
+    setup()
+    await userEvent.click(await screen.findByRole('button', { name: 'AI 助手' }))
+    await userEvent.click(screen.getByRole('button', { name: '待我承认的申请有哪些？' }))
+    expect(await screen.findByText(/张伟/)).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: '新对话' }))
+    expect(screen.queryByText(/张伟/)).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '待我承认的申请有哪些？' })).toBeInTheDocument()
+  })
+
+  it('没有 AI 权限时不显示', async () => {
+    login('plain', ['customer:view'])
+    setup()
+    expect(await screen.findByText('home')).toBeInTheDocument()
+    // 等设置读取完成
+    await new Promise((r) => setTimeout(r, 50))
+    expect(screen.queryByRole('button', { name: 'AI 助手' })).not.toBeInTheDocument()
+  })
+})

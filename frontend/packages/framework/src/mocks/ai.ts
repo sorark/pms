@@ -1,4 +1,4 @@
-import type { AiFormFillRequest } from '../core/ai'
+import type { AiChatRequest, AiFormFillRequest } from '../core/ai'
 
 const EMAIL = /[\w.+-]+@[\w-]+(\.[\w-]+)+/
 
@@ -49,4 +49,42 @@ export function labelValueFormFill({
     }
   }
   return out
+}
+
+const GUIDE = {
+  'zh-CN': {
+    found: '可以在以下画面操作：',
+    list: '你可以使用以下画面：',
+    none: '（演示模式）没有真实的 AI，只能按画面名称回答。你可以使用以下画面：',
+  },
+  ja: {
+    found: '次の画面で操作できます：',
+    list: '利用できる画面は次のとおりです：',
+    none: '（デモモード）実際の AI はないため、画面名でのみ回答します。利用できる画面：',
+  },
+  en: {
+    found: 'You can do this on these screens:',
+    list: 'You can use these screens:',
+    none: '(Demo mode) There is no real AI; it can only answer by screen name. Your screens:',
+  },
+}
+
+/**
+ * mock 模式下代替 AI 对话的简单回答（createSystemMocks 的 aiChat 用）：
+ * 问题中含有画面名称（或「画面」）时给出该画面的链接，否则列出可以使用的画面。只用于演示和测试。
+ */
+export function screenGuideChat(
+  { messages, screens = [] }: AiChatRequest,
+  lang: 'zh-CN' | 'ja' | 'en',
+): string {
+  const question = messages.at(-1)?.content.toLowerCase() ?? ''
+  const text = GUIDE[lang]
+  const link = (s: { title: string; path: string }) => `- [${s.title}](${s.path})`
+  const matched = screens.filter((s) => {
+    const name = s.title.split(' / ').at(-1)!.toLowerCase()
+    return question.includes(name)
+  })
+  if (matched.length) return [text.found, ...matched.map(link)].join('\n')
+  const asksScreens = /画面|screen/i.test(question)
+  return [asksScreens ? text.list : text.none, ...screens.map(link)].join('\n')
 }
