@@ -75,8 +75,8 @@ class UserOptionsApiTest extends ApiTestSupport {
         var created = mvc.perform(post("/api/system/users")
                         .header(HttpHeaders.AUTHORIZATION, admin)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"username\":\"leaver\",\"password\":\"leaver-pass\",\"name\":\"离职者\","
-                                + "\"roleIds\":[],\"status\":\"active\"}"))
+                        .content(
+                                "{\"username\":\"leaver\",\"name\":\"离职者\"," + "\"roleIds\":[],\"status\":\"active\"}"))
                 .andExpect(status().isCreated())
                 .andReturn()
                 .getResponse()

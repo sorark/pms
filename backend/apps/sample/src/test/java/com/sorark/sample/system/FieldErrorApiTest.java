@@ -25,8 +25,8 @@ class FieldErrorApiTest extends ApiTestSupport {
     void notExistingReferenceIsReportedOnTheField() throws Exception {
         postJson(
                         "/api/system/users",
-                        "{\"username\":\"someone\",\"password\":\"someone-pass\",\"name\":\"某人\",\"roleIds\":[\""
-                                + UUID.randomUUID() + "\"],\"status\":\"active\"}")
+                        "{\"username\":\"someone\",\"name\":\"某人\",\"roleIds\":[\"" + UUID.randomUUID()
+                                + "\"],\"status\":\"active\"}")
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("error.roleNotFound"))
                 .andExpect(jsonPath("$.message").value("角色不存在"))
@@ -37,8 +37,7 @@ class FieldErrorApiTest extends ApiTestSupport {
     void duplicateKeepsStatusAndAddsField() throws Exception {
         postJson(
                         "/api/system/users",
-                        "{\"username\":\"ADMIN\",\"password\":\"someone-pass\",\"name\":\"重复\",\"roleIds\":[],"
-                                + "\"status\":\"active\"}")
+                        "{\"username\":\"ADMIN\",\"name\":\"重复\",\"roleIds\":[]," + "\"status\":\"active\"}")
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("error.usernameExists"))
                 .andExpect(jsonPath("$.fieldErrors.username").exists());

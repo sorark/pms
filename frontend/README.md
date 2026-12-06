@@ -108,6 +108,7 @@ frontend/
 | `src/i18n/index.ts`                    | `initI18n({ 'zh-CN': zhCN, ja, en })`：传入本系统文案，与框架文案合并                                                                                                     |
 | `src/routes/__root.tsx`                | `component: () => <AppRoot />`、`notFoundComponent: NotFoundPage`                                                                                                         |
 | `src/routes/login.tsx`                 | `...loginRouteOptions`，组件渲染 `<LoginPage title=... hint=... />`                                                                                                       |
+| `src/routes/set-password.tsx`          | `...setPasswordRouteOptions`，组件渲染 `<SetPasswordPage title=... token={token} />`（设置密码链接，不需要登录，不放在 `_layout` 下）                                     |
 | `src/routes/403.tsx`                   | `component: ForbiddenPage`                                                                                                                                                |
 | `src/routes/_layout.tsx`               | `beforeLoad: requireAuth`，组件渲染 `<AppShell title=... menu={menu} />`                                                                                                  |
 | `src/router.tsx`                       | `setUnauthorizedHandler(...)`：接口返回 401 时用路由跳转到登录页                                                                                                          |

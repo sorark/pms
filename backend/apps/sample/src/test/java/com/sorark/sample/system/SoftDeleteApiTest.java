@@ -86,11 +86,10 @@ class SoftDeleteApiTest extends ApiTestSupport {
         mvc.perform(json(post("/api/auth/login"), "", "{\"username\":\"user3\",\"password\":\"viewer123\"}"))
                 .andExpect(status().isBadRequest());
         // 用户名可以再次使用
-        mvc.perform(
-                        json(
-                                post("/api/system/users"),
-                                admin,
-                                "{\"username\":\"user3\",\"password\":\"another-pass\",\"name\":\"新三\",\"roleIds\":[],\"status\":\"active\"}"))
+        mvc.perform(json(
+                        post("/api/system/users"),
+                        admin,
+                        "{\"username\":\"user3\",\"name\":\"新三\",\"roleIds\":[],\"status\":\"active\"}"))
                 .andExpect(status().isCreated());
     }
 

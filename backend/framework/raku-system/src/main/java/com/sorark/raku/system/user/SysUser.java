@@ -44,9 +44,10 @@ public class SysUser extends AuditableEntity {
     @Column(nullable = false, length = 50, updatable = false)
     private String username;
 
+    /** 还没有设置密码（等待本人通过邀请链接设置）时为 null，不能登录 */
     @AuditIgnore
     @OptimisticLock(excluded = true) // 登录、改密码不影响他人编辑资料
-    @Column(nullable = false, length = 100)
+    @Column(length = 100)
     private String passwordHash;
 
     @Column(nullable = false, length = 50)
@@ -85,12 +86,13 @@ public class SysUser extends AuditableEntity {
 
     protected SysUser() {}
 
+    /** passwordHash 为 null 时本人通过设置密码链接设置 */
     public SysUser(String username, String passwordHash, String name, UserStatus status) {
         this.username = username;
         this.passwordHash = passwordHash;
         this.name = name;
         this.status = status;
-        this.passwordChangedAt = Instant.now();
+        this.passwordChangedAt = passwordHash == null ? null : Instant.now();
     }
 
     public SysUser update(String name, String email, String phone, Collection<UUID> roleIds, UserStatus status) {
@@ -106,6 +108,11 @@ public class SysUser extends AuditableEntity {
         this.passwordHash = passwordHash;
         this.passwordChangedAt = Instant.now();
         unlock();
+    }
+
+    /** 已设置密码（邀请链接尚未使用时为 false） */
+    public boolean hasPassword() {
+        return passwordHash != null;
     }
 
     public boolean isActive() {

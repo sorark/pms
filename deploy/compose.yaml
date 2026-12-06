@@ -40,6 +40,8 @@ services:
       APP_DEMO_DATA: ${APP_DEMO_DATA:-true}
       APP_DEMO_ADMIN_PASSWORD: ${APP_DEMO_ADMIN_PASSWORD:?请在 deploy/.env 中设置 APP_DEMO_ADMIN_PASSWORD}
       APP_DEMO_VIEWER_PASSWORD: ${APP_DEMO_VIEWER_PASSWORD:?请在 deploy/.env 中设置 APP_DEMO_VIEWER_PASSWORD}
+      # 画面的地址：设置密码链接、通知中的链接用
+      APP_BASE_URL: https://${DOMAIN}
     volumes:
       - files-data:/app/data/files # 上传的文件
     healthcheck:

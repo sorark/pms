@@ -16,7 +16,16 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 public record RakuSecurityProperties(String jwtSecret, Duration jwtTtl, List<String> publicPaths) {
 
     public static final List<String> DEFAULT_PUBLIC_PATHS = List.of(
-            "/api/auth/login", "/v3/api-docs/**", "/swagger-ui.html", "/swagger-ui/**", "/actuator/health", "/error");
+            "/api/auth/login",
+            // 设置密码画面（不登录，令牌即凭证）
+            "/api/auth/password-policy",
+            "/api/auth/password-link",
+            "/api/auth/password-link/verify",
+            "/v3/api-docs/**",
+            "/swagger-ui.html",
+            "/swagger-ui/**",
+            "/actuator/health",
+            "/error");
 
     public RakuSecurityProperties {
         if (jwtTtl == null) jwtTtl = Duration.ofHours(12);

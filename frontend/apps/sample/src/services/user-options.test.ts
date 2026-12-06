@@ -12,7 +12,6 @@ describe('用户选项 mock（与后台一致）', () => {
     })
     const created = await systemApi.users.create({
       username: 'leaver',
-      password: 'leaver-pass',
       name: '离职者',
       email: null,
       phone: null,

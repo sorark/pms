@@ -21,6 +21,7 @@ import type {
   FieldChange,
   Job,
   JobStatus,
+  PasswordLinkPurpose,
   PermissionGroup,
   Role,
   SysUser,
@@ -40,8 +41,8 @@ export interface SystemMockOptions {
   permissionGroups?: MockPermissionGroup[]
   /** 除内置超级管理员 admin 外的角色 */
   roles?: { code: string; name: string; description?: string; permissions: string[] }[]
-  /** 账号（admin 已内置，密码 admin123） */
-  users?: { username: string; password: string; name: string; roles: string[] }[]
+  /** 账号（admin 已内置，密码 admin123）。password 为 null 时为未设置密码（需要设置密码链接） */
+  users?: { username: string; password: string | null; name: string; roles: string[] }[]
   /** 启用的币种（与后台 raku.money.currencies 一致），第一个为默认；默认不限制 */
   currencies?: string[]
   /**
@@ -209,6 +210,31 @@ const MESSAGES = {
     ja: '処理中にエラーが発生しました。管理者に連絡してください',
     en: 'An error occurred during processing. Please contact the administrator.',
   },
+  userEmailMissing: {
+    'zh-CN': '该用户没有登记邮箱',
+    ja: 'このユーザーはメールアドレスが登録されていません',
+    en: 'This user has no email address',
+  },
+  passwordLinkInvalid: {
+    'zh-CN': '链接无效。请联系管理员重新发送',
+    ja: 'リンクが無効です。管理者に再発行を依頼してください',
+    en: 'This link is invalid. Ask your administrator to send a new one',
+  },
+  passwordLinkUsed: {
+    'zh-CN': '该链接已被使用。如果不是你本人使用的，请联系管理员',
+    ja: 'このリンクはすでに使用されています。ご自身で使用していない場合は管理者に連絡してください',
+    en: 'This link has already been used. If it was not you, contact your administrator',
+  },
+  passwordLinkExpired: {
+    'zh-CN': '链接已过期。请联系管理员重新发送',
+    ja: 'リンクの有効期限が切れています。管理者に再発行を依頼してください',
+    en: 'This link has expired. Ask your administrator to send a new one',
+  },
+  passwordTooShort: {
+    'zh-CN': '密码至少 8 位',
+    ja: 'パスワードは 8 文字以上にしてください',
+    en: 'Password must be at least 8 characters',
+  },
   usernameExists: {
     'zh-CN': '用户名已存在',
     ja: 'このユーザー名は既に使用されています',
@@ -324,7 +350,7 @@ export function versionParam(request: Request): { version: number | null } {
 
 interface State {
   /** autoRoles 不保存（输出时由 roleSource 计算） */
-  users: (SysUser & { password: string })[]
+  users: (SysUser & { password: string | null })[]
   /** 已删除的用户（后台为逻辑删除）：只用于按 ID 回显姓名 */
   deletedUsers: SysUser[]
   roles: Role[]
@@ -333,6 +359,11 @@ interface State {
   files: Map<string, { info: FileInfo; blob: Blob }>
   jobs: MockJob[]
   notifications: MockNotification[]
+  /** 设置密码链接：令牌 → 用户（mock 中直接以令牌为键） */
+  passwordTokens: Map<
+    string,
+    { userId: string; purpose: PasswordLinkPurpose; expiresAt: string; usedAt: string | null }
+  >
 }
 
 /** system.notify 的参数 */
@@ -457,6 +488,7 @@ export function createSystemMocks(options: SystemMockOptions = {}) {
     files: new Map(),
     jobs: [],
     notifications: [],
+    passwordTokens: new Map(),
   }
 
   function reset() {
@@ -467,6 +499,7 @@ export function createSystemMocks(options: SystemMockOptions = {}) {
     state.files = new Map()
     state.jobs = []
     state.notifications = []
+    state.passwordTokens = new Map()
     approvalMocks.reset()
     state.roles = [
       {
@@ -503,6 +536,7 @@ export function createSystemMocks(options: SystemMockOptions = {}) {
       id: `u-${u.username}`,
       username: u.username,
       password: u.password,
+      passwordSet: u.password !== null,
       name: u.name,
       email: `${u.username}@example.com`,
       phone: null,
@@ -604,8 +638,9 @@ export function createSystemMocks(options: SystemMockOptions = {}) {
     return null
   }
 
-  const publicUser = ({ password: _password, ...u }: State['users'][number]): SysUser => ({
+  const publicUser = ({ password, ...u }: State['users'][number]): SysUser => ({
     ...u,
+    passwordSet: password !== null,
     autoRoles: autoRolesOf(u),
   })
 
@@ -659,6 +694,31 @@ export function createSystemMocks(options: SystemMockOptions = {}) {
     }
   }
 
+  /**
+   * 发出设置密码链接（与后台 PasswordLinkService 相同：没有密码为邀请 72 小时、有密码为重置 24 小时，
+   * 之前未使用的链接失效）。返回路径形式的链接（/set-password?token=…）
+   */
+  function issuePasswordLink(userId: string) {
+    const user = state.users.find((u) => u.id === userId)
+    const purpose: PasswordLinkPurpose = user?.password === null ? 'invite' : 'reset'
+    for (const [k, v] of state.passwordTokens)
+      if (v.userId === userId && !v.usedAt) state.passwordTokens.delete(k)
+    const token = newId('pwd')
+    const hours = purpose === 'invite' ? 72 : 24
+    const expiresAt = new Date(Date.now() + hours * 3_600_000).toISOString()
+    state.passwordTokens.set(token, { userId, purpose, expiresAt, usedAt: null })
+    return { token, purpose, expiresAt, url: `/set-password?token=${encodeURIComponent(token)}` }
+  }
+
+  function validPasswordToken(request: Request, token: string) {
+    const entry = state.passwordTokens.get(token)
+    const user = entry && state.users.find((u) => u.id === entry.userId)
+    if (!entry || !user) return { error: mockError(request, 'passwordLinkInvalid', 400) }
+    if (entry.usedAt) return { error: mockError(request, 'passwordLinkUsed', 400) }
+    if (entry.expiresAt < now()) return { error: mockError(request, 'passwordLinkExpired', 400) }
+    return { user, entry }
+  }
+
   const handlers = [
     http.post(`${API}/auth/login`, async ({ request }) => {
       await delay(300)
@@ -669,7 +729,7 @@ export function createSystemMocks(options: SystemMockOptions = {}) {
       const user = state.users.find(
         (u) => u.username.toLowerCase() === username.trim().toLowerCase(),
       )
-      if (!user || user.password !== password) {
+      if (!user || user.password === null || user.password !== password) {
         audit(request, {
           action: 'auth.login',
           success: false,
@@ -786,10 +846,40 @@ export function createSystemMocks(options: SystemMockOptions = {}) {
       const result = await action((await request.json()) as Record<string, unknown>, request)
       return result instanceof Response ? result : HttpResponse.json({ message: result })
     }),
-    http.get(
-      `${API}/auth/password-policy`,
-      ({ request }) => authorize(request) ?? HttpResponse.json({ minLength: 8 }),
-    ),
+    // 设置密码页面（不登录）也使用
+    http.get(`${API}/auth/password-policy`, () => HttpResponse.json({ minLength: 8 })),
+    http.post(`${API}/auth/password-link/verify`, async ({ request }) => {
+      const { token } = (await request.json()) as { token: string }
+      const found = validPasswordToken(request, token)
+      if ('error' in found) return found.error
+      const { user, entry } = found
+      return HttpResponse.json({
+        username: user.username,
+        name: user.name,
+        purpose: entry.purpose,
+        expiresAt: entry.expiresAt,
+      })
+    }),
+    http.post(`${API}/auth/password-link`, async ({ request }) => {
+      const { token, password } = (await request.json()) as { token: string; password: string }
+      const found = validPasswordToken(request, token)
+      if ('error' in found) return found.error
+      if (password.length < 8) return mockError(request, 'passwordTooShort', 400, 'password')
+      const { user, entry } = found
+      user.password = password
+      user.passwordSet = true
+      user.locked = false
+      entry.usedAt = now()
+      for (const [k, v] of state.passwordTokens)
+        if (v.userId === user.id && !v.usedAt) state.passwordTokens.delete(k)
+      audit(request, {
+        action: 'auth.setPassword',
+        targetType: 'user',
+        targetId: user.id,
+        actor: user,
+      })
+      return new HttpResponse(null, { status: 204 })
+    }),
     http.put(`${API}/auth/password`, async ({ request }) => {
       const user = currentUser(request)
       if (!user) return mockError(request, 'sessionExpired', 401)
@@ -868,14 +958,18 @@ export function createSystemMocks(options: SystemMockOptions = {}) {
     http.post(`${API}/system/users`, async ({ request }) => {
       const denied = authorize(request, 'system:user:edit')
       if (denied) return denied
-      const data = (await request.json()) as Omit<SysUser, 'id' | 'locked' | keyof AuditFields> & {
-        password: string
-      }
+      const data = (await request.json()) as Omit<
+        SysUser,
+        'id' | 'locked' | 'passwordSet' | keyof AuditFields
+      >
       if (state.users.some((u) => u.username.toLowerCase() === data.username.toLowerCase())) {
         return mockError(request, 'usernameExists', 409, 'username')
       }
+      // 不设定初始密码：本人通过设置密码链接设置
       const user = {
         ...data,
+        password: null,
+        passwordSet: false,
         id: newId('u'),
         locked: false,
         lastLoginAt: null,
@@ -890,6 +984,12 @@ export function createSystemMocks(options: SystemMockOptions = {}) {
         after: publicUser(user),
       })
       return HttpResponse.json(publicUser(user), { status: 201 })
+    }),
+    http.get(`${API}/system/users/:id`, ({ params, request }) => {
+      const denied = authorize(request, 'system:user:view')
+      if (denied) return denied
+      const user = state.users.find((u) => u.id === params.id)
+      return user ? HttpResponse.json(publicUser(user)) : mockError(request, 'notFound', 404)
     }),
     http.put(`${API}/system/users/:id`, async ({ params, request }) => {
       const denied = authorize(request, 'system:user:edit')
@@ -910,13 +1010,22 @@ export function createSystemMocks(options: SystemMockOptions = {}) {
       })
       return HttpResponse.json(publicUser(user))
     }),
-    http.put(`${API}/system/users/:id/password`, async ({ params, request }) => {
+    http.post(`${API}/system/users/:id/password-link`, async ({ params, request }) => {
       const denied = authorize(request, 'system:user:edit')
       if (denied) return denied
       const user = state.users.find((u) => u.id === params.id)
       if (!user) return mockError(request, 'notFound', 404)
-      user.password = ((await request.json()) as { password: string }).password
-      return new HttpResponse(null, { status: 204 })
+      const { delivery } = (await request.json()) as { delivery: 'mail' | 'link' }
+      if (delivery === 'mail' && !user.email) return mockError(request, 'userEmailMissing', 400)
+      const issued = issuePasswordLink(user.id)
+      audit(request, { action: 'user.passwordLink', targetType: 'user', targetId: user.id })
+      return HttpResponse.json({
+        delivery,
+        purpose: issued.purpose,
+        url: delivery === 'link' ? issued.url : null,
+        email: delivery === 'mail' ? user.email : null,
+        expiresAt: issued.expiresAt,
+      })
     }),
     http.delete(`${API}/system/users/:id`, ({ params, request }) => {
       const denied = authorize(request, 'system:user:edit')
@@ -1341,6 +1450,8 @@ export function createSystemMocks(options: SystemMockOptions = {}) {
     submitJob,
     notify,
     permissionRecipients,
+    /** 发出设置密码链接（业务系统 mock 中创建账号后测试用），返回令牌与链接 */
+    issuePasswordLink,
     /** 提交申请（返回 201 或错误响应），见 MockApprovalType */
     submitApproval: approvalMocks.submitApproval,
     /** 差し戻し后再申请 */

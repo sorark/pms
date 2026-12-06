@@ -4,7 +4,6 @@ import com.sorark.raku.core.api.PageResult;
 import com.sorark.raku.core.error.ApiException;
 import com.sorark.raku.system.RakuSystemProperties;
 import com.sorark.raku.system.audit.AuditLog;
-import com.sorark.raku.system.user.UserDtos.PasswordResetRequest;
 import com.sorark.raku.system.user.UserDtos.UserCreateRequest;
 import com.sorark.raku.system.user.UserDtos.UserOption;
 import com.sorark.raku.system.user.UserDtos.UserOptionQuery;
@@ -83,14 +82,6 @@ public class UserController {
     public UserResponse update(
             @PathVariable UUID id, @Valid @RequestBody UserUpdateRequest request, @AuthenticationPrincipal Jwt jwt) {
         return service.update(id, request, UUID.fromString(jwt.getSubject()));
-    }
-
-    @PutMapping("/{id}/password")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    @PreAuthorize("hasAuthority('system:user:edit')")
-    @AuditLog(value = "user.resetPassword", target = "user")
-    public void resetPassword(@PathVariable UUID id, @Valid @RequestBody PasswordResetRequest request) {
-        service.resetPassword(id, request.password());
     }
 
     @DeleteMapping("/{id}")

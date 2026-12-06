@@ -37,6 +37,8 @@ export interface SysUser extends AuditFields {
   status: UserStatus
   /** 登录失败过多被临时锁定 */
   locked: boolean
+  /** 是否已设置密码（新建后本人通过设置密码链接设置前为 false，不能登录） */
+  passwordSet: boolean
   lastLoginAt?: string | null
   /** 乐观锁版本号：编辑时原样提交 */
   version: number
@@ -122,14 +124,47 @@ export const userCreateSchema = z.object({
       /^[A-Za-z0-9_.@-]+$/,
       zodMsg('validation.input', () => ({ label: tr('system.user.fields.username') })),
     ),
-  password: passwordField(),
 })
 export type UserCreateValues = z.output<typeof userCreateSchema>
 export type UserUpdateValues = z.output<typeof userUpdateSchema>
 
-export const passwordResetSchema = z.object({
-  password: passwordField(),
-})
+/**
+ * 设置密码链接（新建用户的邀请、重置密码）。链接只能使用一次，有效期见 raku.system.password-link.*
+ * - mail：邮件发给本人（用户需有邮箱）
+ * - link：只在画面上显示这一次，由管理员转交给本人
+ */
+export const PASSWORD_LINK_DELIVERIES = ['mail', 'link'] as const
+export type PasswordLinkDelivery = (typeof PASSWORD_LINK_DELIVERIES)[number]
+/** invite：首次设置 / reset：重置 */
+export type PasswordLinkPurpose = 'invite' | 'reset'
+
+export interface PasswordLinkResponse {
+  delivery: PasswordLinkDelivery
+  purpose: PasswordLinkPurpose
+  /** link 时的链接；后台未配置 base-url 时为路径（/set-password?token=…） */
+  url?: string | null
+  /** mail 时的收件地址 */
+  email?: string | null
+  expiresAt: string
+}
+
+/** 打开设置密码链接时显示的内容（本人确认用） */
+export interface PasswordLinkInfo {
+  username: string
+  name: string
+  purpose: PasswordLinkPurpose
+  expiresAt: string
+}
+
+export const passwordSetSchema = z
+  .object({
+    password: passwordField(),
+    confirm: z.string(),
+  })
+  .refine((v) => v.password === v.confirm, {
+    path: ['confirm'],
+    error: () => tr('system.password.mismatch'),
+  })
 
 export const passwordChangeSchema = z
   .object({

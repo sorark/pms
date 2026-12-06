@@ -17,20 +17,12 @@ import { mapToOptions, type StatusMap } from '../../pro/status-map'
 import { EnumTag, StatusTag } from '../../pro/status-tag'
 import { UpdatedInfo } from '../../pro/updated-info'
 import { Button } from '../../ui/button'
-import {
-  useCreateUser,
-  useRemoveUser,
-  useResetPassword,
-  useRoles,
-  useUpdateUser,
-  useUsers,
-} from '../api'
-import { usePasswordPolicy } from '../password-policy'
+import { useCreateUser, useRemoveUser, useRoles, useUpdateUser, useUsers } from '../api'
+import { PasswordLinkDialog } from '../password-link-dialog'
 import { CheckboxList } from '../components'
 import { SYSTEM_PERMISSIONS } from '../permissions'
 import {
   USER_STATUSES,
-  passwordResetSchema,
   userCreateSchema,
   userUpdateSchema,
   type AssignedRole,
@@ -64,12 +56,11 @@ export function UsersPage() {
   const create = useCreateUser()
   const update = useUpdateUser()
   const remove = useRemoveUser()
-  const resetPassword = useResetPassword()
-  usePasswordPolicy()
 
   /** null = 关闭；'new' = 新建；SysUser = 编辑 */
   const [editing, setEditing] = useState<SysUser | 'new' | null>(null)
-  const [resetting, setResetting] = useState<SysUser | null>(null)
+  /** 设置密码链接：重置，或新建后（justCreated） */
+  const [linking, setLinking] = useState<{ user: SysUser; justCreated?: boolean } | null>(null)
 
   const setSearch = (patch: Partial<UserSearch>) =>
     navigate({
@@ -147,7 +138,6 @@ export function UsersPage() {
   ]
   const createFields: FieldConfig<z.input<typeof userCreateSchema>>[] = [
     { name: 'username', label: f('username') },
-    { name: 'password', label: f('password'), type: 'password' },
     ...(commonFields as FieldConfig<z.input<typeof userCreateSchema>>[]),
   ]
 
@@ -186,6 +176,11 @@ export function UsersPage() {
         <div className="flex gap-1">
           <EnumTag value={row.original.status} map={statusMap} />
           {row.original.locked && <StatusTag color="warning">{t('system.user.locked')}</StatusTag>}
+          {!row.original.passwordSet && (
+            <span title={t('system.user.passwordNotSetHint')}>
+              <StatusTag color="default">{t('system.user.passwordNotSet')}</StatusTag>
+            </span>
+          )}
         </div>
       ),
     },
@@ -233,8 +228,12 @@ export function UsersPage() {
             <Button
               variant="ghost"
               size="icon-sm"
-              aria-label={t('system.user.resetPassword')}
-              onClick={() => setResetting(row.original)}
+              aria-label={t(
+                row.original.passwordSet
+                  ? 'system.user.passwordLink.reset'
+                  : 'system.user.passwordLink.invite',
+              )}
+              onClick={() => setLinking({ user: row.original })}
             >
               <KeyRoundIcon />
             </Button>
@@ -313,14 +312,17 @@ export function UsersPage() {
           widthClassName="sm:max-w-2xl"
           defaultValues={{
             username: '',
-            password: '',
             name: '',
             email: '',
             phone: '',
             roleIds: [],
             status: 'active',
           }}
-          onSubmit={(values) => create.mutateAsync(values)}
+          onSubmit={async (values) => {
+            // 新建后接着发设置密码链接（邀请）
+            const user = await create.mutateAsync(values)
+            setLinking({ user, justCreated: true })
+          }}
         />
       )}
       {editingUser && (
@@ -346,16 +348,10 @@ export function UsersPage() {
           }
         />
       )}
-      <ModalForm
-        title={resetting ? t('system.user.resetPasswordTitle', { name: resetting.name }) : ''}
-        open={resetting !== null}
-        onOpenChange={(o) => !o && setResetting(null)}
-        schema={passwordResetSchema}
-        fields={[{ name: 'password', label: t('system.password.new'), type: 'password' }]}
-        defaultValues={{ password: '' }}
-        onSubmit={(values) =>
-          resetPassword.mutateAsync({ id: resetting!.id, password: values.password })
-        }
+      <PasswordLinkDialog
+        user={linking?.user ?? null}
+        justCreated={linking?.justCreated}
+        onClose={() => setLinking(null)}
       />
     </PageContainer>
   )
@@ -363,7 +359,6 @@ export function UsersPage() {
 
 const fieldKeys = {
   username: 'system.user.fields.username',
-  password: 'system.user.fields.password',
   name: 'system.user.fields.name',
   email: 'system.user.fields.email',
   phone: 'system.user.fields.phone',

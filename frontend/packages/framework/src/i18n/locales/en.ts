@@ -312,6 +312,16 @@ const en = {
     password: 'Password',
     login: 'Sign in',
     welcome: 'Welcome back, {{name}}',
+    setPassword: {
+      inviteTitle: 'Set your password',
+      resetTitle: 'Reset your password',
+      account: 'Account: {{username}} ({{name}})',
+      expires: 'This link expires at {{expiresAt}} and can be used only once.',
+      submit: 'Set password',
+      success: 'Your password has been set. Sign in with your new password.',
+      invalid: 'This link cannot be used',
+      toLogin: 'Go to sign in',
+    },
   },
   system: {
     menu: {
@@ -332,15 +342,35 @@ const en = {
       autoRoleSource: 'Source: {{source}}',
       editTitle: 'Edit user "{{name}}"',
       deleteConfirm: 'Delete user "{{name}}"?',
-      resetPassword: 'Reset password',
-      resetPasswordTitle: 'Reset password for "{{name}}"',
-      resetSuccess: 'Password has been reset',
       keyword: 'Keyword',
       keywordPlaceholder: 'Username / name / email',
       locked: 'Locked',
+      passwordNotSet: 'No password',
+      passwordNotSetHint:
+        'The user can sign in after setting a password with the set-password link',
+      passwordLink: {
+        invite: 'Send set-password link',
+        reset: 'Reset password',
+        inviteTitle: 'Set-password link for "{{name}}"',
+        resetTitle: 'Reset password for "{{name}}"',
+        inviteDescription:
+          'The user opens the link and sets their own password. They cannot sign in until then.',
+        resetDescription:
+          'The user opens the link and sets a new password. Earlier unused links stop working. The current password keeps working until a new one is set.',
+        created: 'User "{{name}}" has been created. Send them a set-password link.',
+        mail: 'Email to {{email}}',
+        link: 'Create link',
+        noEmail: 'This user has no email address. Create a link and pass it to them securely.',
+        later: 'Later',
+        mailSent: 'Sent to {{email}}. The link expires at {{expiresAt}}.',
+        linkShown:
+          'This link is shown only once. Pass it to the user securely (not in a group chat). It expires at {{expiresAt}}.',
+        linkLabel: 'Set-password link',
+        copy: 'Copy',
+        copied: 'Copied',
+      },
       fields: {
         username: 'Username',
-        password: 'Initial password',
         name: 'Name',
         email: 'Email',
         phone: 'Phone',

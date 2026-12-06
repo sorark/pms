@@ -23,6 +23,7 @@ import org.springframework.util.unit.DataSize;
  * @param mail 发送邮件（SMTP 服务器由 spring.mail.* 配置）
  * @param baseUrl 前端的网址（如 https://pms.example.com），用于邮件中的画面链接；为空时邮件不带链接
  * @param notification 系统内通知
+ * @param passwordLink 设置密码链接（新建用户的邀请、重置密码）
  */
 @ConfigurationProperties("raku.system")
 public record RakuSystemProperties(
@@ -36,7 +37,8 @@ public record RakuSystemProperties(
         @DefaultValue Job job,
         @DefaultValue Mail mail,
         String baseUrl,
-        @DefaultValue Notification notification) {
+        @DefaultValue Notification notification,
+        @DefaultValue PasswordLink passwordLink) {
 
     public ZoneId zone() {
         return timeZone != null ? timeZone : ZoneId.systemDefault();
@@ -96,6 +98,16 @@ public record RakuSystemProperties(
      * @param maxAttempts 发送失败（连接 SMTP 失败等）时最多尝试几次
      */
     public record Mail(String from, @DefaultValue("3") int maxAttempts) {}
+
+    /**
+     * 设置密码链接的有效期。
+     *
+     * @param inviteTtl 新建用户的邀请链接
+     * @param resetTtl 重置密码的链接
+     */
+    public record PasswordLink(
+            @DefaultValue("72h") Duration inviteTtl,
+            @DefaultValue("24h") Duration resetTtl) {}
 
     /**
      * @param retention 通知保存多久，过期的由定时任务删除（已读、未读都删除）

@@ -3,13 +3,25 @@ import { useAuthStore } from '@sorark/raku/core'
 import { customersApi } from '@/services/customers'
 
 describe('customersApi（MSW）', () => {
-  it('未登录返回 401：清空登录态并触发跳转', async () => {
+  it('登录已失效返回 401：清空登录态并触发跳转；未登录时（公开页面）不跳转', async () => {
     const onUnauthorized = vi.fn()
     setUnauthorizedHandler(onUnauthorized)
+    useAuthStore.getState().setAuth('mock-token-u-expired', {
+      id: 'u-expired',
+      username: 'expired',
+      name: '已失效',
+      roles: [],
+      permissions: [],
+    })
     await expect(customersApi.list({ page: 1, pageSize: 10 })).rejects.toMatchObject({
       status: 401,
     } satisfies Partial<ApiError>)
     expect(useAuthStore.getState().token).toBeNull()
+    expect(onUnauthorized).toHaveBeenCalledTimes(1)
+
+    await expect(customersApi.list({ page: 1, pageSize: 10 })).rejects.toMatchObject({
+      status: 401,
+    } satisfies Partial<ApiError>)
     expect(onUnauthorized).toHaveBeenCalledTimes(1)
   })
 
