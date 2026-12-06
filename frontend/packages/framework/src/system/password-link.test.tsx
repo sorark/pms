@@ -94,8 +94,13 @@ describe('设置密码链接', () => {
   it('本人打开链接设置密码后可以登录；链接只能用一次', async () => {
     const { token } = system.issuePasswordLink('u-newbie')
     renderAt('/', () => <SetPasswordPage title="测试系统" token={token} />)
-    expect(await screen.findByText('账号：newbie（新人）')).toBeVisible()
-    expect(screen.getByText('设置密码', { selector: '[data-slot=card-title]' })).toBeVisible()
+    const account = await screen.findByTestId('set-password-account')
+    expect(account).toHaveTextContent('newbie')
+    expect(account).toHaveTextContent('新人')
+    // 标题与登录页相同（系统名称），说明为用途；显示密码规则
+    expect(screen.getByText('测试系统', { selector: '[data-slot=card-title]' })).toBeVisible()
+    expect(screen.getByText('请为你的账号设置密码')).toBeVisible()
+    expect(await screen.findByText('8 位以上')).toBeVisible()
 
     await userEvent.type(screen.getByLabelText('新密码'), 'short')
     await userEvent.type(screen.getByLabelText('确认新密码'), 'short')

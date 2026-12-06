@@ -38,7 +38,7 @@ export interface SetPasswordPageProps {
  */
 export function SetPasswordPage({ title, logo, token }: SetPasswordPageProps) {
   const { t } = useTranslation()
-  usePasswordPolicy()
+  const { data: policy } = usePasswordPolicy()
   const info = useQuery({
     queryKey: ['password-link', token],
     queryFn: () => passwordLinkApi.verify(token!),
@@ -68,17 +68,21 @@ export function SetPasswordPage({ title, logo, token }: SetPasswordPageProps) {
   if (submit.isSuccess) {
     body = (
       <div className="space-y-4 text-center" role="status">
-        <CircleCheckIcon className="mx-auto size-8 text-success" />
-        <p className="text-sm">{t('auth.setPassword.success')}</p>
+        <div className="space-y-2">
+          <CircleCheckIcon className="mx-auto size-8 text-success" />
+          <p className="text-sm">{t('auth.setPassword.success')}</p>
+        </div>
         {toLogin}
       </div>
     )
   } else if (error !== null) {
     body = (
       <div className="space-y-4 text-center" role="alert">
-        <CircleAlertIcon className="mx-auto size-8 text-destructive" />
-        <p className="font-medium">{t('auth.setPassword.invalid')}</p>
-        {error && <p className="text-sm text-muted-foreground">{error}</p>}
+        <div className="space-y-2">
+          <CircleAlertIcon className="mx-auto size-8 text-destructive" />
+          <p className="font-medium">{t('auth.setPassword.invalid')}</p>
+          {error && <p className="text-sm text-muted-foreground">{error}</p>}
+        </div>
         {toLogin}
       </div>
     )
@@ -87,17 +91,17 @@ export function SetPasswordPage({ title, logo, token }: SetPasswordPageProps) {
   } else {
     body = (
       <div className="space-y-4">
-        <div className="space-y-1 text-sm">
-          <p className="font-medium" data-testid="set-password-account">
-            {t('auth.setPassword.account', {
-              username: info.data.username,
-              name: info.data.name,
-            })}
-          </p>
-          <p className="text-muted-foreground">
-            {t('auth.setPassword.expires', { expiresAt: formatDateTime(info.data.expiresAt) })}
-          </p>
-        </div>
+        {/* 本人确认：要设置密码的账号 */}
+        <dl
+          className="rounded-md border bg-muted/50 px-3 py-2 text-sm"
+          data-testid="set-password-account"
+        >
+          <dt className="text-xs text-muted-foreground">{t('auth.setPassword.account')}</dt>
+          <dd className="mt-0.5 flex flex-wrap items-baseline gap-x-2">
+            <span className="font-medium">{info.data.username}</span>
+            <span className="text-muted-foreground">{info.data.name}</span>
+          </dd>
+        </dl>
         <SchemaForm
           schema={passwordSetSchema}
           requiredMark={false}
@@ -107,6 +111,9 @@ export function SetPasswordPage({ title, logo, token }: SetPasswordPageProps) {
               name: 'password',
               label: t('system.password.new'),
               type: 'password',
+              description: policy
+                ? t('auth.setPassword.rule', { count: policy.minLength })
+                : undefined,
             },
             {
               name: 'confirm',
@@ -121,9 +128,15 @@ export function SetPasswordPage({ title, logo, token }: SetPasswordPageProps) {
             </Button>
           )}
         />
+        <p className="text-center text-xs text-muted-foreground">
+          {t('auth.setPassword.expires', { expiresAt: formatDateTime(info.data.expiresAt) })}
+        </p>
       </div>
     )
   }
+
+  // 标题与登录页相同（系统名称）；说明只在输入画面显示用途
+  const hint = info.data && !submit.isSuccess && error === null ? info.data.purpose : null
 
   return (
     <div className="relative flex min-h-svh items-center justify-center bg-muted/40 p-4">
@@ -133,12 +146,8 @@ export function SetPasswordPage({ title, logo, token }: SetPasswordPageProps) {
       <Card className="w-full max-w-sm">
         <CardHeader className="text-center">
           {logo ?? <BoxIcon className="mx-auto size-10 text-primary" />}
-          <CardTitle className="text-xl">
-            {info.data?.purpose === 'reset'
-              ? t('auth.setPassword.resetTitle')
-              : t('auth.setPassword.inviteTitle')}
-          </CardTitle>
-          <CardDescription>{title}</CardDescription>
+          <CardTitle className="text-xl">{title}</CardTitle>
+          {hint && <CardDescription>{t(`auth.setPassword.${hint}Hint`)}</CardDescription>}
         </CardHeader>
         <CardContent>{body}</CardContent>
       </Card>
