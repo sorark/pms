@@ -54,7 +54,7 @@ describe('社員情報変更申請（mock）', () => {
       bankCode: '0005',
       bankName: '三菱ＵＦＪ銀行',
       branchCode: '135',
-      branchName: '渋谷支店',
+      branchName: '渋谷',
       accountType: 'ordinary',
       accountNumber: '765',
       accountHolder: 'たなか　ｹﾝﾀ',
@@ -69,14 +69,16 @@ describe('社員情報変更申請（mock）', () => {
     })
     await approvalsApi.act(request.id, 'return', {
       version: detail.request.version,
-      comment: '支店名を確認してください',
+      comment: '支店を確認してください',
     })
 
     loginAs('viewer')
     detail = await approvalsApi.detail(request.id)
+    // 支店名はマスタの名称になる
     await changeRequestApi.resubmit('bankAccount', request.id, detail.request.version, {
       ...data,
-      branchName: '渋谷駅前支店',
+      branchCode: '001',
+      branchName: 'x',
     })
 
     loginAs('keiri')
@@ -86,7 +88,8 @@ describe('社員情報変更申請（mock）', () => {
     loginAs('viewer')
     expect(await meApi.bankAccount()).toMatchObject({
       accountNumber: '0000765',
-      branchName: '渋谷駅前支店',
+      branchCode: '001',
+      branchName: '本店',
     })
   })
 })

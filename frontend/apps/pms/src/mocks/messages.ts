@@ -5,6 +5,16 @@ export const MESSAGES = {
     ja: '振込口座が登録されていません',
     en: 'No bank account is registered',
   },
+  bankNotFound: {
+    'zh-CN': '该金融机构代码不存在',
+    ja: 'この金融機関コードは存在しません',
+    en: 'This financial institution code does not exist',
+  },
+  branchNotFound: {
+    'zh-CN': '所选金融机构没有该支店',
+    ja: '選択した金融機関にこの支店はありません',
+    en: 'This branch does not exist at the selected financial institution',
+  },
   codeExists: {
     'zh-CN': '该编码已被使用',
     ja: 'このコードは既に使用されています',

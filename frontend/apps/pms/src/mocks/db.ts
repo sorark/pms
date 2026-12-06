@@ -575,12 +575,12 @@ function seed() {
       }
     },
   )
-  // 振込口座：先頭の 6 人（与后台演示数据相同）
+  // 振込口座：先頭の 6 人（与后台演示数据相同，名称は金融機関マスタと同じ）
   const banks: [string, string, string, string][] = [
     ['0001', 'みずほ銀行', '001', '東京営業部'],
-    ['0005', '三菱ＵＦＪ銀行', '135', '渋谷支店'],
-    ['0009', '三井住友銀行', '220', '新宿支店'],
-    ['9900', 'ゆうちょ銀行', '018', '〇一八店'],
+    ['0005', '三菱ＵＦＪ銀行', '135', '渋谷'],
+    ['0009', '三井住友銀行', '220', '神田駅前'],
+    ['9900', 'ゆうちょ銀行', '018', '〇一八'],
   ]
   const bankAccounts: BankAccount[] = employees.slice(0, 6).map((e, i) => {
     const [bankCode, bankName, branchCode, branchName] = banks[i % banks.length]

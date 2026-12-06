@@ -1,11 +1,12 @@
 import { useTranslation } from 'react-i18next'
-import type { FieldConfig } from '@sorark/raku/pro'
+import { OptionLabel, type FieldConfig } from '@sorark/raku/pro'
 import {
   BANK_ACCOUNT_TYPES,
   toAccountHolder,
   type BankAccountFormInput,
   type BankAccountType,
 } from '@/types/bank-account'
+import { BankSelect, BranchSelect } from './bank-select'
 
 type BankFieldKey =
   | 'bank'
@@ -27,20 +28,23 @@ export function useBankAccountLabels() {
       ? t(`bankAccount.types.${v as BankAccountType}`)
       : v
   const fields: FieldConfig<BankAccountFormInput>[] = [
+    // 金融機関・支店はマスタから選ぶ。名称（bankName / branchName）は選んだときに設定される
     {
       name: 'bankCode',
-      label: f('bankCode'),
-      placeholder: '0001',
+      label: f('bank'),
+      required: true,
       description: t('bankAccount.hints.bankCode'),
+      render: (field) => <BankSelect field={field} />,
+      preview: (_, v) => <OptionLabel code={v.bankCode} label={v.bankName} />,
     },
-    { name: 'bankName', label: f('bankName') },
     {
       name: 'branchCode',
-      label: f('branchCode'),
-      placeholder: '001',
+      label: f('branch'),
+      required: true,
       description: t('bankAccount.hints.branchCode'),
+      render: (field) => <BranchSelect field={field} />,
+      preview: (_, v) => <OptionLabel code={v.branchCode} label={v.branchName} />,
     },
-    { name: 'branchName', label: f('branchName') },
     {
       name: 'accountType',
       label: f('accountType'),

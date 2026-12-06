@@ -15,6 +15,7 @@ import type { Position, PositionFormValues } from '@/types/position'
 import { bankSnapshot, db, employeeStatus, profileSnapshot, sameValues, system } from '@/mocks/db'
 import { MESSAGES } from '@/mocks/messages'
 import { roleRuleHandlers } from '@/mocks/role-rule-handlers'
+import { bankHandlers, bankNames } from '@/mocks/bank-handlers'
 
 const API = '*/api'
 
@@ -280,6 +281,7 @@ export const handlers = [
   }),
 
   ...roleRuleHandlers,
+  ...bankHandlers,
 
   // ---------- 社員 ----------
   http.get(`${API}/employees`, async ({ request }) => {
@@ -463,6 +465,8 @@ export const handlers = [
     const employee = db.employees.find((e) => e.id === params.id)
     if (!employee) return mockError(request, MESSAGES.employeeNotFound, 404)
     const data = (await request.json()) as BankAccountFormValues
+    const names = bankNames(request, data.bankCode, data.branchCode)
+    if (names instanceof Response) return names
     const idx = db.bankAccounts.findIndex((a) => a.employeeId === employee.id)
     const before = idx < 0 ? undefined : db.bankAccounts[idx]
     // 登録（version なし）・変更（version あり）。食い違いは 409（与后台相同）
@@ -476,6 +480,7 @@ export const handlers = [
     const account = {
       ...(before ?? { id: newId('ba'), employeeId: employee.id, ...system.created(request) }),
       ...data,
+      ...names,
       accountNumber: data.accountNumber.padStart(7, '0'),
       version: before ? before.version + 1 : 0,
       ...system.touched(request),
@@ -665,9 +670,12 @@ async function bankAccountRequest(request: Request) {
   const employee = myEmployee(request)
   if (!employee) return mockError(request, MESSAGES.myEmployeeNotFound, 404)
   const body = (await request.json()) as BankAccountChangeValues
+  const names = bankNames(request, body.bankCode, body.branchCode)
+  if (names instanceof Response) return names
   const payload = {
     employeeId: employee.id,
     ...body,
+    ...names,
     accountNumber: body.accountNumber.padStart(7, '0'),
     reason: body.reason ?? null,
   }

@@ -183,8 +183,11 @@ const zhCN = {
       accountHolder: '口座名义（片假名）',
     },
     hints: {
-      bankCode: '4 位数字，如 0001（みずほ銀行）',
-      branchCode: '3 位数字。ゆうちょ銀行请输入振込用的店号',
+      bankCode: '可按代码、名称、假名或罗马字搜索',
+      branchCode: 'ゆうちょ銀行请选择振込用的店号（如 〇一八）',
+      bankPlaceholder: '选择金融机构',
+      branchPlaceholder: '选择支店',
+      selectBankFirst: '请先选择金融机构',
       accountNumber: '不足 7 位时前面自动补 0',
       accountHolder: '与存折上的片假名名义一致。平假名、半角片假名、小写字母会自动转换',
     },

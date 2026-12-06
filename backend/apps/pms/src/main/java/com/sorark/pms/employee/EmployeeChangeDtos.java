@@ -1,5 +1,6 @@
 package com.sorark.pms.employee;
 
+import com.sorark.pms.bank.BankMaster;
 import com.sorark.pms.employee.BankAccountDtos.BankAccountRequest;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotBlank;
@@ -154,10 +155,12 @@ public final class EmployeeChangeDtos {
             @Schema(nullable = true) @Size(max = 500, message = "{validation.size}")
             String reason) {
 
-        BankAccountChange toChange(UUID employeeId) {
+        /** 金融機関名・支店名はマスタの名称にする（コードがマスタにない場合は 400） */
+        BankAccountChange toChange(UUID employeeId, BankMaster banks) {
             var a = new BankAccountRequest(
                             bankCode, bankName, branchCode, branchName, accountType, accountNumber, accountHolder, null)
                     .normalized();
+            a = a.withNames(banks.names(a.bankCode(), a.branchCode()));
             return new BankAccountChange(
                     employeeId,
                     a.bankCode(),

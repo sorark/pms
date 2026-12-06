@@ -28,19 +28,13 @@ const digits = (pattern: RegExp, message: Parameters<typeof zodMsg>[0]) =>
     .min(1, zodMsg('validation.required'))
     .regex(pattern, zodMsg(message))
 
-const text = (max: number) =>
-  z
-    .string()
-    .trim()
-    .min(1, zodMsg('validation.required'))
-    .max(max, zodMsg('validation.maxLength', { count: max }))
-
 /** 登録 / 変更フォーム。规则与后台 BankAccountRequest 一致 */
 export const bankAccountFormSchema = z.object({
   bankCode: digits(/^\d{4}$/, 'bankAccount.rules.bankCode'),
-  bankName: text(50),
+  /** 金融機関・支店の名称：マスタから選んだときに設定される（入力欄はなく、后台もマスタの名称で保存する） */
+  bankName: z.string(),
   branchCode: digits(/^\d{3}$/, 'bankAccount.rules.branchCode'),
-  branchName: text(50),
+  branchName: z.string(),
   accountType: z.enum(
     BANK_ACCOUNT_TYPES,
     zodMsg('validation.select', () => ({ label: tr('bankAccount.fields.accountType') })),

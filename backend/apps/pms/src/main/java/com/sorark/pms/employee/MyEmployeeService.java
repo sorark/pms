@@ -1,6 +1,7 @@
 package com.sorark.pms.employee;
 
 import com.sorark.pms.PmsPermissions;
+import com.sorark.pms.bank.BankMaster;
 import com.sorark.pms.dept.DeptRepository;
 import com.sorark.pms.employee.BankAccountDtos.BankAccountResponse;
 import com.sorark.pms.employee.EmployeeChangeDtos.BankAccountChangeRequest;
@@ -46,6 +47,7 @@ public class MyEmployeeService {
     private final ApprovalService approvals;
     private final RakuSystemProperties system;
     private final Clock clock;
+    private final BankMaster banks;
 
     public MyEmployeeService(
             EmployeeRepository repository,
@@ -56,7 +58,9 @@ public class MyEmployeeService {
             PermissionHolders holders,
             ApprovalService approvals,
             RakuSystemProperties system,
-            Clock clock) {
+            Clock clock,
+            BankMaster banks) {
+        this.banks = banks;
         this.repository = repository;
         this.depts = depts;
         this.positions = positions;
@@ -116,12 +120,12 @@ public class MyEmployeeService {
     @Transactional
     public ApprovalResponse submitBankAccount(UUID userId, BankAccountChangeRequest request) {
         return approvals.submit(
-                BankAccountChangeApproval.TYPE, request.toChange(find(userId).getId()));
+                BankAccountChangeApproval.TYPE, request.toChange(find(userId).getId(), banks));
     }
 
     @Transactional
     public ApprovalResponse resubmitBankAccount(UUID userId, UUID id, long version, BankAccountChangeRequest request) {
-        return approvals.resubmit(id, version, request.toChange(find(userId).getId()));
+        return approvals.resubmit(id, version, request.toChange(find(userId).getId(), banks));
     }
 
     private Employee find(UUID userId) {
