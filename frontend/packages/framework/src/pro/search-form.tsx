@@ -1,5 +1,6 @@
+import { QueryClientContext } from '@tanstack/react-query'
 import { RotateCcwIcon, SearchIcon, SlidersHorizontalIcon } from 'lucide-react'
-import { useState, type FormEvent } from 'react'
+import { useContext, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '../ui/button'
 import { Input } from '../ui/input'
@@ -23,6 +24,14 @@ export interface SearchField {
 }
 
 type Values = Record<string, string | undefined>
+
+/** 比较筛选条件用：去掉空值、按名称排序 */
+const conditionKey = (v: Values) =>
+  JSON.stringify(
+    Object.entries(v)
+      .filter(([, x]) => x !== undefined && x !== '')
+      .sort(([a], [b]) => a.localeCompare(b)),
+  )
 
 interface SearchFormProps {
   fields: SearchField[]
@@ -51,6 +60,8 @@ export function SearchForm({
   aiSearch,
 }: SearchFormProps) {
   const { t } = useTranslation()
+  // 没有 QueryClientProvider 时（单独使用控件）不处理缓存
+  const queryClient = useContext(QueryClientContext)
   const mobile = useIsMobile()
   const [sheetOpen, setSheetOpen] = useState(false)
   const [draft, setDraft] = useState<Values>(values)
@@ -62,12 +73,23 @@ export function SearchForm({
     setDraft(values)
   }
 
+  /**
+   * 点「查询」总是取最新数据：条件不变时 URL 与 queryKey 都不变，缓存未过期（staleTime）时不会发请求，
+   * 看起来像没有反应。所以先让缓存失效：条件相同时立即重新取得画面上的数据，
+   * 条件变化时只标记为过期（切换到的条件即使有缓存也重新取得，不重复取得旧条件的数据）
+   */
+  const search = (next: Values) => {
+    const same = conditionKey(next) === conditionKey(values)
+    void queryClient?.invalidateQueries({ refetchType: same ? 'active' : 'none' })
+    onSearch(next)
+  }
+
   const set = (name: string, v?: string) => setDraft((d) => ({ ...d, [name]: v || undefined }))
 
   const submit = (e: FormEvent) => {
     e.preventDefault()
     setSheetOpen(false)
-    onSearch(draft)
+    search(draft)
   }
 
   const reset = () => {
@@ -75,7 +97,7 @@ export function SearchForm({
     setDraft(empty)
     setSheetOpen(false)
     if (onReset) onReset()
-    else onSearch(empty)
+    else search(empty)
   }
 
   const ai = aiSearch ? (
@@ -84,7 +106,7 @@ export function SearchForm({
       context={typeof aiSearch === 'object' ? aiSearch.context : undefined}
       onApply={(v) => {
         setDraft(v)
-        onSearch(v)
+        search(v)
       }}
     />
   ) : null
