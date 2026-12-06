@@ -656,3 +656,20 @@ test('AI 助手：询问画面，点击回答中的链接打开该画面', async
   await panel.getByRole('button', { name: '新对话' }).click()
   await expect(panel.getByText('客户管理在哪里？')).toBeHidden()
 })
+
+test('AI 筛选：用一句话设定筛选条件并查询', async ({ page }) => {
+  await login(page)
+  await nav(page).getByRole('button', { name: '业务示例' }).click()
+  await page.getByRole('link', { name: '客户管理' }).click()
+  const input = page.getByRole('textbox', { name: '用一句话描述要找的数据' })
+  await input.fill('已停止的重点客户')
+  await input.press('Enter')
+
+  await expect(page).toHaveURL(/level=key/)
+  await expect(page).toHaveURL(/status=inactive/)
+  await expect(page.getByRole('status')).toContainText('等级：重点客户')
+  await expect(page.getByRole('combobox', { name: '状态' })).toContainText('已停止')
+  const rows = page.getByRole('row')
+  await expect(rows.nth(1)).toContainText('重点客户')
+  await expect(rows.nth(1)).toContainText('已停止')
+})

@@ -10,6 +10,7 @@ import { DatePicker } from './date-picker'
 import { OptionSelect } from './option-select'
 import { OptionCombobox } from './option-combobox'
 import type { Option, RemoteOptions } from './schema-form/types'
+import { AiSearchBar } from './ai-search'
 
 export interface SearchField {
   name: string
@@ -30,13 +31,25 @@ interface SearchFormProps {
   onSearch: (values: Values) => void
   onReset?: () => void
   className?: string
+  /**
+   * 「AI 筛选」：用一句话（如「停用的重点客户」）设定筛选条件并查询（后台未启用 AI 或没有权限
+   * system:ai:use 时不显示）。context 为列表的说明（如「客户」）
+   */
+  aiSearch?: boolean | { context?: string }
 }
 
 /**
  * 列表页筛选栏。值由外部控制，推荐与路由 search params 双向绑定。
  * 手机上只显示第一个文本框和「筛选」按钮，其他条件放在从底部弹出的面板中。
  */
-export function SearchForm({ fields, values = {}, onSearch, onReset, className }: SearchFormProps) {
+export function SearchForm({
+  fields,
+  values = {},
+  onSearch,
+  onReset,
+  className,
+  aiSearch,
+}: SearchFormProps) {
   const { t } = useTranslation()
   const mobile = useIsMobile()
   const [sheetOpen, setSheetOpen] = useState(false)
@@ -64,6 +77,17 @@ export function SearchForm({ fields, values = {}, onSearch, onReset, className }
     if (onReset) onReset()
     else onSearch(empty)
   }
+
+  const ai = aiSearch ? (
+    <AiSearchBar
+      fields={fields}
+      context={typeof aiSearch === 'object' ? aiSearch.context : undefined}
+      onApply={(v) => {
+        setDraft(v)
+        onSearch(v)
+      }}
+    />
+  ) : null
 
   const renderField = (f: SearchField) => (
     <label key={f.name} className="grid w-full gap-1.5 text-sm sm:w-52">
@@ -121,6 +145,7 @@ export function SearchForm({ fields, values = {}, onSearch, onReset, className }
     const active = rest.filter((f) => values[f.name]).length
     return (
       <>
+        {ai && <div className="mb-2">{ai}</div>}
         <form role="search" onSubmit={submit} className={cn('flex gap-2', className)}>
           {primary && (
             <Input
@@ -179,14 +204,25 @@ export function SearchForm({ fields, values = {}, onSearch, onReset, className }
     )
   }
 
-  return (
+  const form = (
     <form
       role="search"
       onSubmit={submit}
-      className={cn('flex flex-wrap items-end gap-3 rounded-lg border bg-card p-4', className)}
+      className={cn(
+        'flex flex-wrap items-end gap-3',
+        !ai && 'rounded-lg border bg-card p-4',
+        !ai && className,
+      )}
     >
       {fields.map(renderField)}
       {buttons}
     </form>
+  )
+  if (!ai) return form
+  return (
+    <div className={cn('grid gap-3 rounded-lg border bg-card p-4', className)}>
+      {ai}
+      {form}
+    </div>
   )
 }

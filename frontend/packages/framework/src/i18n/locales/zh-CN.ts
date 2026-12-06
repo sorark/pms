@@ -77,6 +77,15 @@ const zhCN = {
     /** 项目名之间的分隔 */
     separator: '、',
     nothing: '没有找到可以填入的内容',
+    /** 自然语言筛选（SearchForm 的 aiSearch） */
+    search: {
+      condition: '{{label}}：{{value}}',
+      label: '用一句话描述要找的数据',
+      placeholder: '用一句话描述要找的数据，如：停用的重点客户',
+      button: 'AI 筛选',
+      applied: '已按以下条件筛选：{{conditions}}',
+      nothing: '没有读取到筛选条件，请换一种说法',
+    },
     /** AI 助手（对话） */
     chat: {
       title: 'AI 助手',

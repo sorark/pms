@@ -88,3 +88,25 @@ export function screenGuideChat(
   const asksScreens = /画面|screen/i.test(question)
   return [asksScreens ? text.list : text.none, ...screens.map(link)].join('\n')
 }
+
+/**
+ * mock 模式下代替 AI 筛选的简单读取（createSystemMocks 的 aiSearch 用）：
+ * 文中出现选项名称（如「停用」「重点客户」）时设定该下拉项目。只用于演示和测试，不是真正的 AI。
+ */
+export function optionLabelSearch({
+  fields,
+  text = '',
+}: AiFormFillRequest): Record<string, string> {
+  const q = text.toLowerCase()
+  const out: Record<string, string> = {}
+  for (const f of fields) {
+    if (f.kind !== 'select') continue
+    // 长的名称优先（避免「启用」匹配到「不启用」之类的一部分）
+    const options = [...(f.options ?? [])].sort(
+      (a, b) => (b.label ?? b.value).length - (a.label ?? a.value).length,
+    )
+    const hit = options.find((o) => q.includes((o.label ?? o.value).toLowerCase()))
+    if (hit) out[f.name] = hit.value
+  }
+  return out
+}

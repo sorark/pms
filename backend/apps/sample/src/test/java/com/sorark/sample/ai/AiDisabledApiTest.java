@@ -20,7 +20,8 @@ class AiDisabledApiTest extends ApiTestSupport {
         mvc.perform(get("/api/ai/settings").header("Authorization", token))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.formFill").value(false))
-                .andExpect(jsonPath("$.chat").value(false));
+                .andExpect(jsonPath("$.chat").value(false))
+                .andExpect(jsonPath("$.search").value(false));
 
         var body = "{\"fields\":[{\"name\":\"name\",\"kind\":\"text\"}],\"text\":\"x\"}";
         mvc.perform(multipart("/api/ai/form-fill")

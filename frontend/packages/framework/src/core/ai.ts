@@ -7,6 +7,8 @@ export interface AiSettings {
   formFill: boolean
   /** 对话（AI 助手） */
   chat: boolean
+  /** 自然语言筛选 */
+  search: boolean
 }
 
 /** 要填写的项目的值的种类（与后台 FormFillDtos.FieldKind 对应） */
@@ -71,6 +73,9 @@ export const aiApi = {
     if (file) body.append('file', file)
     return http.post<AiFormFillResponse>('/ai/form-fill', undefined, { body, timeout: AI_TIMEOUT })
   },
+  /** 自然语言筛选：从一句话读取列表的筛选条件（项目名 → 值）。只返回条件，不查询数据 */
+  search: (request: AiFormFillRequest) =>
+    http.post<AiFormFillResponse>('/ai/search', request, { timeout: AI_TIMEOUT }),
   /** 对话：回答关于系统中数据的问题（只能查询）。对话不保存在服务器 */
   chat: (request: AiChatRequest) =>
     http.post<AiChatResponse>('/ai/chat', request, { timeout: AI_TIMEOUT, showError: false }),
@@ -84,5 +89,9 @@ export function useAiSettings(): AiSettings {
     staleTime: Infinity,
     retry: false,
   })
-  return { formFill: data?.formFill ?? false, chat: data?.chat ?? false }
+  return {
+    formFill: data?.formFill ?? false,
+    chat: data?.chat ?? false,
+    search: data?.search ?? false,
+  }
 }

@@ -75,12 +75,19 @@ export interface SystemMockOptions {
     request: AiChatRequest,
     lang: Lang,
   ) => string | AiChatResponse | Promise<string | AiChatResponse>
+  /**
+   * AI 筛选（与后台 /api/ai/search 对应）：返回读取到的条件（项目名 → 值）。设置后 SearchForm 显示「AI 筛选」。
+   * 没有真实的 AI，可用 optionLabelSearch（按选项名称读取）演示
+   */
+  aiSearch?: (
+    request: AiFormFillRequest,
+  ) => Record<string, unknown> | Promise<Record<string, unknown>>
   /** 使用 AI 需要的权限码（与后台 raku.ai.permission 一致），默认 system:ai:use；空字符串为登录即可 */
   aiPermission?: string
 }
 
 export type { MockApprovalStep, MockApprovalSubmit, MockApprovalType } from './approvals'
-export { labelValueFormFill, screenGuideChat } from './ai'
+export { labelValueFormFill, optionLabelSearch, screenGuideChat } from './ai'
 
 const view: Localized = { 'zh-CN': '查看', ja: '閲覧', en: 'View' }
 const edit: Localized = { 'zh-CN': '编辑', ja: '編集', en: 'Edit' }
@@ -123,6 +130,11 @@ const MESSAGES = {
     'zh-CN': '请粘贴文字或附加文件',
     ja: 'テキストを貼り付けるか、ファイルを添付してください',
     en: 'Paste text or attach a file',
+  },
+  aiSearchEmpty: {
+    'zh-CN': '请输入要查找的内容',
+    ja: '探したい内容を入力してください',
+    en: 'Describe what you are looking for',
   },
   aiChatLastNotUser: {
     'zh-CN': '最后一条消息必须是用户的提问',
@@ -394,7 +406,7 @@ export function createSystemMocks(options: SystemMockOptions = {}) {
   const API = options.apiBase ?? '*/api'
   const groups = [
     ...SYSTEM_GROUPS,
-    ...(options.aiFormFill || options.aiChat ? [AI_GROUP] : []),
+    ...(options.aiFormFill || options.aiChat || options.aiSearch ? [AI_GROUP] : []),
     ...(options.permissionGroups ?? []),
   ]
   const aiPermission = options.aiPermission ?? 'system:ai:use'
@@ -656,6 +668,7 @@ export function createSystemMocks(options: SystemMockOptions = {}) {
       return HttpResponse.json({
         formFill: !!options.aiFormFill && permitted,
         chat: !!options.aiChat && permitted,
+        search: !!options.aiSearch && permitted,
       })
     }),
     http.post(`${API}/ai/form-fill`, async ({ request }) => {
@@ -672,6 +685,18 @@ export function createSystemMocks(options: SystemMockOptions = {}) {
       if (!body.text?.trim() && !attached) return mockError(request, 'aiFormFillEmpty', 400)
       await delay(600)
       const result = await options.aiFormFill(body, attached)
+      const names = new Set(body.fields.map((f) => f.name))
+      const values = Object.fromEntries(Object.entries(result).filter(([k]) => names.has(k)))
+      return HttpResponse.json({ values })
+    }),
+    http.post(`${API}/ai/search`, async ({ request }) => {
+      if (!options.aiSearch) return mockError(request, 'aiUnavailable', 503)
+      const denied = authorize(request, aiPermission || undefined)
+      if (denied) return denied
+      const body = (await request.json()) as AiFormFillRequest
+      if (!body.text?.trim()) return mockError(request, 'aiSearchEmpty', 400)
+      await delay(400)
+      const result = await options.aiSearch(body)
       const names = new Set(body.fields.map((f) => f.name))
       const values = Object.fromEntries(Object.entries(result).filter(([k]) => names.has(k)))
       return HttpResponse.json({ values })
