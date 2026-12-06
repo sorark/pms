@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next'
 import {
   aiApi,
   useAiSettings,
+  type AiChatChart,
   type AiChatMessage,
   type AiChatProposal,
   type AiChatScreen,
@@ -15,6 +16,7 @@ import { cn } from '../lib/utils'
 import { Button } from '../ui/button'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '../ui/sheet'
 import { Textarea } from '../ui/textarea'
+import { AiChart } from './ai-chart'
 import { parseAiContent } from './ai-content'
 import { AiProposalCard } from './ai-proposal'
 import { filterMenu, useLayoutConfig, useMenuTitle, type MenuItem } from './menu'
@@ -50,6 +52,8 @@ function AiAssistantPanel() {
   const [names, setNames] = useState<Record<string, string>>({})
   // 回答（消息的位置）→ 该回答中的修改提案
   const [proposals, setProposals] = useState<Record<number, AiChatProposal[]>>({})
+  // 回答（消息的位置）→ 该回答中的图表
+  const [charts, setCharts] = useState<Record<number, Record<string, AiChatChart>>>({})
   const [input, setInput] = useState('')
   const [error, setError] = useState<string | null>(null)
   const bottom = useRef<HTMLDivElement>(null)
@@ -75,6 +79,8 @@ function AiAssistantPanel() {
         setMessages([...history, { role: 'assistant', content: res.content }])
         if (res.proposals?.length)
           setProposals((prev) => ({ ...prev, [history.length]: res.proposals }))
+        if (res.charts && Object.keys(res.charts).length)
+          setCharts((prev) => ({ ...prev, [history.length]: res.charts }))
       },
       onError: (e) => {
         // 失败的问题放回输入框，可以修改后重新发送
@@ -89,6 +95,7 @@ function AiAssistantPanel() {
     setMessages([])
     setNames({})
     setProposals({})
+    setCharts({})
     setError(null)
     chat.reset()
   }
@@ -174,7 +181,13 @@ function AiAssistantPanel() {
                   {m.role === 'user'
                     ? m.content
                     : parseAiContent(m.content, names, t('ai.chat.unknownName')).map((p, j) =>
-                        p.type === 'link' ? (
+                        p.type === 'chart' ? (
+                          charts[i]?.[p.id] ? (
+                            <div key={j} className="my-1 whitespace-normal">
+                              <AiChart chart={charts[i][p.id]} />
+                            </div>
+                          ) : null
+                        ) : p.type === 'link' ? (
                           <a
                             key={j}
                             href={p.href}

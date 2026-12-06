@@ -86,6 +86,11 @@ const zhCN = {
       applied: '已按以下条件筛选：{{conditions}}',
       nothing: '没有读取到筛选条件，请换一种说法',
     },
+    /** 报告草稿（AiReportButton） */
+    report: {
+      button: 'AI 报告',
+      hint: '由 AI 根据统计数据生成报告草稿（后台执行，完成后通知）',
+    },
     /** AI 的修改提案（确认后执行） */
     proposal: {
       title: '修改提案',

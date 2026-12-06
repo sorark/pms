@@ -90,15 +90,30 @@ export interface SystemMockOptions {
   aiSearch?: (
     request: AiFormFillRequest,
   ) => Record<string, unknown> | Promise<Record<string, unknown>>
+  /**
+   * AI 报告草稿（与后台 AiReport 对应，POST /api/ai/reports/{type}）：报告种类 → 生成 Markdown。
+   * 作为模拟的后台任务执行，结果为 .md 文件。设置后 AiReportButton 显示
+   */
+  aiReports?: Record<string, MockAiReport>
   /** 使用 AI 需要的权限码（与后台 raku.ai.permission 一致），默认 system:ai:use；空字符串为登录即可 */
   aiPermission?: string
+}
+
+/** mock 的 AI 报告 */
+export interface MockAiReport {
+  /** 需要的权限码（与后台 AiReport.permission 一致） */
+  permission?: string
+  /** 文件名（不含扩展名），默认「种类-日期」 */
+  fileName?: (params: Record<string, unknown>) => string
+  /** 生成 Markdown（参数为请求的 params 与提交时的语言） */
+  run: (params: Record<string, unknown>, lang: Lang) => string | Promise<string>
 }
 
 /** mock 的 AI 回答：只有文字时可以直接返回字符串 */
 export type MockChatAnswer =
   | string
-  | (Omit<AiChatResponse, 'names' | 'proposals'> &
-      Partial<Pick<AiChatResponse, 'names' | 'proposals'>>)
+  | (Omit<AiChatResponse, 'names' | 'proposals' | 'charts'> &
+      Partial<Pick<AiChatResponse, 'names' | 'proposals' | 'charts'>>)
 type MockActionResult = string | Response
 
 export type { MockApprovalStep, MockApprovalSubmit, MockApprovalType } from './approvals'
@@ -136,6 +151,12 @@ const AI_GROUP: MockPermissionGroup = {
 }
 
 const MESSAGES = {
+  aiReportTitle: { 'zh-CN': 'AI 报告草稿', ja: 'AI レポート下書き', en: 'AI report draft' },
+  aiReportDone: {
+    'zh-CN': '已生成报告草稿，请确认、修改后再使用',
+    ja: 'レポートの下書きを作成しました。確認・修正してから使用してください',
+    en: 'Report draft created. Check and edit it before use',
+  },
   aiUnavailable: {
     'zh-CN': 'AI 功能不可用',
     ja: 'AI 機能は利用できません',
@@ -421,7 +442,9 @@ export function createSystemMocks(options: SystemMockOptions = {}) {
   const API = options.apiBase ?? '*/api'
   const groups = [
     ...SYSTEM_GROUPS,
-    ...(options.aiFormFill || options.aiChat || options.aiSearch ? [AI_GROUP] : []),
+    ...(options.aiFormFill || options.aiChat || options.aiSearch || options.aiReports
+      ? [AI_GROUP]
+      : []),
     ...(options.permissionGroups ?? []),
   ]
   const aiPermission = options.aiPermission ?? 'system:ai:use'
@@ -684,6 +707,7 @@ export function createSystemMocks(options: SystemMockOptions = {}) {
         formFill: !!options.aiFormFill && permitted,
         chat: !!options.aiChat && permitted,
         search: !!options.aiSearch && permitted,
+        report: !!options.aiReports && permitted,
       })
     }),
     http.post(`${API}/ai/form-fill`, async ({ request }) => {
@@ -725,7 +749,32 @@ export function createSystemMocks(options: SystemMockOptions = {}) {
       await delay(600)
       const result = await options.aiChat(body, langOf(request))
       const answer = typeof result === 'string' ? { content: result } : result
-      return HttpResponse.json({ names: {}, proposals: [], ...answer })
+      return HttpResponse.json({ names: {}, proposals: [], charts: {}, ...answer })
+    }),
+    http.post(`${API}/ai/reports/:type`, async ({ params, request }) => {
+      if (!options.aiReports) return mockError(request, 'aiUnavailable', 503)
+      const denied = authorize(request, aiPermission || undefined)
+      if (denied) return denied
+      const type = String(params.type)
+      const report = Object.hasOwn(options.aiReports, type) ? options.aiReports[type] : undefined
+      if (!report) return mockError(request, 'notFound', 404)
+      const forbidden = report.permission ? authorize(request, report.permission) : null
+      if (forbidden) return forbidden
+      const text = await request.text()
+      const body = (text ? JSON.parse(text) : {}) as Record<string, unknown>
+      const name = report.fileName?.(body) ?? `${type}-${now().slice(0, 10)}`
+      return submitJob(request, {
+        type: 'ai.report',
+        title: MESSAGES.aiReportTitle,
+        run: async (lang) => ({
+          message: MESSAGES.aiReportDone[lang],
+          file: {
+            name: `${name}.md`,
+            content: await report.run(body, lang),
+            contentType: 'text/markdown',
+          },
+        }),
+      })
     }),
     http.post(`${API}/ai/actions/:action`, async ({ params, request }) => {
       if (!options.aiChat) return mockError(request, 'aiUnavailable', 503)

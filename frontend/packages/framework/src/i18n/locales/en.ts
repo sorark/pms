@@ -83,6 +83,10 @@ const en = {
       applied: 'Filtered by: {{conditions}}',
       nothing: 'No filter conditions found. Try rephrasing.',
     },
+    report: {
+      button: 'AI report',
+      hint: 'AI drafts a report from the statistics (runs in the background; you are notified when done)',
+    },
     /** AI 的修改提案（确认后执行） */
     proposal: {
       title: 'Proposed change',

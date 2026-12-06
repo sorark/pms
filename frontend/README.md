@@ -148,6 +148,8 @@ frontend/
 
 - 顶栏的铃铛（`AppShell` 自带）：未读件数（每 60 秒、回到画面时刷新）、最近 10 条；点击通知标为已读并打开链接（可带查询参数）；「全部标为已读」。手机上点铃铛直接打开 `/notifications`。
 - 顶栏的 AI 助手（`AppShell` 自带，后台 raku-ai 启用了对话且有权限 `system:ai:use` 时显示）：右侧面板中提问，回答中的姓名代号显示为姓名、`[文字](/路径)` 为系统内链接（点击打开画面）；AI 提出的修改显示为「修改提案」卡片（变更前后的值），按「确认执行」后才执行，执行后刷新画面上的数据。当前用户有权限的菜单项（标题与路径）随问题一起发送，AI 据此回答「在哪里操作」。mock 用 `createSystemMocks({ aiChat, aiActions })`：`aiChat` 可返回 `proposals`，`aiActions` 按名称执行（返回结果信息或错误的 Response）；`screenGuideChat` 按画面名称给出链接（演示用），sample 的 `mocks/ai.ts` 是生成客户修改提案的示例。
+- AI 回答中的统计图表（`[[chart:C1]]`）显示为横向条形图（数值旁显示准确数字，表格结构便于读屏），数字来自后台的 `charts`。mock 的 `aiChat` 可返回 `charts`（见 sample `mocks/ai.ts` 的「按等级统计」）。
+- AI 报告草稿：`@sorark/raku/system` 的 `<AiReportButton report="customer.overview" params={...} />`（后台 `/api/ai/settings` 的 `report` 为 true 时显示），提交后台任务，完成时通知并下载 Markdown。mock 用 `createSystemMocks({ aiReports: { 'customer.overview': { permission, run: (params, lang) => markdown } } })`。
 - 通知一览 `/notifications`：`NotificationsPage`（可只看未读、翻页）。
 - 文字由后台按查看者的语言翻译（`messages*.properties` 的 `notification.<type>`），前端不用加文案。
 - mock：`system.notify(request, userIds, { type, title: { 'zh-CN', ja, en }, link })`，与后台一样不通知操作人本人、已禁用的用户。示例见 sample 客户的「分享给同事」。

@@ -40,6 +40,7 @@ import {
   DialogTitle,
 } from '@sorark/raku/ui/dialog'
 import {
+  AiReportButton,
   ChangeHistory,
   SYSTEM_PERMISSIONS,
   useSubmitJob,
@@ -344,6 +345,8 @@ function CustomersPage() {
             <DownloadIcon />
             {t('customer.export')}
           </Button>
+          {/* AI 报告草稿：由后台的统计数据生成，作为后台任务执行 */}
+          <AiReportButton report="customer.overview" />
           <Access permission="customer:edit">
             <Button variant="outline" onClick={() => setImporting(true)}>
               <UploadIcon />

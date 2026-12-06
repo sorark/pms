@@ -3,12 +3,14 @@ package com.sorark.raku.ai.chat;
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
 import com.sorark.raku.ai.action.AiProposal.AiChange;
+import io.swagger.v3.oas.annotations.media.ArraySchema;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -67,9 +69,27 @@ public final class AiChatDtos {
             Map<String, Object> params) {}
 
     /**
+     * 回答中的图表（数字来自工具的统计结果，不是 AI 生成的）。
+     *
+     * @param unit 单位，可为空
+     * @param series 各系列的值与 categories 一一对应（金额等为字符串），null 为没有数据
+     */
+    public record ChatChart(
+            String title, @Schema(nullable = true) String unit, List<String> categories, List<ChatSeries> series) {}
+
+    /** @param values 与 categories 一一对应，null 为没有数据 */
+    public record ChatSeries(
+            String name,
+
+            @ArraySchema(schema = @Schema(type = "string", nullable = true))
+            List<BigDecimal> values) {}
+
+    /**
      * @param content AI 的回答（姓名为代号 [[P:...]]；下次请求时原样带回）
      * @param names 回答中代号对应的姓名（只用于画面显示）
      * @param proposals 本次回答中 AI 提出的修改（用户确认后才执行）
+     * @param charts 回答中 [[chart:ID]] 对应的图表
      */
-    public record ChatResponse(String content, Map<String, String> names, List<ChatProposal> proposals) {}
+    public record ChatResponse(
+            String content, Map<String, String> names, List<ChatProposal> proposals, Map<String, ChatChart> charts) {}
 }

@@ -4,12 +4,16 @@ import com.sorark.raku.ai.action.AiAction;
 import com.sorark.raku.ai.action.AiActionService;
 import com.sorark.raku.ai.chat.AiChatService;
 import com.sorark.raku.ai.formfill.FormFillService;
+import com.sorark.raku.ai.report.AiReport;
+import com.sorark.raku.ai.report.AiReportJob;
+import com.sorark.raku.ai.report.AiReportService;
 import com.sorark.raku.ai.tool.AiTool;
 import com.sorark.raku.ai.tools.ApprovalSearchTool;
 import com.sorark.raku.ai.tools.ProcessApprovalAction;
 import com.sorark.raku.system.RakuSystemAutoConfiguration;
 import com.sorark.raku.system.RakuSystemProperties;
 import com.sorark.raku.system.approval.ApprovalService;
+import com.sorark.raku.system.job.JobService;
 import jakarta.validation.Validator;
 import java.security.SecureRandom;
 import java.time.Clock;
@@ -71,6 +75,34 @@ public class RakuAiAutoConfiguration {
         return new AiActionService(actions.orderedStream().toList(), jsonMapper, validator);
     }
 
+    /** AI 报告草稿。报告是所有 {@link AiReport} Bean */
+    @Bean
+    @ConditionalOnMissingBean
+    AiReportService aiReportService(
+            ObjectProvider<AiReport<?>> reports,
+            JsonMapper jsonMapper,
+            Validator validator,
+            ObjectProvider<JobService> jobs) {
+        return new AiReportService(reports.orderedStream().toList(), jsonMapper, validator, jobs);
+    }
+
+    @Bean
+    AiReportJob aiReportJob(
+            AiReportService reports,
+            AiAccess access,
+            RakuAiProperties properties,
+            RakuSystemProperties systemProperties,
+            JsonMapper jsonMapper,
+            Clock clock) {
+        return new AiReportJob(reports, access, properties, systemProperties, jsonMapper, clock, randomKey());
+    }
+
+    private static byte[] randomKey() {
+        var key = new byte[32];
+        new SecureRandom().nextBytes(key);
+        return key;
+    }
+
     /**
      * 对话。工具是所有 {@link AiTool} Bean（框架自带 + 业务系统）。姓名代号的密钥每次启动随机生成
      * （代号只在一次对话中使用，多台服务器时代号不同，但每次回答都附带对应的姓名，不影响显示）。
@@ -85,8 +117,7 @@ public class RakuAiAutoConfiguration {
             JsonMapper jsonMapper,
             MessageSource messageSource,
             Clock clock) {
-        var key = new byte[32];
-        new SecureRandom().nextBytes(key);
+        var key = randomKey();
         return new AiChatService(
                 tools.orderedStream().toList(),
                 actions,

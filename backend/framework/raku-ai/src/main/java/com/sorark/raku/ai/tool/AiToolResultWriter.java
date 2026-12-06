@@ -22,19 +22,28 @@ public class AiToolResultWriter {
     private final JsonMapper jsonMapper;
     private final byte[] key;
     private final Map<String, String> names;
+    private final Map<String, AiChart> charts;
+
+    public AiToolResultWriter(JsonMapper jsonMapper, byte[] key, Map<String, String> names) {
+        this(jsonMapper, key, names, new java.util.LinkedHashMap<>());
+    }
 
     /**
      * @param key 生成代号的密钥（同一密钥下同一姓名的代号相同；不同服务器 / 重启后代号会变）
      * @param names 记录「代号 → 姓名」
+     * @param charts 记录结果中的图表「图表 ID → 图表」
      */
-    public AiToolResultWriter(JsonMapper jsonMapper, byte[] key, Map<String, String> names) {
+    public AiToolResultWriter(
+            JsonMapper jsonMapper, byte[] key, Map<String, String> names, Map<String, AiChart> charts) {
         this.jsonMapper = jsonMapper;
         this.key = key.clone();
         this.names = names;
+        this.charts = charts;
     }
 
     public JsonNode write(Object value) {
         if (value == null) return JsonNodeFactory.instance.nullNode();
+        if (value instanceof AiChart chart) return writeChart(chart);
         if (value instanceof Record record) return writeRecord(record);
         if (value instanceof Collection<?> list) {
             var array = JsonNodeFactory.instance.arrayNode();
@@ -64,6 +73,24 @@ public class AiToolResultWriter {
                 throw new IllegalStateException(e);
             }
             obj.set(c.getName(), sensitive != null ? names(v) : write(v));
+        }
+        return obj;
+    }
+
+    private JsonNode writeChart(AiChart chart) {
+        var id = "C" + (charts.size() + 1);
+        charts.put(id, chart);
+        var obj = JsonNodeFactory.instance.objectNode();
+        obj.put("chartId", id);
+        obj.put("howToShow", "Write [[chart:" + id + "]] on its own line where the chart should appear.");
+        obj.put("title", chart.title());
+        if (chart.unit() != null) obj.put("unit", chart.unit());
+        obj.set("categories", chart.personCategories() ? names(chart.categories()) : write(chart.categories()));
+        var series = obj.putArray("series");
+        for (var s : chart.series()) {
+            var o = series.addObject();
+            o.put("name", s.name());
+            o.set("values", write(s.values()));
         }
         return obj;
     }
