@@ -18,6 +18,7 @@ import { Button } from '@sorark/raku/ui/button'
 import { Card, CardContent, CardHeader } from '@sorark/raku/ui/card'
 import { Skeleton } from '@sorark/raku/ui/skeleton'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@sorark/raku/ui/tabs'
+import { PartnerOrders } from '@/components/order/partner-orders'
 import { ContactsCard } from '@/components/partner/contacts-card'
 import { PartnerBankAccount } from '@/components/partner/partner-bank-account'
 import { PartnerEmployees } from '@/components/partner/partner-employees'
@@ -57,6 +58,12 @@ function PartnerDetailPage() {
     <div className="space-y-4">
       <BasicInfo partner={p} />
       <ContactsCard partner={p} />
+      {/* 顧客の受注 */}
+      {p.customer && (
+        <Access permission="order:view">
+          <PartnerOrders partner={p} />
+        </Access>
+      )}
       {/* 振込口座：支払先の口座のため partner:bank の人だけ */}
       <Access permission="partner:bank">
         <PartnerBankAccount partner={p} />

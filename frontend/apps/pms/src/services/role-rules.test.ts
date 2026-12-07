@@ -49,7 +49,7 @@ describe('権限ルール（mock）', () => {
   it('一览：条件文章与对象人数；没有 system:role:view 时 403', async () => {
     loginAs('sysops')
     const rules = await roleRulesApi.list()
-    expect(rules).toHaveLength(10)
+    expect(rules).toHaveLength(12)
     expect(rules[0]).toMatchObject({
       roleName: '一般社員',
       conditionLabel: '正式员工／合同员工',
@@ -106,6 +106,6 @@ describe('権限ルール（mock）', () => {
       roleRulesApi.update(created.id, form({ positionId: 'p-P60', version: 0 })),
     ).rejects.toMatchObject({ status: 409 })
     await roleRulesApi.remove(created.id, 1)
-    expect(await roleRulesApi.list()).toHaveLength(10)
+    expect(await roleRulesApi.list()).toHaveLength(12)
   })
 })

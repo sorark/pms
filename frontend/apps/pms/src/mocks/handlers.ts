@@ -17,6 +17,7 @@ import { MESSAGES } from '@/mocks/messages'
 import { roleRuleHandlers } from '@/mocks/role-rule-handlers'
 import { bankHandlers, bankNames } from '@/mocks/bank-handlers'
 import { partnerHandlers } from '@/mocks/partner-handlers'
+import { orderHandlers } from '@/mocks/order-handlers'
 
 const API = '*/api'
 
@@ -213,6 +214,8 @@ export const handlers = [
       return mockError(request, MESSAGES.deptHasEmployees, 409)
     if (db.roleRules.some((r) => r.deptId === before.id))
       return mockError(request, MESSAGES.deptInRoleRule, 409)
+    if (db.orders.some((o) => o.deptId === before.id))
+      return mockError(request, MESSAGES.deptHasOrders, 409)
     db.depts = db.depts.filter((d) => d.id !== before.id)
     system.audit(request, {
       action: 'dept.delete',
@@ -297,6 +300,7 @@ export const handlers = [
   ...roleRuleHandlers,
   ...bankHandlers,
   ...partnerHandlers,
+  ...orderHandlers,
 
   // ---------- 社員 ----------
   http.get(`${API}/employees`, async ({ request }) => {

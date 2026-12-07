@@ -17,6 +17,7 @@ import { MESSAGES } from '@/mocks/messages'
 import { candidates, matches, sourceLabel, type StoredRule } from '@/mocks/rule-match'
 import type { Position } from '@/types/position'
 import type { Partner, PartnerContact } from '@/types/partner'
+import { seedOrders } from '@/mocks/order-data'
 
 const view = { 'zh-CN': '查看', ja: '閲覧', en: 'View' }
 const hrStep = { 'zh-CN': '人事负责人', ja: '人事担当', en: 'HR' }
@@ -81,6 +82,14 @@ export const system = createSystemMocks({
       ],
     },
     {
+      code: 'order',
+      label: { 'zh-CN': '受注管理', ja: '受注管理', en: 'Orders' },
+      permissions: [
+        { code: 'order:view', label: view },
+        { code: 'order:edit', label: edit },
+      ],
+    },
+    {
       code: 'dept',
       label: { 'zh-CN': '部门管理', ja: '部署管理', en: 'Departments' },
       permissions: [{ code: 'dept:edit', label: edit }],
@@ -97,7 +106,7 @@ export const system = createSystemMocks({
       code: 'staff',
       name: '一般社員',
       description: '正社員・契約社員の共通権限（権限ルールで付与）',
-      permissions: ['partner:view'],
+      permissions: ['partner:view', 'order:view'],
     },
     {
       code: 'dept_head',
@@ -145,6 +154,12 @@ export const system = createSystemMocks({
       name: '取引先管理',
       description: '取引先の登録・編集（権限ルールで付与）',
       permissions: ['partner:view', 'partner:edit'],
+    },
+    {
+      code: 'order_editor',
+      name: '受注管理',
+      description: '受注の登録・編集（権限ルールで付与）',
+      permissions: ['order:view', 'order:edit'],
     },
     {
       code: 'executive',
@@ -523,6 +538,9 @@ const RULES: [
   ['GA', true, null, false, [], 'partner_editor', null],
   ['FIN', true, null, false, [], 'partner_editor', null],
   [null, false, 'P40', true, [], 'partner_editor', null],
+  // 受注：全社員が参照（staff）、事業本部の課長以上と事業推進部は登録・編集
+  ['BIZ', true, 'P60', true, [], 'order_editor', null],
+  ['BD', true, null, false, [], 'order_editor', null],
 ]
 
 const pad = (n: number) => String(n).padStart(2, '0')
@@ -645,6 +663,7 @@ function seed() {
     }),
   )
   const { partners, contacts, partnerBankAccounts } = seedPartners(employees)
+  const orders = seedOrders(depts, employees, partners)
   return {
     depts,
     positions,
@@ -654,6 +673,7 @@ function seed() {
     partners,
     contacts,
     partnerBankAccounts,
+    orders,
   }
 }
 
@@ -887,8 +907,10 @@ export const db = {
   nextId: 1,
   /** 取引先コードの採番（後台はシーケンス） */
   nextPartnerCode: 6,
+  /** 受注番号の採番（今年の連番、後台は sales_order_number） */
+  nextOrderNo: 7,
   reset() {
-    Object.assign(this, seed(), { nextId: 1, nextPartnerCode: 6 })
+    Object.assign(this, seed(), { nextId: 1, nextPartnerCode: 6, nextOrderNo: 7 })
     system.reset()
   },
 }

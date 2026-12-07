@@ -31,6 +31,9 @@ function validate(request: Request, d: PartnerFormValues, id?: string) {
   // 社員の所属会社になっている取引先は協力会社の区分を外せない
   if (id && !d.supplier && inUse(id))
     return mockError(request, MESSAGES.partnerSupplierInUse, 409, 'supplier')
+  // 受注の顧客になっている取引先は顧客の区分を外せない
+  if (id && !d.customer && hasOrders(id))
+    return mockError(request, MESSAGES.partnerCustomerInUse, 409, 'customer')
   if (d.ownerId && !db.employees.some((e) => e.id === d.ownerId))
     return mockError(request, MESSAGES.employeeNotFound, 400, 'ownerId')
   return null
@@ -38,6 +41,9 @@ function validate(request: Request, d: PartnerFormValues, id?: string) {
 
 /** 社員の所属会社として参照されている */
 const inUse = (partnerId: string) => db.employees.some((e) => e.partnerId === partnerId)
+
+/** 受注の顧客として参照されている */
+const hasOrders = (partnerId: string) => db.orders.some((o) => o.partnerId === partnerId)
 
 /** 取引先の振込口座の変更を他の口座担当に通知（与后台 PartnerBankAccountService 相同） */
 function notifyBankAccount(
@@ -277,6 +283,7 @@ export const partnerHandlers = [
     const conflict = checkVersion(request, before, versionParam(request))
     if (conflict) return conflict
     if (inUse(before.id)) return mockError(request, MESSAGES.partnerInUse, 409)
+    if (hasOrders(before.id)) return mockError(request, MESSAGES.partnerHasOrders, 409)
     db.partners = db.partners.filter((p) => p.id !== before.id)
     db.contacts = db.contacts.filter((c) => c.partnerId !== before.id)
     db.partnerBankAccounts = db.partnerBankAccounts.filter((a) => a.partnerId !== before.id)

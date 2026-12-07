@@ -1,5 +1,57 @@
 /** 本系统接口的本地化错误信息（与后台 messages*.properties 一致；框架接口的错误由 @sorark/raku/mocks 提供） */
 export const MESSAGES = {
+  required: { 'zh-CN': '必填', ja: '必須項目です', en: 'Required' },
+  fileNotFound: { 'zh-CN': '文件不存在', ja: 'ファイルが存在しません', en: 'File not found' },
+  orderNotFound: {
+    'zh-CN': '受注不存在',
+    ja: '受注が存在しません',
+    en: 'The order does not exist',
+  },
+  partnerNotCustomer: {
+    'zh-CN': '只能选择区分为顾客的取引先',
+    ja: '顧客の取引先のみ選択できます',
+    en: 'Only business partners classified as customers can be selected',
+  },
+  partnerHasOrders: {
+    'zh-CN': '该取引先已有受注，不能删除。请改为「取引停止」',
+    ja: '受注があるため削除できません。状態を「取引停止」にしてください',
+    en: 'This business partner has orders and cannot be deleted. Set the status to suspended instead',
+  },
+  partnerCustomerInUse: {
+    'zh-CN': '该取引先已有受注，不能取消顾客区分',
+    ja: '受注があるため、顧客の区分を外せません',
+    en: 'This business partner has orders, so the customer classification cannot be removed',
+  },
+  deptHasOrders: {
+    'zh-CN': '该部门是受注的担当部门',
+    ja: 'この部署は受注の担当部署になっています',
+    en: 'This department is assigned to orders',
+  },
+  orderEndBeforeStart: {
+    'zh-CN': '结束日期不能早于开始日期',
+    ja: '終了日は開始日以降の日付を入力してください',
+    en: 'The end date must be on or after the start date',
+  },
+  orderDateRequired: {
+    'zh-CN': '状态为「受注」「完了」时请输入受注日',
+    ja: '状態が「受注」「完了」のときは受注日を入力してください',
+    en: 'Enter the order date when the status is "Ordered" or "Completed"',
+  },
+  linePeriodOutside: {
+    'zh-CN': '明细期间必须在受注期间内',
+    ja: '明細期間は受注期間内で入力してください',
+    en: 'The line period must be within the order period',
+  },
+  settlementMonthOnly: {
+    'zh-CN': '只有单位为「人月」的明细可以设置精算',
+    ja: '精算は単位が「人月」の明細だけ指定できます',
+    en: 'Settlement can only be set for lines whose unit is "person-month"',
+  },
+  settlementHours: {
+    'zh-CN': '上限时间必须大于下限时间',
+    ja: '上限時間は下限時間より大きくしてください',
+    en: 'The upper limit must be greater than the lower limit',
+  },
   bankAccountNotFound: {
     'zh-CN': '尚未登记振込口座',
     ja: '振込口座が登録されていません',
