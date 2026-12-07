@@ -96,8 +96,12 @@ public record RakuSystemProperties(
     /**
      * @param from 发件人地址，如 no-reply@example.com；未设置时不能发送
      * @param maxAttempts 发送失败（连接 SMTP 失败等）时最多尝试几次
+     * @param maxAttachmentSize 一封邮件的附件合计大小上限（SMTP 服务器通常限制 10～25MB，编码后约增大 1/3）
      */
-    public record Mail(String from, @DefaultValue("3") int maxAttempts) {}
+    public record Mail(
+            String from,
+            @DefaultValue("3") int maxAttempts,
+            @DefaultValue("10MB") DataSize maxAttachmentSize) {}
 
     /**
      * 设置密码链接的有效期。

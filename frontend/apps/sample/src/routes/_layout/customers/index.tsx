@@ -67,6 +67,7 @@ import {
   type CustomerFormValues,
   type CustomerLevel,
   type CustomerStatus,
+  type CustomerMailRequest,
 } from '@/types/customer'
 
 /** URL 上的查询参数：刷新/分享链接可还原列表状态 */
@@ -102,8 +103,9 @@ const customerMailSchema = z.object({
     .trim()
     .min(1, zodMsg('validation.required'))
     .max(5000, zodMsg('validation.maxLength', { count: 5000 })),
+  /** 附件：选择即上传（框架的文件模块），提交文件 ID。合计大小上限由后台检查 */
+  attachments: z.array(z.custom<FileInfo>()).max(5),
 })
-type CustomerMailValues = z.infer<typeof customerMailSchema>
 
 const shareSchema = z.object({
   userId: z.string().min(1, zodMsg('validation.required')),
@@ -150,7 +152,7 @@ function CustomersPage() {
   const [sharing, setSharing] = useState<Customer | null>(null)
   const [applying, setApplying] = useState<Customer | null>(null)
   // 邮件在后台发送（失败自动重试），结果在任务中心查看
-  const sendMail = useSubmitJob((v: { id: string; data: CustomerMailValues }) =>
+  const sendMail = useSubmitJob((v: { id: string; data: CustomerMailRequest }) =>
     customersApi.sendMail(v.id, v.data),
   )
   const exportJob = useSubmitJob(customersApi.export)
@@ -506,13 +508,30 @@ function CustomersPage() {
         open={mailing !== null}
         onOpenChange={(o) => !o && setMailing(null)}
         schema={customerMailSchema}
-        defaultValues={{ subject: '', text: '' }}
+        defaultValues={{ subject: '', text: '', attachments: [] }}
         fields={[
           { name: 'subject', label: t('customer.mail.subject') },
           { name: 'text', label: t('customer.mail.text'), type: 'textarea' },
+          {
+            name: 'attachments',
+            label: t('customer.mail.attachments'),
+            render: (field) => (
+              <FileUpload
+                value={field.value as FileInfo[]}
+                onChange={field.onChange}
+                multiple
+                maxCount={5}
+              />
+            ),
+          },
         ]}
         submitText={t('customer.mail.send')}
-        onSubmit={(data) => sendMail.mutateAsync({ id: mailing!.id, data })}
+        onSubmit={({ attachments, ...data }) =>
+          sendMail.mutateAsync({
+            id: mailing!.id,
+            data: { ...data, attachmentIds: attachments.map((f) => f.id) },
+          })
+        }
       />
       {/* 系统内通知示例：对方的顶栏铃铛收到「〇〇 分享了客户…」，点击打开客户一览 */}
       <ModalForm
