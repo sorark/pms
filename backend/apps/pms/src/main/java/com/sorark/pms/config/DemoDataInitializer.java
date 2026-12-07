@@ -12,6 +12,13 @@ import com.sorark.pms.employee.EmployeeDtos.EmployeeRequest;
 import com.sorark.pms.employee.EmployeeRepository;
 import com.sorark.pms.employee.EmployeeType;
 import com.sorark.pms.employee.Gender;
+import com.sorark.pms.order.ContractType;
+import com.sorark.pms.order.OrderDtos.OrderLineRequest;
+import com.sorark.pms.order.OrderDtos.OrderRequest;
+import com.sorark.pms.order.OrderService;
+import com.sorark.pms.order.OrderStatus;
+import com.sorark.pms.order.OrderUnit;
+import com.sorark.pms.order.Settlement;
 import com.sorark.pms.partner.PartnerBankAccount;
 import com.sorark.pms.partner.PartnerBankAccountRepository;
 import com.sorark.pms.partner.PartnerDtos.ContactRequest;
@@ -30,6 +37,7 @@ import com.sorark.raku.system.user.PasswordPolicy;
 import com.sorark.raku.system.user.SysUser;
 import com.sorark.raku.system.user.SysUserRepository;
 import com.sorark.raku.system.user.UserStatus;
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.EnumSet;
 import java.util.HashMap;
@@ -294,6 +302,7 @@ public class DemoDataInitializer implements ApplicationRunner {
     private final PasswordPolicy passwordPolicy;
     private final PartnerService partners;
     private final PartnerBankAccountRepository partnerBankAccounts;
+    private final OrderService orders;
     private final String viewerPassword;
 
     public DemoDataInitializer(
@@ -307,6 +316,7 @@ public class DemoDataInitializer implements ApplicationRunner {
             PasswordPolicy passwordPolicy,
             PartnerService partners,
             PartnerBankAccountRepository partnerBankAccounts,
+            OrderService orders,
             @Value("${app.demo-data.viewer-password}") String viewerPassword) {
         this.depts = depts;
         this.positions = positions;
@@ -318,6 +328,7 @@ public class DemoDataInitializer implements ApplicationRunner {
         this.passwordPolicy = passwordPolicy;
         this.partners = partners;
         this.partnerBankAccounts = partnerBankAccounts;
+        this.orders = orders;
         this.viewerPassword = viewerPassword;
     }
 
@@ -359,8 +370,11 @@ public class DemoDataInitializer implements ApplicationRunner {
         }
 
         // 角色：viewer 以外は権限ルールで自動付与する
-        var staff =
-                roles.save(new Role("staff", "一般社員", "正社員・契約社員の共通権限（権限ルールで付与）", Set.of(PmsPermissions.PARTNER_VIEW)));
+        var staff = roles.save(new Role(
+                "staff",
+                "一般社員",
+                "正社員・契約社員の共通権限（権限ルールで付与）",
+                Set.of(PmsPermissions.PARTNER_VIEW, PmsPermissions.ORDER_VIEW)));
         var deptHead = roles.save(new Role("dept_head", "部門長", "部長以上（権限ルールで付与）", Set.of(PmsPermissions.EMPLOYEE_VIEW)));
         var hr = roles.save(new Role(
                 "hr",
@@ -408,6 +422,14 @@ public class DemoDataInitializer implements ApplicationRunner {
                 Set.of(PmsPermissions.PARTNER_VIEW, PmsPermissions.PARTNER_EDIT)));
         for (var code : List.of("BD", "GA", "FIN")) rule(dept.get(code), true, null, false, null, partnerEditor, null);
         rule(null, false, position.get("P40"), true, null, partnerEditor, null);
+        // 受注：全社員が参照（staff）、事業本部の課長以上と事業推進部は登録・編集
+        var orderEditor = roles.save(new Role(
+                "order_editor",
+                "受注管理",
+                "受注の登録・編集（権限ルールで付与）",
+                Set.of(PmsPermissions.ORDER_VIEW, PmsPermissions.ORDER_EDIT)));
+        rule(dept.get("BIZ"), true, position.get("P60"), true, null, orderEditor, null);
+        rule(dept.get("BD"), true, null, false, null, orderEditor, null);
 
         var accounts = Map.of(
                 "E0002", user("hr", "佐藤 花子", List.of()),
@@ -425,8 +447,11 @@ public class DemoDataInitializer implements ApplicationRunner {
         var partnerIds = demoPartners(employeeIds);
         for (int i = 0; i < EMPLOYEES.size(); i++) {
             var company = EMPLOYEES.get(i).company();
-            if (company != null) demoEmployee(i, accounts, dept, position, partnerIds.get(company));
+            if (company != null)
+                employeeIds.put(
+                        EMPLOYEES.get(i).code(), demoEmployee(i, accounts, dept, position, partnerIds.get(company)));
         }
+        demoOrders(partnerIds, employeeIds, dept);
         log.info(
                 "Demo data created: {} departments, 8 positions, {} employees, role rules, accounts hr / viewer / bucho / sysops / member / keiri",
                 dept.size(),
@@ -565,7 +590,7 @@ public class DemoDataInitializer implements ApplicationRunner {
                                 "カ）テツクパートナーズ",
                                 null)
                         .normalized()));
-        partners.create(new PartnerRequest(
+        var toto = partners.create(new PartnerRequest(
                 "東都物産株式会社",
                 "トウトブッサン",
                 "東都物産",
@@ -588,7 +613,7 @@ public class DemoDataInitializer implements ApplicationRunner {
                 PartnerStatus.ACTIVE,
                 null,
                 null));
-        partners.create(new PartnerRequest(
+        var mirai = partners.create(new PartnerRequest(
                 "株式会社みらいデータ",
                 "ミライデータ",
                 null,
@@ -634,7 +659,168 @@ public class DemoDataInitializer implements ApplicationRunner {
                 PartnerStatus.ACTIVE,
                 "BP（井上さん）の所属会社",
                 null));
-        return Map.of(tech.name(), tech.id(), works.name(), works.id());
+        return Map.of(
+                sakura.name(), sakura.id(),
+                toto.name(), toto.id(),
+                mirai.name(), mirai.id(),
+                tech.name(), tech.id(),
+                works.name(), works.id());
+    }
+
+    /** 演示用の受注：契約形態・状態・精算条件の各パターン（番号は登録順に J{年}-0001〜） */
+    private void demoOrders(Map<String, UUID> partnerIds, Map<String, UUID> employeeIds, Map<String, UUID> dept) {
+        var sakura = partnerIds.get("株式会社さくらシステムズ");
+        var toto = partnerIds.get("東都物産株式会社");
+        var mirai = partnerIds.get("株式会社みらいデータ");
+        orders.create(order(
+                sakura,
+                "基幹システム保守・開発支援",
+                ContractType.QUASI_MANDATE,
+                OrderStatus.ORDERED,
+                "2026-03-10",
+                "2026-04-01",
+                "2027-03-31",
+                dept.get("SS1"),
+                employeeIds.get("E0003"),
+                "SK-2026-0042",
+                List.of(
+                        line(
+                                "SE（開発支援）",
+                                employeeIds.get("E0005"),
+                                OrderUnit.MONTH,
+                                "800000",
+                                "12",
+                                range("5000", "5700")),
+                        line(
+                                "PG（開発支援）",
+                                employeeIds.get("B0001"),
+                                OrderUnit.MONTH,
+                                "700000",
+                                "12",
+                                range("4300", "5000"))),
+                "毎月末に作業報告書を提出"));
+        orders.create(order(
+                sakura,
+                "基幹システム保守（年間）",
+                ContractType.OTHER,
+                OrderStatus.ORDERED,
+                "2026-03-10",
+                "2026-04-01",
+                "2027-03-31",
+                dept.get("SS1"),
+                employeeIds.get("E0003"),
+                null,
+                List.of(line("システム保守（月額）", null, OrderUnit.LOT, "150000", "12", null)),
+                null));
+        orders.create(order(
+                toto,
+                "物流システム改修",
+                ContractType.QUASI_MANDATE,
+                OrderStatus.COMPLETED,
+                "2025-09-20",
+                "2025-10-01",
+                "2026-03-31",
+                dept.get("SS2"),
+                employeeIds.get("E0004"),
+                "TT-25-118",
+                List.of(line("SE（改修）", employeeIds.get("E0007"), OrderUnit.MONTH, "750000", "6", null)),
+                null));
+        orders.create(order(
+                mirai,
+                "データ分析基盤構築",
+                ContractType.CONTRACT_WORK,
+                OrderStatus.PROSPECT,
+                null,
+                "2026-07-01",
+                "2026-12-31",
+                dept.get("DS"),
+                employeeIds.get("E0011"),
+                null,
+                List.of(
+                        line("要件定義", null, OrderUnit.LOT, "3000000", "1", null),
+                        line("設計・開発・テスト", null, OrderUnit.LOT, "12000000", "1", null)),
+                "見積提出済み（6 月中に回答予定）"));
+        orders.create(order(
+                mirai,
+                "データ入力支援（派遣）",
+                ContractType.DISPATCH,
+                OrderStatus.ORDERED,
+                "2026-05-15",
+                "2026-06-01",
+                "2026-11-30",
+                dept.get("DS"),
+                employeeIds.get("E0011"),
+                null,
+                List.of(line("データ入力オペレーター", employeeIds.get("B0002"), OrderUnit.HOUR, "4500", "960", null)),
+                null));
+        orders.create(order(
+                toto,
+                "在庫需要予測 AI の検証",
+                ContractType.CONTRACT_WORK,
+                OrderStatus.LOST,
+                null,
+                "2026-04-01",
+                "2026-06-30",
+                dept.get("AI"),
+                employeeIds.get("E0009"),
+                null,
+                List.of(line("PoC 一式", null, OrderUnit.LOT, "2500000", "1", null)),
+                "他社に決定"));
+    }
+
+    private static OrderRequest order(
+            UUID partnerId,
+            String title,
+            ContractType type,
+            OrderStatus status,
+            String orderDate,
+            String start,
+            String end,
+            UUID deptId,
+            UUID ownerId,
+            String customerOrderNo,
+            List<OrderLineRequest> lines,
+            String note) {
+        return new OrderRequest(
+                partnerId,
+                title,
+                type,
+                status,
+                orderDate == null ? null : LocalDate.parse(orderDate),
+                LocalDate.parse(start),
+                LocalDate.parse(end),
+                deptId,
+                ownerId,
+                customerOrderNo,
+                null,
+                lines,
+                null,
+                note,
+                null);
+    }
+
+    /** 精算条件（上下割 140〜180 時間）。null は精算なし */
+    private static String[] range(String excess, String deduction) {
+        return new String[] {excess, deduction};
+    }
+
+    private static OrderLineRequest line(
+            String item, UUID employeeId, OrderUnit unit, String unitPrice, String quantity, String[] range) {
+        return new OrderLineRequest(
+                null,
+                item,
+                employeeId,
+                unit,
+                new BigDecimal(unitPrice),
+                new BigDecimal(quantity),
+                null,
+                null,
+                range == null ? Settlement.NONE : Settlement.RANGE,
+                range == null ? null : new BigDecimal("140"),
+                range == null ? null : new BigDecimal("180"),
+                range == null ? null : new BigDecimal(range[0]),
+                range == null ? null : new BigDecimal(range[1]),
+                null);
     }
 
     /** 演示用の振込口座（先頭の 6 人）。名称は金融機関マスタ（迁移 V4）と同じ */

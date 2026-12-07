@@ -90,6 +90,23 @@ export const supplierRemoteOptions: RemoteOptions = {
 }
 
 /**
+ * 选择顧客的可搜索下拉框（远程搜索取引中の顧客），值为取引先 ID，显示为「コード + 名称」：
+ * { name: 'partnerId', type: 'combobox', remote: customerRemoteOptions }
+ */
+export const customerRemoteOptions: RemoteOptions = {
+  queryKey: ['partners', 'options', 'customer'],
+  search: (keyword, signal) =>
+    http
+      .get<PartnerOption[]>(
+        '/partners/options',
+        { keyword, type: 'customer' },
+        { signal, showError: false },
+      )
+      .then((list) => list.map(partnerOption)),
+  resolve: supplierRemoteOptions.resolve,
+}
+
+/**
  * 協力会社の ID → 名称（修改历史中显示所属会社名）。取引中の協力会社と、指定した ID（現在の所属会社）を取得する。
  * 見つからない ID は undefined（履歴では ID のまま表示）
  */

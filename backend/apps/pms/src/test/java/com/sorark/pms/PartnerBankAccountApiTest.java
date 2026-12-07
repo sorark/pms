@@ -99,6 +99,7 @@ class PartnerBankAccountApiTest extends ApiTestSupport {
         var toto = partnerId("T00003", keiri); // 社員の所属会社ではない協力会社
         mvc.perform(json(put(url(toto)), keiri, ACCOUNT.formatted("1", "トウトブツサン", "")))
                 .andExpect(status().isOk());
+        deleteOrdersOf(toto); // 受注がある取引先は削除できない
         int version =
                 JsonPath.read(body(get("/api/partners/" + toto).header(HttpHeaders.AUTHORIZATION, keiri)), "$.version");
         mvc.perform(delete("/api/partners/" + toto)

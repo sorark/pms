@@ -577,3 +577,99 @@ test('取引先の振込口座・所属社員：経理担当が協力会社の�
   await expect(card.getByText('只有协力会社可以登记')).toBeVisible()
   await expect(card.getByRole('button', { name: '登记' })).toHaveCount(0)
 })
+
+test('受注：事業部長が明細付きで登録（番号は自動採番、金額は保存時に計算）、取引先詳細にも表示、一般社員は参照のみ', async ({
+  page,
+}) => {
+  await login(page, 'bucho', 'viewer123')
+  await nav(page).getByRole('button', { name: '业务管理' }).click()
+  await nav(page).getByRole('link', { name: '受注' }).click()
+  await expect(page.getByRole('heading', { name: '受注管理' })).toBeVisible()
+  await expect(page.getByText('共 6 条')).toBeVisible()
+
+  await page.getByRole('link', { name: '新建受注' }).click()
+  const basic = page.getByRole('region', { name: '基本信息' })
+  await basic.getByRole('combobox', { name: '顾客' }).click()
+  await page.getByPlaceholder('输入关键字搜索').fill('さくら')
+  await page.getByRole('option', { name: 'T00001 株式会社さくらシステムズ' }).click()
+  await basic.getByLabel('件名').fill('E2E テスト案件')
+  await basic.getByLabel('状态').click()
+  await page.getByRole('option', { name: '受注', exact: true }).click()
+
+  // 日历中选择本月的日期（15〜22 日不会与前后月份的日期重复）
+  const pick = async (scope: ReturnType<Page['getByRole']>, label: string, day: string) => {
+    await scope.getByLabel(label).click()
+    await page
+      .getByRole('dialog')
+      .last()
+      .getByRole('button')
+      .filter({ hasText: new RegExp(`^${day}$`) })
+      .click()
+  }
+  const period = page.getByRole('region', { name: '期间・担当' })
+  await pick(period, '开始日', '15')
+  await pick(period, '结束日', '22')
+  await period.getByRole('combobox', { name: '担当部门' }).click()
+  await page.getByPlaceholder('输入关键字搜索').fill('第一')
+  await page.getByRole('option').filter({ hasText: '第一開発部' }).click()
+  await period.getByRole('combobox', { name: '营业担当' }).click()
+  await page.getByPlaceholder('输入关键字搜索').fill('鈴木')
+  await page.getByRole('option', { name: 'E0003 鈴木 一郎' }).click()
+
+  // 明細 1 行目：人月・上下割（精算の項目は上下割を選ぶと表示）
+  const line1 = page.getByRole('group', { name: '第 1 行' })
+  await line1.getByLabel('品目').fill('SE')
+  await line1.getByLabel('单价').fill('800000')
+  await line1.getByLabel('数量').fill('6')
+  await expect(line1.getByLabel('超过单价')).toHaveCount(0)
+  await line1.getByLabel('精算').click()
+  await page.getByRole('option', { name: '上下割' }).click()
+  await line1.getByLabel('基准时间（下限）').fill('140')
+  await line1.getByLabel('基准时间（上限）').fill('180')
+  await line1.getByLabel('超过单价').fill('5000')
+  // 2 行目：式（精算の項目は表示しない）
+  await page.getByRole('button', { name: '添加明细' }).click()
+  const line2 = page.getByRole('group', { name: '第 2 行' })
+  await line2.getByLabel('品目').fill('PG')
+  await line2.getByLabel('单位').click()
+  await page.getByRole('option', { name: '式', exact: true }).click()
+  await expect(line2.getByLabel('精算')).toHaveCount(0)
+  await line2.getByLabel('单价').fill('3333')
+  await line2.getByLabel('数量').fill('0.33')
+
+  // 受注日・控除単価が未入力：該当する項目・行に表示
+  await page.getByRole('button', { name: '保存' }).click()
+  await expect(page.getByText('状态为「受注」「完了」时请输入受注日')).toBeVisible()
+  await expect(line1.getByLabel('控除单价')).toHaveAttribute('aria-invalid', 'true')
+  await pick(basic, '受注日', '16')
+  await line1.getByLabel('控除单价').fill('5700')
+  await page.getByRole('button', { name: '保存' }).click()
+
+  // 詳細：番号は自動採番、金額は 800,000 × 6 + 3,333 × 0.33（切り捨て 1,099）
+  await expect(page.getByText('创建成功')).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'E2E テスト案件' })).toBeVisible()
+  await expect(page.getByText(/J\d{4}-0007 · 株式会社さくらシステムズ/)).toBeVisible()
+  const lines = page.getByTestId('order-lines')
+  await expect(lines).toContainText('4,801,099')
+  await expect(lines.getByRole('row', { name: /PG/ })).toContainText('1,099')
+  await expect(lines.getByRole('row', { name: /SE/ })).toContainText(
+    '140～180h（超过 5,000／控除 5,700）',
+  )
+
+  // 取引先詳細の「受注」にも表示
+  await page.getByRole('link', { name: '株式会社さくらシステムズ' }).click()
+  const orders = page.getByTestId('partner-orders')
+  await expect(orders.getByRole('link', { name: 'E2E テスト案件' })).toBeVisible()
+  await expect(orders.getByRole('link', { name: '基幹システム保守・開発支援' })).toBeVisible()
+
+  // 一般社員：参照のみ。mock はページ読み込みで初期データに戻る
+  await page.getByRole('button', { name: '用户菜单' }).click()
+  await page.getByRole('menuitem', { name: '退出登录' }).click()
+  await login(page, 'member', 'viewer123')
+  await page.goto('/orders')
+  await expect(page.getByText('共 6 条')).toBeVisible()
+  await expect(page.getByRole('link', { name: '新建受注' })).toHaveCount(0)
+  await page.getByRole('link', { name: /物流システム改修/ }).click()
+  await expect(page.getByText('750,000')).toBeVisible()
+  await expect(page.getByRole('link', { name: '编辑' })).toHaveCount(0)
+})

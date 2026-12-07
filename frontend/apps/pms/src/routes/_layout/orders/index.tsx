@@ -1,0 +1,228 @@
+import { createFileRoute, Link } from '@tanstack/react-router'
+import type { SortingState } from '@tanstack/react-table'
+import { PencilIcon, PlusIcon, Trash2Icon } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
+import { z } from 'zod'
+import { requirePermission } from '@sorark/raku/core'
+import {
+  Access,
+  Amount,
+  ConfirmButton,
+  DataTable,
+  DataTableColumnHeader,
+  EnumTag,
+  mapToOptions,
+  PageContainer,
+  SearchForm,
+  UpdatedInfo,
+  type DataTableColumnDef,
+} from '@sorark/raku/pro'
+import { Button } from '@sorark/raku/ui/button'
+import { useOrderLabels } from '@/components/order/use-order-labels'
+import { employeeRemoteOptions } from '@/services/employees'
+import { orderHooks } from '@/services/orders'
+import { useDepts } from '@/services/organization'
+import { customerRemoteOptions } from '@/services/partners'
+import { deptOptions } from '@/types/dept'
+import { CONTRACT_TYPES, ORDER_STATUSES, type Order } from '@/types/order'
+
+/** URL 上的查询参数：刷新/分享链接可还原列表状态 */
+const searchSchema = z.object({
+  page: z.coerce.number().int().positive().optional().catch(undefined),
+  pageSize: z.coerce.number().int().positive().max(100).optional().catch(undefined),
+  keyword: z.string().optional().catch(undefined),
+  partnerId: z.string().optional().catch(undefined),
+  status: z.enum(ORDER_STATUSES).optional().catch(undefined),
+  contractType: z.enum(CONTRACT_TYPES).optional().catch(undefined),
+  deptId: z.string().optional().catch(undefined),
+  ownerId: z.string().optional().catch(undefined),
+  from: z.string().optional().catch(undefined),
+  to: z.string().optional().catch(undefined),
+  sort: z.string().optional().catch(undefined),
+})
+type OrderSearch = z.infer<typeof searchSchema>
+
+export const Route = createFileRoute('/_layout/orders/')({
+  validateSearch: (search: Record<string, unknown>): OrderSearch => searchSchema.parse(search),
+  beforeLoad: requirePermission('order:view'),
+  component: OrdersPage,
+})
+
+const EMPTY: Order[] = []
+
+const toSorting = (sort?: string): SortingState => {
+  const [id, dir] = (sort ?? 'number.desc').split('.')
+  return [{ id, desc: dir === 'desc' }]
+}
+
+/** 受注一览。新建、详细、编辑为独立页面（/orders/new、/orders/$id、/orders/$id/edit） */
+function OrdersPage() {
+  const { t } = useTranslation()
+  const search = Route.useSearch()
+  const navigate = Route.useNavigate()
+  const { page = 1, pageSize = 10, sort, ...filters } = search
+
+  const { data, isFetching } = orderHooks.useList({ page, pageSize, sort, ...filters })
+  const remove = orderHooks.useRemove()
+  const { data: depts = [] } = useDepts()
+  const { f, statusMap, typeMap, periodLabel } = useOrderLabels()
+
+  const setSearch = (patch: Partial<OrderSearch>) =>
+    navigate({ search: (prev) => ({ ...prev, ...patch }), replace: true })
+
+  const columns: DataTableColumnDef<Order>[] = [
+    {
+      accessorKey: 'number',
+      meta: { title: f.number, width: 120, mobile: 'hidden' },
+      header: ({ column }) => <DataTableColumnHeader column={column} title={f.number} />,
+    },
+    {
+      accessorKey: 'title',
+      meta: { title: f.title, mobile: 'title' },
+      header: f.title,
+      enableSorting: false,
+      cell: ({ row }) => (
+        <Link to="/orders/$id" params={{ id: row.original.id }} className="group block">
+          <span className="font-medium text-primary group-hover:underline">
+            {row.original.title}
+          </span>
+          <span className="block text-xs text-muted-foreground">
+            {row.original.partner?.name ?? '-'}
+          </span>
+        </Link>
+      ),
+    },
+    {
+      accessorKey: 'contractType',
+      meta: { title: f.contractType },
+      header: f.contractType,
+      enableSorting: false,
+      cell: ({ row }) => <EnumTag value={row.original.contractType} map={typeMap} />,
+    },
+    {
+      accessorKey: 'startDate',
+      meta: { title: f.period },
+      header: ({ column }) => <DataTableColumnHeader column={column} title={f.period} />,
+      cell: ({ row }) => (
+        <span className="whitespace-nowrap">
+          {periodLabel(row.original.startDate, row.original.endDate)}
+        </span>
+      ),
+    },
+    {
+      accessorKey: 'amount',
+      meta: { title: f.amount, align: 'right' },
+      header: ({ column }) => <DataTableColumnHeader column={column} title={f.amount} />,
+      cell: ({ row }) => <Amount value={row.original.amount} currency={row.original.currency} />,
+    },
+    {
+      id: 'owner',
+      meta: { title: f.owner, mobile: 'hidden' },
+      header: f.owner,
+      cell: ({ row }) => row.original.owner?.name ?? '-',
+    },
+    {
+      accessorKey: 'status',
+      meta: { title: f.status },
+      header: f.status,
+      enableSorting: false,
+      cell: ({ row }) => <EnumTag value={row.original.status} map={statusMap} />,
+    },
+    {
+      accessorKey: 'updatedAt',
+      meta: { title: t('common.lastUpdated'), mobile: 'hidden' },
+      header: ({ column }) => (
+        <DataTableColumnHeader column={column} title={t('common.lastUpdated')} />
+      ),
+      cell: ({ row }) => (
+        <UpdatedInfo at={row.original.updatedAt} by={row.original.updatedByName} />
+      ),
+    },
+    {
+      id: 'actions',
+      header: t('common.actions'),
+      enableHiding: false,
+      meta: { width: 100, mobile: 'actions', permission: 'order:edit' },
+      cell: ({ row }) => (
+        <div className="flex gap-1">
+          <Button asChild variant="ghost" size="icon-sm">
+            <Link
+              to="/orders/$id/edit"
+              params={{ id: row.original.id }}
+              aria-label={t('common.edit')}
+            >
+              <PencilIcon />
+            </Link>
+          </Button>
+          <ConfirmButton
+            variant="ghost"
+            size="icon-sm"
+            aria-label={t('common.delete')}
+            danger
+            title={t('order.deleteConfirm', { name: row.original.title })}
+            onConfirm={() => remove.mutateAsync(row.original)}
+          >
+            <Trash2Icon className="text-destructive" />
+          </ConfirmButton>
+        </div>
+      ),
+    },
+  ]
+
+  return (
+    <PageContainer
+      title={t('order.title')}
+      description={t('order.description')}
+      extra={
+        <Access permission="order:edit">
+          <Button asChild>
+            <Link to="/orders/new">
+              <PlusIcon />
+              {t('order.create')}
+            </Link>
+          </Button>
+        </Access>
+      }
+    >
+      <SearchForm
+        fields={[
+          {
+            name: 'keyword',
+            label: t('order.keyword'),
+            placeholder: t('order.keywordPlaceholder'),
+          },
+          { name: 'status', label: f.status, type: 'select', options: mapToOptions(statusMap) },
+          {
+            name: 'contractType',
+            label: f.contractType,
+            type: 'select',
+            options: mapToOptions(typeMap),
+          },
+          { name: 'partnerId', label: f.partner, type: 'combobox', remote: customerRemoteOptions },
+          { name: 'deptId', label: f.dept, type: 'combobox', options: deptOptions(depts) },
+          { name: 'ownerId', label: f.owner, type: 'combobox', remote: employeeRemoteOptions },
+          { name: 'from', label: t('order.periodFrom'), type: 'date' },
+          { name: 'to', label: t('order.periodTo'), type: 'date' },
+        ]}
+        values={filters}
+        onSearch={(v) => setSearch({ ...(v as Partial<OrderSearch>), page: undefined })}
+      />
+
+      <DataTable
+        columns={columns}
+        data={data?.list ?? EMPTY}
+        loading={isFetching}
+        total={data?.total ?? 0}
+        pagination={{ page, pageSize }}
+        onPaginationChange={(p) => setSearch({ page: p.page, pageSize: p.pageSize })}
+        sorting={toSorting(sort)}
+        onSortingChange={(s) =>
+          setSearch({
+            sort: s[0] ? `${s[0].id}.${s[0].desc ? 'desc' : 'asc'}` : undefined,
+            page: undefined,
+          })
+        }
+      />
+    </PageContainer>
+  )
+}

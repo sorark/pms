@@ -1,12 +1,15 @@
 import { defineConfig, devices } from '@playwright/test'
 
+/** 开发服务器端口。本地已在 5174 运行连接真实后台的服务器时，用 E2E_PORT=5184 等另开一个 mock 服务器 */
+const port = Number(process.env.E2E_PORT ?? 5174)
+
 export default defineConfig({
   testDir: './e2e',
   fullyParallel: false,
   retries: process.env.CI ? 2 : 0,
   reporter: process.env.CI ? 'github' : 'list',
   use: {
-    baseURL: 'http://localhost:5174',
+    baseURL: `http://localhost:${port}`,
     trace: 'on-first-retry',
     locale: 'zh-CN',
   },
@@ -16,8 +19,8 @@ export default defineConfig({
     { name: 'mobile', use: { ...devices['Pixel 7'] }, testMatch: /mobile\.spec/ },
   ],
   webServer: {
-    command: 'pnpm dev --port 5174 --strictPort',
-    url: 'http://localhost:5174',
+    command: `pnpm dev --port ${port} --strictPort`,
+    url: `http://localhost:${port}`,
     reuseExistingServer: !process.env.CI,
     timeout: 60_000,
   },

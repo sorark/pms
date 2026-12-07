@@ -1,5 +1,6 @@
 package com.sorark.pms;
 
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -58,6 +59,22 @@ public abstract class ApiTestSupport {
         var list = body(get(url).header(HttpHeaders.AUTHORIZATION, token));
         return JsonPath.<List<String>>read(list, "$[?(@.code=='" + code + "')].id")
                 .getFirst();
+    }
+
+    /** 取引先の受注をすべて削除する（受注がある取引先は削除できないため、取引先の削除を試すテストの準備） */
+    protected void deleteOrdersOf(String partnerId) throws Exception {
+        var admin = adminToken();
+        var list = body(get("/api/orders")
+                .param("partnerId", partnerId)
+                .param("pageSize", "100")
+                .header(HttpHeaders.AUTHORIZATION, admin));
+        List<String> ids = JsonPath.read(list, "$.list[*].id");
+        List<Integer> versions = JsonPath.read(list, "$.list[*].version");
+        for (int i = 0; i < ids.size(); i++)
+            mvc.perform(delete("/api/orders/" + ids.get(i))
+                            .param("version", String.valueOf(versions.get(i)))
+                            .header(HttpHeaders.AUTHORIZATION, admin))
+                    .andExpect(status().isNoContent());
     }
 
     /** 新建的用户没有密码：管理员生成设置密码链接，以本人身份用链接设置密码（之后可以登录） */

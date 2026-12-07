@@ -4,6 +4,7 @@ import {
   BuildingIcon,
   HandshakeIcon,
   CircleUserRoundIcon,
+  FileSignatureIcon,
   IdCardIcon,
   SettingsIcon,
   StampIcon,
@@ -39,6 +40,7 @@ export const menu: MenuItem<MenuKey>[] = [
     icon: BriefcaseBusinessIcon,
     children: [
       { title: 'menu.partners', to: '/partners', icon: HandshakeIcon, permission: 'partner:view' },
+      { title: 'menu.orders', to: '/orders', icon: FileSignatureIcon, permission: 'order:view' },
     ],
   },
   // 框架提供的申请与承认（待我承认 / 我的申请）
