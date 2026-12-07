@@ -80,6 +80,7 @@ const en = {
       title: 'Title',
       phone: 'Phone',
       email: 'Email',
+      info: 'Contact info',
       add: 'Add contact',
     },
     contactsMax: 'Up to {{count}} contacts',

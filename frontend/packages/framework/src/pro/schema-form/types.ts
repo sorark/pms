@@ -67,7 +67,27 @@ export interface ListItemField<R extends FieldValues = FieldValues> extends Omit
   hidden?: (row: R, values: FieldValues) => boolean
   /** amount 类型：币种，可按本行或整个表单的值决定 */
   currency?: string | ((row: R, values: FieldValues) => string | undefined)
-  /** 输入项下方的说明（卡片布局显示；表格布局不显示） */
+  /** 输入项下方的说明（卡片布局、附属行中显示；表格的主行不显示） */
+  description?: ReactNode
+  /**
+   * 表格布局：放在该行下方的附属行中（值为 itemGroups 的 name），不占表格的列。
+   * 用于项目多的明细：主要项目放表格一行，按条件才需要的项目、备注等放附属行。
+   * 卡片布局（含手机）中与其他项目一样按顺序显示
+   */
+  group?: string
+}
+
+/** list 类型的附属行分组（表格布局中显示在行下方） */
+export interface ListItemGroup {
+  name: string
+  /** 分组标题（显示在该组项目的左侧） */
+  label?: ReactNode
+  /**
+   * 可折叠：默认收起，点行右侧的展开按钮显示。已有值的行、组内项目有错误的行自动展开。
+   * 不设置时只要组内有显示的项目（hidden 为 false）就显示
+   */
+  collapsible?: boolean
+  /** 组下方的说明 */
   description?: ReactNode
 }
 
@@ -124,11 +144,15 @@ export interface FieldConfig<T extends FieldValues = FieldValues> {
    * 错误显示在对应的单元格下；后台 fieldErrors 的 `lines[0].unitPrice` 也显示到该单元格
    */
   itemFields?: ListItemField[]
+  /**
+   * list 类型（表格布局）：附属行的分组，按此顺序显示在行下方。项目用 ListItemField.group 指定分组
+   */
+  itemGroups?: ListItemGroup[]
   /** list 类型：「添加」时新行的初始值 */
   newItem?: () => FieldValues
   /**
-   * list 类型的布局：table（默认）一行一条，适合项目少的明细；
-   * card 每行一张卡片，适合项目多、有按行显示 / 隐藏的项目。手机上都显示为卡片
+   * list 类型的布局：table（默认）一行一条，项目多时用 itemGroups 把次要项目放到行下方的附属行；
+   * card 每行一张卡片。手机上都显示为卡片
    */
   listLayout?: 'table' | 'card'
   /** list 类型：最少 / 最多行数（只控制能否删除 / 添加，校验仍写在 zod 中） */

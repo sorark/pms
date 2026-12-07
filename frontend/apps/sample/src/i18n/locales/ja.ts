@@ -81,6 +81,7 @@ const ja = {
       title: '役職',
       phone: '電話番号',
       email: 'メールアドレス',
+      info: '連絡先',
       add: '担当者を追加',
     },
     contactsMax: '担当者は {{count}} 人までです',

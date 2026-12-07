@@ -127,7 +127,16 @@ test('客户管理：搜索 → 分页 → 新建 → 编辑 → 删除', async 
   await dialog.getByRole('button', { name: '添加联系人' }).click()
   await dialog.getByLabel('姓名（第 1 行）').fill('山田')
   await dialog.getByLabel('职务（第 1 行）').fill('部长')
+  // 邮箱在可折叠的附属行中：展开后输入；复制的行有值，自动展开
+  await dialog.getByRole('button', { name: '展开第 1 行的详细' }).click()
+  await dialog
+    .getByRole('group', { name: '第 1 行的详细' })
+    .getByLabel('邮箱')
+    .fill('yamada@example.com')
   await dialog.getByRole('button', { name: '复制第 1 行' }).click()
+  await expect(dialog.getByRole('group', { name: '第 2 行的详细' }).getByLabel('邮箱')).toHaveValue(
+    'yamada@example.com',
+  )
   await dialog.getByRole('button', { name: '确定' }).click()
   await expect(dialog.getByLabel('姓名（第 2 行）')).toHaveAccessibleDescription(/已有同名的联系人/)
   await expect(dialog.getByLabel('姓名（第 1 行）')).toHaveAttribute('aria-invalid', 'false')

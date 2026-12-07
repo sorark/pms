@@ -84,6 +84,7 @@ const zhCN = {
       title: '职务',
       phone: '电话',
       email: '邮箱',
+      info: '联系方式',
       add: '添加联系人',
     },
     contactsMax: '联系人最多 {{count}} 人',

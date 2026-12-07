@@ -69,6 +69,9 @@ const zhCN = {
       copy: '复制第 {{row}} 行',
       remove: '删除第 {{row}} 行',
       empty: '还没有明细，点击「添加」',
+      expand: '展开第 {{row}} 行的详细',
+      collapse: '收起第 {{row}} 行的详细',
+      detail: '第 {{row}} 行的详细',
     },
   },
   /** AI 功能（粘贴内容填表等） */
