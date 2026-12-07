@@ -1,5 +1,5 @@
 import { ChevronDownIcon, ChevronRightIcon, CopyIcon, PlusIcon, Trash2Icon } from 'lucide-react'
-import { Fragment, useState, type ReactNode } from 'react'
+import { Fragment, useEffect, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   get,
@@ -60,6 +60,22 @@ export function ListField({ form, config, values, schema, requiredMark }: ListFi
   const required = (f: ListItemField) =>
     requiredMark && (f.required ?? isRequired(itemSchema, f as FieldConfig))
   const visible = (f: ListItemField, i: number) => !f.hidden?.(rowValues[i] ?? {}, values)
+  const rowDisabled = (f: ListItemField, i: number) =>
+    typeof f.disabled === 'function' ? f.disabled(rowValues[i] ?? {}, values) : !!f.disabled
+  // 按行禁用的项目设为 disabledValue（如单位变更后精算固定为「无」）
+  const resets = rowValues.flatMap((row, i) =>
+    itemFields
+      .filter(
+        (f) =>
+          f.disabledValue !== undefined &&
+          rowDisabled(f, i) &&
+          !Object.is(row?.[f.name], f.disabledValue),
+      )
+      .map((f) => [`${name}.${i}.${f.name}`, f.disabledValue] as const),
+  )
+  useEffect(() => {
+    for (const [path, value] of resets) form.setValue(path, value, { shouldDirty: true })
+  })
   // 行数等整个列表的错误（z.array().min() 等、后台指定为列表本身的错误）
   const listError = get(errors, name) as { message?: string; root?: { message?: string } }
   const listMessage = listError?.message ?? listError?.root?.message
@@ -110,7 +126,7 @@ export function ListField({ form, config, values, schema, requiredMark }: ListFi
               f.render(field as never)
             ) : (
               <FieldControl
-                config={{ ...f, disabled: f.disabled || disabled } as FieldConfig}
+                config={{ ...f, disabled: rowDisabled(f, i) || disabled } as FieldConfig}
                 field={field as never}
                 currency={
                   typeof f.currency === 'function'

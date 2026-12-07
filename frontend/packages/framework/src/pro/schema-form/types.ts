@@ -55,7 +55,15 @@ export type FieldType =
  */
 export interface ListItemField<R extends FieldValues = FieldValues> extends Omit<
   FieldConfig<R>,
-  'name' | 'type' | 'section' | 'span' | 'hidden' | 'description' | 'currency' | 'itemFields'
+  | 'name'
+  | 'type'
+  | 'section'
+  | 'span'
+  | 'hidden'
+  | 'disabled'
+  | 'description'
+  | 'currency'
+  | 'itemFields'
 > {
   name: string
   type?: Exclude<FieldType, 'list'>
@@ -65,6 +73,13 @@ export interface ListItemField<R extends FieldValues = FieldValues> extends Omit
   span?: 1 | 2 | 3 | 4
   /** 按本行的值决定是否显示（如只有某种区分才需要的项目）；表格中显示为空单元格 */
   hidden?: (row: R, values: FieldValues) => boolean
+  /** 不可编辑。可按本行的值决定（如只有某种区分才能选择的项目） */
+  disabled?: boolean | ((row: R, values: FieldValues) => boolean)
+  /**
+   * 不可编辑时的值：按行禁用后自动设为该值（如「无」），表格中仍显示该列。
+   * 恢复可编辑后保留该值，由用户重新选择
+   */
+  disabledValue?: unknown
   /** amount 类型：币种，可按本行或整个表单的值决定 */
   currency?: string | ((row: R, values: FieldValues) => string | undefined)
   /** 输入项下方的说明（卡片布局、附属行中显示；表格的主行不显示） */

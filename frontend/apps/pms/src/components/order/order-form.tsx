@@ -62,7 +62,9 @@ function useLineFields(currency: (values: FieldValues) => string | undefined): L
       label: lf.settlement,
       type: 'select',
       options: settlementOptions,
-      hidden: notMonth,
+      // 人月以外は「无」固定（列は表示）
+      disabled: notMonth,
+      disabledValue: 'none',
       width: '7.5rem',
     },
     { name: 'lowerHours', label: lf.lowerHours, placeholder: '140', width: '8rem', ...settlement },

@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { z } from 'zod'
 import { ApiError } from '../../core/request'
 import { SchemaForm } from './schema-form'
+import type { FieldValues } from 'react-hook-form'
 import type { FieldConfig } from './types'
 
 vi.mock('sonner', () => ({ toast: { error: vi.fn(), dismiss: vi.fn() } }))
@@ -30,6 +31,8 @@ function setup(
     layout?: 'table' | 'card'
     /** 時間数・備考を表の附属行に置く */
     groups?: boolean
+    /** 時間数を「時間」以外の行で非表示ではなく入力不可（値は「-」）にする */
+    disableHours?: boolean
     defaults?: Values['lines']
     onSubmit?: (v: Values) => unknown
   } = {},
@@ -64,7 +67,9 @@ function setup(
         {
           name: 'hours',
           label: '時間数',
-          hidden: (row) => row.kind !== 'time',
+          ...(options.disableHours
+            ? { disabled: (row: FieldValues) => row.kind !== 'time', disabledValue: '-' }
+            : { hidden: (row: FieldValues) => row.kind !== 'time' }),
           group: options.groups ? 'cond' : undefined,
         },
         { name: 'note', label: '備考', group: options.groups ? 'more' : undefined },
@@ -222,5 +227,25 @@ describe('SchemaForm list（明細行）', () => {
     const first = screen.getByRole('group', { name: '第 1 行' })
     expect(within(first).getByLabelText('備考')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /详细/ })).not.toBeInTheDocument()
+  })
+
+  it('按行禁用的项目：显示该列但不可编辑，值设为 disabledValue', async () => {
+    const { onSubmit, user } = setup({
+      disableHours: true,
+      defaults: [
+        { item: 'A', kind: 'time', hours: '160', note: '' },
+        { item: 'B', kind: 'fixed', hours: '99', note: '' },
+      ],
+    })
+    expect(screen.getByLabelText('時間数（第 1 行）')).toBeEnabled()
+    expect(screen.getByLabelText('時間数（第 2 行）')).toBeDisabled()
+    expect(screen.getByLabelText('時間数（第 2 行）')).toHaveValue('-')
+    await user.type(screen.getByLabelText('件名'), '案件E')
+    await user.click(screen.getByRole('button', { name: '提交' }))
+    await vi.waitFor(() => expect(onSubmit).toHaveBeenCalled())
+    expect(onSubmit.mock.calls[0][0].lines.map((l: { hours: string }) => l.hours)).toEqual([
+      '160',
+      '-',
+    ])
   })
 })
