@@ -117,6 +117,25 @@ export type InvoiceFormInput = z.input<typeof invoiceFormSchema>
 export type InvoiceFormValues = z.output<typeof invoiceFormSchema>
 export type InvoiceLineInput = z.input<typeof invoiceLineSchema>
 
+/** 取消：理由は必須（営業担当に通知される）。规则与后台 InvoiceCancelRequest 一致 */
+export const invoiceCancelSchema = z.object({
+  version: z.number(),
+  reason: z
+    .string()
+    .trim()
+    .min(1, zodMsg('validation.required'))
+    .max(500, zodMsg('validation.maxLength', { count: 500 })),
+})
+export type InvoiceCancelValues = z.output<typeof invoiceCancelSchema>
+
+/** 確定申請（後台 InvoiceIssueApproval）の申請内容 */
+export interface IssuePayload {
+  invoiceId: string
+  /** 申請時の請求書の版本号 */
+  invoiceVersion: number
+}
+export const INVOICE_ISSUE_TYPE = 'invoice.issue'
+
 // 编译期检查：枚举、表单与后台契约一致
 export const _invoiceContract: [
   AssertEqual<InvoiceStatus, Invoice['status']>,
@@ -124,7 +143,8 @@ export const _invoiceContract: [
   AssertEqual<PaymentStatus, NonNullable<Invoice['paymentStatus']>>,
   AssertEqual<InvoiceFormValues['lines'][number], Schemas['InvoiceLineRequest']>,
   AssertEqual<InvoiceFormValues, Schemas['InvoiceRequest']>,
-] = [true, true, true, true, true]
+  AssertEqual<InvoiceCancelValues, Schemas['InvoiceCancelRequest']>,
+] = [true, true, true, true, true, true]
 
 export interface InvoiceQuery extends Partial<PageParams> {
   /** 請求番号、件名、顧客名、受注番号 */

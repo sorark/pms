@@ -212,6 +212,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/invoices/issue-requests/{approvalId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["resubmitIssue"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/employees/{id}": {
         parameters: {
             query?: never;
@@ -548,22 +564,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/invoices/{id}/issue": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["issue_1"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/invoices/{id}/cancel": {
         parameters: {
             query?: never;
@@ -574,6 +574,22 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["cancel_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/invoices/issue-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["submitIssue"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2119,6 +2135,11 @@ export interface components {
             /** Format: date-time */
             issuedAt?: string | null;
             issuedByName?: string | null;
+            approval?: components["schemas"]["IssueApproval"] | null;
+            cancelReason?: string | null;
+            /** Format: date-time */
+            cancelledAt?: string | null;
+            cancelledByName?: string | null;
             /**
              * Format: decimal
              * @example 12345.67
@@ -2142,6 +2163,12 @@ export interface components {
             updatedAt: string;
             updatedByName?: string | null;
         };
+        IssueApproval: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            status: "pending" | "returned" | "approved" | "rejected" | "withdrawn";
+        };
         OrderRef: {
             number: string;
             title: string;
@@ -2161,6 +2188,10 @@ export interface components {
              * @example 12345.67
              */
             tax: string;
+        };
+        IssueResubmitRequest: {
+            /** Format: int64 */
+            version: number;
         };
         EmployeeRequest: {
             code: string;
@@ -2406,7 +2437,14 @@ export interface components {
             /** Format: date-time */
             finishedAt?: string | null;
         };
-        InvoiceActionRequest: {
+        InvoiceCancelRequest: {
+            /** Format: int64 */
+            version: number;
+            reason: string;
+        };
+        IssueRequest: {
+            /** Format: uuid */
+            invoiceId: string;
             /** Format: int64 */
             version: number;
         };
@@ -3493,6 +3531,32 @@ export interface operations {
             };
         };
     };
+    resubmitIssue: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                approvalId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IssueResubmitRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApprovalResponse"];
+                };
+            };
+        };
+    };
     get_7: {
         parameters: {
             query?: never;
@@ -4351,7 +4415,7 @@ export interface operations {
             };
         };
     };
-    issue_1: {
+    cancel_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -4362,7 +4426,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["InvoiceActionRequest"];
+                "application/json": components["schemas"]["InvoiceCancelRequest"];
             };
         };
         responses: {
@@ -4377,28 +4441,26 @@ export interface operations {
             };
         };
     };
-    cancel_1: {
+    submitIssue: {
         parameters: {
             query?: never;
             header?: never;
-            path: {
-                id: string;
-            };
+            path?: never;
             cookie?: never;
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["InvoiceActionRequest"];
+                "application/json": components["schemas"]["IssueRequest"];
             };
         };
         responses: {
-            /** @description OK */
-            200: {
+            /** @description Created */
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["InvoiceResponse"];
+                    "*/*": components["schemas"]["ApprovalResponse"];
                 };
             };
         };

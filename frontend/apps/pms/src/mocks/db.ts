@@ -18,6 +18,7 @@ import { candidates, matches, sourceLabel, type StoredRule } from '@/mocks/rule-
 import type { Position } from '@/types/position'
 import type { Partner, PartnerContact } from '@/types/partner'
 import { applyPayments, seedCompany, seedInvoices, seedPayments } from '@/mocks/invoice-data'
+import { ISSUE_TYPE, issueError, issued, type IssuePayload } from '@/mocks/invoice-issue'
 import { seedOrders } from '@/mocks/order-data'
 
 const view = { 'zh-CN': '查看', ja: '閲覧', en: 'View' }
@@ -98,7 +99,11 @@ export const system = createSystemMocks({
         { code: 'invoice:edit', label: edit },
         {
           code: 'invoice:issue',
-          label: { 'zh-CN': '确认・取消', ja: '確定・取消', en: 'Issue / cancel' },
+          label: {
+            'zh-CN': '确认承认・取消',
+            ja: '確定の承認・取消',
+            en: 'Approve issue / cancel',
+          },
         },
         {
           code: 'payment:edit',
@@ -152,7 +157,7 @@ export const system = createSystemMocks({
       code: 'accounting',
       name: '経理担当',
       description:
-        '社員・取引先の振込口座の参照・変更、変更申請の承認、請求書の確定・取消、入金・消込、自社情報（財務経理部に権限ルールで付与）',
+        '社員・取引先の振込口座の参照・変更、変更申請の承認、請求書の確定申請の承認・取消、入金・消込、自社情報（財務経理部に権限ルールで付与）',
       permissions: [
         'employee:view',
         'employee:bank',
@@ -268,6 +273,30 @@ export const system = createSystemMocks({
             ...system.created(request),
             ...system.touched(request),
           })
+      },
+    },
+    // 請求書の確定申請（与后台 InvoiceIssueApproval 一致）：経理担当が承認すると確定
+    {
+      type: ISSUE_TYPE,
+      name: { 'zh-CN': '请求书确认', ja: '請求書確定', en: 'Invoice issue' },
+      viewPermission: 'invoice:view',
+      route: () => [{ name: accountingStep, permission: 'invoice:issue' }],
+      onApproved: (payload, request) => {
+        const p = payload as unknown as IssuePayload
+        const before = db.invoices.find((i) => i.id === p.invoiceId)
+        if (!before || before.status !== 'draft' || before.version !== p.invoiceVersion)
+          return mockError(request, MESSAGES.approvalTargetChanged, 409)
+        const error = issueError(request, db, before)
+        if (error) return error
+        const invoice = issued(db, before, system.touched(request))
+        db.invoices = db.invoices.map((i) => (i.id === invoice.id ? invoice : i))
+        system.audit(request, {
+          action: 'invoice.issue',
+          targetType: 'invoice',
+          targetId: invoice.id,
+          before,
+          after: invoice,
+        })
       },
     },
   ],

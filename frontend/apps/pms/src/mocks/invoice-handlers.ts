@@ -4,13 +4,18 @@ import { db, system } from '@/mocks/db'
 import {
   billableLines,
   applyPayments,
-  billToOf,
   computeInvoice,
   generateRequest,
-  invoiceNumber,
   invoicedLineIds,
   type InvoiceContext,
 } from '@/mocks/invoice-data'
+import {
+  fill,
+  ISSUE_TYPE,
+  issueError,
+  issueSubject,
+  type IssuePayload,
+} from '@/mocks/invoice-issue'
 import { MESSAGES } from '@/mocks/messages'
 import { sumAmounts } from '@/mocks/order-data'
 import type { CompanyFormValues } from '@/types/company'
@@ -27,14 +32,6 @@ const API = '*/api'
 const field = (i: number, name: string) => `lines[${i}].${name}`
 const ctx = (): InvoiceContext => db
 const employeeName = (id: string) => db.employees.find((e) => e.id === id)?.name ?? null
-
-type Localized = (typeof MESSAGES)['invoiceLineInvoiced']
-/** {0} を埋めた文言 */
-const fill = (m: Localized, arg: string | number): Localized => ({
-  'zh-CN': m['zh-CN'].replace('{0}', String(arg)),
-  ja: m.ja.replace('{0}', String(arg)),
-  en: m.en.replace('{0}', String(arg)),
-})
 
 /** 业务规则检查（与后台 InvoiceService.build 相同）。current 为空表示新建 */
 async function validate(
@@ -112,10 +109,42 @@ function validateComputed(
 
 const findInvoice = (id: unknown) => db.invoices.find((i) => i.id === id)
 /** 响应：入金状況・期限超過を今日の日付で計算 */
-const present = (inv: Invoice) => applyPayments([inv], db.payments)[0]
+const present = (inv: Invoice): Invoice => {
+  const approval =
+    inv.status === 'draft' ? system.activeApproval(ISSUE_TYPE, issueSubject(inv.id)) : undefined
+  return {
+    ...applyPayments([inv], db.payments)[0],
+    approval: approval ? { id: approval.id, status: approval.status } : null,
+  }
+}
+const activeApproval = (id: string) => system.activeApproval(ISSUE_TYPE, issueSubject(id))
 
 function replace(next: Invoice) {
   db.invoices = db.invoices.map((i) => (i.id === next.id ? next : i))
+}
+
+/** 申請一覧の概要：対象月 取引先 件名（后台 InvoiceService.issueSummary） */
+function issueSummary(inv: Invoice) {
+  const partner = db.partners.find((p) => p.id === inv.partnerId)
+  return `${inv.billingMonth} ${partner?.name ?? ''} ${inv.title}`
+}
+
+/** 取消の通知：営業担当（受注の担当者、受注がなければ取引先の自社担当）のアカウントへ。操作した本人には送らない */
+function notifyCancelled(request: Request, inv: Invoice) {
+  const order = inv.orderId ? db.orders.find((o) => o.id === inv.orderId) : undefined
+  const ownerId = order?.ownerId ?? db.partners.find((p) => p.id === inv.partnerId)?.ownerId
+  const userId = db.employees.find((e) => e.id === ownerId)?.userId
+  if (!userId || userId === system.currentUser(request)?.id) return
+  const args = `${inv.number}（${inv.title}）`
+  system.notify(request, [userId], {
+    type: 'invoice.cancelled',
+    title: {
+      'zh-CN': `请求书 ${args}已取消：${inv.cancelReason}`,
+      ja: `請求書 ${args}が取消されました：${inv.cancelReason}`,
+      en: `Invoice ${inv.number} (${inv.title}) was cancelled: ${inv.cancelReason}`,
+    },
+    link: `/invoices/${inv.id}`,
+  })
 }
 
 /** 請求書・自社情報（与后台 InvoiceController / CompanyController 相同的接口与检查） */
@@ -306,6 +335,9 @@ export const invoiceHandlers = [
     const conflict = checkVersion(request, before, data)
     if (conflict) return conflict
     if (before.status !== 'draft') return mockError(request, MESSAGES.invoiceNotDraft, 409)
+    // 承認中は変更できない（差し戻し後は修正して再申請する）
+    if (activeApproval(before.id)?.status === 'pending')
+      return mockError(request, MESSAGES.invoiceInApproval, 409)
     const currency = system.resolveCurrency(request, data.currency)
     if (currency instanceof Response) return currency
     const invalid = await validate(request, data, currency, before)
@@ -337,6 +369,7 @@ export const invoiceHandlers = [
     const conflict = checkVersion(request, before, versionParam(request))
     if (conflict) return conflict
     if (before.status !== 'draft') return mockError(request, MESSAGES.invoiceNotDraft, 409)
+    if (activeApproval(before.id)) return mockError(request, MESSAGES.invoiceInApproval, 409)
     db.invoices = db.invoices.filter((i) => i.id !== before.id)
     system.audit(request, {
       action: 'invoice.delete',
@@ -346,51 +379,49 @@ export const invoiceHandlers = [
     })
     return new HttpResponse(null, { status: 204 })
   }),
-  http.post(`${API}/invoices/:id/issue`, async ({ params, request }) => {
-    const denied = system.authorize(request, 'invoice:issue')
+  // 確定申請（承認・差し戻し等は框架の /api/approvals）
+  http.post(`${API}/invoices/issue-requests`, async ({ request }) => {
+    const denied = system.authorize(request, 'invoice:edit')
+    if (denied) return denied
+    await delay(200)
+    const body = (await request.json()) as { invoiceId: string; version: number }
+    const invoice = findInvoice(body.invoiceId)
+    if (!invoice) return mockError(request, MESSAGES.invoiceNotFound, 404)
+    const conflict = checkVersion(request, invoice, body)
+    if (conflict) return conflict
+    if (invoice.status !== 'draft') return mockError(request, MESSAGES.invoiceNotDraft, 409)
+    const error = issueError(request, ctx(), invoice)
+    if (error) return error
+    const payload: IssuePayload = { invoiceId: invoice.id, invoiceVersion: invoice.version }
+    return system.submitApproval(request, ISSUE_TYPE, {
+      summary: issueSummary(invoice),
+      payload: { ...payload },
+      subjectKey: issueSubject(invoice.id),
+    })
+  }),
+  // 差し戻し後の再申請：修正後の最新の請求書で申請し直す
+  http.put(`${API}/invoices/issue-requests/:approvalId`, async ({ params, request }) => {
+    const denied = system.authorize(request, 'invoice:edit')
     if (denied) return denied
     await delay(200)
     const body = (await request.json()) as { version: number }
-    const before = findInvoice(params.id)
-    if (!before) return mockError(request, MESSAGES.invoiceNotFound, 404)
-    const conflict = checkVersion(request, before, body)
-    if (conflict) return conflict
-    if (before.status !== 'draft') return mockError(request, MESSAGES.invoiceNotDraft, 409)
-    for (const [i, l] of before.lines.entries()) {
-      if (Number(l.quantity) === 0)
-        return mockError(request, fill(MESSAGES.invoiceQuantityZero, i + 1), 400)
-      if (l.lowerHours != null && l.workHours == null)
-        return mockError(request, fill(MESSAGES.invoiceHoursRequired, i + 1), 400)
-    }
-    const error = validateComputed(request, before, before.id)
+    const current = system.approvalPayload(String(params.approvalId)) as IssuePayload | undefined
+    const invoice = current && findInvoice(current.invoiceId)
+    if (!invoice) return mockError(request, MESSAGES.invoiceNotFound, 404)
+    if (invoice.status !== 'draft') return mockError(request, MESSAGES.invoiceNotDraft, 409)
+    const error = issueError(request, ctx(), invoice)
     if (error) return error
-    const touched = system.touched(request)
-    const partner = db.partners.find((p) => p.id === before.partnerId)
-    const contact = db.contacts.find((c) => c.id === before.contactId)
-    const invoice: Invoice = {
-      ...before,
-      number: invoiceNumber(db.nextInvoiceNo++),
-      status: 'issued',
-      billTo: billToOf(partner, contact),
-      issuedAt: touched.updatedAt,
-      issuedByName: touched.updatedByName,
-      version: before.version + 1,
-      ...touched,
-    }
-    replace(invoice)
-    system.audit(request, {
-      action: 'invoice.issue',
-      targetType: 'invoice',
-      targetId: invoice.id,
-      before,
-      after: invoice,
+    return system.resubmitApproval(request, String(params.approvalId), body.version, {
+      summary: issueSummary(invoice),
+      payload: { invoiceId: invoice.id, invoiceVersion: invoice.version },
     })
-    return HttpResponse.json(present(invoice))
   }),
   http.post(`${API}/invoices/:id/cancel`, async ({ params, request }) => {
     const denied = system.authorize(request, 'invoice:issue')
     if (denied) return denied
-    const body = (await request.json()) as { version: number }
+    const body = (await request.json()) as { version: number; reason?: string }
+    const reason = body.reason?.trim()
+    if (!reason) return mockError(request, MESSAGES.required, 400, 'reason')
     const before = findInvoice(params.id)
     if (!before) return mockError(request, MESSAGES.invoiceNotFound, 404)
     const conflict = checkVersion(request, before, body)
@@ -398,13 +429,18 @@ export const invoiceHandlers = [
     if (before.status !== 'issued') return mockError(request, MESSAGES.invoiceNotIssued, 409)
     if (Number(present(before).paidAmount) !== 0)
       return mockError(request, MESSAGES.invoiceHasPayments, 409)
+    const touched = system.touched(request)
     const invoice: Invoice = {
       ...before,
       status: 'cancelled',
+      cancelReason: reason,
+      cancelledAt: touched.updatedAt,
+      cancelledByName: touched.updatedByName,
       version: before.version + 1,
-      ...system.touched(request),
+      ...touched,
     }
     replace(invoice)
+    notifyCancelled(request, invoice)
     system.audit(request, {
       action: 'invoice.cancel',
       targetType: 'invoice',

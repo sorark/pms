@@ -29,7 +29,7 @@ import org.hibernate.annotations.SoftDelete;
 import org.hibernate.annotations.SoftDeleteType;
 
 /**
- * 請求書。下書きは自由に編集・削除でき、確定（発行）時に番号（S2026-0001）を採番して宛名を写し、以後は変更できない。
+ * 請求書。下書きは自由に編集・削除でき（確定申請の承認中は不可）、承認されると確定（発行）して番号（S2026-0001）を採番して宛名を写し、以後は変更できない。
  * 誤りがあれば取消して作り直す（取消した請求書と番号は残す）。
  */
 @Entity
@@ -120,6 +120,13 @@ public class Invoice extends AuditableEntity {
 
     private UUID issuedBy;
 
+    @Column(length = 500)
+    private String cancelReason;
+
+    private Instant cancelledAt;
+
+    private UUID cancelledBy;
+
     /** 入金済み額（消込額 + 振込手数料の合計）。入金の登録・変更で再計算し、請求書の編集とは競合させない */
     @AuditIgnore
     @OptimisticLock(excluded = true)
@@ -177,8 +184,12 @@ public class Invoice extends AuditableEntity {
         this.paidAmount = same(this.paidAmount, paid);
     }
 
-    public void cancel() {
+    /** 取消：理由を残す */
+    public void cancel(String reason, Instant at, UUID by) {
         this.status = InvoiceStatus.CANCELLED;
+        this.cancelReason = reason;
+        this.cancelledAt = at;
+        this.cancelledBy = by;
     }
 
     private static BigDecimal same(BigDecimal current, BigDecimal value) {
@@ -262,6 +273,18 @@ public class Invoice extends AuditableEntity {
 
     public UUID getIssuedBy() {
         return issuedBy;
+    }
+
+    public String getCancelReason() {
+        return cancelReason;
+    }
+
+    public Instant getCancelledAt() {
+        return cancelledAt;
+    }
+
+    public UUID getCancelledBy() {
+        return cancelledBy;
     }
 
     public BigDecimal getPaidAmount() {

@@ -117,7 +117,12 @@ export type MockChatAnswer =
       Partial<Pick<AiChatResponse, 'names' | 'proposals' | 'charts'>>)
 type MockActionResult = string | Response
 
-export type { MockApprovalStep, MockApprovalSubmit, MockApprovalType } from './approvals'
+export type {
+  MockApprovalRef,
+  MockApprovalStep,
+  MockApprovalSubmit,
+  MockApprovalType,
+} from './approvals'
 export { labelValueFormFill, optionLabelSearch, screenGuideChat } from './ai'
 
 const view: Localized = { 'zh-CN': '查看', ja: '閲覧', en: 'View' }
@@ -1458,6 +1463,8 @@ export function createSystemMocks(options: SystemMockOptions = {}) {
     resubmitApproval: approvalMocks.resubmitApproval,
     /** 申请内容 */
     approvalPayload: approvalMocks.approvalPayload,
+    /** 对象的进行中（承认中・差し戻し中）申请，没有时 undefined（后台 ApprovalService.active） */
+    activeApproval: approvalMocks.activeApproval,
     state,
   }
 }

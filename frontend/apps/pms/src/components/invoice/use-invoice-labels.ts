@@ -34,6 +34,8 @@ const FIELD_KEYS = [
   'lines',
   'note',
   'issuedAt',
+  'cancelReason',
+  'cancelledAt',
   'paidAmount',
   'balance',
   'paymentStatus',

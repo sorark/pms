@@ -108,4 +108,7 @@ public final class ApprovalDtos {
     public record ApprovalTypeResponse(String type, String name, boolean viewable) {}
 
     public record InboxCount(long count) {}
+
+    /** 对象的进行中申请（{@link ApprovalService#active}）：业务画面链接到申请详细 */
+    public record ApprovalRef(UUID id, String subjectKey, ApprovalStatus status, long version) {}
 }

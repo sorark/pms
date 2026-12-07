@@ -1,6 +1,13 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
-import { BanIcon, PencilIcon, PlusIcon, PrinterIcon, StampIcon, Trash2Icon } from 'lucide-react'
+import {
+  FileClockIcon,
+  PencilIcon,
+  PlusIcon,
+  PrinterIcon,
+  StampIcon,
+  Trash2Icon,
+} from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { z } from 'zod'
 import { formatDateTime, requirePermission, useAccess } from '@sorark/raku/core'
@@ -9,7 +16,6 @@ import {
   ConfirmButton,
   DataTable,
   Descriptions,
-  EnumTag,
   PageContainer,
   SectionTitle,
   UpdatedInfo,
@@ -21,7 +27,9 @@ import { Button } from '@sorark/raku/ui/button'
 import { Card, CardContent, CardDescription, CardHeader } from '@sorark/raku/ui/card'
 import { Skeleton } from '@sorark/raku/ui/skeleton'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@sorark/raku/ui/tabs'
+import { CancelInvoice } from '@/components/invoice/cancel-invoice'
 import { InvoiceNotFound } from '@/components/invoice/invoice-not-found'
+import { InvoiceStatusTag } from '@/components/invoice/invoice-status'
 import { PaymentState } from '@/components/invoice/payment-state'
 import { useInvoiceLabels } from '@/components/invoice/use-invoice-labels'
 import { useOrderLabels } from '@/components/order/use-order-labels'
@@ -50,7 +58,7 @@ function InvoiceDetailPage() {
   const navigate = Route.useNavigate()
   const { data: invoice, isPending } = invoiceHooks.useDetail(id)
   const remove = invoiceHooks.useRemove()
-  const { issue, cancel } = useInvoiceActions()
+  const { requestIssue } = useInvoiceActions()
   const can = useAccess()
   const canViewHistory = can(SYSTEM_PERMISSIONS.auditView)
   const activeTab = tab === 'history' && !canViewHistory ? 'basic' : tab
@@ -60,6 +68,7 @@ function InvoiceDetailPage() {
   }
   const i = invoice
   const draft = i.status === 'draft'
+  const approval = i.approval
   const basic = (
     <div className="space-y-4">
       <BasicInfo invoice={i} />
@@ -82,48 +91,47 @@ function InvoiceDetailPage() {
               {t('invoice.printButton')}
             </a>
           </Button>
-          {draft && can('invoice:edit') && (
-            <>
-              <ConfirmButton
-                variant="outline"
-                danger
-                title={t('invoice.deleteConfirm', { name: i.title })}
-                onConfirm={async () => {
-                  await remove.mutateAsync(i)
-                  await navigate({ to: '/invoices' })
-                }}
-              >
-                <Trash2Icon className="text-destructive" />
-                {t('common.delete')}
-              </ConfirmButton>
-              <Button asChild variant="outline">
-                <Link to="/invoices/$id/edit" params={{ id }}>
-                  <PencilIcon />
-                  {t('common.edit')}
-                </Link>
-              </Button>
-            </>
-          )}
-          {draft && can('invoice:issue') && (
-            <ConfirmButton
-              title={t('invoice.issueConfirm', { name: i.title })}
-              onConfirm={() => issue.mutateAsync(i)}
-            >
-              <StampIcon />
-              {t('invoice.issue')}
-            </ConfirmButton>
-          )}
-          {i.status === 'issued' && can('invoice:issue') && (
+          {draft && can('invoice:edit') && !approval && (
             <ConfirmButton
               variant="outline"
               danger
-              title={t('invoice.cancelConfirm', { name: i.number ?? i.title })}
-              onConfirm={() => cancel.mutateAsync(i)}
+              title={t('invoice.deleteConfirm', { name: i.title })}
+              onConfirm={async () => {
+                await remove.mutateAsync(i)
+                await navigate({ to: '/invoices' })
+              }}
             >
-              <BanIcon className="text-destructive" />
-              {t('invoice.cancel')}
+              <Trash2Icon className="text-destructive" />
+              {t('common.delete')}
             </ConfirmButton>
           )}
+          {/* 承認待ちは変更できない。差し戻されたら修正して申請画面から再申請 */}
+          {draft && can('invoice:edit') && approval?.status !== 'pending' && (
+            <Button asChild variant="outline">
+              <Link to="/invoices/$id/edit" params={{ id }}>
+                <PencilIcon />
+                {t('common.edit')}
+              </Link>
+            </Button>
+          )}
+          {draft && approval && (
+            <Button asChild variant={approval.status === 'returned' ? 'default' : 'outline'}>
+              <Link to="/approvals/$id" params={{ id: approval.id }}>
+                <FileClockIcon />
+                {t(`invoice.approvalStates.${approval.status as 'pending' | 'returned'}`)}
+              </Link>
+            </Button>
+          )}
+          {draft && !approval && can('invoice:edit') && (
+            <ConfirmButton
+              title={t('invoice.requestIssueConfirm', { name: i.title })}
+              onConfirm={() => requestIssue.mutateAsync(i)}
+            >
+              <StampIcon />
+              {t('invoice.requestIssue')}
+            </ConfirmButton>
+          )}
+          {i.status === 'issued' && can('invoice:issue') && <CancelInvoice invoice={i} />}
         </>
       }
     >
@@ -179,10 +187,10 @@ function SectionCard({
 
 function BasicInfo({ invoice: i }: { invoice: Invoice }) {
   const { t } = useTranslation()
-  const { f, statusMap } = useInvoiceLabels()
+  const { f } = useInvoiceLabels()
   const items: DescriptionItem[] = [
     { label: f.number, value: numberOf(i, t('invoice.draftNumber')) },
-    { label: f.status, value: <EnumTag value={i.status} map={statusMap} /> },
+    { label: f.status, value: <InvoiceStatusTag invoice={i} /> },
     {
       label: f.partner,
       value: i.partner ? (
@@ -434,6 +442,20 @@ function Other({ invoice: i }: { invoice: Invoice }) {
         ? `${formatDateTime(i.issuedAt)}${i.issuedByName ? ` ${i.issuedByName}` : ''}`
         : '-',
     },
+    ...(i.status === 'cancelled'
+      ? [
+          {
+            label: f.cancelledAt,
+            value: i.cancelledAt
+              ? `${formatDateTime(i.cancelledAt)}${i.cancelledByName ? ` ${i.cancelledByName}` : ''}`
+              : '-',
+          },
+          {
+            label: f.cancelReason,
+            value: <span className="whitespace-pre-wrap">{i.cancelReason ?? '-'}</span>,
+          },
+        ]
+      : []),
     {
       label: t('common.lastUpdated'),
       value: <UpdatedInfo at={i.updatedAt} by={i.updatedByName} />,
