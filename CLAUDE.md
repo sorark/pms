@@ -90,7 +90,7 @@ pnpm --filter @sorark/raku ui:add <组件>                # 向框架添加 shad
 
 ## 工作流程
 
-- 不直接推送 main（lefthook pre-push 会拦截）。建分支 `feat/`、`fix/`、`chore/`、`docs/` + 说明，推送后用 `gh pr create` 提 PR，`gh pr checks --watch` 等 CI（`.github/workflows/ci.yml`，按路径分前端/后台，「CI 结果」汇总）。CI 失败先修复再继续。
+- 不直接推送 main（lefthook pre-push 会拦截）。建分支 `feat/`、`fix/`、`chore/`、`docs/` + 说明，推送后用 `gh pr create` 提 PR，`gh pr checks --watch` 等 CI（`.github/workflows/ci.yml`，按路径分前端/后台，端到端测试按系统并行、只跑受影响的系统，「CI 结果」汇总）。CI 失败先修复再继续。
 - **合并规则**（用 `gh pr merge --squash`，合并后 `git switch main && git pull` 并删除本地分支；远端分支 GitHub 自动删除）：
   - 业务代码（`apps/<系统>/`）、框架（`framework/`）、文档、测试、`.claude/`：CI 通过后直接合并，事后告知用户。
   - CI 与工程配置（`.github/`、`mise.toml`、`lefthook.yml`、`pnpm-workspace.yaml`、根 `pom.xml`、`eslint.config.js`）、依赖升级、Flyway 迁移脚本：CI 通过后**等用户明确说「合并」再合并**。一个 PR 同时含两类改动时按后者处理。
