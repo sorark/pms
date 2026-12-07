@@ -10,7 +10,6 @@ import {
   Amount,
   DataTable,
   DataTableColumnHeader,
-  EnumTag,
   mapToOptions,
   ModalForm,
   PageContainer,
@@ -20,6 +19,7 @@ import {
 } from '@sorark/raku/pro'
 import { Button } from '@sorark/raku/ui/button'
 import { monthOptions } from '@/components/invoice/form-values'
+import { InvoiceStatusTag } from '@/components/invoice/invoice-status'
 import { PaymentState } from '@/components/invoice/payment-state'
 import { useInvoiceLabels } from '@/components/invoice/use-invoice-labels'
 import { invoiceHooks } from '@/services/invoices'
@@ -115,7 +115,7 @@ function InvoicesPage() {
       meta: { title: f.status },
       header: f.status,
       enableSorting: false,
-      cell: ({ row }) => <EnumTag value={row.original.status} map={statusMap} />,
+      cell: ({ row }) => <InvoiceStatusTag invoice={row.original} />,
     },
     {
       id: 'payment',

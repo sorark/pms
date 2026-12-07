@@ -55,6 +55,11 @@ export const MESSAGES = {
     ja: '変更・削除できるのは下書きの請求書だけです',
     en: 'Only draft invoices can be changed or deleted',
   },
+  invoiceInApproval: {
+    'zh-CN': '这张请求书有进行中的确认申请：承认中不能修改，撤回申请后才能删除',
+    ja: 'この請求書は確定申請中です。承認中は変更できず、削除するには申請を取下げてください',
+    en: 'This invoice has an issue request in progress. It cannot be changed while awaiting approval, or deleted until the request is withdrawn',
+  },
   invoiceNotIssued: {
     'zh-CN': '只有已确认的请求书可以取消',
     ja: '取消できるのは確定した請求書だけです',

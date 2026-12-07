@@ -2,6 +2,7 @@ package com.sorark.pms.invoice;
 
 import com.sorark.pms.order.OrderDtos.CodeName;
 import com.sorark.pms.order.OrderUnit;
+import com.sorark.raku.system.approval.ApprovalStatus;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.DecimalMax;
@@ -90,6 +91,11 @@ public final class InvoiceDtos {
             @Schema(nullable = true) String note,
             @Schema(nullable = true) Instant issuedAt,
             @Schema(nullable = true) String issuedByName,
+            /** 確定申請（承認中・差し戻し中）。下書きのみ */
+            @Schema(nullable = true) IssueApproval approval,
+            @Schema(nullable = true) String cancelReason,
+            @Schema(nullable = true) Instant cancelledAt,
+            @Schema(nullable = true) String cancelledByName,
             /** 入金済み額（消込額 + 振込手数料） */
             BigDecimal paidAmount,
             /** 残高（合計 − 入金済み額） */
@@ -193,9 +199,27 @@ public final class InvoiceDtos {
         }
     }
 
-    /** 確定・取消（読み取り時の版本号） */
-    public record InvoiceActionRequest(
+    /** 進行中の確定申請（申請詳細へのリンク用） */
+    public record IssueApproval(UUID id, ApprovalStatus status) {}
+
+    /** 確定申請：請求書と読み取り時の版本号 */
+    public record IssueRequest(
+            @NotNull(message = "{validation.required}") UUID invoiceId,
             @NotNull(message = "{validation.required}") Long version) {}
+
+    /** 差し戻し後の再申請：申請の版本号（請求書は修正後の最新の内容で申請する） */
+    public record IssueResubmitRequest(
+            @NotNull(message = "{validation.required}") Long version) {}
+
+    /** 確定申請の内容：承認時に申請時の版本号から変わっていたら確定しない */
+    public record IssuePayload(UUID invoiceId, long invoiceVersion) {}
+
+    /** 取消：読み取り時の版本号と理由（営業担当に通知する） */
+    public record InvoiceCancelRequest(
+            @NotNull(message = "{validation.required}") Long version,
+
+            @NotBlank(message = "{validation.required}") @Size(max = 500, message = "{validation.size}")
+            String reason) {}
 
     /** 受注から一括作成：対象月と受注 */
     public record GenerateRequest(

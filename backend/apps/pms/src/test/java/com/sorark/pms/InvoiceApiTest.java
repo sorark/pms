@@ -33,6 +33,19 @@ class InvoiceApiTest extends ApiTestSupport {
                 .getFirst();
     }
 
+    @org.springframework.beans.factory.annotation.Autowired
+    private org.springframework.jdbc.core.simple.JdbcClient jdbc;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    private jakarta.persistence.EntityManager entityManager;
+
+    /** 取消の通知（宛先のユーザー名） */
+    private List<String> cancelNotices() {
+        return jdbc.sql("""
+                        select u.username from sys.notification n join sys.app_user u on u.id = n.user_id
+                         where n.type = 'invoice.cancelled'""").query(String.class).list();
+    }
+
     private String invoice(String month, String token) throws Exception {
         return body(get("/api/invoices").param("month", month).header(HttpHeaders.AUTHORIZATION, token));
     }
@@ -156,10 +169,9 @@ class InvoiceApiTest extends ApiTestSupport {
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$", empty()));
 
-        // 事業部長は確定できない。経理：稼働時間が未入力なら確定できない
-        mvc.perform(json(post("/api/invoices/" + id + "/issue"), bucho, "{\"version\":0}"))
-                .andExpect(status().isForbidden());
-        mvc.perform(json(post("/api/invoices/" + id + "/issue"), keiri, "{\"version\":0}"))
+        // 確定は申請 → 経理の承認。稼働時間が未入力なら申請できない
+        mvc.perform(json(post("/api/invoices/issue-requests"), bucho, """
+                        {"invoiceId":"%s","version":0}""".formatted(id)))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("error.invoiceHoursRequired"));
 
@@ -172,11 +184,26 @@ class InvoiceApiTest extends ApiTestSupport {
                 .andExpect(jsonPath("$.tax").value("151075"))
                 .andExpect(jsonPath("$.version").value(1));
 
-        mvc.perform(json(post("/api/invoices/" + id + "/issue"), keiri, "{\"version\":1}"))
-                .andExpect(status().isOk())
+        var approvalId = requestIssue(bucho, id, 1);
+        mvc.perform(get("/api/invoices/" + id).header(HttpHeaders.AUTHORIZATION, keiri))
+                .andExpect(jsonPath("$.approval.id").value(approvalId))
+                .andExpect(jsonPath("$.approval.status").value("pending"));
+        // 承認中は変更・削除できない
+        current = body(get("/api/invoices/" + id).header(HttpHeaders.AUTHORIZATION, bucho));
+        mvc.perform(json(put("/api/invoices/" + id), bucho, request(current, "160", "182.5")))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("error.invoiceInApproval"));
+        mvc.perform(delete("/api/invoices/" + id).param("version", "1").header(HttpHeaders.AUTHORIZATION, bucho))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("error.invoiceInApproval"));
+        // 申請者は承認できない（受注担当は invoice:issue を持たない）、経理が承認すると確定
+        approval(bucho, approvalId, "approve", null).andExpect(status().isForbidden());
+        approval(keiri, approvalId, "approve", null).andExpect(status().isOk());
+        mvc.perform(get("/api/invoices/" + id).header(HttpHeaders.AUTHORIZATION, bucho))
                 .andExpect(jsonPath("$.status").value("issued"))
                 .andExpect(jsonPath("$.number").value(number(2)))
-                .andExpect(jsonPath("$.issuedByName").value("加藤 由美"));
+                .andExpect(jsonPath("$.issuedByName").value("加藤 由美"))
+                .andExpect(jsonPath("$.approval").isEmpty());
         // 確定後は変更・削除できない
         current = body(get("/api/invoices/" + id).header(HttpHeaders.AUTHORIZATION, bucho));
         mvc.perform(json(put("/api/invoices/" + id), bucho, request(current, "160", "182.5")))
@@ -193,14 +220,93 @@ class InvoiceApiTest extends ApiTestSupport {
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("error.orderHasInvoices"));
 
-        // 取消すると同じ月をもう一度作れる（番号は再利用しない）
-        mvc.perform(json(post("/api/invoices/" + id + "/cancel"), keiri, "{\"version\":2}"))
+        // 取消は理由が必須。取消すと営業担当に通知され、同じ月をもう一度作れる（番号は再利用しない）
+        mvc.perform(json(post("/api/invoices/" + id + "/cancel"), keiri, "{\"version\":2,\"reason\":\" \"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.fieldErrors.reason").exists());
+        mvc.perform(json(post("/api/invoices/" + id + "/cancel"), bucho, "{\"version\":2,\"reason\":\"金額誤り\"}"))
+                .andExpect(status().isForbidden());
+        mvc.perform(json(post("/api/invoices/" + id + "/cancel"), keiri, "{\"version\":2,\"reason\":\"金額誤り\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("cancelled"))
-                .andExpect(jsonPath("$.number").value(number(2)));
+                .andExpect(jsonPath("$.number").value(number(2)))
+                .andExpect(jsonPath("$.cancelReason").value("金額誤り"))
+                .andExpect(jsonPath("$.cancelledByName").value("加藤 由美"));
+        assertThat(cancelNotices()).hasSize(1);
         mvc.perform(json(post("/api/invoices/generate"), bucho, """
                         {"month":"2026-12","orderIds":["%s"]}""".formatted(order)))
                 .andExpect(jsonPath("$", hasSize(1)));
+    }
+
+    @Test
+    void issueRequestReturnResubmitAndWithdraw() throws Exception {
+        var keiri = login("keiri", "viewer123");
+        var bucho = login("bucho", "viewer123");
+        var november = invoice("2026-11", keiri);
+        String id = JsonPath.read(november, "$.list[0].id");
+        var current = body(get("/api/invoices/" + id).header(HttpHeaders.AUTHORIZATION, bucho));
+        var saved = body(json(put("/api/invoices/" + id), bucho, request(current, "160", "160")));
+        int version = JsonPath.read(saved, "$.version");
+
+        // 同じ請求書は 1 件しか申請できない
+        var approvalId = requestIssue(bucho, id, version);
+        mvc.perform(json(post("/api/invoices/issue-requests"), bucho, """
+                        {"invoiceId":"%s","version":%d}""".formatted(id, version)))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("error.approvalDuplicate"));
+        // 一覧にも申請状況が出る（申請は請求書を見られる人なら見られる）
+        mvc.perform(get("/api/invoices").param("month", "2026-11").header(HttpHeaders.AUTHORIZATION, keiri))
+                .andExpect(jsonPath("$.list[0].approval.status").value("pending"));
+        mvc.perform(get("/api/approvals/" + approvalId).header(HttpHeaders.AUTHORIZATION, keiri))
+                .andExpect(jsonPath("$.request.summary").value("2026-11 株式会社さくらシステムズ 基幹システム保守・開発支援"));
+
+        // 差し戻し → 修正できる → 再申請（最新の内容で）→ 承認で確定
+        approval(keiri, approvalId, "return", "PG の時間を確認してください").andExpect(status().isOk());
+        current = body(get("/api/invoices/" + id).header(HttpHeaders.AUTHORIZATION, bucho));
+        mvc.perform(get("/api/invoices/" + id).header(HttpHeaders.AUTHORIZATION, bucho))
+                .andExpect(jsonPath("$.approval.status").value("returned"));
+        mvc.perform(json(put("/api/invoices/" + id), bucho, request(current, "160", "150")))
+                .andExpect(status().isOk());
+        var detail = body(get("/api/approvals/" + approvalId).header(HttpHeaders.AUTHORIZATION, bucho));
+        int approvalVersion = JsonPath.read(detail, "$.request.version");
+        mvc.perform(json(
+                        put("/api/invoices/issue-requests/" + approvalId),
+                        bucho,
+                        "{\"version\":%d}".formatted(approvalVersion)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("pending"));
+        approval(keiri, approvalId, "approve", null).andExpect(status().isOk());
+        mvc.perform(get("/api/invoices/" + id).header(HttpHeaders.AUTHORIZATION, bucho))
+                .andExpect(jsonPath("$.status").value("issued"))
+                .andExpect(jsonPath("$.lines[1].workHours").value("150"));
+    }
+
+    @Test
+    void withdrawnRequestAllowsDeleteAndChangedInvoiceIsNotIssued() throws Exception {
+        var keiri = login("keiri", "viewer123");
+        var bucho = login("bucho", "viewer123");
+        var november = invoice("2026-11", keiri);
+        String id = JsonPath.read(november, "$.list[0].id");
+        var current = body(get("/api/invoices/" + id).header(HttpHeaders.AUTHORIZATION, bucho));
+        var saved = body(json(put("/api/invoices/" + id), bucho, request(current, "160", "160")));
+        int version = JsonPath.read(saved, "$.version");
+
+        // 承認中は画面から変更できないが、申請時の版本号と違っていれば承認時に確定しない（念のための検査）
+        var approvalId = requestIssue(bucho, id, version);
+        jdbc.sql("update invoice set version = version + 1 where id = cast(:id as uuid)")
+                .param("id", id)
+                .update();
+        entityManager.clear();
+        approval(keiri, approvalId, "approve", null)
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("error.approvalTargetChanged"));
+
+        // 取下げると削除できる
+        approval(bucho, approvalId, "withdraw", null).andExpect(status().isOk());
+        mvc.perform(delete("/api/invoices/" + id)
+                        .param("version", String.valueOf(version + 1))
+                        .header(HttpHeaders.AUTHORIZATION, bucho))
+                .andExpect(status().isNoContent());
     }
 
     @Test

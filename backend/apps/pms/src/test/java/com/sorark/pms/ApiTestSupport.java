@@ -93,6 +93,32 @@ public abstract class ApiTestSupport {
                     .andExpect(status().isNoContent());
     }
 
+    /** 請求書の確定申請（申請 ID を返す） */
+    protected String requestIssue(String token, String invoiceId, long version) throws Exception {
+        var res = body(json(
+                post("/api/invoices/issue-requests"),
+                token,
+                "{\"invoiceId\":\"%s\",\"version\":%d}".formatted(invoiceId, version)));
+        return JsonPath.read(res, "$.id");
+    }
+
+    /** 申請に対する操作（approve / return / reject / withdraw）。版本号は最新を読む */
+    protected org.springframework.test.web.servlet.ResultActions approval(
+            String token, String approvalId, String action, String comment) throws Exception {
+        var detail = body(get("/api/approvals/" + approvalId).header(HttpHeaders.AUTHORIZATION, token));
+        int version = JsonPath.read(detail, "$.request.version");
+        var payload = comment == null
+                ? "{\"version\":%d}".formatted(version)
+                : "{\"version\":%d,\"comment\":\"%s\"}".formatted(version, comment);
+        return mvc.perform(json(post("/api/approvals/" + approvalId + "/" + action), token, payload));
+    }
+
+    /** 確定申請 → 経理以外が申請し、経理（keiri）が承認して確定する */
+    protected void issueByApproval(String applicant, String invoiceId, long version) throws Exception {
+        var id = requestIssue(applicant, invoiceId, version);
+        approval(login("keiri", "viewer123"), id, "approve", null).andExpect(status().isOk());
+    }
+
     /** 新建的用户没有密码：管理员生成设置密码链接，以本人身份用链接设置密码（之后可以登录） */
     protected void setPasswordByLink(String userId, String password) throws Exception {
         var link = mvc.perform(post("/api/system/users/" + userId + "/password-link")

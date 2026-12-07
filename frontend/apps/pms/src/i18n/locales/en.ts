@@ -418,14 +418,24 @@ const en = {
     keyword: 'Keyword',
     keywordPlaceholder: 'Invoice number, title, customer, order number',
     draftNumber: '(assigned on issue)',
-    issue: 'Issue',
-    issueConfirm:
-      'Issuing assigns a number ({{name}}) and the invoice can no longer be changed. Issue it?',
-    issued: 'Invoice issued',
+    requestIssue: 'Request issue',
+    requestIssueConfirm:
+      'Request Accounting to issue invoice "{{name}}"? Once approved, a number is assigned and it is issued. It cannot be changed while awaiting approval.',
+    requested: 'Issue requested',
+    approvalStates: { pending: 'Awaiting issue approval', returned: 'Issue request returned' },
     cancel: 'Cancel invoice',
-    cancelConfirm:
-      'Cancelling cannot be undone and the number is not reused. Cancel invoice "{{name}}"?',
+    cancelDescription:
+      'Cancelling cannot be undone and the number is not reused. The reason is sent to the sales owner.',
     cancelledToast: 'Invoice cancelled',
+    issueApproval: {
+      open: 'Open invoice',
+      changed:
+        'The invoice was changed after the request. Resubmitting requests the changed content.',
+      notDraft: 'This invoice is no longer a draft (issued or deleted).',
+      resubmitDescription:
+        "Fix the invoice on its page first (see the approver's comment in the history below), then resubmit with the changed content.",
+      editInvoice: 'Edit invoice',
+    },
     printButton: 'Print',
     quantityFormat: 'Enter a quantity of 0 or more with up to 2 decimal places',
     workHoursFormat: 'Enter hours from 0 to 999.99 (up to 2 decimal places)',
@@ -453,6 +463,8 @@ const en = {
       lines: 'Line items',
       note: 'Notes',
       issuedAt: 'Issued at',
+      cancelReason: 'Cancellation reason',
+      cancelledAt: 'Cancelled at',
       paidAmount: 'Paid',
       balance: 'Balance',
       paymentStatus: 'Payment status',

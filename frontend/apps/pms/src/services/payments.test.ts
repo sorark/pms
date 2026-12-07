@@ -94,7 +94,9 @@ describe('入金・消込', () => {
     )
     expect((await invoicesApi.detail(october.id)).paymentStatus).toBe('paid')
     // 消込済みの請求書は取消できない
-    await expect(invoicesApi.cancel(october.id, october.version)).rejects.toMatchObject({
+    await expect(
+      invoicesApi.cancel(october.id, { version: october.version, reason: '取消' }),
+    ).rejects.toMatchObject({
       status: 409,
     })
   })

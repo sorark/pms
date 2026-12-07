@@ -11,6 +11,16 @@ async function login(page: Page, username = 'admin', password = 'admin123') {
 
 const nav = (page: Page) => page.getByRole('navigation', { name: '主导航' })
 
+/** 退出后以其他用户登录（不刷新页面，保留 mock 数据） */
+async function switchUser(page: Page, username: string, password = 'viewer123') {
+  await page.getByRole('button', { name: '用户菜单' }).click()
+  await page.getByRole('menuitem', { name: '退出登录' }).click()
+  await page.getByLabel('用户名').fill(username)
+  await page.getByLabel('密码').fill(password)
+  await page.getByRole('button', { name: '登录' }).click()
+  await expect(nav(page)).toBeVisible()
+}
+
 /**
  * 本人打开设置密码链接设置密码，然后回到登录页。
  * mock 模式下刷新页面会重置模拟数据，所以退出后在应用内跳转到链接（不用 page.goto）
@@ -680,10 +690,10 @@ test('受注：事業部長が明細付きで登録（番号は自動採番、�
   await expect(page.getByRole('link', { name: '编辑' })).toHaveCount(0)
 })
 
-test('請求：経理担当が受注から下書きを作成 → 実績時間を入力 → 確定（採番）、受注詳細・印刷画面にも表示', async ({
+test('請求：事業部長が受注から下書きを作成 → 実績時間を入力 → 確定を申請 → 経理担当が承認（採番）、受注詳細・印刷画面にも表示', async ({
   page,
 }) => {
-  await login(page, 'keiri', 'viewer123')
+  await login(page, 'bucho', 'viewer123')
   await nav(page).getByRole('button', { name: '业务管理' }).click()
   await nav(page).getByRole('link', { name: '请求' }).click()
   await expect(page.getByRole('heading', { name: '请求管理' })).toBeVisible()
@@ -714,9 +724,25 @@ test('請求：経理担当が受注から下書きを作成 → 実績時間を
   await expect(totals).toContainText('720,000')
   await expect(totals).toContainText('792,000')
 
-  await page.getByRole('button', { name: '确认发行' }).click()
+  // 確定を申請：承認待ちの間は変更できない
+  await page.getByRole('button', { name: '申请确认' }).click()
   await page.getByRole('button', { name: '确定' }).click()
-  await expect(page.getByText('已确认发行')).toBeVisible()
+  await expect(page.getByText('已提交确认申请')).toBeVisible()
+  await expect(page.getByRole('link', { name: '确认承认中' })).toBeVisible()
+  await expect(page.getByRole('link', { name: '编辑' })).toHaveCount(0)
+
+  // 経理担当：待我承认 → 請求書の内容を確認して承認 → 確定（採番）
+  await switchUser(page, 'keiri')
+  await nav(page).getByRole('button', { name: '申请与承认' }).click()
+  await nav(page)
+    .getByRole('link', { name: /待我承认/ })
+    .click()
+  await page.getByRole('link', { name: /データ入力支援（派遣）/ }).click()
+  await expect(page.getByTestId('invoice-issue-detail')).toContainText('792,000')
+  await page.getByRole('main').getByRole('button', { name: '承认', exact: true }).click()
+  await page.getByRole('dialog', { name: '承认' }).getByRole('button', { name: '承认' }).click()
+  await expect(page.getByText('已承认').first()).toBeVisible()
+  await page.getByRole('link', { name: '打开请求书' }).click()
   await expect(page.getByText(/S\d{4}-0002 · 株式会社みらいデータ/)).toBeVisible()
   await expect(page.getByRole('link', { name: '编辑' })).toHaveCount(0)
 

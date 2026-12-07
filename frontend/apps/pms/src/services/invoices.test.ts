@@ -1,4 +1,4 @@
-import { useAuthStore } from '@sorark/raku/core'
+import { http, useAuthStore } from '@sorark/raku/core'
 import { emptyFormValues, fromOrderLine, toFormValues } from '@/components/invoice/form-values'
 import { companyApi } from '@/services/company'
 import { invoicesApi } from '@/services/invoices'
@@ -20,6 +20,9 @@ function loginAs(username: string) {
 const year = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Tokyo', year: 'numeric' }).format(
   new Date(),
 )
+
+/** 申請の承認（框架の /approvals） */
+const approve = (id: string, version: number) => http.post(`/approvals/${id}/approve`, { version })
 
 /** 下書きの稼働時間を入れて保存 */
 function withHours(i: Invoice, ...hours: string[]) {
@@ -93,20 +96,35 @@ describe('請求書', () => {
     expect(draft.lines.map((l) => l.quantity)).toEqual(['1', '1'])
     // 2 回目は作成されない
     expect(await invoicesApi.generate('2026-12', [sakura.orderId])).toEqual([])
-    // 営業は確定できない
-    await expect(invoicesApi.issue(draft.id, draft.version)).rejects.toMatchObject({
-      status: 403,
-    })
-
-    loginAs('keiri')
-    await expect(invoicesApi.issue(draft.id, draft.version)).rejects.toMatchObject({
+    // 確定は申請 → 経理の承認。稼働時間が未入力なら申請できない
+    await expect(invoicesApi.requestIssue(draft.id, draft.version)).rejects.toMatchObject({
       status: 400,
       message: expect.stringContaining('第 1 行'),
     })
     const saved = await withHours(draft, '160', '150')
     expect(saved.subtotal).toBe('1500000')
-    const issued = await invoicesApi.issue(saved.id, saved.version)
-    expect(issued).toMatchObject({ status: 'issued', number: `S${year}-0002` })
+    const approval = await invoicesApi.requestIssue(saved.id, saved.version)
+    expect(approval.status).toBe('pending')
+    // 承認中は変更・削除できない
+    expect((await invoicesApi.detail(saved.id)).approval).toEqual({
+      id: approval.id,
+      status: 'pending',
+    })
+    await expect(withHours(saved, '160', '160')).rejects.toMatchObject({ status: 409 })
+    await expect(invoicesApi.remove(saved.id, saved.version)).rejects.toMatchObject({
+      status: 409,
+    })
+    // 申請者（受注担当）は承認できない。経理が承認すると確定
+    await expect(approve(approval.id, approval.version)).rejects.toMatchObject({ status: 403 })
+    loginAs('keiri')
+    await approve(approval.id, approval.version)
+    const issued = await invoicesApi.detail(saved.id)
+    expect(issued).toMatchObject({
+      status: 'issued',
+      number: `S${year}-0002`,
+      issuedByName: '加藤 由美',
+      approval: null,
+    })
     // 確定後は変更・削除できない
     await expect(invoicesApi.remove(issued.id, issued.version)).rejects.toMatchObject({
       status: 409,
@@ -127,8 +145,15 @@ describe('請求書', () => {
       fieldErrors: { 'lines[0].orderLineId': expect.any(String) },
     })
 
-    const cancelled = await invoicesApi.cancel(issued.id, issued.version)
-    expect(cancelled.status).toBe('cancelled')
+    // 取消は理由が必須
+    await expect(
+      invoicesApi.cancel(issued.id, { version: issued.version, reason: ' ' }),
+    ).rejects.toMatchObject({ status: 400, fieldErrors: { reason: expect.any(String) } })
+    const cancelled = await invoicesApi.cancel(issued.id, {
+      version: issued.version,
+      reason: '金額誤り',
+    })
+    expect(cancelled).toMatchObject({ status: 'cancelled', cancelReason: '金額誤り' })
     expect(
       (await invoicesApi.candidates('2026-12')).find((c) => c.orderId === sakura.orderId),
     ).toMatchObject({ invoicedLines: 0 })
@@ -136,6 +161,37 @@ describe('請求書', () => {
     // 受注の請求状況：確定 1 件（10 月分）
     const billing = await invoicesApi.orderBilling(sakura.orderId)
     expect(billing).toMatchObject({ issuedAmount: '1475000', over: false })
+  })
+
+  it('確定申請の差し戻し → 修正して再申請 → 承認。取下げると削除できる', async () => {
+    loginAs('bucho')
+    const { list } = await invoicesApi.list({ month: '2026-11' })
+    const draft = await withHours(list[0], '160', '160')
+    const approval = await invoicesApi.requestIssue(draft.id, draft.version)
+    await expect(invoicesApi.requestIssue(draft.id, draft.version)).rejects.toMatchObject({
+      status: 409,
+    })
+
+    loginAs('keiri')
+    await http.post(`/approvals/${approval.id}/return`, {
+      version: approval.version,
+      comment: '時間を確認してください',
+    })
+    loginAs('bucho')
+    expect((await invoicesApi.detail(draft.id)).approval?.status).toBe('returned')
+    // 差し戻し中は修正できる（削除は取下げてから）
+    const fixed = await withHours(draft, '160', '150')
+    await expect(invoicesApi.remove(fixed.id, fixed.version)).rejects.toMatchObject({
+      status: 409,
+    })
+    const resubmitted = await invoicesApi.resubmitIssue(approval.id, approval.version + 1)
+    expect(resubmitted.status).toBe('pending')
+
+    loginAs('keiri')
+    await approve(approval.id, resubmitted.version)
+    const issued = await invoicesApi.detail(draft.id)
+    expect(issued.status).toBe('issued')
+    expect(issued.lines[1].workHours).toBe('150')
   })
 
   it('請求書がある受注は削除できない', async () => {

@@ -2,12 +2,15 @@ package com.sorark.pms.invoice;
 
 import com.sorark.pms.invoice.InvoiceDtos.CandidateResponse;
 import com.sorark.pms.invoice.InvoiceDtos.GenerateRequest;
-import com.sorark.pms.invoice.InvoiceDtos.InvoiceActionRequest;
+import com.sorark.pms.invoice.InvoiceDtos.InvoiceCancelRequest;
 import com.sorark.pms.invoice.InvoiceDtos.InvoiceQuery;
 import com.sorark.pms.invoice.InvoiceDtos.InvoiceRequest;
 import com.sorark.pms.invoice.InvoiceDtos.InvoiceResponse;
+import com.sorark.pms.invoice.InvoiceDtos.IssueRequest;
+import com.sorark.pms.invoice.InvoiceDtos.IssueResubmitRequest;
 import com.sorark.pms.invoice.InvoiceDtos.OrderBillingResponse;
 import com.sorark.raku.core.api.PageResult;
+import com.sorark.raku.system.approval.ApprovalDtos.ApprovalResponse;
 import com.sorark.raku.system.audit.AuditLog;
 import jakarta.validation.Valid;
 import java.util.List;
@@ -26,7 +29,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
-/** 請求書（参照 invoice:view、下書きの作成・編集・削除 invoice:edit、確定・取消 invoice:issue）。 */
+/** 請求書（参照 invoice:view、下書きの作成・編集・削除 invoice:edit、確定申請 invoice:edit、承認・取消 invoice:issue）。 */
 @RestController
 @RequestMapping("/api/invoices")
 public class InvoiceController {
@@ -72,18 +75,30 @@ public class InvoiceController {
         service.delete(id, version);
     }
 
-    @PostMapping("/{id}/issue")
-    @PreAuthorize("hasAuthority('invoice:issue')")
-    @AuditLog(value = "invoice.issue", target = "invoice")
-    public InvoiceResponse issue(@PathVariable UUID id, @Valid @RequestBody InvoiceActionRequest request) {
-        return service.issue(id, request.version());
+    /** 確定申請（経理担当の承認で確定する）。承認・差し戻し等は /api/approvals */
+    @PostMapping("/issue-requests")
+    @ResponseStatus(HttpStatus.CREATED)
+    @PreAuthorize("hasAuthority('invoice:edit')")
+    @AuditLog(value = "approval.submit", target = "approval")
+    public ApprovalResponse submitIssue(@Valid @RequestBody IssueRequest request) {
+        return service.submitIssue(request);
     }
 
+    /** 差し戻し後、請求書を修正して再申請 */
+    @PutMapping("/issue-requests/{approvalId}")
+    @PreAuthorize("hasAuthority('invoice:edit')")
+    @AuditLog(value = "approval.resubmit", target = "approval")
+    public ApprovalResponse resubmitIssue(
+            @PathVariable UUID approvalId, @Valid @RequestBody IssueResubmitRequest request) {
+        return service.resubmitIssue(approvalId, request.version());
+    }
+
+    /** 確定した請求書の取消（理由必須、営業担当に通知） */
     @PostMapping("/{id}/cancel")
     @PreAuthorize("hasAuthority('invoice:issue')")
     @AuditLog(value = "invoice.cancel", target = "invoice")
-    public InvoiceResponse cancel(@PathVariable UUID id, @Valid @RequestBody InvoiceActionRequest request) {
-        return service.cancel(id, request.version());
+    public InvoiceResponse cancel(@PathVariable UUID id, @Valid @RequestBody InvoiceCancelRequest request) {
+        return service.cancel(id, request);
     }
 
     /** 受注から一括作成の候補（month は yyyy-MM） */

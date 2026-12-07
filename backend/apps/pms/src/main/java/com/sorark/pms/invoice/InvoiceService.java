@@ -1,15 +1,20 @@
 package com.sorark.pms.invoice;
 
+import com.sorark.pms.employee.Employee;
 import com.sorark.pms.employee.EmployeeRepository;
 import com.sorark.pms.invoice.InvoiceDtos.BillTo;
 import com.sorark.pms.invoice.InvoiceDtos.CandidateResponse;
 import com.sorark.pms.invoice.InvoiceDtos.GenerateRequest;
+import com.sorark.pms.invoice.InvoiceDtos.InvoiceCancelRequest;
 import com.sorark.pms.invoice.InvoiceDtos.InvoiceLineRequest;
 import com.sorark.pms.invoice.InvoiceDtos.InvoiceLineResponse;
 import com.sorark.pms.invoice.InvoiceDtos.InvoicePaymentResponse;
 import com.sorark.pms.invoice.InvoiceDtos.InvoiceQuery;
 import com.sorark.pms.invoice.InvoiceDtos.InvoiceRequest;
 import com.sorark.pms.invoice.InvoiceDtos.InvoiceResponse;
+import com.sorark.pms.invoice.InvoiceDtos.IssueApproval;
+import com.sorark.pms.invoice.InvoiceDtos.IssuePayload;
+import com.sorark.pms.invoice.InvoiceDtos.IssueRequest;
 import com.sorark.pms.invoice.InvoiceDtos.OrderBillingResponse;
 import com.sorark.pms.invoice.InvoiceDtos.OrderRef;
 import com.sorark.pms.invoice.InvoiceDtos.TaxSummary;
@@ -31,6 +36,11 @@ import com.sorark.raku.core.error.OptimisticLock;
 import com.sorark.raku.core.money.Currencies;
 import com.sorark.raku.core.money.Money;
 import com.sorark.raku.system.RakuSystemProperties;
+import com.sorark.raku.system.approval.ApprovalDtos.ApprovalResponse;
+import com.sorark.raku.system.approval.ApprovalService;
+import com.sorark.raku.system.approval.ApprovalStatus;
+import com.sorark.raku.system.notification.Notification;
+import com.sorark.raku.system.notification.NotificationService;
 import com.sorark.raku.system.user.UserNames;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -53,6 +63,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.http.HttpStatus;
@@ -83,6 +94,9 @@ public class InvoiceService {
     /** 請求書を作れる受注の状態 */
     private static final Set<OrderStatus> BILLABLE = Set.of(OrderStatus.ORDERED, OrderStatus.COMPLETED);
 
+    /** 通知：確定した請求書の取消 */
+    static final String CANCELLED = "invoice.cancelled";
+
     /** 自動で請求する明細の単位（式は手動で追加する） */
     private static final Set<OrderUnit> AUTO_UNITS = Set.of(OrderUnit.MONTH, OrderUnit.HOUR);
 
@@ -102,7 +116,10 @@ public class InvoiceService {
     private final JdbcClient jdbc;
     private final RakuSystemProperties system;
     private final Clock clock;
+    private final ApprovalService approvals;
+    private final NotificationService notifications;
 
+    /** ApprovalService は確定申請の handler（→ InvoiceService）を持つので、循環しないよう遅延取得する */
     public InvoiceService(
             InvoiceRepository repository,
             PartnerRepository partners,
@@ -113,7 +130,9 @@ public class InvoiceService {
             UserNames userNames,
             JdbcClient jdbc,
             RakuSystemProperties system,
-            Clock clock) {
+            Clock clock,
+            @Lazy ApprovalService approvals,
+            NotificationService notifications) {
         this.repository = repository;
         this.partners = partners;
         this.contacts = contacts;
@@ -124,6 +143,8 @@ public class InvoiceService {
         this.jdbc = jdbc;
         this.system = system;
         this.clock = clock;
+        this.approvals = approvals;
+        this.notifications = notifications;
     }
 
     public PageResult<InvoiceResponse> list(InvoiceQuery q) {
@@ -151,6 +172,10 @@ public class InvoiceService {
         var invoice = find(id);
         OptimisticLock.check(r.version(), invoice.getVersion());
         requireDraft(invoice);
+        // 承認中は変更できない（差し戻し後は修正して再申請する）
+        var approval = activeApproval(id);
+        if (approval != null && approval.status() == ApprovalStatus.PENDING)
+            throw ApiException.conflict("error.invoiceInApproval");
         build(r, invoice);
         repository.flush();
         return responses(List.of(invoice)).apply(invoice);
@@ -161,15 +186,64 @@ public class InvoiceService {
         var invoice = find(id);
         OptimisticLock.check(version, invoice.getVersion());
         requireDraft(invoice);
+        // 進行中の確定申請があれば、取下げてから削除する
+        if (activeApproval(id) != null) throw ApiException.conflict("error.invoiceInApproval");
         repository.delete(invoice);
     }
 
-    /** 確定（発行）：数量・稼働時間の入力を確認し、番号を採番して宛名を写す */
+    // ---------------------------------------------------------------- 確定申請・確定・取消
+
+    /** 確定申請（請求書の確定は経理担当の承認で行う） */
+    @Transactional
+    public ApprovalResponse submitIssue(IssueRequest request) {
+        return approvals.submit(InvoiceIssueApproval.TYPE, new IssuePayload(request.invoiceId(), request.version()));
+    }
+
+    /** 差し戻し後の再申請：修正後の最新の請求書で申請し直す */
+    @Transactional
+    public ApprovalResponse resubmitIssue(UUID approvalId, long version) {
+        var current = approvals.payload(approvalId, IssuePayload.class);
+        var invoice = find(current.invoiceId());
+        return approvals.resubmit(approvalId, version, new IssuePayload(invoice.getId(), invoice.getVersion()));
+    }
+
+    /** 確定申請の検査（申請・再申請時）：下書きで、数量・稼働時間が入っていること */
+    void checkIssuable(IssuePayload p) {
+        var invoice = find(p.invoiceId());
+        OptimisticLock.check(p.invoiceVersion(), invoice.getVersion());
+        requireDraft(invoice);
+        checkLines(invoice);
+    }
+
+    /** 申請一覧の概要：対象月 取引先 件名 */
+    String issueSummary(IssuePayload p) {
+        var invoice = find(p.invoiceId());
+        var partner =
+                partners.findById(invoice.getPartnerId()).map(Partner::getName).orElse("");
+        return YearMonth.from(invoice.getBillingMonth()) + " " + partner + " " + invoice.getTitle();
+    }
+
+    /** 承認されたとき：申請後に請求書が変更・削除されていたら確定しない */
+    void issueApproved(IssuePayload p) {
+        var invoice = repository
+                .findById(p.invoiceId())
+                .orElseThrow(() -> ApiException.conflict("error.approvalTargetChanged"));
+        if (invoice.getVersion() != p.invoiceVersion() || invoice.getStatus() != InvoiceStatus.DRAFT)
+            throw ApiException.conflict("error.approvalTargetChanged");
+        issue(invoice);
+    }
+
+    /** 確定（発行）：数量・稼働時間の入力を確認し、番号を採番して宛名を写す。通常は承認時（演示数据は直接） */
     @Transactional
     public InvoiceResponse issue(UUID id, long version) {
         var invoice = find(id);
         OptimisticLock.check(version, invoice.getVersion());
         requireDraft(invoice);
+        issue(invoice);
+        return responses(List.of(invoice)).apply(invoice);
+    }
+
+    private void checkLines(Invoice invoice) {
         var lines = invoice.getLines();
         for (int i = 0; i < lines.size(); i++) {
             var line = lines.get(i);
@@ -179,6 +253,10 @@ public class InvoiceService {
                 throw new ApiException(HttpStatus.BAD_REQUEST, "error.invoiceHoursRequired", i + 1);
         }
         checkInvoiced(lines, invoice.getBillingMonth(), invoice.getId());
+    }
+
+    private void issue(Invoice invoice) {
+        checkLines(invoice);
         var partner = partners.findById(invoice.getPartnerId()).orElse(null);
         var contact = invoice.getContactId() == null
                 ? null
@@ -190,20 +268,47 @@ public class InvoiceService {
                 clock.instant(),
                 currentUserId());
         repository.flush();
-        return responses(List.of(invoice)).apply(invoice);
     }
 
-    /** 取消：確定した請求書のみ（下書きは削除する） */
+    /** 取消：確定した請求書のみ（下書きは削除する）。理由を残し、営業担当に通知する */
     @Transactional
-    public InvoiceResponse cancel(UUID id, long version) {
+    public InvoiceResponse cancel(UUID id, InvoiceCancelRequest request) {
         var invoice = find(id);
-        OptimisticLock.check(version, invoice.getVersion());
+        OptimisticLock.check(request.version(), invoice.getVersion());
         if (invoice.getStatus() != InvoiceStatus.ISSUED) throw ApiException.conflict("error.invoiceNotIssued");
         // 入金を消込済みの請求書は、入金の消込を外してから取消す
         if (invoice.getPaidAmount().signum() != 0) throw ApiException.conflict("error.invoiceHasPayments");
-        invoice.cancel();
+        var actor = currentUserId();
+        invoice.cancel(request.reason().trim(), clock.instant(), actor);
         repository.flush();
+        notifyCancelled(invoice, actor);
         return responses(List.of(invoice)).apply(invoice);
+    }
+
+    /** 営業担当（受注の担当者、受注がなければ取引先の自社担当）の社員のアカウントへ。操作した本人には送らない */
+    private void notifyCancelled(Invoice invoice, UUID actor) {
+        var order = invoice.getOrderId() == null
+                ? null
+                : orders.findById(invoice.getOrderId()).orElse(null);
+        var ownerId = order != null && order.getOwnerId() != null
+                ? order.getOwnerId()
+                : partners.findById(invoice.getPartnerId())
+                        .map(Partner::getOwnerId)
+                        .orElse(null);
+        var userId = ownerId == null
+                ? null
+                : employees.findById(ownerId).map(Employee::getUserId).orElse(null);
+        if (userId == null || userId.equals(actor)) return;
+        notifications.notify(
+                List.of(userId),
+                Notification.of(CANCELLED, invoice.getNumber(), invoice.getTitle(), invoice.getCancelReason())
+                        .link("/invoices/" + invoice.getId()));
+    }
+
+    private IssueApproval activeApproval(UUID invoiceId) {
+        var key = InvoiceIssueApproval.subjectKey(invoiceId);
+        var ref = approvals.active(InvoiceIssueApproval.TYPE, List.of(key)).get(key);
+        return ref == null ? null : new IssueApproval(ref.id(), ref.status());
     }
 
     // ---------------------------------------------------------------- 受注から一括作成
@@ -626,12 +731,20 @@ public class InvoiceService {
             userIds.add(i.getCreatedBy());
             userIds.add(i.getUpdatedBy());
             userIds.add(i.getIssuedBy());
+            userIds.add(i.getCancelledBy());
         });
         userIds.remove(null);
         var names = userNames.ofIds(userIds);
         var paymentMap = payments(invoices.stream().map(Invoice::getId).toList());
         var today = LocalDate.now(clock.withZone(system.zone()));
+        var approvalMap = approvals.active(
+                InvoiceIssueApproval.TYPE,
+                invoices.stream()
+                        .filter(i -> i.getStatus() == InvoiceStatus.DRAFT)
+                        .map(i -> InvoiceIssueApproval.subjectKey(i.getId()))
+                        .toList());
         return inv -> {
+            var approval = approvalMap.get(InvoiceIssueApproval.subjectKey(inv.getId()));
             var currency = inv.getCurrency();
             var partner = partnerMap.get(inv.getPartnerId());
             var order = inv.getOrderId() == null ? null : orderMap.get(inv.getOrderId());
@@ -681,6 +794,10 @@ public class InvoiceService {
                     inv.getNote(),
                     inv.getIssuedAt(),
                     names.name(inv.getIssuedBy()),
+                    approval == null ? null : new IssueApproval(approval.id(), approval.status()),
+                    inv.getCancelReason(),
+                    inv.getCancelledAt(),
+                    names.name(inv.getCancelledBy()),
                     Money.scaled(inv.getPaidAmount(), currency),
                     Money.scaled(inv.getTotal().subtract(inv.getPaidAmount()), currency),
                     inv.getStatus() != InvoiceStatus.ISSUED

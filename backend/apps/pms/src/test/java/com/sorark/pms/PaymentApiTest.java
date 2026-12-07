@@ -28,8 +28,9 @@ class PaymentApiTest extends ApiTestSupport {
         var current = body(get("/api/invoices/" + id).header(HttpHeaders.AUTHORIZATION, keiri));
         var saved = body(json(put("/api/invoices/" + id), keiri, InvoiceApiTest.request(current, "160", "160")));
         int version = JsonPath.read(saved, "$.version");
-        mvc.perform(json(post("/api/invoices/" + id + "/issue"), keiri, "{\"version\":%d}".formatted(version)))
-                .andExpect(status().isOk())
+        issueByApproval(login("bucho", "viewer123"), id, version);
+        mvc.perform(get("/api/invoices/" + id).header(HttpHeaders.AUTHORIZATION, keiri))
+                .andExpect(jsonPath("$.status").value("issued"))
                 .andExpect(jsonPath("$.total").value("1650000"))
                 .andExpect(jsonPath("$.paymentStatus").value("unpaid"));
         return id;
@@ -106,7 +107,7 @@ class PaymentApiTest extends ApiTestSupport {
         mvc.perform(get("/api/invoices").param("payment", "paid").header(HttpHeaders.AUTHORIZATION, keiri))
                 .andExpect(jsonPath("$.total").value(2));
         // 消込済みの請求書は取消できない
-        mvc.perform(json(post("/api/invoices/" + id + "/cancel"), keiri, "{\"version\":2}"))
+        mvc.perform(json(post("/api/invoices/" + id + "/cancel"), keiri, "{\"version\":2,\"reason\":\"取消\"}"))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("error.invoiceHasPayments"));
 
@@ -133,7 +134,7 @@ class PaymentApiTest extends ApiTestSupport {
         mvc.perform(json(put("/api/payments/" + firstId), keiri, payment(partner, "1000000", "[]", 0)))
                 .andExpect(status().isConflict());
         // 取消は消込がなくなればできる
-        mvc.perform(json(post("/api/invoices/" + id + "/cancel"), keiri, "{\"version\":2}"))
+        mvc.perform(json(post("/api/invoices/" + id + "/cancel"), keiri, "{\"version\":2,\"reason\":\"取消\"}"))
                 .andExpect(status().isOk());
     }
 

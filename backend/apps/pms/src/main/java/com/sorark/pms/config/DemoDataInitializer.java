@@ -411,7 +411,7 @@ public class DemoDataInitializer implements ApplicationRunner {
         var accounting = roles.save(new Role(
                 "accounting",
                 "経理担当",
-                "社員・取引先の振込口座の参照・変更、変更申請の承認、請求書の確定・取消、入金・消込、自社情報（財務経理部に権限ルールで付与）",
+                "社員・取引先の振込口座の参照・変更、変更申請の承認、請求書の確定申請の承認・取消、入金・消込、自社情報（財務経理部に権限ルールで付与）",
                 Set.of(
                         PmsPermissions.EMPLOYEE_VIEW,
                         PmsPermissions.EMPLOYEE_BANK,
@@ -456,7 +456,7 @@ public class DemoDataInitializer implements ApplicationRunner {
         var orderEditor = roles.save(new Role(
                 "order_editor",
                 "受注管理",
-                "受注の登録・編集、請求書の作成（下書き）（権限ルールで付与）",
+                "受注の登録・編集、請求書の作成（下書き）・確定申請（権限ルールで付与）",
                 Set.of(
                         PmsPermissions.ORDER_VIEW,
                         PmsPermissions.ORDER_EDIT,
