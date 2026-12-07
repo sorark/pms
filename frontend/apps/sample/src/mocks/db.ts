@@ -8,12 +8,34 @@ import {
 import { MESSAGES } from '@/mocks/messages'
 import { aiActions, customerOverviewReport, sampleChat } from './ai'
 import type { CreditLimitChange } from '@/types/credit-limit'
-import { CUSTOMER_LEVELS, CUSTOMER_STATUSES, type Customer } from '@/types/customer'
+import {
+  CUSTOMER_LEVELS,
+  CUSTOMER_STATUSES,
+  type Customer,
+  type CustomerContact,
+} from '@/types/customer'
 
 const NAMES = ['张伟', '王芳', '李娜', '刘洋', '陈静', '杨磊', '赵敏', '黄磊', '周杰', '吴琳']
 
 /** 与后台演示数据一致：信用额度为日元，每 7 个客户有 1 个未设定 */
 const demoCreditLimit = (i: number) => (i % 7 === 6 ? null : String(1_000_000 * ((i % 10) + 1)))
+
+/** 与后台演示数据一致：每 3 个客户有 0〜2 个联系人 */
+function demoContacts(i: number): CustomerContact[] {
+  const no = i + 1
+  if (i % 3 === 0)
+    return [
+      {
+        name: `担当者${no}A`,
+        title: '部长',
+        phone: `03-1234-${String(no).padStart(4, '0')}`,
+        email: null,
+      },
+      { name: `担当者${no}B`, title: null, phone: null, email: `contact${no}@example.com` },
+    ]
+  if (i % 3 === 1) return [{ name: `担当者${no}A`, title: '课长', phone: null, email: null }]
+  return []
+}
 
 function seedCustomers(count: number): Customer[] {
   const base = new Date('2026-01-01').getTime()
@@ -25,6 +47,7 @@ function seedCustomers(count: number): Customer[] {
     status: CUSTOMER_STATUSES[i % 5 === 0 ? 1 : 0],
     creditLimit: demoCreditLimit(i),
     currency: 'JPY',
+    contacts: demoContacts(i),
     version: 0,
     ...seeded(new Date(base + i * 86_400_000 * 3).toISOString()),
   }))

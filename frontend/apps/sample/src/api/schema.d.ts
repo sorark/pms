@@ -952,6 +952,13 @@ export interface components {
             updatedAt: string;
             updatedByName?: string | null;
         };
+        CustomerContact: {
+            name: string;
+            title?: string | null;
+            phone?: string | null;
+            /** Format: email */
+            email?: string | null;
+        };
         CustomerRequest: {
             name: string;
             /** Format: email */
@@ -967,6 +974,7 @@ export interface components {
             creditLimit?: string | null;
             /** @example JPY */
             currency?: string | null;
+            contacts?: components["schemas"]["CustomerContact"][] | null;
             /** Format: int64 */
             version?: number | null;
         };
@@ -986,6 +994,7 @@ export interface components {
             creditLimit?: string | null;
             /** @example JPY */
             currency: string;
+            contacts: components["schemas"]["CustomerContact"][];
             /** Format: int64 */
             version: number;
             /** Format: date-time */

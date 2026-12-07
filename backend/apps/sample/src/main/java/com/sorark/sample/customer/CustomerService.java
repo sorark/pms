@@ -11,6 +11,8 @@ import com.sorark.sample.customer.CustomerDtos.CustomerQuery;
 import com.sorark.sample.customer.CustomerDtos.CustomerRequest;
 import com.sorark.sample.customer.CustomerDtos.CustomerResponse;
 import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import java.util.UUID;
@@ -54,8 +56,10 @@ public class CustomerService {
         Money.requireScale(r.creditLimit(), currency);
         if (repository.existsByEmailIgnoreCase(r.email()))
             throw ApiException.conflict("error.emailExists").withField("email");
-        return toResponse(
-                repository.save(new Customer(r.name(), r.email(), r.level(), r.status(), r.creditLimit(), currency)));
+        checkContacts(r.contacts());
+        var customer = new Customer(r.name(), r.email(), r.level(), r.status(), r.creditLimit(), currency);
+        customer.replaceContacts(r.contacts());
+        return toResponse(repository.save(customer));
     }
 
     @Transactional
@@ -68,7 +72,9 @@ public class CustomerService {
         if (repository.existsByEmailIgnoreCaseAndIdNot(r.email(), id)) {
             throw ApiException.conflict("error.emailExists").withField("email");
         }
+        checkContacts(r.contacts());
         customer.update(r.name(), r.email(), r.level(), r.status(), r.creditLimit(), currency);
+        customer.replaceContacts(r.contacts());
         repository.flush(); // 让返回的 version 是更新后的值
         return toResponse(customer);
     }
@@ -78,6 +84,16 @@ public class CustomerService {
         var customer = find(id);
         OptimisticLock.check(version, customer.getVersion());
         repository.delete(customer);
+    }
+
+    /** 同一客户的联系人姓名不能重复：错误显示在重复的那一行（明细行的字段名 contacts[i].name） */
+    private static void checkContacts(List<CustomerContact> contacts) {
+        var seen = new HashSet<String>();
+        for (int i = 0; i < contacts.size(); i++) {
+            if (!seen.add(contacts.get(i).name())) {
+                throw ApiException.badRequest("error.contactDuplicate").withField("contacts[" + i + "].name");
+            }
+        }
     }
 
     private CustomerResponse toResponse(Customer customer) {

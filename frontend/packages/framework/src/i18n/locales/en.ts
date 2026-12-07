@@ -59,6 +59,14 @@ const en = {
     leaveDescription: 'You have unsaved changes. They will be lost if you leave.',
     leave: 'Leave',
     stay: 'Keep editing',
+    list: {
+      add: 'Add',
+      row: 'Row {{row}}',
+      cell: '{{label}} (row {{row}})',
+      copy: 'Copy row {{row}}',
+      remove: 'Delete row {{row}}',
+      empty: 'No rows yet. Click "Add" to add one',
+    },
   },
   /** AI features (filling forms from pasted content, etc.) */
   ai: {

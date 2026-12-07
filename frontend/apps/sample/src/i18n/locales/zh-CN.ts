@@ -77,7 +77,16 @@ const zhCN = {
       createdAt: '创建时间',
       creditLimit: '信用额度',
       currency: '币种',
+      contacts: '联系人',
     },
+    contact: {
+      name: '姓名',
+      title: '职务',
+      phone: '电话',
+      email: '邮箱',
+      add: '添加联系人',
+    },
+    contactsMax: '联系人最多 {{count}} 人',
     levels: {
       key: '重点客户',
       normal: '普通客户',

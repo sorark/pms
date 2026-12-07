@@ -74,7 +74,16 @@ const ja = {
       createdAt: '作成日時',
       creditLimit: '与信限度額',
       currency: '通貨',
+      contacts: '担当者',
     },
+    contact: {
+      name: '氏名',
+      title: '役職',
+      phone: '電話番号',
+      email: 'メールアドレス',
+      add: '担当者を追加',
+    },
+    contactsMax: '担当者は {{count}} 人までです',
     levels: {
       key: '重点顧客',
       normal: '一般顧客',

@@ -59,6 +59,14 @@ const ja = {
     leaveDescription: '変更内容は保存されていません。移動すると失われます。',
     leave: '移動する',
     stay: '編集を続ける',
+    list: {
+      add: '追加',
+      row: '{{row}} 行目',
+      cell: '{{label}}（{{row}} 行目）',
+      copy: '{{row}} 行目をコピー',
+      remove: '{{row}} 行目を削除',
+      empty: '明細がありません。「追加」で追加してください',
+    },
   },
   /** AI 機能（貼り付けた内容からの入力など） */
   ai: {

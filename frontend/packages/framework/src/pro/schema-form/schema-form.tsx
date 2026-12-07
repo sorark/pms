@@ -29,6 +29,8 @@ import { LeaveGuard } from '../leave-guard'
 import { SectionTitle } from '../section-title'
 import { AiFillPanel } from './ai-fill-panel'
 import { FormPreview } from './form-preview'
+import { ListField } from './list-field'
+import { isRequired, toFieldPath } from './schema-utils'
 import type { FieldConfig } from './types'
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -126,7 +128,7 @@ export function SchemaForm<S extends AnySchema>({
             await onSubmit(v, form)
           } catch (e) {
             // 后台返回的字段错误显示到对应字段下；业务错误显示在表单上方
-            showServerErrors(form, e, visibleNames(fields, values))
+            showServerErrors(form, e, visibleNames(fields, values), listNames(fields))
           }
         })}
         className={cn('space-y-4', className)}
@@ -162,51 +164,66 @@ export function SchemaForm<S extends AnySchema>({
         {sectionsOf(fields.filter((f) => !f.hidden?.(values))).map((group, gi) => {
           const grid = (
             <div className={cn('grid gap-4', columns === 2 && 'sm:grid-cols-2')} hidden={preview}>
-              {group.fields.map((config) => (
-                <FormField
-                  key={config.name}
-                  control={form.control}
-                  name={config.name}
-                  render={({ field }) => {
-                    const required =
-                      requiredMark && (config.required ?? isRequired(schema, config as FieldConfig))
-                    return (
-                      <FormItem
-                        className={cn(
-                          // 同一行的另一项下方有说明文字时（行变高），标签和输入框仍靠上对齐
-                          'content-start',
-                          columns === 2 && config.span === 2 && 'sm:col-span-2',
-                        )}
-                      >
-                        {config.label && <FormLabel required={required}>{config.label}</FormLabel>}
-                        <FormControl aria-required={required || undefined}>
-                          {config.render ? (
-                            config.render(field as never)
-                          ) : (
-                            <FieldControl
-                              config={config as FieldConfig}
-                              field={field as never}
-                              currency={
-                                typeof config.currency === 'function'
-                                  ? config.currency(values)
-                                  : config.currency
-                              }
-                            />
+              {group.fields.map((config) =>
+                config.type === 'list' ? (
+                  <div key={config.name} className={cn(columns === 2 && 'sm:col-span-2')}>
+                    <ListField
+                      form={form as never}
+                      config={config as FieldConfig}
+                      values={values}
+                      schema={schema}
+                      requiredMark={requiredMark}
+                    />
+                  </div>
+                ) : (
+                  <FormField
+                    key={config.name}
+                    control={form.control}
+                    name={config.name}
+                    render={({ field }) => {
+                      const required =
+                        requiredMark &&
+                        (config.required ?? isRequired(schema, config as FieldConfig))
+                      return (
+                        <FormItem
+                          className={cn(
+                            // 同一行的另一项下方有说明文字时（行变高），标签和输入框仍靠上对齐
+                            'content-start',
+                            columns === 2 && config.span === 2 && 'sm:col-span-2',
                           )}
-                        </FormControl>
-                        {config.description && (
-                          <FormDescription>
-                            {typeof config.description === 'function'
-                              ? config.description(values)
-                              : config.description}
-                          </FormDescription>
-                        )}
-                        <FormMessage />
-                      </FormItem>
-                    )
-                  }}
-                />
-              ))}
+                        >
+                          {config.label && (
+                            <FormLabel required={required}>{config.label}</FormLabel>
+                          )}
+                          <FormControl aria-required={required || undefined}>
+                            {config.render ? (
+                              config.render(field as never)
+                            ) : (
+                              <FieldControl
+                                config={config as FieldConfig}
+                                field={field as never}
+                                currency={
+                                  typeof config.currency === 'function'
+                                    ? config.currency(values)
+                                    : config.currency
+                                }
+                              />
+                            )}
+                          </FormControl>
+                          {config.description && (
+                            <FormDescription>
+                              {typeof config.description === 'function'
+                                ? config.description(values)
+                                : config.description}
+                            </FormDescription>
+                          )}
+                          <FormMessage />
+                        </FormItem>
+                      )
+                    }}
+                  />
+                ),
+              )}
             </div>
           )
           if (group.section === undefined) return <Fragment key={gi}>{grid}</Fragment>
@@ -230,22 +247,6 @@ export function SchemaForm<S extends AnySchema>({
   )
 }
 
-/** 字段对应的 zod schema（只支持顶层字段；对象外层有 transform/pipe 时取输入端） */
-function fieldSchema(schema: unknown, name: string): z.ZodType | undefined {
-  let s = schema as { shape?: Record<string, z.ZodType>; def?: { type?: string; in?: unknown } }
-  while (s && !s.shape && s.def?.type === 'pipe') s = s.def.in as typeof s
-  return s?.shape?.[name]
-}
-
-/** 按 schema 推断是否必填：控件的「空值」校验不通过即为必填 */
-function isRequired(schema: unknown, config: FieldConfig): boolean {
-  if (config.render || config.type === 'checkbox' || config.type === 'switch') return false
-  const s = fieldSchema(schema, config.name)
-  if (!s) return false
-  const empty = config.type === 'number' ? undefined : ''
-  return !s.safeParse(empty).success
-}
-
 /** 把相邻、section 相同的字段归为一组（没有 section 的字段为 undefined 组） */
 function sectionsOf<T extends FieldValues>(fields: FieldConfig<T>[]) {
   const groups: { section?: string; fields: FieldConfig<T>[] }[] = []
@@ -257,6 +258,11 @@ function sectionsOf<T extends FieldValues>(fields: FieldConfig<T>[]) {
   return groups
 }
 
+/** list 类型（明细行）的字段名 */
+function listNames<T extends FieldValues>(fields: FieldConfig<T>[]) {
+  return new Set<string>(fields.filter((f) => f.type === 'list').map((f) => f.name))
+}
+
 function visibleNames<T extends FieldValues>(fields: FieldConfig<T>[], values: T) {
   return new Set<string>(fields.filter((f) => !f.hidden?.(values)).map((f) => f.name))
 }
@@ -266,19 +272,22 @@ const FORM_ERROR_STATUSES = [400, 409, 422]
 
 /**
  * 后台错误：fieldErrors 中显示中的字段显示到该字段下，其余（及未指定字段的业务错误）显示在表单上方，
- * 并关闭请求层弹出的同一信息的提示，避免重复。
+ * 并关闭请求层弹出的同一信息的提示，避免重复。明细行的 `lines[0].unitPrice` 显示到该行的单元格下。
  */
 function showServerErrors<T extends FieldValues>(
   form: UseFormReturn<T, unknown, unknown>,
   error: unknown,
   names: Set<string>,
+  lists: Set<string>,
 ) {
   if (!(error instanceof ApiError)) return
   const others: string[] = []
   if (error.fieldErrors) {
     let first = true
-    for (const [name, message] of Object.entries(error.fieldErrors)) {
-      if (names.has(name)) {
+    for (const [key, message] of Object.entries(error.fieldErrors)) {
+      const name = toFieldPath(key)
+      const top = name.split('.')[0]
+      if (names.has(name) || (lists.has(top) && names.has(top))) {
         form.setError(name as FieldPath<T>, { type: 'server', message }, { shouldFocus: first })
         first = false
       } else {

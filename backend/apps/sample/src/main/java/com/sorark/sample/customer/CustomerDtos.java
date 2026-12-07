@@ -3,6 +3,7 @@ package com.sorark.sample.customer;
 import com.sorark.raku.core.money.Money;
 import com.sorark.raku.system.user.UserNames;
 import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.Email;
@@ -13,6 +14,7 @@ import jakarta.validation.constraints.Size;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.Currency;
+import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
@@ -30,6 +32,7 @@ public final class CustomerDtos {
             /** 信用额度（JSON 中为字符串，小数位按币种统一） */
             @Schema(nullable = true) BigDecimal creditLimit,
             Currency currency,
+            List<CustomerContact> contacts,
             long version,
             Instant createdAt,
             @Schema(nullable = true) String createdByName,
@@ -45,6 +48,7 @@ public final class CustomerDtos {
                     c.getStatus(),
                     Money.scaled(c.getCreditLimit(), c.getCurrency()),
                     c.getCurrency(),
+                    c.getContacts(),
                     c.getVersion(),
                     c.getCreatedAt(),
                     names.name(c.getCreatedBy()),
@@ -73,11 +77,18 @@ public final class CustomerDtos {
             /** 可省略：省略时为系统默认币种（raku.money.currencies 的第一个） */
             @Schema(nullable = true) Currency currency,
 
+            /** 联系人（明细行，最多 20 人）；省略时为没有联系人。错误的字段名形如 contacts[0].name */
+            @Schema(nullable = true) @Size(max = 20, message = "{validation.size}")
+            List<@Valid CustomerContact> contacts,
+
             /** 编辑时必填：读取时的版本号（乐观锁）；新建时为空 */
             @Schema(nullable = true) Long version) {
 
         CustomerRequest normalized() {
-            return new CustomerRequest(name.trim(), email.trim(), level, status, creditLimit, currency, version);
+            var list = contacts == null
+                    ? List.<CustomerContact>of()
+                    : contacts.stream().map(CustomerContact::normalized).toList();
+            return new CustomerRequest(name.trim(), email.trim(), level, status, creditLimit, currency, list, version);
         }
     }
 

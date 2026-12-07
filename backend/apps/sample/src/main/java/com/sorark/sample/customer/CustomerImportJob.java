@@ -108,7 +108,7 @@ class CustomerImportJob implements JobHandler<CustomerImportRequest> {
             throw new InvalidRow(ctx.text("job.customerImport.invalidAmount"));
         }
         var request = new CustomerRequest(
-                name == null ? "" : name, email == null ? "" : email, level, status, creditLimit, null, null);
+                name == null ? "" : name, email == null ? "" : email, level, status, creditLimit, null, null, null);
         var violations = validator.validate(request);
         if (!violations.isEmpty()) {
             throw new InvalidRow(violations.stream()

@@ -172,7 +172,8 @@ function CustomersPage() {
   ) as StatusMap<CustomerStatus>
 
   const f = (
-    key: 'name' | 'email' | 'level' | 'status' | 'creditLimit' | 'currency' | 'createdAt',
+    key:
+      'name' | 'email' | 'level' | 'status' | 'creditLimit' | 'currency' | 'contacts' | 'createdAt',
   ) => t(`customer.fields.${key}`)
 
   const formFields: FieldConfig<CustomerFormValues>[] = [
@@ -194,6 +195,22 @@ function CustomersPage() {
       label: f('creditLimit'),
       type: 'amount',
       currency: (v) => v.currency ?? money.defaultCurrency,
+    },
+    // 明细行（框架 SchemaForm 的 list 类型）：可添加、复制、删除；错误显示在该行的单元格下
+    {
+      name: 'contacts',
+      label: f('contacts'),
+      type: 'list',
+      span: 2,
+      maxItems: 20,
+      addText: t('customer.contact.add'),
+      newItem: () => ({ name: '', title: '', phone: '', email: '' }),
+      itemFields: [
+        { name: 'name', label: t('customer.contact.name'), width: '9rem' },
+        { name: 'title', label: t('customer.contact.title'), width: '7rem' },
+        { name: 'phone', label: t('customer.contact.phone'), width: '9rem' },
+        { name: 'email', label: t('customer.contact.email'), placeholder: 'name@example.com' },
+      ],
     },
   ]
 
@@ -226,6 +243,12 @@ function CustomersPage() {
       cell: ({ row }) => (
         <Amount value={row.original.creditLimit} currency={row.original.currency} />
       ),
+    },
+    {
+      id: 'contacts',
+      meta: { title: f('contacts'), mobile: 'hidden' },
+      header: f('contacts'),
+      cell: ({ row }) => row.original.contacts.map((c) => c.name).join('、') || '-',
     },
     {
       accessorKey: 'createdAt',
@@ -407,6 +430,8 @@ function CustomersPage() {
         onOpenChange={(o) => !o && setEditing(null)}
         schema={customerFormSchema}
         fields={formFields}
+        columns={2}
+        widthClassName="sm:max-w-3xl"
         // 示例：新建时先显示确认画面再提交（编辑不需要）。是否需要确认画面按业务规格决定
         confirm={!editingCustomer}
         // 示例：粘贴邮件、名片等内容由 AI 读取后填入（后台未启用 AI 或没有权限时不显示）
@@ -420,6 +445,12 @@ function CustomersPage() {
                 status: editingCustomer.status,
                 creditLimit: editingCustomer.creditLimit ?? '',
                 currency: editingCustomer.currency,
+                contacts: editingCustomer.contacts.map((c) => ({
+                  name: c.name,
+                  title: c.title ?? '',
+                  phone: c.phone ?? '',
+                  email: c.email ?? '',
+                })),
                 version: editingCustomer.version,
               }
             : {
@@ -428,6 +459,7 @@ function CustomersPage() {
                 status: 'active',
                 creditLimit: '',
                 currency: money.defaultCurrency,
+                contacts: [],
               }
         }
         onSubmit={(values) =>

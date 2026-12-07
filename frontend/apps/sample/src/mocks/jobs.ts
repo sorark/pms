@@ -157,6 +157,7 @@ export const jobHandlers = [
               status: status as (typeof CUSTOMER_STATUSES)[number],
               creditLimit: creditLimit.replaceAll(',', '') || null,
               currency: 'JPY',
+              contacts: [],
               version: 0,
               ...created,
             })

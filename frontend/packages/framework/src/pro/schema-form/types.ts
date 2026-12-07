@@ -47,6 +47,29 @@ export type FieldType =
   | 'checkbox'
   | 'switch'
   | 'date'
+  | 'list'
+
+/**
+ * list 类型（明细行）中每一列 / 每一项的配置。name 是行内的字段名（如 'unitPrice'）。
+ * 控件类型与 FieldConfig 相同（list 不能嵌套）
+ */
+export interface ListItemField<R extends FieldValues = FieldValues> extends Omit<
+  FieldConfig<R>,
+  'name' | 'type' | 'section' | 'span' | 'hidden' | 'description' | 'currency' | 'itemFields'
+> {
+  name: string
+  type?: Exclude<FieldType, 'list'>
+  /** 表格布局：列宽（CSS 宽度，如 '8rem'）。不设置时自动分配 */
+  width?: string
+  /** 卡片布局：占几列（卡片为 4 列栅格，手机上 1 列），默认 1 */
+  span?: 1 | 2 | 3 | 4
+  /** 按本行的值决定是否显示（如只有某种区分才需要的项目）；表格中显示为空单元格 */
+  hidden?: (row: R, values: FieldValues) => boolean
+  /** amount 类型：币种，可按本行或整个表单的值决定 */
+  currency?: string | ((row: R, values: FieldValues) => string | undefined)
+  /** 输入项下方的说明（卡片布局显示；表格布局不显示） */
+  description?: ReactNode
+}
 
 export interface FieldConfig<T extends FieldValues = FieldValues> {
   name: FieldPath<T>
@@ -96,6 +119,23 @@ export interface FieldConfig<T extends FieldValues = FieldValues> {
    * render 自定义控件的值不是文字时提供
    */
   preview?: (value: unknown, values: T) => ReactNode
+  /**
+   * list 类型（明细行）：每行的项目。值为对象数组，校验写在 zod（z.array(z.object(...))）中，
+   * 错误显示在对应的单元格下；后台 fieldErrors 的 `lines[0].unitPrice` 也显示到该单元格
+   */
+  itemFields?: ListItemField[]
+  /** list 类型：「添加」时新行的初始值 */
+  newItem?: () => FieldValues
+  /**
+   * list 类型的布局：table（默认）一行一条，适合项目少的明细；
+   * card 每行一张卡片，适合项目多、有按行显示 / 隐藏的项目。手机上都显示为卡片
+   */
+  listLayout?: 'table' | 'card'
+  /** list 类型：最少 / 最多行数（只控制能否删除 / 添加，校验仍写在 zod 中） */
+  minItems?: number
+  maxItems?: number
+  /** list 类型：添加按钮的文字，默认「添加」 */
+  addText?: string
   /** 完全自定义控件，field 为 RHF 的 ControllerRenderProps */
   render?: (field: {
     value: unknown

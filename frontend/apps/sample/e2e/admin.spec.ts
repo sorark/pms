@@ -123,6 +123,15 @@ test('客户管理：搜索 → 分页 → 新建 → 编辑 → 删除', async 
   await row.getByRole('button', { name: '编辑' }).click()
   await expect(dialog.getByLabel('名称')).toHaveValue('测试客户')
   await dialog.getByLabel('名称').fill('测试客户改')
+  // 联系人（明细行）：添加 → 复制；同名时错误显示在重复的那一行
+  await dialog.getByRole('button', { name: '添加联系人' }).click()
+  await dialog.getByLabel('姓名（第 1 行）').fill('山田')
+  await dialog.getByLabel('职务（第 1 行）').fill('部长')
+  await dialog.getByRole('button', { name: '复制第 1 行' }).click()
+  await dialog.getByRole('button', { name: '确定' }).click()
+  await expect(dialog.getByLabel('姓名（第 2 行）')).toHaveAccessibleDescription(/已有同名的联系人/)
+  await expect(dialog.getByLabel('姓名（第 1 行）')).toHaveAttribute('aria-invalid', 'false')
+  await dialog.getByLabel('姓名（第 2 行）').fill('佐藤')
   // 金额：日元不能有小数；全角输入自动转半角
   await dialog.getByLabel('信用额度').fill('1000.5')
   await dialog.getByRole('button', { name: '确定' }).click()
@@ -132,6 +141,7 @@ test('客户管理：搜索 → 分页 → 新建 → 编辑 → 删除', async 
   await expect(page.getByText('保存成功')).toBeVisible()
   await expect(page.getByRole('row', { name: /测试客户改/ })).toBeVisible()
   await expect(page.getByRole('row', { name: /测试客户改/ })).toContainText('1,234,567')
+  await expect(page.getByRole('row', { name: /测试客户改/ })).toContainText('山田、佐藤')
 
   // 删除
   await page

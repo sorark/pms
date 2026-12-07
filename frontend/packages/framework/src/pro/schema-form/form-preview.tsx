@@ -35,7 +35,7 @@ export function FormPreview<T extends FieldValues>({
               values={values}
             />
           ),
-          span: columns === 2 && config.span === 2 ? 2 : 1,
+          span: columns === 2 && (config.span === 2 || config.type === 'list') ? 2 : 1,
         }))}
     />
   )
@@ -72,6 +72,7 @@ function PreviewValue({
   const { t } = useTranslation()
   if (config.preview) return config.preview(value, values)
   const { type = 'input' } = config
+  if (type === 'list') return <ListPreview config={config} rows={value} values={values} />
   if (type === 'checkbox' || type === 'switch') return value ? t('common.yes') : t('common.no')
   if (isEmpty(value)) return <span className="text-muted-foreground">-</span>
   switch (type) {
@@ -96,4 +97,59 @@ function PreviewValue({
     default:
       return config.render ? plainText(value) : String(value)
   }
+}
+
+/** 明细行的只读显示：表格（隐藏的项目显示为空） */
+function ListPreview({
+  config,
+  rows,
+  values,
+}: {
+  config: FieldConfig
+  rows: unknown
+  values: FieldValues
+}) {
+  const list = Array.isArray(rows) ? (rows as FieldValues[]) : []
+  if (!list.length) return <span className="text-muted-foreground">-</span>
+  const items = config.itemFields ?? []
+  return (
+    <div className="overflow-x-auto rounded-md border">
+      <table className="w-full text-sm">
+        <thead className="bg-muted/50">
+          <tr>
+            <th className="w-8 px-2 py-1.5 text-center font-medium">#</th>
+            {items.map((f) => (
+              <th key={f.name} className="px-2 py-1.5 text-left font-medium">
+                {f.label}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {list.map((row, i) => (
+            <tr key={i} className="border-t">
+              <td className="px-2 py-1.5 text-center text-muted-foreground">{i + 1}</td>
+              {items.map((f) => (
+                <td key={f.name} className="px-2 py-1.5">
+                  {f.hidden?.(row, values) ? null : (
+                    <PreviewValue
+                      config={
+                        {
+                          ...f,
+                          currency:
+                            typeof f.currency === 'function' ? f.currency(row, values) : f.currency,
+                        } as FieldConfig
+                      }
+                      value={row[f.name]}
+                      values={row}
+                    />
+                  )}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  )
 }

@@ -62,6 +62,14 @@ const zhCN = {
     leaveDescription: '修改的内容还没有保存，离开后将丢失。',
     leave: '离开',
     stay: '继续编辑',
+    list: {
+      add: '添加',
+      row: '第 {{row}} 行',
+      cell: '{{label}}（第 {{row}} 行）',
+      copy: '复制第 {{row}} 行',
+      remove: '删除第 {{row}} 行',
+      empty: '还没有明细，点击「添加」',
+    },
   },
   /** AI 功能（粘贴内容填表等） */
   ai: {
