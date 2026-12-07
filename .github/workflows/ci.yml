@@ -1,5 +1,5 @@
 # 持续集成：推送到 main、提交/更新 PR 时自动检查
-# 按改动路径只运行相关部分；最后的「CI 结果」汇总所有检查，将来开启分支保护时只需把它设为必需检查
+# 按改动路径只运行相关部分（端到端测试按系统并行，只跑受影响的系统）；最后的「CI 结果」汇总所有检查，将来开启分支保护时只需把它设为必需检查
 name: CI
 
 on:
@@ -25,6 +25,7 @@ jobs:
     outputs:
       frontend: ${{ steps.filter.outputs.frontend }}
       backend: ${{ steps.filter.outputs.backend }}
+      e2e-apps: ${{ steps.e2e.outputs.apps }}
     steps:
       - uses: actions/checkout@v7
       - uses: dorny/paths-filter@v4
@@ -37,10 +38,28 @@ jobs:
             frontend:
               - *shared
               - 'frontend/**'
+            # 前端公共部分（框架、根目录的依赖与配置）：所有系统都受影响
+            frontend-common: &frontend-common
+              - *shared
+              - 'frontend/*'
+              - 'frontend/packages/**'
+            sample:
+              - *frontend-common
+              - 'frontend/apps/sample/**'
+            pms:
+              - *frontend-common
+              - 'frontend/apps/pms/**'
             backend:
               - *shared
               - 'backend/**'
               - compose.yaml
+      - name: 需要端到端测试的系统
+        id: e2e
+        run: |
+          apps=()
+          if [[ "${{ github.event_name }}" == "workflow_dispatch" || "${{ steps.filter.outputs.sample }}" == "true" ]]; then apps+=('"sample"'); fi
+          if [[ "${{ github.event_name }}" == "workflow_dispatch" || "${{ steps.filter.outputs.pms }}" == "true" ]]; then apps+=('"pms"'); fi
+          echo "apps=[$(IFS=,; echo "${apps[*]}")]" >> "$GITHUB_OUTPUT"
 
   frontend:
     name: 前端
@@ -74,16 +93,45 @@ jobs:
         run: pnpm test
       - name: 构建
         run: pnpm build
+
+  e2e:
+    name: 端到端测试（${{ matrix.app }}）
+    needs: changes
+    if: needs.changes.outputs.e2e-apps != '[]'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        app: ${{ fromJSON(needs.changes.outputs.e2e-apps) }}
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: jdx/mise-action@v5
+        with:
+          install_args: node pnpm
+      - name: pnpm 缓存目录
+        id: pnpm-store
+        run: echo "path=$(pnpm store path)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v6
+        with:
+          path: ${{ steps.pnpm-store.outputs.path }}
+          key: pnpm-${{ runner.os }}-${{ hashFiles('frontend/pnpm-lock.yaml') }}
+          restore-keys: pnpm-${{ runner.os }}-
+      - name: 安装依赖
+        run: pnpm install --frozen-lockfile
       - name: 安装 Playwright 浏览器
-        run: pnpm --filter raku-sample exec playwright install --with-deps chromium
+        run: pnpm --filter raku-${{ matrix.app }} exec playwright install --with-deps chromium
       - name: 端到端测试
-        run: pnpm test:e2e
+        run: pnpm --filter raku-${{ matrix.app }} test:e2e
       - name: 上传失败截图与 trace
         if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: playwright-results
-          path: frontend/apps/*/test-results/
+          name: playwright-results-${{ matrix.app }}
+          path: frontend/apps/${{ matrix.app }}/test-results/
           retention-days: 7
 
   backend:
@@ -110,13 +158,13 @@ jobs:
 
   result:
     name: CI 结果
-    needs: [changes, frontend, backend]
+    needs: [changes, frontend, e2e, backend]
     if: always()
     runs-on: ubuntu-24.04
     steps:
       - name: 汇总
         run: |
-          echo "changes=${{ needs.changes.result }} frontend=${{ needs.frontend.result }} backend=${{ needs.backend.result }}"
+          echo "changes=${{ needs.changes.result }} frontend=${{ needs.frontend.result }} e2e=${{ needs.e2e.result }} backend=${{ needs.backend.result }}"
           if [[ "${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}" == "true" ]]; then
             echo "::error::有检查未通过"
             exit 1
