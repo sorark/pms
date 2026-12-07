@@ -6,7 +6,7 @@ import {
   scaledAmount,
   versionParam,
 } from '@sorark/raku/mocks'
-import type { CustomerFormValues } from '@/types/customer'
+import type { CustomerContact, CustomerFormValues } from '@/types/customer'
 import type {
   CreditLimitApplyRequest,
   CreditLimitChange,
@@ -17,6 +17,27 @@ import { MESSAGES } from '@/mocks/messages'
 import { jobHandlers } from '@/mocks/jobs'
 
 const API = '*/api'
+
+/**
+ * 联系人（明细行）：与后台 CustomerContact.normalized / checkContacts 一致。
+ * 同名时错误显示在重复的那一行（字段名 contacts[i].name，与后台相同）
+ */
+function checkContacts(request: Request, input?: CustomerContact[] | null) {
+  const blank = (v?: string | null) => v?.trim() || null
+  const contacts = (input ?? []).map((c) => ({
+    name: c.name.trim(),
+    title: blank(c.title),
+    phone: blank(c.phone),
+    email: blank(c.email),
+  }))
+  const seen = new Set<string>()
+  for (const [i, c] of contacts.entries()) {
+    if (seen.has(c.name))
+      return mockError(request, MESSAGES.contactDuplicate, 400, `contacts[${i}].name`)
+    seen.add(c.name)
+  }
+  return contacts
+}
 
 export const handlers = [
   // 登录、用户、角色等（框架）
@@ -102,8 +123,11 @@ export const handlers = [
     if (db.customers.some((c) => c.email === data.email)) {
       return mockError(request, MESSAGES.emailExists, 409, 'email')
     }
+    const contacts = checkContacts(request, data.contacts)
+    if (contacts instanceof Response) return contacts
     const customer = {
       ...data,
+      contacts,
       creditLimit: scaledAmount(data.creditLimit, currency),
       currency,
       id: String(db.nextId++),
@@ -134,9 +158,12 @@ export const handlers = [
     if (currency instanceof Response) return currency
     const badAmount = checkAmountScale(request, data.creditLimit, currency)
     if (badAmount) return badAmount
+    const contacts = checkContacts(request, data.contacts)
+    if (contacts instanceof Response) return contacts
     db.customers[idx] = {
       ...before,
       ...data,
+      contacts,
       creditLimit: scaledAmount(data.creditLimit, currency),
       currency,
       version: before.version + 1,

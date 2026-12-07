@@ -96,6 +96,7 @@ public class UpdateCustomerAction implements AiAction<UpdateCustomerAction.Param
                         parseStatus(p.status()),
                         c.creditLimit(),
                         c.currency(),
+                        c.contacts(),
                         p.version()));
         return msg("customer.ai.updated", updated.name());
     }

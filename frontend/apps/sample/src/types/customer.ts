@@ -17,6 +17,37 @@ export type CustomerStatus = (typeof CUSTOMER_STATUSES)[number]
 /** 客户（与后台 CustomerResponse 一致，由 OpenAPI 生成） */
 export type Customer = Schemas['CustomerResponse']
 
+/** 客户的联系人（与后台 CustomerContact 一致） */
+export type CustomerContact = Schemas['CustomerContact']
+
+/** 可空的文字：空字符串提交为 null */
+const optionalText = (max: number) =>
+  z
+    .string()
+    .trim()
+    .max(max, zodMsg('validation.maxLength', { count: max }))
+    .transform((v) => v || null)
+    .nullable()
+    .optional()
+
+/** 联系人（表单中的明细行）：规则与后台 CustomerContact 一致，错误显示在该行的单元格下 */
+export const contactSchema = z.object({
+  name: z
+    .string()
+    .trim()
+    .min(1, zodMsg('validation.required'))
+    .max(50, zodMsg('validation.maxLength', { count: 50 })),
+  title: optionalText(50),
+  phone: optionalText(30),
+  email: z
+    .string()
+    .trim()
+    .refine((v) => !v || z.email().safeParse(v).success, zodMsg('validation.email'))
+    .transform((v) => v || null)
+    .nullable()
+    .optional(),
+})
+
 /** 新增/编辑表单 schema：前端校验 + 类型推导共用 */
 export const customerFormSchema = z
   .object({
@@ -40,6 +71,12 @@ export const customerFormSchema = z
     currency: z
       .string()
       .regex(/^[A-Z]{3}$/)
+      .nullable()
+      .optional(),
+    /** 联系人（明细行，最多 20 人） */
+    contacts: z
+      .array(contactSchema)
+      .max(20, zodMsg('customer.contactsMax', { count: 20 }))
       .nullable()
       .optional(),
     /** 编辑时为读取时的 version（乐观锁），新建时不传 */

@@ -1,6 +1,11 @@
 /** 本系统接口的本地化错误信息（框架接口的错误由 @sorark/raku/mocks 提供） */
 export const MESSAGES = {
   customerNotFound: { 'zh-CN': '客户不存在', ja: '顧客が存在しません', en: 'Customer not found' },
+  contactDuplicate: {
+    'zh-CN': '已有同名的联系人',
+    ja: '同じ名前の担当者がすでにあります',
+    en: 'A contact with the same name already exists',
+  },
   emailExists: {
     'zh-CN': '邮箱已存在',
     ja: 'このメールアドレスは既に使用されています',

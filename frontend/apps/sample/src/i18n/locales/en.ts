@@ -73,7 +73,16 @@ const en = {
       createdAt: 'Created',
       creditLimit: 'Credit limit',
       currency: 'Currency',
+      contacts: 'Contacts',
     },
+    contact: {
+      name: 'Name',
+      title: 'Title',
+      phone: 'Phone',
+      email: 'Email',
+      add: 'Add contact',
+    },
+    contactsMax: 'Up to {{count}} contacts',
     levels: {
       key: 'Key account',
       normal: 'Regular',

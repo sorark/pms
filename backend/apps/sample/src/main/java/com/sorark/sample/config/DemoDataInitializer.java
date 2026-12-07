@@ -10,6 +10,7 @@ import com.sorark.raku.system.user.SysUserRepository;
 import com.sorark.raku.system.user.UserStatus;
 import com.sorark.sample.SamplePermissions;
 import com.sorark.sample.customer.Customer;
+import com.sorark.sample.customer.CustomerContact;
 import com.sorark.sample.customer.CustomerLevel;
 import com.sorark.sample.customer.CustomerRepository;
 import com.sorark.sample.customer.CustomerStatus;
@@ -99,17 +100,32 @@ public class DemoDataInitializer implements ApplicationRunner {
 
         var list = new ArrayList<Customer>();
         for (int i = 0; i < 57; i++) {
-            list.add(new Customer(
+            var customer = new Customer(
                             NAMES[i % NAMES.length] + (i + 1),
                             "customer" + (i + 1) + "@example.com",
                             LEVELS[i % LEVELS.length],
                             i % 5 == 0 ? CustomerStatus.INACTIVE : CustomerStatus.ACTIVE,
                             demoCreditLimit(i),
                             JPY)
-                    .withCreatedAt(base.plus(i * 3L, ChronoUnit.DAYS)));
+                    .withCreatedAt(base.plus(i * 3L, ChronoUnit.DAYS));
+            customer.replaceContacts(demoContacts(i));
+            list.add(customer);
         }
         customers.saveAll(list);
         log.info("Demo data created: roles (editor, viewer, approver), account viewer, 10 users, 57 customers");
+    }
+
+    /** 演示数据的联系人（明细行）：每 3 个客户有 0〜2 人 */
+    private static List<CustomerContact> demoContacts(int i) {
+        var no = i + 1;
+        return switch (i % 3) {
+            case 0 ->
+                List.of(
+                        new CustomerContact("担当者" + no + "A", "部长", "03-1234-" + String.format("%04d", no), null),
+                        new CustomerContact("担当者" + no + "B", null, null, "contact" + no + "@example.com"));
+            case 1 -> List.of(new CustomerContact("担当者" + no + "A", "课长", null, null));
+            default -> List.of();
+        };
     }
 
     /** 演示数据的信用额度（日元）：每 7 个客户有 1 个未设定 */
