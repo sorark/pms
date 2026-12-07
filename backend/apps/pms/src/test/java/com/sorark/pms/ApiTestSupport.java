@@ -71,6 +71,10 @@ public abstract class ApiTestSupport {
      */
     protected void deleteOrdersOf(String partnerId) throws Exception {
         var id = java.util.UUID.fromString(partnerId);
+        jdbc.sql("delete from payment_allocation where payment_id in (select id from payment where partner_id = :id)")
+                .param("id", id)
+                .update();
+        jdbc.sql("delete from payment where partner_id = :id").param("id", id).update();
         jdbc.sql("delete from invoice_line where invoice_id in (select id from invoice where partner_id = :id)")
                 .param("id", id)
                 .update();

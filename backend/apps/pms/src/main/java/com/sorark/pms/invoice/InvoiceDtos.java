@@ -58,6 +58,9 @@ public final class InvoiceDtos {
             @Schema(nullable = true) BigDecimal settlementAmount,
             @Schema(nullable = true) String note) {}
 
+    /** 請求書に消込した入金（入金日順）。入金済み額 = 消込額 + 手数料 */
+    public record InvoicePaymentResponse(UUID paymentId, LocalDate paymentDate, BigDecimal amount, BigDecimal fee) {}
+
     public record InvoiceResponse(
             UUID id,
             /** 請求番号（S2026-0001）。下書きは null */
@@ -87,6 +90,15 @@ public final class InvoiceDtos {
             @Schema(nullable = true) String note,
             @Schema(nullable = true) Instant issuedAt,
             @Schema(nullable = true) String issuedByName,
+            /** 入金済み額（消込額 + 振込手数料） */
+            BigDecimal paidAmount,
+            /** 残高（合計 − 入金済み額） */
+            BigDecimal balance,
+            /** 入金状況。確定した請求書のみ（下書き・取消は null） */
+            @Schema(nullable = true) PaymentStatus paymentStatus,
+            /** 支払期限を過ぎて残高がある（確定した請求書のみ） */
+            boolean overdue,
+            List<InvoicePaymentResponse> payments,
             long version,
             Instant createdAt,
             @Schema(nullable = true) String createdByName,
@@ -223,7 +235,9 @@ public final class InvoiceDtos {
             BigDecimal issuedAmount,
             BigDecimal draftAmount,
             BigDecimal remainingAmount,
-            boolean over) {}
+            boolean over,
+            /** 確定した請求書の入金済み額（税込） */
+            BigDecimal paidAmount) {}
 
     /**
      * 列表查询参数。
@@ -231,6 +245,7 @@ public final class InvoiceDtos {
      * @param keyword 請求番号、件名、顧客名、受注番号
      * @param month 対象月 yyyy-MM
      * @param status draft / issued / cancelled
+     * @param payment 入金状況 unpaid / partial / paid / overdue（期限超過で残高あり）。確定した請求書のみ
      * @param sort 形如 billingMonth.desc / invoiceDate.asc / total.desc，默认 billingMonth.desc
      */
     public record InvoiceQuery(
@@ -241,6 +256,7 @@ public final class InvoiceDtos {
             UUID partnerId,
             UUID orderId,
             String status,
+            String payment,
             String sort) {}
 
     private static String blank(String s) {

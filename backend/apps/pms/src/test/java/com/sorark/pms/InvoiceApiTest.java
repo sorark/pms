@@ -38,7 +38,7 @@ class InvoiceApiTest extends ApiTestSupport {
     }
 
     /** 下書きの請求書を、明細の稼働時間・数量を変えて保存する JSON に組み立てる */
-    private static String request(String invoiceJson, String hours0, String hours1) {
+    static String request(String invoiceJson, String hours0, String hours1) {
         var lines = JsonPath.<List<Object>>read(invoiceJson, "$.lines");
         var sb = new StringBuilder("[");
         for (int i = 0; i < lines.size(); i++) {

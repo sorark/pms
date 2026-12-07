@@ -6,6 +6,7 @@ import com.sorark.pms.invoice.InvoiceDtos.CandidateResponse;
 import com.sorark.pms.invoice.InvoiceDtos.GenerateRequest;
 import com.sorark.pms.invoice.InvoiceDtos.InvoiceLineRequest;
 import com.sorark.pms.invoice.InvoiceDtos.InvoiceLineResponse;
+import com.sorark.pms.invoice.InvoiceDtos.InvoicePaymentResponse;
 import com.sorark.pms.invoice.InvoiceDtos.InvoiceQuery;
 import com.sorark.pms.invoice.InvoiceDtos.InvoiceRequest;
 import com.sorark.pms.invoice.InvoiceDtos.InvoiceResponse;
@@ -77,7 +78,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class InvoiceService {
 
     private static final Set<String> SORTABLE =
-            Set.of("number", "billingMonth", "invoiceDate", "dueDate", "total", "createdAt", "updatedAt");
+            Set.of("number", "billingMonth", "invoiceDate", "dueDate", "total", "paidAmount", "createdAt", "updatedAt");
 
     /** 請求書を作れる受注の状態 */
     private static final Set<OrderStatus> BILLABLE = Set.of(OrderStatus.ORDERED, OrderStatus.COMPLETED);
@@ -198,6 +199,8 @@ public class InvoiceService {
         var invoice = find(id);
         OptimisticLock.check(version, invoice.getVersion());
         if (invoice.getStatus() != InvoiceStatus.ISSUED) throw ApiException.conflict("error.invoiceNotIssued");
+        // 入金を消込済みの請求書は、入金の消込を外してから取消す
+        if (invoice.getPaidAmount().signum() != 0) throw ApiException.conflict("error.invoiceHasPayments");
         invoice.cancel();
         repository.flush();
         return responses(List.of(invoice)).apply(invoice);
@@ -335,13 +338,18 @@ public class InvoiceService {
         var currency = order.getCurrency();
         var issued = sums.getOrDefault(InvoiceStatus.ISSUED, BigDecimal.ZERO);
         var remaining = order.getAmount().subtract(issued);
+        var paid =
+                jdbc.sql("""
+                        select coalesce(sum(paid_amount), 0) from invoice
+                        where order_id = :orderId and deleted_at is null and status = 'ISSUED'""").param("orderId", orderId).query(BigDecimal.class).single();
         return new OrderBillingResponse(
                 currency,
                 Money.scaled(order.getAmount(), currency),
                 Money.scaled(issued, currency),
                 Money.scaled(sums.getOrDefault(InvoiceStatus.DRAFT, BigDecimal.ZERO), currency),
                 Money.scaled(remaining, currency),
-                remaining.signum() < 0);
+                remaining.signum() < 0,
+                Money.scaled(paid, currency));
     }
 
     // ---------------------------------------------------------------- 検査・計算
@@ -621,6 +629,8 @@ public class InvoiceService {
         });
         userIds.remove(null);
         var names = userNames.ofIds(userIds);
+        var paymentMap = payments(invoices.stream().map(Invoice::getId).toList());
+        var today = LocalDate.now(clock.withZone(system.zone()));
         return inv -> {
             var currency = inv.getCurrency();
             var partner = partnerMap.get(inv.getPartnerId());
@@ -671,12 +681,41 @@ public class InvoiceService {
                     inv.getNote(),
                     inv.getIssuedAt(),
                     names.name(inv.getIssuedBy()),
+                    Money.scaled(inv.getPaidAmount(), currency),
+                    Money.scaled(inv.getTotal().subtract(inv.getPaidAmount()), currency),
+                    inv.getStatus() != InvoiceStatus.ISSUED
+                            ? null
+                            : PaymentStatus.of(inv.getPaidAmount(), inv.getTotal()),
+                    inv.getStatus() == InvoiceStatus.ISSUED
+                            && inv.getPaidAmount().compareTo(inv.getTotal()) < 0
+                            && inv.getDueDate().isBefore(today),
+                    paymentMap.getOrDefault(inv.getId(), List.of()).stream()
+                            .map(p -> new InvoicePaymentResponse(
+                                    p.paymentId(),
+                                    p.paymentDate(),
+                                    Money.scaled(p.amount(), currency),
+                                    Money.scaled(p.fee(), currency)))
+                            .toList(),
                     inv.getVersion(),
                     inv.getCreatedAt(),
                     names.name(inv.getCreatedBy()),
                     inv.getUpdatedAt(),
                     names.name(inv.getUpdatedBy()));
         };
+    }
+
+    /** 消込した入金（請求書ごと、入金日順） */
+    private record AllocatedPayment(
+            UUID invoiceId, UUID paymentId, LocalDate paymentDate, BigDecimal amount, BigDecimal fee) {}
+
+    private Map<UUID, List<AllocatedPayment>> payments(Collection<UUID> invoiceIds) {
+        if (invoiceIds.isEmpty()) return Map.of();
+        return jdbc.sql("""
+                        select a.invoice_id, p.id as payment_id, p.payment_date, a.amount, a.fee
+                        from payment_allocation a join payment p on p.id = a.payment_id
+                        where a.invoice_id in (:ids) and a.deleted_at is null and p.deleted_at is null
+                        order by p.payment_date, p.created_at""").param("ids", invoiceIds).query(AllocatedPayment.class).list().stream()
+                .collect(Collectors.groupingBy(AllocatedPayment::invoiceId));
     }
 
     /** 数量・時間は末尾の 0 を付けない */
@@ -734,6 +773,24 @@ public class InvoiceService {
             }
             specs.add((root, query, cb) -> cb.equal(root.get("status"), status));
         }
+        if (q.payment() != null && !q.payment().isBlank()) specs.add(paymentSpec(q.payment()));
         return Specification.allOf(specs);
+    }
+
+    /** 入金状況の絞り込み（確定した請求書のみ）。overdue は支払期限（業務時区の今日より前）を過ぎて残高あり */
+    private Specification<Invoice> paymentSpec(String payment) {
+        var today = LocalDate.now(clock.withZone(system.zone()));
+        return (root, query, cb) -> {
+            var issued = cb.equal(root.get("status"), InvoiceStatus.ISSUED);
+            var paid = root.<BigDecimal>get("paidAmount");
+            var total = root.<BigDecimal>get("total");
+            return switch (payment) {
+                case "unpaid" -> cb.and(issued, cb.lessThan(paid, total), cb.equal(paid, BigDecimal.ZERO));
+                case "partial" -> cb.and(issued, cb.lessThan(paid, total), cb.greaterThan(paid, BigDecimal.ZERO));
+                case "paid" -> cb.and(issued, cb.greaterThanOrEqualTo(paid, total));
+                case "overdue" -> cb.and(issued, cb.lessThan(paid, total), cb.lessThan(root.get("dueDate"), today));
+                default -> throw ApiException.badRequest("error.badRequest");
+            };
+        };
     }
 }

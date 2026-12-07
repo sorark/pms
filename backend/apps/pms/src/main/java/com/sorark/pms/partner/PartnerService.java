@@ -10,6 +10,7 @@ import com.sorark.pms.partner.PartnerDtos.PartnerOption;
 import com.sorark.pms.partner.PartnerDtos.PartnerQuery;
 import com.sorark.pms.partner.PartnerDtos.PartnerRequest;
 import com.sorark.pms.partner.PartnerDtos.PartnerResponse;
+import com.sorark.pms.payment.PaymentRepository;
 import com.sorark.raku.core.api.PageResult;
 import com.sorark.raku.core.api.Pageables;
 import com.sorark.raku.core.error.ApiException;
@@ -48,6 +49,7 @@ public class PartnerService {
     private final EmployeeRepository employees;
     private final SalesOrderRepository orders;
     private final InvoiceRepository invoices;
+    private final PaymentRepository payments;
     private final UserNames userNames;
     private final JdbcClient jdbc;
 
@@ -58,6 +60,7 @@ public class PartnerService {
             EmployeeRepository employees,
             SalesOrderRepository orders,
             InvoiceRepository invoices,
+            PaymentRepository payments,
             UserNames userNames,
             JdbcClient jdbc) {
         this.repository = repository;
@@ -66,6 +69,7 @@ public class PartnerService {
         this.employees = employees;
         this.orders = orders;
         this.invoices = invoices;
+        this.payments = payments;
         this.userNames = userNames;
         this.jdbc = jdbc;
     }
@@ -147,6 +151,7 @@ public class PartnerService {
         if (employees.existsByPartnerId(id)) throw ApiException.conflict("error.partnerInUse");
         if (orders.existsByPartnerId(id)) throw ApiException.conflict("error.partnerHasOrders");
         if (invoices.existsByPartnerId(id)) throw ApiException.conflict("error.partnerHasInvoices");
+        if (payments.existsByPartnerId(id)) throw ApiException.conflict("error.partnerHasPayments");
         contacts.deleteAll(contacts.findAllByPartnerId(id));
         bankAccounts.deleteByPartner(id);
         repository.delete(partner);
