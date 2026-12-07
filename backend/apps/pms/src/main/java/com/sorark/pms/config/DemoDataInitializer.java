@@ -33,6 +33,10 @@ import com.sorark.pms.partner.PartnerDtos.ContactRequest;
 import com.sorark.pms.partner.PartnerDtos.PartnerRequest;
 import com.sorark.pms.partner.PartnerService;
 import com.sorark.pms.partner.PartnerStatus;
+import com.sorark.pms.payment.PaymentDtos.AllocationRequest;
+import com.sorark.pms.payment.PaymentDtos.PaymentRequest;
+import com.sorark.pms.payment.PaymentMethod;
+import com.sorark.pms.payment.PaymentService;
 import com.sorark.pms.position.Position;
 import com.sorark.pms.position.PositionRepository;
 import com.sorark.pms.rolerule.RoleRule;
@@ -314,6 +318,7 @@ public class DemoDataInitializer implements ApplicationRunner {
     private final OrderService orders;
     private final InvoiceService invoices;
     private final CompanyService company;
+    private final PaymentService payments;
     private final String viewerPassword;
 
     public DemoDataInitializer(
@@ -330,6 +335,7 @@ public class DemoDataInitializer implements ApplicationRunner {
             OrderService orders,
             InvoiceService invoices,
             CompanyService company,
+            PaymentService payments,
             @Value("${app.demo-data.viewer-password}") String viewerPassword) {
         this.depts = depts;
         this.positions = positions;
@@ -344,6 +350,7 @@ public class DemoDataInitializer implements ApplicationRunner {
         this.orders = orders;
         this.invoices = invoices;
         this.company = company;
+        this.payments = payments;
         this.viewerPassword = viewerPassword;
     }
 
@@ -404,7 +411,7 @@ public class DemoDataInitializer implements ApplicationRunner {
         var accounting = roles.save(new Role(
                 "accounting",
                 "経理担当",
-                "社員・取引先の振込口座の参照・変更、変更申請の承認、請求書の確定・取消、自社情報（財務経理部に権限ルールで付与）",
+                "社員・取引先の振込口座の参照・変更、変更申請の承認、請求書の確定・取消、入金・消込、自社情報（財務経理部に権限ルールで付与）",
                 Set.of(
                         PmsPermissions.EMPLOYEE_VIEW,
                         PmsPermissions.EMPLOYEE_BANK,
@@ -412,6 +419,7 @@ public class DemoDataInitializer implements ApplicationRunner {
                         PmsPermissions.INVOICE_VIEW,
                         PmsPermissions.INVOICE_EDIT,
                         PmsPermissions.INVOICE_ISSUE,
+                        PmsPermissions.PAYMENT_EDIT,
                         PmsPermissions.COMPANY_EDIT)));
         var sysops = roles.save(new Role(
                 "sysops",
@@ -808,13 +816,24 @@ public class DemoDataInitializer implements ApplicationRunner {
                 null));
     }
 
-    /** 演示用の請求書：基幹システム保守・開発支援の 10 月分（稼働時間を入れて確定）と 11 月分（下書き） */
+    /** 演示用の請求書：基幹システム保守・開発支援の 10 月分（稼働時間を入れて確定、入金済み）と 11 月分（下書き） */
     private void demoInvoices(UUID orderId) {
         var october = invoices.generate(new GenerateRequest("2026-10", List.of(orderId)))
                 .getFirst();
         // SE 185h（上限 180h を 5h 超過）、PG 130h（下限 140h に 10h 不足）
         var updated = invoices.update(october.id(), withHours(october, "185", "130"));
-        invoices.issue(updated.id(), updated.version());
+        var issued = invoices.issue(updated.id(), updated.version());
+        // 11/30 に入金：振込手数料 660 円を差し引いた額で入金済み
+        var fee = new BigDecimal("660");
+        payments.create(new PaymentRequest(
+                issued.partnerId(),
+                LocalDate.of(2026, 11, 30),
+                issued.total().subtract(fee),
+                issued.currency(),
+                PaymentMethod.TRANSFER,
+                null,
+                List.of(new AllocationRequest(issued.id(), issued.total().subtract(fee), fee)),
+                null));
         invoices.generate(new GenerateRequest("2026-11", List.of(orderId)));
     }
 

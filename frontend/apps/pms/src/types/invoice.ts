@@ -14,8 +14,14 @@ import { ORDER_UNITS } from './order'
 
 export const INVOICE_STATUSES = ['draft', 'issued', 'cancelled'] as const
 export const TAX_CATEGORIES = ['standard', 'reduced', 'exempt'] as const
+/** 確定した請求書の入金状況 */
+export const PAYMENT_STATUSES = ['unpaid', 'partial', 'paid'] as const
+/** 一覧の入金状況の絞り込み（期限超過は支払期限を過ぎて残高があるもの） */
+export const PAYMENT_FILTERS = [...PAYMENT_STATUSES, 'overdue'] as const
 export type InvoiceStatus = (typeof INVOICE_STATUSES)[number]
 export type TaxCategory = (typeof TAX_CATEGORIES)[number]
+export type PaymentStatus = (typeof PAYMENT_STATUSES)[number]
+export type PaymentFilter = (typeof PAYMENT_FILTERS)[number]
 
 /** 請求書・請求明細（与后台 InvoiceResponse / InvoiceLineResponse 一致） */
 export type Invoice = Schemas['InvoiceResponse']
@@ -115,9 +121,10 @@ export type InvoiceLineInput = z.input<typeof invoiceLineSchema>
 export const _invoiceContract: [
   AssertEqual<InvoiceStatus, Invoice['status']>,
   AssertEqual<TaxCategory, InvoiceLine['taxCategory']>,
+  AssertEqual<PaymentStatus, NonNullable<Invoice['paymentStatus']>>,
   AssertEqual<InvoiceFormValues['lines'][number], Schemas['InvoiceLineRequest']>,
   AssertEqual<InvoiceFormValues, Schemas['InvoiceRequest']>,
-] = [true, true, true, true]
+] = [true, true, true, true, true]
 
 export interface InvoiceQuery extends Partial<PageParams> {
   /** 請求番号、件名、顧客名、受注番号 */
@@ -127,6 +134,8 @@ export interface InvoiceQuery extends Partial<PageParams> {
   partnerId?: string
   orderId?: string
   status?: InvoiceStatus
+  /** 入金状況（確定した請求書のみ） */
+  payment?: PaymentFilter
   /** 排序 field.asc | field.desc，默认対象月の降順 */
   sort?: string
 }

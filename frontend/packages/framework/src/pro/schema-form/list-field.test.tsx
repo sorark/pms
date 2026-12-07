@@ -33,6 +33,8 @@ function setup(
     groups?: boolean
     /** 時間数を「時間」以外の行で非表示ではなく入力不可（値は「-」）にする */
     disableHours?: boolean
+    /** 区分を折りたたみの組に置く */
+    kindInMore?: boolean
     defaults?: Values['lines']
     onSubmit?: (v: Values) => unknown
   } = {},
@@ -62,6 +64,7 @@ function setup(
             { value: 'time', label: '時間' },
             { value: 'fixed', label: '一式' },
           ],
+          group: options.kindInMore ? 'more' : undefined,
         },
         // 区分が「時間」の行だけ
         {
@@ -216,6 +219,22 @@ describe('SchemaForm list（明細行）', () => {
       'aria-expanded',
       'true',
     )
+  })
+
+  it('可折叠的组：与新行的初始值相同的项目不算有值', () => {
+    setup({
+      groups: true,
+      kindInMore: true,
+      defaults: [
+        { item: 'A', kind: 'fixed', hours: '', note: '' },
+        { item: 'B', kind: 'time', hours: '', note: '' },
+      ],
+    })
+    const detail = (row: number) => screen.queryByRole('group', { name: `第 ${row} 行的详细` })
+    // 第 1 行：区分は初期値（一式）のまま → 収起（時間数の組もないので附属行なし）
+    expect(detail(1)).not.toBeInTheDocument()
+    // 第 2 行：区分を変えている → 展开
+    expect(within(detail(2)!).getByLabelText('区分')).toBeInTheDocument()
   })
 
   it('卡片布局中附属行的项目按顺序显示', () => {

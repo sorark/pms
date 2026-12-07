@@ -1,7 +1,14 @@
 import { seeded } from '@sorark/raku/mocks'
 import type { Company } from '@/types/company'
-import type { Invoice, InvoiceFormValues, InvoiceLine, TaxCategory } from '@/types/invoice'
+import type {
+  Invoice,
+  InvoiceFormValues,
+  InvoiceLine,
+  PaymentStatus,
+  TaxCategory,
+} from '@/types/invoice'
 import type { Order, OrderLine } from '@/types/order'
+import type { Payment } from '@/types/payment'
 import type { Partner, PartnerContact } from '@/types/partner'
 import { lineAmount, sumAmounts } from './order-data'
 
@@ -166,8 +173,54 @@ export function computeInvoice(ctx: InvoiceContext, d: InvoiceFormValues, curren
     lines,
     billTo: current?.status === 'issued' ? current.billTo : billToOf(partner, contact),
     note: d.note ?? null,
+    // 下書き：入金はない
+    paidAmount: '0',
+    balance: sumAmounts([subtotal, tax]),
+    paymentStatus: null,
+    overdue: false,
+    payments: [],
   }
 }
+
+/** 業務時区（日本）の今日 yyyy-MM-dd */
+export const tokyoToday = () =>
+  new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Tokyo' }).format(new Date())
+
+/**
+ * 入金状況を消込から計算し直す（与后台 PaymentService.recalculate + InvoiceService.responses 相同）。
+ * 確定した請求書のみ入金状況・期限超過がある
+ */
+export function applyPayments(invoices: Invoice[], payments: Payment[]): Invoice[] {
+  const today = tokyoToday()
+  return invoices.map((inv) => {
+    const list = payments
+      .flatMap((p) =>
+        p.allocations
+          .filter((a) => a.invoiceId === inv.id)
+          .map((a) => ({
+            paymentId: p.id,
+            paymentDate: p.paymentDate,
+            amount: a.amount,
+            fee: a.fee,
+          })),
+      )
+      .sort((a, b) => a.paymentDate.localeCompare(b.paymentDate))
+    const paid = sumAmounts(list.flatMap((x) => [x.amount, x.fee]))
+    const balance = String(Number(inv.total) - Number(paid))
+    const issued = inv.status === 'issued'
+    return {
+      ...inv,
+      paidAmount: paid,
+      balance,
+      paymentStatus: issued ? paymentStatusOf(paid, inv.total) : null,
+      overdue: issued && Number(balance) > 0 && inv.dueDate < today,
+      payments: list,
+    }
+  })
+}
+
+export const paymentStatusOf = (paid: string, total: string): PaymentStatus =>
+  Number(paid) >= Number(total) ? 'paid' : Number(paid) > 0 ? 'partial' : 'unpaid'
 
 /** 受注から対象月の下書きの请求（まだ請求していない人月・時間の明細）。請求する明細がなければ null */
 export function generateRequest(
@@ -259,4 +312,39 @@ export function seedInvoices(
     ...seeded(),
   })
   return invoices
+}
+
+/** 演示用の入金（与后台 demoInvoices 相同）：10 月分に 11/30 入金、振込手数料 660 円 */
+export function seedPayments(invoices: Invoice[]): Payment[] {
+  const october = invoices[0]
+  const amount = String(Number(october.total) - 660)
+  return [
+    {
+      id: 'pay-1',
+      partnerId: october.partnerId,
+      partner: october.partner,
+      paymentDate: '2026-11-30',
+      amount,
+      currency: october.currency,
+      method: 'transfer',
+      note: null,
+      allocations: [
+        {
+          invoiceId: october.id,
+          invoiceNumber: october.number,
+          invoiceTitle: october.title,
+          billingMonth: october.billingMonth,
+          dueDate: october.dueDate,
+          invoiceTotal: october.total,
+          balance: october.total,
+          amount,
+          fee: '660',
+        },
+      ],
+      allocatedAmount: amount,
+      unallocatedAmount: '0',
+      version: 0,
+      ...seeded(),
+    },
+  ]
 }

@@ -1,5 +1,50 @@
 /** 本系统接口的本地化错误信息（与后台 messages*.properties 一致；框架接口的错误由 @sorark/raku/mocks 提供） */
 export const MESSAGES = {
+  paymentNotFound: {
+    'zh-CN': '入金不存在',
+    ja: '入金が存在しません',
+    en: 'The payment does not exist',
+  },
+  paymentInvoiceNotOpen: {
+    'zh-CN': '请选择同一顾客已确认的请求书',
+    ja: '同じ顧客の確定した請求書を選択してください',
+    en: 'Select an issued invoice of the same customer',
+  },
+  paymentCurrency: {
+    'zh-CN': '币种必须与请求书相同',
+    ja: '通貨は請求書と同じにしてください',
+    en: 'The currency must be the same as the invoice',
+  },
+  paymentInvoiceDuplicated: {
+    'zh-CN': '同一请求书被选择了多次',
+    ja: '同じ請求書が複数の行で選択されています',
+    en: 'The same invoice is selected more than once',
+  },
+  paymentAllocationZero: {
+    'zh-CN': '请输入消込额或振込手数料',
+    ja: '消込額または振込手数料を入力してください',
+    en: 'Enter the amount or the bank fee',
+  },
+  paymentOverBalance: {
+    'zh-CN': '消込额与手数料的合计超过余额（{0}）',
+    ja: '消込額と手数料の合計が残高（{0}）を超えています',
+    en: 'The amount plus the fee exceeds the outstanding balance ({0})',
+  },
+  paymentOverAllocated: {
+    'zh-CN': '消込额的合计超过入金额',
+    ja: '消込額の合計が入金額を超えています',
+    en: 'The total matched amount exceeds the payment amount',
+  },
+  invoiceHasPayments: {
+    'zh-CN': '该请求书已消込入金，不能取消。请先解除入金的消込',
+    ja: '入金を消込済みのため取消できません。先に入金の消込を外してください',
+    en: 'Payments are matched to this invoice. Remove the matching before cancelling it',
+  },
+  partnerHasPayments: {
+    'zh-CN': '该取引先已有入金，不能删除。请将状态改为「停止交易」',
+    ja: '入金があるため削除できません。状態を「取引停止」にしてください',
+    en: 'This business partner has payments and cannot be deleted. Set the status to suspended instead',
+  },
   invoiceNotFound: {
     'zh-CN': '请求书不存在',
     ja: '請求書が存在しません',

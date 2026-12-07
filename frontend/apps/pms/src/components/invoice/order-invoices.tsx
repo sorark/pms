@@ -15,6 +15,7 @@ import { Card, CardContent, CardDescription, CardHeader } from '@sorark/raku/ui/
 import { invoiceHooks, useOrderBilling } from '@/services/invoices'
 import type { Invoice } from '@/types/invoice'
 import type { Order } from '@/types/order'
+import { PaymentState } from './payment-state'
 import { useInvoiceLabels } from './use-invoice-labels'
 
 const EMPTY: Invoice[] = []
@@ -60,6 +61,12 @@ export function OrderInvoices({ order }: { order: Order }) {
       meta: { title: f.status },
       cell: ({ row }) => <EnumTag value={row.original.status} map={statusMap} />,
     },
+    {
+      id: 'payment',
+      header: f.paymentStatus,
+      meta: { title: f.paymentStatus },
+      cell: ({ row }) => <PaymentState invoice={row.original} />,
+    },
   ]
 
   const amount = (v: string | undefined) =>
@@ -96,6 +103,7 @@ export function OrderInvoices({ order }: { order: Order }) {
               label: t('invoice.orderCard.remainingAmount'),
               value: amount(billing?.remainingAmount),
             },
+            { label: t('invoice.orderCard.paidAmount'), value: amount(billing?.paidAmount) },
           ]}
         />
         {billing?.over && (

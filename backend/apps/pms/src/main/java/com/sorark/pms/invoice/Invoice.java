@@ -1,5 +1,6 @@
 package com.sorark.pms.invoice;
 
+import com.sorark.raku.system.audit.AuditIgnore;
 import com.sorark.raku.system.audit.AuditableEntity;
 import com.sorark.raku.system.audit.Audited;
 import jakarta.persistence.CollectionTable;
@@ -23,6 +24,7 @@ import java.util.Currency;
 import java.util.List;
 import java.util.UUID;
 import org.hibernate.annotations.BatchSize;
+import org.hibernate.annotations.OptimisticLock;
 import org.hibernate.annotations.SoftDelete;
 import org.hibernate.annotations.SoftDeleteType;
 
@@ -118,6 +120,12 @@ public class Invoice extends AuditableEntity {
 
     private UUID issuedBy;
 
+    /** 入金済み額（消込額 + 振込手数料の合計）。入金の登録・変更で再計算し、請求書の編集とは競合させない */
+    @AuditIgnore
+    @OptimisticLock(excluded = true)
+    @Column(nullable = false, precision = 15, scale = 2)
+    private BigDecimal paidAmount = BigDecimal.ZERO.setScale(2);
+
     @ElementCollection
     @CollectionTable(name = "invoice_line", joinColumns = @JoinColumn(name = "invoice_id"))
     @OrderColumn(name = "sort_order")
@@ -162,6 +170,11 @@ public class Invoice extends AuditableEntity {
         this.billToContact = billTo.contact();
         this.issuedAt = at;
         this.issuedBy = by;
+    }
+
+    /** 入金済み額を設定する（PaymentService が消込から計算した値） */
+    public void applyPaid(BigDecimal paid) {
+        this.paidAmount = same(this.paidAmount, paid);
     }
 
     public void cancel() {
@@ -249,6 +262,10 @@ public class Invoice extends AuditableEntity {
 
     public UUID getIssuedBy() {
         return issuedBy;
+    }
+
+    public BigDecimal getPaidAmount() {
+        return paidAmount;
     }
 
     public List<InvoiceLine> getLines() {

@@ -3,6 +3,7 @@ import { checkAmountScale, checkVersion, mockError, versionParam } from '@sorark
 import { db, system } from '@/mocks/db'
 import {
   billableLines,
+  applyPayments,
   billToOf,
   computeInvoice,
   generateRequest,
@@ -16,6 +17,7 @@ import type { CompanyFormValues } from '@/types/company'
 import {
   INVOICE_STATUSES,
   MONTH_PATTERN,
+  PAYMENT_FILTERS,
   type Invoice,
   type InvoiceFormValues,
 } from '@/types/invoice'
@@ -109,6 +111,8 @@ function validateComputed(
 }
 
 const findInvoice = (id: unknown) => db.invoices.find((i) => i.id === id)
+/** 响应：入金状況・期限超過を今日の日付で計算 */
+const present = (inv: Invoice) => applyPayments([inv], db.payments)[0]
 
 function replace(next: Invoice) {
   db.invoices = db.invoices.map((i) => (i.id === next.id ? next : i))
@@ -172,7 +176,7 @@ export const invoiceHandlers = [
       db.invoices.push(invoice)
       created.push(invoice)
     }
-    return HttpResponse.json(created)
+    return HttpResponse.json(created.map(present))
   }),
   http.get(`${API}/invoices/order-billing`, ({ request }) => {
     const denied = system.authorize(request, 'invoice:view')
@@ -195,6 +199,11 @@ export const invoiceHandlers = [
       draftAmount: sum('draft'),
       remainingAmount: remaining,
       over: Number(remaining) < 0,
+      paidAmount: sumAmounts(
+        applyPayments(db.invoices, db.payments)
+          .filter((i) => i.orderId === order.id && i.status === 'issued')
+          .map((i) => i.paidAmount),
+      ),
     })
   }),
   http.get(`${API}/invoices`, async ({ request }) => {
@@ -206,13 +215,20 @@ export const invoiceHandlers = [
     const page = Number(q('page') ?? 1)
     const pageSize = Number(q('pageSize') ?? 10)
     const keyword = q('keyword')?.toLowerCase()
-    const [month, partnerId, orderId, status] = ['month', 'partnerId', 'orderId', 'status'].map(q)
+    const [month, partnerId, orderId, status, payment] = [
+      'month',
+      'partnerId',
+      'orderId',
+      'status',
+      'payment',
+    ].map(q)
     if (
       (status && !(INVOICE_STATUSES as readonly string[]).includes(status)) ||
+      (payment && !(PAYMENT_FILTERS as readonly string[]).includes(payment)) ||
       (month && !MONTH_PATTERN.test(month))
     )
       return mockError(request, MESSAGES.badRequest, 400)
-    let list = db.invoices.filter((i) => {
+    let list = applyPayments(db.invoices, db.payments).filter((i) => {
       const partner = db.partners.find((p) => p.id === i.partnerId)
       return (
         (!keyword ||
@@ -222,11 +238,13 @@ export const invoiceHandlers = [
         (!month || i.billingMonth === month) &&
         (!partnerId || i.partnerId === partnerId) &&
         (!orderId || i.orderId === orderId) &&
-        (!status || i.status === status)
+        (!status || i.status === status) &&
+        (!payment || (payment === 'overdue' ? i.overdue : i.paymentStatus === payment))
       )
     })
     const [key, dir] = (q('sort') ?? 'billingMonth.desc').split('.') as [keyof Invoice, string]
-    const value = (i: Invoice) => (key === 'total' ? Number(i.total) : String(i[key] ?? ''))
+    const value = (i: Invoice) =>
+      key === 'total' || key === 'paidAmount' ? Number(i[key]) : String(i[key] ?? '')
     list = [...list].sort((a, b) => {
       const x = value(a)
       const y = value(b)
@@ -243,7 +261,9 @@ export const invoiceHandlers = [
     const denied = system.authorize(request, 'invoice:view')
     if (denied) return denied
     const invoice = findInvoice(params.id)
-    return invoice ? HttpResponse.json(invoice) : mockError(request, MESSAGES.invoiceNotFound, 404)
+    return invoice
+      ? HttpResponse.json(present(invoice))
+      : mockError(request, MESSAGES.invoiceNotFound, 404)
   }),
   http.post(`${API}/invoices`, async ({ request }) => {
     const denied = system.authorize(request, 'invoice:edit')
@@ -274,7 +294,7 @@ export const invoiceHandlers = [
       targetId: invoice.id,
       after: invoice,
     })
-    return HttpResponse.json(invoice, { status: 201 })
+    return HttpResponse.json(present(invoice), { status: 201 })
   }),
   http.put(`${API}/invoices/:id`, async ({ params, request }) => {
     const denied = system.authorize(request, 'invoice:edit')
@@ -307,7 +327,7 @@ export const invoiceHandlers = [
       before,
       after: invoice,
     })
-    return HttpResponse.json(invoice)
+    return HttpResponse.json(present(invoice))
   }),
   http.delete(`${API}/invoices/:id`, ({ params, request }) => {
     const denied = system.authorize(request, 'invoice:edit')
@@ -365,7 +385,7 @@ export const invoiceHandlers = [
       before,
       after: invoice,
     })
-    return HttpResponse.json(invoice)
+    return HttpResponse.json(present(invoice))
   }),
   http.post(`${API}/invoices/:id/cancel`, async ({ params, request }) => {
     const denied = system.authorize(request, 'invoice:issue')
@@ -376,6 +396,8 @@ export const invoiceHandlers = [
     const conflict = checkVersion(request, before, body)
     if (conflict) return conflict
     if (before.status !== 'issued') return mockError(request, MESSAGES.invoiceNotIssued, 409)
+    if (Number(present(before).paidAmount) !== 0)
+      return mockError(request, MESSAGES.invoiceHasPayments, 409)
     const invoice: Invoice = {
       ...before,
       status: 'cancelled',
@@ -390,7 +412,7 @@ export const invoiceHandlers = [
       before,
       after: invoice,
     })
-    return HttpResponse.json(invoice)
+    return HttpResponse.json(present(invoice))
   }),
   http.get(`${API}/company`, ({ request }) => {
     const denied = system.authorize(request)

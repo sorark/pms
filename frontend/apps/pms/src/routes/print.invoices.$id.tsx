@@ -25,6 +25,11 @@ const jaDate = (d: string) => {
   return `${y}年${m}月${day}日`
 }
 
+/** 表のセル */
+const cell = 'border px-2 py-1'
+const num = `${cell} text-right tabular-nums`
+const head = `${cell} bg-muted/60 font-normal print:bg-transparent`
+
 function InvoicePrintPage() {
   const { id } = Route.useParams()
   const { i18n } = useTranslation()
@@ -116,20 +121,9 @@ function InvoicePrintPage() {
         </div>
 
         <LinesTable invoice={i} t={t} yen={yen} />
+        <TaxSummary invoice={i} t={t} yen={yen} />
 
-        {company && company.bankAccounts.length > 0 && (
-          <section className="mt-6 break-inside-avoid">
-            <h2 className="mb-1 font-semibold">{t('invoice.print.bank')}</h2>
-            <ul>
-              {company.bankAccounts.map((a, n) => (
-                <li key={n}>
-                  {a.bankName} {a.branchName} {t(`bankAccount.types.${a.accountType}`)}{' '}
-                  {a.accountNumber} {a.accountHolder}
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
+        {company && company.bankAccounts.length > 0 && <BankTable company={company} t={t} />}
         {i.note && (
           <section className="mt-6 break-inside-avoid">
             <h2 className="mb-1 font-semibold">{t('invoice.print.note')}</h2>
@@ -175,17 +169,14 @@ function LinesTable({
   t: FixedT
   yen: (v: string) => string
 }) {
-  const reduced = i.lines.some((l) => l.taxCategory === 'reduced')
-  const cell = 'border px-2 py-1'
-  const num = `${cell} text-right tabular-nums`
   return (
     <table className="w-full border-collapse">
       <thead>
-        <tr className="bg-muted/60 print:bg-transparent">
-          <th className={cell}>{t('invoice.print.item')}</th>
-          <th className={`${cell} w-[18%]`}>{t('invoice.print.quantity')}</th>
-          <th className={`${cell} w-[18%]`}>{t('invoice.print.unitPrice')}</th>
-          <th className={`${cell} w-[18%]`}>{t('invoice.print.amount')}</th>
+        <tr>
+          <th className={head}>{t('invoice.print.item')}</th>
+          <th className={`${head} w-[18%]`}>{t('invoice.print.quantity')}</th>
+          <th className={`${head} w-[18%]`}>{t('invoice.print.unitPrice')}</th>
+          <th className={`${head} w-[18%]`}>{t('invoice.print.amount')}</th>
         </tr>
       </thead>
       <tbody>
@@ -231,33 +222,107 @@ function LinesTable({
           ]
         })}
       </tbody>
-      <tfoot className="break-inside-avoid">
-        <tr>
-          <td colSpan={2} className="px-2 py-1 text-[8pt]">
-            {reduced && t('invoice.print.reducedMark')}
-          </td>
-          <th className={`${cell} text-left font-normal`}>{t('invoice.print.subtotal')}</th>
-          <td className={num}>{yen(i.subtotal)}</td>
-        </tr>
-        {i.taxes.map((x) => (
-          <tr key={x.taxCategory}>
-            <td colSpan={2} />
-            <th className={`${cell} text-left font-normal`}>
-              {x.taxCategory === 'exempt'
-                ? t('invoice.print.exemptBase')
-                : `${t('invoice.print.taxBase', { rate: x.rate })} ${yen(x.base)}`}
-            </th>
-            <td className={num}>
-              {x.taxCategory === 'exempt' ? yen(x.base) : `${t('invoice.print.tax')} ${yen(x.tax)}`}
-            </td>
-          </tr>
-        ))}
-        <tr>
-          <td colSpan={2} />
-          <th className={`${cell} text-left`}>{t('invoice.print.total')}</th>
-          <td className={`${num} font-semibold`}>{yen(i.total)}</td>
-        </tr>
-      </tfoot>
     </table>
+  )
+}
+
+/**
+ * 税率別内訳（左）と小計・消費税・合計（右）。
+ * インボイス制度の記載事項：税率ごとに区分した対象金額（税抜）と消費税額
+ */
+function TaxSummary({
+  invoice: i,
+  t,
+  yen,
+}: {
+  invoice: Invoice
+  t: FixedT
+  yen: (v: string) => string
+}) {
+  const reduced = i.lines.some((l) => l.taxCategory === 'reduced')
+  const rateLabel = (x: Invoice['taxes'][number]) =>
+    x.taxCategory === 'exempt'
+      ? t('invoice.print.exemptBase')
+      : `${t('invoice.print.taxBase', { rate: x.rate })}${x.taxCategory === 'reduced' ? ' ※' : ''}`
+  return (
+    <div className="mt-4 grid break-inside-avoid grid-cols-[1fr_auto] items-start gap-6">
+      <div>
+        <table className="w-full border-collapse" data-testid="print-tax-breakdown">
+          <caption className="mb-1 text-left font-semibold">
+            {t('invoice.print.taxBreakdown')}
+          </caption>
+          <thead>
+            <tr>
+              <th className={head}>{t('invoice.print.taxRate')}</th>
+              <th className={head}>{t('invoice.print.taxableAmount')}</th>
+              <th className={head}>{t('invoice.print.taxAmount')}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {i.taxes.map((x) => (
+              <tr key={x.taxCategory}>
+                <td className={cell}>{rateLabel(x)}</td>
+                <td className={num}>{yen(x.base)}</td>
+                <td className={num}>{x.taxCategory === 'exempt' ? '—' : yen(x.tax)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        {reduced && <p className="mt-1 text-[8pt]">{t('invoice.print.reducedMark')}</p>}
+      </div>
+      <table className="min-w-[60mm] border-collapse" data-testid="print-totals">
+        <tbody>
+          <tr>
+            <th className={`${head} text-left`}>{t('invoice.print.subtotal')}</th>
+            <td className={num}>{yen(i.subtotal)}</td>
+          </tr>
+          <tr>
+            <th className={`${head} text-left`}>{t('invoice.print.tax')}</th>
+            <td className={num}>{yen(i.tax)}</td>
+          </tr>
+          <tr>
+            <th className={`${head} text-left font-semibold`}>{t('invoice.print.total')}</th>
+            <td className={`${num} font-semibold`}>{yen(i.total)}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  )
+}
+
+/** 振込先：口座ごとに 1 行 */
+function BankTable({
+  company,
+  t,
+}: {
+  company: NonNullable<ReturnType<typeof useCompany>['data']>
+  t: FixedT
+}) {
+  return (
+    <section className="mt-6 break-inside-avoid">
+      <table className="w-full border-collapse" data-testid="print-bank">
+        <caption className="mb-1 text-left font-semibold">{t('invoice.print.bank')}</caption>
+        <thead>
+          <tr>
+            <th className={head}>{t('invoice.print.bankName')}</th>
+            <th className={head}>{t('invoice.print.branchName')}</th>
+            <th className={head}>{t('invoice.print.accountType')}</th>
+            <th className={head}>{t('invoice.print.accountNumber')}</th>
+            <th className={head}>{t('invoice.print.accountHolder')}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {company.bankAccounts.map((a, n) => (
+            <tr key={n}>
+              <td className={cell}>{a.bankName}</td>
+              <td className={cell}>{a.branchName}</td>
+              <td className={cell}>{t(`bankAccount.types.${a.accountType}`)}</td>
+              <td className={`${cell} tabular-nums`}>{a.accountNumber}</td>
+              <td className={cell}>{a.accountHolder}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </section>
   )
 }

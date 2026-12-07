@@ -27,7 +27,7 @@ import { useInvoiceLabels } from './use-invoice-labels'
 
 const row = (r: FieldValues) => r as InvoiceLineInput
 
-function useFormFields(partnerId: string, order: Order | undefined, billingMonth?: string) {
+function useFormFields(partnerId: string, order: Order | undefined, defaults: InvoiceFormInput) {
   const { t } = useTranslation()
   const { lang } = useLocale()
   const money = useMoneySettings()
@@ -36,6 +36,7 @@ function useFormFields(partnerId: string, order: Order | undefined, billingMonth
   const { data: contacts = [] } = useContacts(partnerId)
   const currency = (v: FieldValues) => (v.currency as string) || money.defaultCurrency
   const orderLines = order?.lines ?? []
+  const reduced = defaults.lines.some((l) => l.taxCategory === 'reduced')
   const rangeIds = new Set(orderLines.filter((l) => l.settlement === 'range').map((l) => l.id))
   // 精算（稼働時間）は上下割の受注明細に紐づく行だけ
   const notRange = (r: FieldValues) => !rangeIds.has(row(r).orderLineId ?? '')
@@ -52,13 +53,6 @@ function useFormFields(partnerId: string, order: Order | undefined, billingMonth
     },
     { name: 'quantity', label: lf.quantity, placeholder: '1', width: '5.5rem' },
     {
-      name: 'taxCategory',
-      label: lf.taxCategory,
-      type: 'select',
-      options: taxOptions,
-      width: '8rem',
-    },
-    {
       name: 'workHours',
       label: lf.workHours,
       placeholder: '160',
@@ -66,6 +60,15 @@ function useFormFields(partnerId: string, order: Order | undefined, billingMonth
       width: '8rem',
       group: 'settlement',
       hidden: notRange,
+    },
+    // IT サービスはほぼ 10%。軽減税率（8%）は既に使っている請求書の編集時だけ選べる
+    {
+      name: 'taxCategory',
+      label: lf.taxCategory,
+      type: 'select',
+      options: reduced ? taxOptions : taxOptions.filter((o) => o.value !== 'reduced'),
+      width: '8rem',
+      group: 'more',
     },
     {
       name: 'orderLineId',
@@ -101,7 +104,7 @@ function useFormFields(partnerId: string, order: Order | undefined, billingMonth
       name: 'billingMonth',
       label: f.billingMonth,
       type: 'select',
-      options: monthOptions(billingMonth),
+      options: monthOptions(defaults.billingMonth),
     },
     { section: basic, name: 'invoiceDate', label: f.invoiceDate, type: 'date' },
     {
@@ -156,7 +159,7 @@ export function InvoiceForm({
   onCancel: () => void
 }) {
   const { t } = useTranslation()
-  const fields = useFormFields(defaultValues.partnerId, order, defaultValues.billingMonth)
+  const fields = useFormFields(defaultValues.partnerId, order, defaultValues)
   return (
     <Card className="max-w-6xl pb-0">
       <CardContent>

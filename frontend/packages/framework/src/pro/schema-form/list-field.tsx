@@ -91,13 +91,15 @@ export function ListField({ form, config, values, schema, requiredMark }: ListFi
     itemFields.filter((f) => f.group === g.name && visible(f, i))
   const collapsibleFields = (i: number) =>
     groups.filter((g) => g.collapsible).flatMap((g) => groupFields(g, i))
-  // 用户展开 / 收起的行（rows 的 id）。未操作的行：有值时展开
+  // 用户展开 / 收起的行（rows 的 id）。未操作的行：有值（与新行的初始值不同）时展开
   const [expanded, setExpanded] = useState<Record<string, boolean>>({})
+  const [initial] = useState(() => config.newItem?.() ?? {})
+  const changed = (f: ListItemField, v: unknown) => filled(v) && v !== initial[f.name]
   const isOpen = (rowId: string, i: number) => {
     const fs = collapsibleFields(i)
     // 有错误时始终展开，否则错误看不到
     if (fs.some((f) => get(errors, `${name}.${i}.${f.name}`))) return true
-    return expanded[rowId] ?? fs.some((f) => filled(rowValues[i]?.[f.name]))
+    return expanded[rowId] ?? fs.some((f) => changed(f, rowValues[i]?.[f.name]))
   }
   const hasToggle = groups.some((g) => g.collapsible)
   const actionsColumn = !disabled || hasToggle
