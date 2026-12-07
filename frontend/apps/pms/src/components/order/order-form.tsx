@@ -41,6 +41,8 @@ function useLineFields(currency: (values: FieldValues) => string | undefined): L
       currency: (_r: FieldValues, values: FieldValues) => currency(values),
       hidden,
     }) satisfies ListItemField
+  // 表格的主行：品目〜精算。精算条件（上下割のとき）と期間・備考は行の下の附属行
+  const settlement = { group: 'settlement', hidden: notRange } as const
   return [
     { name: 'item', label: lf.item, span: 2, placeholder: 'SE（開発支援）' },
     {
@@ -50,29 +52,33 @@ function useLineFields(currency: (values: FieldValues) => string | undefined): L
       emptyLabel: '-',
       remote: employeeRemoteOptions,
       span: 2,
+      width: '13rem',
     },
-    { name: 'unit', label: lf.unit, type: 'select', options: unitOptions },
-    amount('unitPrice', lf.unitPrice),
-    { name: 'quantity', label: lf.quantity, placeholder: '1' },
+    { name: 'unit', label: lf.unit, type: 'select', options: unitOptions, width: '6rem' },
+    { ...amount('unitPrice', lf.unitPrice), width: '9rem' },
+    { name: 'quantity', label: lf.quantity, placeholder: '1', width: '5.5rem' },
     {
       name: 'settlement',
       label: lf.settlement,
       type: 'select',
       options: settlementOptions,
       hidden: notMonth,
+      width: '7.5rem',
     },
-    { name: 'lowerHours', label: lf.lowerHours, placeholder: '140', hidden: notRange },
-    { name: 'upperHours', label: lf.upperHours, placeholder: '180', hidden: notRange },
-    amount('excessRate', lf.excessRate, notRange),
-    amount('deductionRate', lf.deductionRate, notRange),
+    { name: 'lowerHours', label: lf.lowerHours, placeholder: '140', width: '8rem', ...settlement },
+    { name: 'upperHours', label: lf.upperHours, placeholder: '180', width: '8rem', ...settlement },
+    { ...amount('excessRate', lf.excessRate), width: '10rem', ...settlement },
+    { ...amount('deductionRate', lf.deductionRate), width: '10rem', ...settlement },
     {
       name: 'startDate',
       label: lf.startDate,
       type: 'date',
       description: t('order.hints.lineDates'),
+      width: '10rem',
+      group: 'more',
     },
-    { name: 'endDate', label: lf.endDate, type: 'date' },
-    { name: 'note', label: lf.note, span: 2 },
+    { name: 'endDate', label: lf.endDate, type: 'date', width: '10rem', group: 'more' },
+    { name: 'note', label: lf.note, span: 2, group: 'more' },
   ]
 }
 
@@ -143,7 +149,10 @@ function useFormFields(): FieldConfig<OrderFormInput>[] {
       name: 'lines',
       label: f.lines,
       type: 'list',
-      listLayout: 'card',
+      itemGroups: [
+        { name: 'settlement', label: t('order.line.settlementTerms') },
+        { name: 'more', label: t('order.line.more'), collapsible: true },
+      ],
       itemFields: lineFields,
       newItem: newLine,
       minItems: 1,
@@ -181,7 +190,7 @@ export function OrderForm({
   const { t } = useTranslation()
   const fields = useFormFields()
   return (
-    <Card className="max-w-5xl pb-0">
+    <Card className="max-w-6xl pb-0">
       <CardContent>
         <SchemaForm
           schema={orderFormSchema}

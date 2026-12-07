@@ -28,6 +28,8 @@ const newItem = () => ({ item: '', kind: 'fixed' as const, hours: '', note: '' }
 function setup(
   options: {
     layout?: 'table' | 'card'
+    /** 時間数・備考を表の附属行に置く */
+    groups?: boolean
     defaults?: Values['lines']
     onSubmit?: (v: Values) => unknown
   } = {},
@@ -41,6 +43,12 @@ function setup(
       type: 'list',
       listLayout: options.layout,
       newItem,
+      itemGroups: options.groups
+        ? [
+            { name: 'cond', label: '条件' },
+            { name: 'more', label: 'その他', collapsible: true, description: '任意' },
+          ]
+        : undefined,
       itemFields: [
         { name: 'item', label: '品目' },
         {
@@ -53,8 +61,13 @@ function setup(
           ],
         },
         // 区分が「時間」の行だけ
-        { name: 'hours', label: '時間数', hidden: (row) => row.kind !== 'time' },
-        { name: 'note', label: '備考' },
+        {
+          name: 'hours',
+          label: '時間数',
+          hidden: (row) => row.kind !== 'time',
+          group: options.groups ? 'cond' : undefined,
+        },
+        { name: 'note', label: '備考', group: options.groups ? 'more' : undefined },
       ],
     },
   ]
@@ -155,5 +168,59 @@ describe('SchemaForm list（明細行）', () => {
     expect(within(second).queryByLabelText('時間数')).not.toBeInTheDocument()
     await user.click(within(second).getByRole('button', { name: '删除第 2 行' }))
     expect(screen.queryByRole('group', { name: '第 2 行' })).not.toBeInTheDocument()
+  })
+
+  it('表格的附属行：按条件显示的组、可折叠的组（有值・有错误时展开）', async () => {
+    const { user } = setup({
+      groups: true,
+      defaults: [
+        { item: 'A', kind: 'time', hours: '160', note: '' },
+        { item: 'B', kind: 'fixed', hours: '', note: '既存の備考' },
+        { item: 'C', kind: 'fixed', hours: '', note: '' },
+      ],
+      onSubmit: () => {
+        throw new ApiError('输入有误', 400, 'error.validation', {
+          'lines[2].note': '備考が長すぎます',
+        })
+      },
+    })
+    // 附属行的项目不占列
+    expect(screen.queryByRole('columnheader', { name: '時間数' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('columnheader', { name: '備考' })).not.toBeInTheDocument()
+
+    const detail = (row: number) => screen.queryByRole('group', { name: `第 ${row} 行的详细` })
+    // 第 1 行：「時間」的行显示条件组；备注为空，收起
+    expect(within(detail(1)!).getByLabelText('時間数')).toHaveValue('160')
+    expect(within(detail(1)!).queryByLabelText('備考')).not.toBeInTheDocument()
+    // 第 2 行：备注有值，自动展开；可以收起
+    expect(within(detail(2)!).getByLabelText('備考')).toHaveValue('既存の備考')
+    expect(within(detail(2)!).getByText('任意')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: '收起第 2 行的详细' }))
+    expect(detail(2)).not.toBeInTheDocument()
+    // 第 3 行：没有附属行；展开后可以输入
+    expect(detail(3)).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: '展开第 3 行的详细' }))
+    expect(within(detail(3)!).getByLabelText('備考')).toHaveValue('')
+    await user.click(screen.getByRole('button', { name: '收起第 3 行的详细' }))
+
+    // 第 3 行的备注有错误时自动展开并显示错误
+    await user.type(screen.getByLabelText('件名'), '案件D')
+    await user.click(screen.getByRole('button', { name: '提交' }))
+    expect(await within(detail(3)!).findByText('備考が長すぎます')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '收起第 3 行的详细' })).toHaveAttribute(
+      'aria-expanded',
+      'true',
+    )
+  })
+
+  it('卡片布局中附属行的项目按顺序显示', () => {
+    setup({
+      groups: true,
+      layout: 'card',
+      defaults: [{ item: 'A', kind: 'fixed', hours: '', note: '' }],
+    })
+    const first = screen.getByRole('group', { name: '第 1 行' })
+    expect(within(first).getByLabelText('備考')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /详细/ })).not.toBeInTheDocument()
   })
 })

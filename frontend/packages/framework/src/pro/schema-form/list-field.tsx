@@ -1,5 +1,5 @@
-import { CopyIcon, PlusIcon, Trash2Icon } from 'lucide-react'
-import type { ReactNode } from 'react'
+import { ChevronDownIcon, ChevronRightIcon, CopyIcon, PlusIcon, Trash2Icon } from 'lucide-react'
+import { Fragment, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   get,
@@ -23,7 +23,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '.
 import { textOf } from './ai-fields'
 import { FieldControl } from './field-control'
 import { isRequired, listItemSchema } from './schema-utils'
-import type { FieldConfig, ListItemField } from './types'
+import type { FieldConfig, ListItemField, ListItemGroup } from './types'
 
 interface ListFieldProps {
   form: UseFormReturn<FieldValues, unknown, unknown>
@@ -42,9 +42,12 @@ const copyOf = (row: FieldValues): FieldValues => {
   return rest
 }
 
+/** 有值（展开可折叠的附属行用） */
+const filled = (v: unknown) => v != null && v !== '' && !(Array.isArray(v) && !v.length)
+
 /**
  * 明细行（SchemaForm 的 list 类型）：可添加、复制、删除的行，每行的项目由 itemFields 配置。
- * 表格布局一行一条，卡片布局每行一张卡片；手机上都显示为卡片。
+ * 表格布局一行一条（group 指定的项目放在行下方的附属行），卡片布局每行一张卡片；手机上都显示为卡片。
  */
 export function ListField({ form, config, values, schema, requiredMark }: ListFieldProps) {
   const { t } = useTranslation()
@@ -64,15 +67,43 @@ export function ListField({ form, config, values, schema, requiredMark }: ListFi
   const rowLabel = (i: number) => t('form.list.row', { row: i + 1 })
   const disabled = config.disabled
 
-  const cell = (f: ListItemField, i: number, table: boolean) => (
+  // 表格布局：附属行（group）的项目不占列
+  const groups = layout === 'table' ? (config.itemGroups ?? []) : []
+  const grouped = new Set(groups.map((g) => g.name))
+  const columns = itemFields.filter((f) => !f.group || !grouped.has(f.group))
+  const groupFields = (g: ListItemGroup, i: number) =>
+    itemFields.filter((f) => f.group === g.name && visible(f, i))
+  const collapsibleFields = (i: number) =>
+    groups.filter((g) => g.collapsible).flatMap((g) => groupFields(g, i))
+  // 用户展开 / 收起的行（rows 的 id）。未操作的行：有值时展开
+  const [expanded, setExpanded] = useState<Record<string, boolean>>({})
+  const isOpen = (rowId: string, i: number) => {
+    const fs = collapsibleFields(i)
+    // 有错误时始终展开，否则错误看不到
+    if (fs.some((f) => get(errors, `${name}.${i}.${f.name}`))) return true
+    return expanded[rowId] ?? fs.some((f) => filled(rowValues[i]?.[f.name]))
+  }
+  const hasToggle = groups.some((g) => g.collapsible)
+  const actionsColumn = !disabled || hasToggle
+
+  const cell = (f: ListItemField, i: number, mode: 'table' | 'card' | 'detail') => (
     <FormField
       key={f.name}
       control={form.control}
       name={`${name}.${i}.${f.name}`}
       render={({ field }) => (
-        <FormItem className={cn('content-start gap-1.5', !table && SPAN[f.span ?? 1])}>
-          <FormLabel required={required(f)} className={cn(table && 'sr-only')}>
-            {table ? t('form.list.cell', { label: textOf(f.label), row: i + 1 }) : f.label}
+        <FormItem
+          className={cn(
+            'content-start gap-1.5',
+            mode === 'card' && SPAN[f.span ?? 1],
+            mode === 'detail' && !f.width && 'min-w-48 flex-1',
+          )}
+          style={mode === 'detail' && f.width ? { width: f.width } : undefined}
+        >
+          <FormLabel required={required(f)} className={cn(mode === 'table' && 'sr-only')}>
+            {mode === 'table'
+              ? t('form.list.cell', { label: textOf(f.label), row: i + 1 })
+              : f.label}
           </FormLabel>
           <FormControl aria-required={required(f) || undefined}>
             {f.render ? (
@@ -89,16 +120,39 @@ export function ListField({ form, config, values, schema, requiredMark }: ListFi
               />
             )}
           </FormControl>
-          {!table && f.description && <FormDescription>{f.description}</FormDescription>}
+          {mode !== 'table' && f.description && <FormDescription>{f.description}</FormDescription>}
           <FormMessage />
         </FormItem>
       )}
     />
   )
 
-  const actions = (i: number) =>
-    disabled ? null : (
+  const toggle = (rowId: string, i: number) => {
+    if (!collapsibleFields(i).length) return null
+    const open = isOpen(rowId, i)
+    const label = t(open ? 'form.list.collapse' : 'form.list.expand', { row: i + 1 })
+    return (
+      <Button
+        type="button"
+        variant="ghost"
+        size="icon-sm"
+        aria-label={label}
+        title={label}
+        aria-expanded={open}
+        className={cn(open && 'bg-accent text-primary')}
+        onClick={() => setExpanded((e) => ({ ...e, [rowId]: !open }))}
+      >
+        {open ? <ChevronDownIcon /> : <ChevronRightIcon />}
+      </Button>
+    )
+  }
+
+  const actions = (i: number, extra?: ReactNode) =>
+    disabled ? (
+      extra && <div className="flex justify-end">{extra}</div>
+    ) : (
       <div className="flex justify-end gap-0.5">
+        {extra}
         <Button
           type="button"
           variant="ghost"
@@ -138,7 +192,7 @@ export function ListField({ form, config, values, schema, requiredMark }: ListFi
           <TableHeader>
             <TableRow className="bg-muted/50 hover:bg-muted/50">
               <TableHead className="w-10 text-center">#</TableHead>
-              {itemFields.map((f) => (
+              {columns.map((f) => (
                 <TableHead key={f.name} style={{ width: f.width }}>
                   <span
                     data-required={required(f) || undefined}
@@ -148,23 +202,76 @@ export function ListField({ form, config, values, schema, requiredMark }: ListFi
                   </span>
                 </TableHead>
               ))}
-              {!disabled && <TableHead className="w-20" />}
+              {actionsColumn && <TableHead className={hasToggle && !disabled ? 'w-28' : 'w-20'} />}
             </TableRow>
           </TableHeader>
           <TableBody>
-            {rows.map((row, i) => (
-              <TableRow key={row.id} aria-label={rowLabel(i)} className="hover:bg-transparent">
-                <TableCell className="pt-4 text-center align-top text-muted-foreground">
-                  {i + 1}
-                </TableCell>
-                {itemFields.map((f) => (
-                  <TableCell key={f.name} className="align-top whitespace-normal">
-                    {visible(f, i) && cell(f, i, true)}
-                  </TableCell>
-                ))}
-                {!disabled && <TableCell className="pt-3 align-top">{actions(i)}</TableCell>}
-              </TableRow>
-            ))}
+            {rows.map((row, i) => {
+              const open = hasToggle && isOpen(row.id, i)
+              const shown = groups
+                .map((g) => ({ g, fields: groupFields(g, i) }))
+                .filter(({ g, fields }) => fields.length && (!g.collapsible || open))
+              return (
+                <Fragment key={row.id}>
+                  <TableRow
+                    aria-label={rowLabel(i)}
+                    className={cn(
+                      // 展开按钮（aria-expanded）不使整行变色
+                      'hover:bg-transparent has-aria-expanded:bg-transparent',
+                      shown.length && 'border-b-0',
+                    )}
+                  >
+                    <TableCell className="pt-4 text-center align-top text-muted-foreground">
+                      {i + 1}
+                    </TableCell>
+                    {columns.map((f) => (
+                      <TableCell key={f.name} className="align-top whitespace-normal">
+                        {visible(f, i) && cell(f, i, 'table')}
+                      </TableCell>
+                    ))}
+                    {actionsColumn && (
+                      <TableCell className="pt-3 align-top">
+                        {actions(i, hasToggle && toggle(row.id, i))}
+                      </TableCell>
+                    )}
+                  </TableRow>
+                  {shown.length > 0 && (
+                    <TableRow className="hover:bg-transparent">
+                      <TableCell />
+                      <TableCell colSpan={columns.length} className="pt-0 whitespace-normal">
+                        <div
+                          role="group"
+                          aria-label={t('form.list.detail', { row: i + 1 })}
+                          className="space-y-3 rounded-md border bg-muted/30 p-3"
+                        >
+                          {shown.map(({ g, fields }) => (
+                            <div
+                              key={g.name}
+                              role="group"
+                              aria-label={textOf(g.label) || undefined}
+                              className="space-y-2"
+                            >
+                              <div className="flex flex-wrap items-start gap-x-3 gap-y-2">
+                                {g.label && (
+                                  <span className="mt-6 shrink-0 rounded bg-primary/10 px-1.5 py-1 text-xs font-medium text-primary">
+                                    {g.label}
+                                  </span>
+                                )}
+                                {fields.map((f) => cell(f, i, 'detail'))}
+                              </div>
+                              {g.description && (
+                                <p className="text-xs text-muted-foreground">{g.description}</p>
+                              )}
+                            </div>
+                          ))}
+                        </div>
+                      </TableCell>
+                      {actionsColumn && <TableCell />}
+                    </TableRow>
+                  )}
+                </Fragment>
+              )
+            })}
           </TableBody>
         </Table>
       </div>
@@ -184,7 +291,7 @@ export function ListField({ form, config, values, schema, requiredMark }: ListFi
               {actions(i)}
             </div>
             <div className="grid gap-4 md:grid-cols-4">
-              {itemFields.filter((f) => visible(f, i)).map((f) => cell(f, i, false))}
+              {itemFields.filter((f) => visible(f, i)).map((f) => cell(f, i, 'card'))}
             </div>
           </div>
         ))}

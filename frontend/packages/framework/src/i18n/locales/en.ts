@@ -66,6 +66,9 @@ const en = {
       copy: 'Copy row {{row}}',
       remove: 'Delete row {{row}}',
       empty: 'No rows yet. Click "Add" to add one',
+      expand: 'Show details of row {{row}}',
+      collapse: 'Hide details of row {{row}}',
+      detail: 'Details of row {{row}}',
     },
   },
   /** AI features (filling forms from pasted content, etc.) */

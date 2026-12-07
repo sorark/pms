@@ -205,11 +205,18 @@ function CustomersPage() {
       maxItems: 20,
       addText: t('customer.contact.add'),
       newItem: () => ({ name: '', title: '', phone: '', email: '' }),
+      // 电话・邮箱放在行下方可折叠的附属行（有值的行自动展开）
+      itemGroups: [{ name: 'contactInfo', label: t('customer.contact.info'), collapsible: true }],
       itemFields: [
-        { name: 'name', label: t('customer.contact.name'), width: '9rem' },
-        { name: 'title', label: t('customer.contact.title'), width: '7rem' },
-        { name: 'phone', label: t('customer.contact.phone'), width: '9rem' },
-        { name: 'email', label: t('customer.contact.email'), placeholder: 'name@example.com' },
+        { name: 'name', label: t('customer.contact.name') },
+        { name: 'title', label: t('customer.contact.title') },
+        { name: 'phone', label: t('customer.contact.phone'), width: '10rem', group: 'contactInfo' },
+        {
+          name: 'email',
+          label: t('customer.contact.email'),
+          placeholder: 'name@example.com',
+          group: 'contactInfo',
+        },
       ],
     },
   ]

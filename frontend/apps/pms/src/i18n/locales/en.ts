@@ -369,6 +369,8 @@ const en = {
       excessRate: 'Excess rate',
       deductionRate: 'Deduction rate',
       note: 'Note',
+      settlementTerms: 'Settlement terms',
+      more: 'Period and notes',
       add: 'Add line item',
     },
     contractTypes: {

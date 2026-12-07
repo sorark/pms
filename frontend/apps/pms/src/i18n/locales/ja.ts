@@ -352,6 +352,8 @@ const ja = {
       excessRate: '超過単価',
       deductionRate: '控除単価',
       note: '備考',
+      settlementTerms: '精算条件',
+      more: '期間・備考',
       add: '明細を追加',
     },
     contractTypes: {

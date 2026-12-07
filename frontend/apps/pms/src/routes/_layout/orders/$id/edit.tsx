@@ -22,7 +22,7 @@ function OrderEditPage() {
   const toDetail = () => navigate({ to: '/orders/$id', params: { id } })
 
   if (!order) {
-    return isPending ? <Skeleton className="h-96 max-w-5xl" /> : <OrderNotFound />
+    return isPending ? <Skeleton className="h-96 max-w-6xl" /> : <OrderNotFound />
   }
   return (
     <PageContainer
