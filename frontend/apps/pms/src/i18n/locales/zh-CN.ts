@@ -352,6 +352,8 @@ const zhCN = {
       excessRate: '超过单价',
       deductionRate: '控除单价',
       note: '备注',
+      settlementTerms: '精算条件',
+      more: '期间・备注',
       add: '添加明细',
     },
     contractTypes: {
