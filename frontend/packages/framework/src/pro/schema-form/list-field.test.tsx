@@ -1,0 +1,159 @@
+import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { z } from 'zod'
+import { ApiError } from '../../core/request'
+import { SchemaForm } from './schema-form'
+import type { FieldConfig } from './types'
+
+vi.mock('sonner', () => ({ toast: { error: vi.fn(), dismiss: vi.fn() } }))
+
+const schema = z.object({
+  title: z.string().min(1, '必填'),
+  lines: z
+    .array(
+      z.object({
+        id: z.string().optional(),
+        item: z.string().min(1, '请输入品目'),
+        kind: z.enum(['time', 'fixed']),
+        hours: z.string(),
+        note: z.string(),
+      }),
+    )
+    .min(1, '至少一行'),
+})
+type Values = z.input<typeof schema>
+
+const newItem = () => ({ item: '', kind: 'fixed' as const, hours: '', note: '' })
+
+function setup(
+  options: {
+    layout?: 'table' | 'card'
+    defaults?: Values['lines']
+    onSubmit?: (v: Values) => unknown
+  } = {},
+) {
+  const onSubmit = vi.fn(options.onSubmit)
+  const fields: FieldConfig<Values>[] = [
+    { name: 'title', label: '件名' },
+    {
+      name: 'lines',
+      label: '明細',
+      type: 'list',
+      listLayout: options.layout,
+      newItem,
+      itemFields: [
+        { name: 'item', label: '品目' },
+        {
+          name: 'kind',
+          label: '区分',
+          type: 'select',
+          options: [
+            { value: 'time', label: '時間' },
+            { value: 'fixed', label: '一式' },
+          ],
+        },
+        // 区分が「時間」の行だけ
+        { name: 'hours', label: '時間数', hidden: (row) => row.kind !== 'time' },
+        { name: 'note', label: '備考' },
+      ],
+    },
+  ]
+  render(
+    <SchemaForm
+      schema={schema}
+      defaultValues={{ title: '', lines: options.defaults ?? [] }}
+      fields={fields}
+      onSubmit={onSubmit}
+      footer={<button type="submit">提交</button>}
+    />,
+  )
+  return { onSubmit, user: userEvent.setup() }
+}
+
+describe('SchemaForm list（明細行）', () => {
+  it('添加・复制・删除行，必填标记、单元格下的校验错误，提交行数组', async () => {
+    const { onSubmit, user } = setup()
+    await user.type(screen.getByLabelText('件名'), '案件A')
+    // 没有行时：提示、整个列表的错误
+    expect(screen.getByText('还没有明细，点击「添加」')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: '提交' }))
+    expect(await screen.findByText('至少一行')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: '添加' }))
+    // 列标题按 schema 显示必填标记
+    expect(
+      screen.getByRole('columnheader', { name: '品目' }).querySelector('[data-required]'),
+    ).not.toBeNull()
+    expect(
+      screen.getByRole('columnheader', { name: '備考' }).querySelector('[data-required]'),
+    ).toBeNull()
+    await user.click(screen.getByRole('button', { name: '提交' }))
+    expect(await screen.findByText('请输入品目')).toBeInTheDocument()
+    expect(screen.getByLabelText('品目（第 1 行）')).toHaveAttribute('aria-invalid', 'true')
+
+    await user.type(screen.getByLabelText('品目（第 1 行）'), '開発支援')
+    await user.click(screen.getByRole('button', { name: '复制第 1 行' }))
+    expect(screen.getByLabelText('品目（第 2 行）')).toHaveValue('開発支援')
+    await user.clear(screen.getByLabelText('品目（第 2 行）'))
+    await user.type(screen.getByLabelText('品目（第 2 行）'), '保守')
+    await user.click(screen.getByRole('button', { name: '添加' }))
+    await user.type(screen.getByLabelText('品目（第 3 行）'), '削除予定')
+    await user.click(screen.getByRole('button', { name: '删除第 3 行' }))
+
+    await user.click(screen.getByRole('button', { name: '提交' }))
+    await vi.waitFor(() => expect(onSubmit).toHaveBeenCalled())
+    expect(onSubmit.mock.calls[0][0].lines.map((l: { item: string }) => l.item)).toEqual([
+      '開発支援',
+      '保守',
+    ])
+  })
+
+  it('复制的行不带 id（作为新行保存）', async () => {
+    const { onSubmit, user } = setup({
+      defaults: [{ id: 'line-1', item: '既存', kind: 'fixed', hours: '', note: '' }],
+    })
+    await user.type(screen.getByLabelText('件名'), '案件B')
+    await user.click(screen.getByRole('button', { name: '复制第 1 行' }))
+    await user.click(screen.getByRole('button', { name: '提交' }))
+    await vi.waitFor(() => expect(onSubmit).toHaveBeenCalled())
+    const lines = onSubmit.mock.calls[0][0].lines as { id?: string }[]
+    expect(lines.map((l) => l.id)).toEqual(['line-1', undefined])
+  })
+
+  it('后台 fieldErrors 的 lines[1].note 显示在第 2 行的单元格下', async () => {
+    const { user } = setup({
+      defaults: [
+        { item: 'A', kind: 'fixed', hours: '', note: '' },
+        { item: 'B', kind: 'fixed', hours: '', note: '' },
+      ],
+      onSubmit: () => {
+        throw new ApiError('输入有误', 400, 'error.validation', {
+          'lines[1].note': '備考が長すぎます',
+        })
+      },
+    })
+    await user.type(screen.getByLabelText('件名'), '案件C')
+    await user.click(screen.getByRole('button', { name: '提交' }))
+    expect(await screen.findByText('備考が長すぎます')).toBeInTheDocument()
+    expect(screen.getByLabelText('備考（第 2 行）')).toHaveAttribute('aria-invalid', 'true')
+    expect(screen.getByLabelText('備考（第 1 行）')).toHaveAttribute('aria-invalid', 'false')
+    // 显示在单元格下，不再显示在表单上方
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it('卡片布局：按行显示 / 隐藏项目', async () => {
+    const { user } = setup({
+      layout: 'card',
+      defaults: [
+        { item: 'A', kind: 'time', hours: '160', note: '' },
+        { item: 'B', kind: 'fixed', hours: '', note: '' },
+      ],
+    })
+    const first = screen.getByRole('group', { name: '第 1 行' })
+    const second = screen.getByRole('group', { name: '第 2 行' })
+    expect(within(first).getByLabelText('時間数')).toHaveValue('160')
+    expect(within(second).queryByLabelText('時間数')).not.toBeInTheDocument()
+    await user.click(within(second).getByRole('button', { name: '删除第 2 行' }))
+    expect(screen.queryByRole('group', { name: '第 2 行' })).not.toBeInTheDocument()
+  })
+})
