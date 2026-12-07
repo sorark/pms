@@ -1,6 +1,7 @@
 package com.sorark.pms.partner;
 
 import com.sorark.pms.employee.EmployeeRepository;
+import com.sorark.pms.invoice.InvoiceRepository;
 import com.sorark.pms.order.SalesOrderRepository;
 import com.sorark.pms.partner.PartnerDtos.ContactRequest;
 import com.sorark.pms.partner.PartnerDtos.ContactResponse;
@@ -46,6 +47,7 @@ public class PartnerService {
     private final PartnerBankAccountService bankAccounts;
     private final EmployeeRepository employees;
     private final SalesOrderRepository orders;
+    private final InvoiceRepository invoices;
     private final UserNames userNames;
     private final JdbcClient jdbc;
 
@@ -55,6 +57,7 @@ public class PartnerService {
             PartnerBankAccountService bankAccounts,
             EmployeeRepository employees,
             SalesOrderRepository orders,
+            InvoiceRepository invoices,
             UserNames userNames,
             JdbcClient jdbc) {
         this.repository = repository;
@@ -62,6 +65,7 @@ public class PartnerService {
         this.bankAccounts = bankAccounts;
         this.employees = employees;
         this.orders = orders;
+        this.invoices = invoices;
         this.userNames = userNames;
         this.jdbc = jdbc;
     }
@@ -142,6 +146,7 @@ public class PartnerService {
         OptimisticLock.check(version, partner.getVersion());
         if (employees.existsByPartnerId(id)) throw ApiException.conflict("error.partnerInUse");
         if (orders.existsByPartnerId(id)) throw ApiException.conflict("error.partnerHasOrders");
+        if (invoices.existsByPartnerId(id)) throw ApiException.conflict("error.partnerHasInvoices");
         contacts.deleteAll(contacts.findAllByPartnerId(id));
         bankAccounts.deleteByPartner(id);
         repository.delete(partner);

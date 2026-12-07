@@ -1,0 +1,109 @@
+package com.sorark.pms.company;
+
+import com.sorark.pms.employee.BankAccountType;
+import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
+import java.time.Instant;
+import java.util.List;
+import java.util.Locale;
+
+/** 自社情報接口的请求 / 响应，字段与前端 types/company.ts 对齐。 */
+public final class CompanyDtos {
+
+    private CompanyDtos() {}
+
+    public record CompanyBankAccountDto(
+            @NotBlank(message = "{validation.required}") @Size(max = 50, message = "{validation.size}")
+            String bankName,
+
+            @NotBlank(message = "{validation.required}") @Size(max = 50, message = "{validation.size}")
+            String branchName,
+
+            @NotNull(message = "{validation.required}") BankAccountType accountType,
+
+            /** 1〜7 桁（保存时前面补 0 为 7 桁） */
+            @NotBlank(message = "{validation.required}")
+            @Pattern(regexp = "\\d{1,7}", message = "{validation.accountNumber}")
+            String accountNumber,
+
+            @NotBlank(message = "{validation.required}") @Size(max = 40, message = "{validation.size}")
+            String accountHolder) {
+
+        CompanyBankAccount toEntity() {
+            var number = accountNumber.trim();
+            return new CompanyBankAccount(
+                    bankName.trim(),
+                    branchName.trim(),
+                    accountType,
+                    "0".repeat(Math.max(0, 7 - number.length())) + number,
+                    accountHolder.trim());
+        }
+
+        static CompanyBankAccountDto of(CompanyBankAccount a) {
+            return new CompanyBankAccountDto(
+                    a.bankName(), a.branchName(), a.accountType(), a.accountNumber(), a.accountHolder());
+        }
+    }
+
+    /** 未登録のときは name が空、version が null */
+    public record CompanyResponse(
+            String name,
+            @Schema(nullable = true) String invoiceNumber,
+            @Schema(nullable = true) String postalCode,
+            @Schema(nullable = true) String address,
+            @Schema(nullable = true) String phone,
+            List<CompanyBankAccountDto> bankAccounts,
+            @Schema(nullable = true) Long version,
+            @Schema(nullable = true) Instant updatedAt,
+            @Schema(nullable = true) String updatedByName) {}
+
+    /** 规则与前端 companyFormSchema 一致 */
+    public record CompanyRequest(
+            @NotBlank(message = "{validation.required}") @Size(max = 200, message = "{validation.size}")
+            String name,
+
+            /** T + 13 桁 */
+            @Schema(nullable = true) @Pattern(regexp = "([Tt]\\d{13})?", message = "{validation.invoiceNumber}")
+            String invoiceNumber,
+
+            /** 123-4567 或 1234567（保存为 123-4567） */
+            @Schema(nullable = true) @Pattern(regexp = "(\\d{3}-?\\d{4})?", message = "{validation.postalCode}")
+            String postalCode,
+
+            @Schema(nullable = true) @Size(max = 300, message = "{validation.size}")
+            String address,
+
+            @Schema(nullable = true)
+            @Size(max = 20, message = "{validation.size}")
+            @Pattern(regexp = "[0-9+() -]*", message = "{validation.phone}")
+            String phone,
+
+            @NotNull(message = "{validation.required}") @Size(max = 5, message = "{validation.size}")
+            List<@Valid @NotNull CompanyBankAccountDto> bankAccounts,
+
+            /** 初回登録時は空、以降は読み取り時の版本号（乐观锁） */
+            @Schema(nullable = true) Long version) {
+
+        CompanyRequest normalized() {
+            var zip = blank(postalCode);
+            if (zip != null && !zip.contains("-")) zip = zip.substring(0, 3) + "-" + zip.substring(3);
+            var invoice = blank(invoiceNumber);
+            return new CompanyRequest(
+                    name.trim(),
+                    invoice == null ? null : invoice.toUpperCase(Locale.ROOT),
+                    zip,
+                    blank(address),
+                    blank(phone),
+                    bankAccounts,
+                    version);
+        }
+    }
+
+    private static String blank(String s) {
+        return s == null || s.isBlank() ? null : s.trim();
+    }
+}

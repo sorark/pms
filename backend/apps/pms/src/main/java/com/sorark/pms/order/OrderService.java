@@ -2,6 +2,7 @@ package com.sorark.pms.order;
 
 import com.sorark.pms.dept.DeptRepository;
 import com.sorark.pms.employee.EmployeeRepository;
+import com.sorark.pms.invoice.InvoiceRepository;
 import com.sorark.pms.order.OrderDtos.CodeName;
 import com.sorark.pms.order.OrderDtos.OrderLineRequest;
 import com.sorark.pms.order.OrderDtos.OrderLineResponse;
@@ -67,6 +68,7 @@ public class OrderService {
     private static final BigDecimal MAX_AMOUNT = new BigDecimal("10000000000000");
 
     private final SalesOrderRepository repository;
+    private final InvoiceRepository invoices;
     private final PartnerRepository partners;
     private final DeptRepository depts;
     private final EmployeeRepository employees;
@@ -79,6 +81,7 @@ public class OrderService {
 
     public OrderService(
             SalesOrderRepository repository,
+            InvoiceRepository invoices,
             PartnerRepository partners,
             DeptRepository depts,
             EmployeeRepository employees,
@@ -89,6 +92,7 @@ public class OrderService {
             RakuSystemProperties system,
             Clock clock) {
         this.repository = repository;
+        this.invoices = invoices;
         this.partners = partners;
         this.depts = depts;
         this.employees = employees;
@@ -140,6 +144,7 @@ public class OrderService {
     public void delete(UUID id, long version) {
         var order = find(id);
         OptimisticLock.check(version, order.getVersion());
+        if (invoices.existsByOrderId(id)) throw ApiException.conflict("error.orderHasInvoices");
         repository.delete(order);
     }
 

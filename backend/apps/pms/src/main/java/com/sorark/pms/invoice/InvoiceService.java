@@ -1,0 +1,739 @@
+package com.sorark.pms.invoice;
+
+import com.sorark.pms.employee.EmployeeRepository;
+import com.sorark.pms.invoice.InvoiceDtos.BillTo;
+import com.sorark.pms.invoice.InvoiceDtos.CandidateResponse;
+import com.sorark.pms.invoice.InvoiceDtos.GenerateRequest;
+import com.sorark.pms.invoice.InvoiceDtos.InvoiceLineRequest;
+import com.sorark.pms.invoice.InvoiceDtos.InvoiceLineResponse;
+import com.sorark.pms.invoice.InvoiceDtos.InvoiceQuery;
+import com.sorark.pms.invoice.InvoiceDtos.InvoiceRequest;
+import com.sorark.pms.invoice.InvoiceDtos.InvoiceResponse;
+import com.sorark.pms.invoice.InvoiceDtos.OrderBillingResponse;
+import com.sorark.pms.invoice.InvoiceDtos.OrderRef;
+import com.sorark.pms.invoice.InvoiceDtos.TaxSummary;
+import com.sorark.pms.order.OrderDtos.CodeName;
+import com.sorark.pms.order.OrderStatus;
+import com.sorark.pms.order.OrderUnit;
+import com.sorark.pms.order.SalesOrder;
+import com.sorark.pms.order.SalesOrderLine;
+import com.sorark.pms.order.SalesOrderRepository;
+import com.sorark.pms.order.Settlement;
+import com.sorark.pms.partner.Partner;
+import com.sorark.pms.partner.PartnerContact;
+import com.sorark.pms.partner.PartnerContactRepository;
+import com.sorark.pms.partner.PartnerRepository;
+import com.sorark.raku.core.api.PageResult;
+import com.sorark.raku.core.api.Pageables;
+import com.sorark.raku.core.error.ApiException;
+import com.sorark.raku.core.error.OptimisticLock;
+import com.sorark.raku.core.money.Currencies;
+import com.sorark.raku.core.money.Money;
+import com.sorark.raku.system.RakuSystemProperties;
+import com.sorark.raku.system.user.UserNames;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.time.Clock;
+import java.time.LocalDate;
+import java.time.YearMonth;
+import java.time.format.DateTimeParseException;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Currency;
+import java.util.EnumMap;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.UUID;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
+import org.springframework.http.HttpStatus;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+/**
+ * 請求書（第 1 阶段：下書き → 確定（発行）→ 取消。承認・入金管理なし）。
+ *
+ * <p>業務規則：
+ *
+ * <ul>
+ *   <li>明細金額 = 単価 × 数量、精算額 =（稼働時間 − 上限）× 超過単価 または −（下限 − 稼働時間）× 控除単価。いずれも通貨の小数位で切り捨て
+ *   <li>消費税は税区分ごとに税抜額を合計してから一回だけ計算し、切り捨て（インボイス制度の端数処理）
+ *   <li>同じ受注明細は同じ対象月に一度だけ請求できる（取消した請求書は除く）
+ *   <li>番号（S2026-0001）は確定時に確定日の年ごとの連番で採番する（欠番が出ない）
+ * </ul>
+ */
+@Service
+@Transactional(readOnly = true)
+public class InvoiceService {
+
+    private static final Set<String> SORTABLE =
+            Set.of("number", "billingMonth", "invoiceDate", "dueDate", "total", "createdAt", "updatedAt");
+
+    /** 請求書を作れる受注の状態 */
+    private static final Set<OrderStatus> BILLABLE = Set.of(OrderStatus.ORDERED, OrderStatus.COMPLETED);
+
+    /** 自動で請求する明細の単位（式は手動で追加する） */
+    private static final Set<OrderUnit> AUTO_UNITS = Set.of(OrderUnit.MONTH, OrderUnit.HOUR);
+
+    /** 金額・精算額・消費税の端数処理（業務規則：切り捨て） */
+    private static final RoundingMode ROUNDING = RoundingMode.DOWN;
+
+    /** numeric(15,2) の上限 */
+    private static final BigDecimal MAX_AMOUNT = new BigDecimal("10000000000000");
+
+    private final InvoiceRepository repository;
+    private final PartnerRepository partners;
+    private final PartnerContactRepository contacts;
+    private final SalesOrderRepository orders;
+    private final EmployeeRepository employees;
+    private final Currencies currencies;
+    private final UserNames userNames;
+    private final JdbcClient jdbc;
+    private final RakuSystemProperties system;
+    private final Clock clock;
+
+    public InvoiceService(
+            InvoiceRepository repository,
+            PartnerRepository partners,
+            PartnerContactRepository contacts,
+            SalesOrderRepository orders,
+            EmployeeRepository employees,
+            Currencies currencies,
+            UserNames userNames,
+            JdbcClient jdbc,
+            RakuSystemProperties system,
+            Clock clock) {
+        this.repository = repository;
+        this.partners = partners;
+        this.contacts = contacts;
+        this.orders = orders;
+        this.employees = employees;
+        this.currencies = currencies;
+        this.userNames = userNames;
+        this.jdbc = jdbc;
+        this.system = system;
+        this.clock = clock;
+    }
+
+    public PageResult<InvoiceResponse> list(InvoiceQuery q) {
+        var sort = q.sort() == null || q.sort().isBlank() ? "billingMonth.desc" : q.sort();
+        var page = repository.findAll(spec(q), Pageables.of(q.page(), q.pageSize(), sort, SORTABLE));
+        var toResponse = responses(page.getContent());
+        return PageResult.of(page, toResponse::apply);
+    }
+
+    public InvoiceResponse get(UUID id) {
+        var invoice = find(id);
+        return responses(List.of(invoice)).apply(invoice);
+    }
+
+    @Transactional
+    public InvoiceResponse create(InvoiceRequest request) {
+        var invoice = repository.save(build(request.normalized(), null));
+        repository.flush();
+        return responses(List.of(invoice)).apply(invoice);
+    }
+
+    @Transactional
+    public InvoiceResponse update(UUID id, InvoiceRequest request) {
+        var r = request.normalized();
+        var invoice = find(id);
+        OptimisticLock.check(r.version(), invoice.getVersion());
+        requireDraft(invoice);
+        build(r, invoice);
+        repository.flush();
+        return responses(List.of(invoice)).apply(invoice);
+    }
+
+    @Transactional
+    public void delete(UUID id, long version) {
+        var invoice = find(id);
+        OptimisticLock.check(version, invoice.getVersion());
+        requireDraft(invoice);
+        repository.delete(invoice);
+    }
+
+    /** 確定（発行）：数量・稼働時間の入力を確認し、番号を採番して宛名を写す */
+    @Transactional
+    public InvoiceResponse issue(UUID id, long version) {
+        var invoice = find(id);
+        OptimisticLock.check(version, invoice.getVersion());
+        requireDraft(invoice);
+        var lines = invoice.getLines();
+        for (int i = 0; i < lines.size(); i++) {
+            var line = lines.get(i);
+            if (line.quantity().signum() == 0)
+                throw new ApiException(HttpStatus.BAD_REQUEST, "error.invoiceQuantityZero", i + 1);
+            if (line.hasSettlement() && line.workHours() == null)
+                throw new ApiException(HttpStatus.BAD_REQUEST, "error.invoiceHoursRequired", i + 1);
+        }
+        checkInvoiced(lines, invoice.getBillingMonth(), invoice.getId());
+        var partner = partners.findById(invoice.getPartnerId()).orElse(null);
+        var contact = invoice.getContactId() == null
+                ? null
+                : contacts.findById(invoice.getContactId()).orElse(null);
+        var billTo = billTo(partner, contact);
+        invoice.issue(
+                nextNumber(),
+                new Invoice.BillTo(billTo.name(), billTo.postalCode(), billTo.address(), billTo.contact()),
+                clock.instant(),
+                currentUserId());
+        repository.flush();
+        return responses(List.of(invoice)).apply(invoice);
+    }
+
+    /** 取消：確定した請求書のみ（下書きは削除する） */
+    @Transactional
+    public InvoiceResponse cancel(UUID id, long version) {
+        var invoice = find(id);
+        OptimisticLock.check(version, invoice.getVersion());
+        if (invoice.getStatus() != InvoiceStatus.ISSUED) throw ApiException.conflict("error.invoiceNotIssued");
+        invoice.cancel();
+        repository.flush();
+        return responses(List.of(invoice)).apply(invoice);
+    }
+
+    // ---------------------------------------------------------------- 受注から一括作成
+
+    /** 対象月に受注期間が重なる「受注」状態の受注のうち、自動で請求できる明細があるもの（番号順） */
+    public List<CandidateResponse> candidates(String month) {
+        var ym = month(month);
+        var start = ym.atDay(1);
+        var end = ym.atEndOfMonth();
+        Specification<SalesOrder> spec = (root, query, cb) -> cb.and(
+                cb.equal(root.get("status"), OrderStatus.ORDERED),
+                cb.lessThanOrEqualTo(root.get("startDate"), end),
+                cb.greaterThanOrEqualTo(root.get("endDate"), start));
+        var list = orders.findAll(spec, Sort.by("number"));
+        var billable = new LinkedHashMap<SalesOrder, List<SalesOrderLine>>();
+        for (var order : list) {
+            var lines = billableLines(order, ym);
+            if (!lines.isEmpty()) billable.put(order, lines);
+        }
+        var invoiced = invoicedLineIds(
+                billable.values().stream()
+                        .flatMap(List::stream)
+                        .map(SalesOrderLine::lineId)
+                        .toList(),
+                start,
+                null);
+        var partnerMap = codeNames(
+                partners.findAllById(
+                        billable.keySet().stream().map(SalesOrder::getPartnerId).collect(Collectors.toSet())),
+                Partner::getId,
+                p -> new CodeName(p.getCode(), p.getName()));
+        var ownerMap = codeNames(
+                employees.findAllById(
+                        billable.keySet().stream().map(SalesOrder::getOwnerId).collect(Collectors.toSet())),
+                e -> e.getId(),
+                e -> new CodeName(e.getCode(), e.getName()));
+        return billable.entrySet().stream()
+                .map(e -> {
+                    var o = e.getKey();
+                    var done = (int) e.getValue().stream()
+                            .filter(l -> invoiced.contains(l.lineId()))
+                            .count();
+                    return new CandidateResponse(
+                            o.getId(),
+                            o.getNumber(),
+                            o.getTitle(),
+                            o.getPartnerId(),
+                            partnerMap.get(o.getPartnerId()),
+                            o.getCustomerOrderNo(),
+                            ownerMap.get(o.getOwnerId()),
+                            e.getValue().size(),
+                            done);
+                })
+                .toList();
+    }
+
+    /**
+     * 受注ごとに対象月の請求書（下書き）を作る。明細はまだ請求していない人月・時間の明細（人月は数量 1、時間は 0 で実績を後から入力）、
+     * 請求日は対象月の末日、支払期限は取引先の支払条件から計算、担当者は取引先の主担当。請求する明細がない受注は作らない。
+     */
+    @Transactional
+    public List<InvoiceResponse> generate(GenerateRequest request) {
+        var ym = month(request.month());
+        var created = new ArrayList<Invoice>();
+        for (var orderId : request.orderIds().stream().distinct().toList()) {
+            var order = orders.findById(orderId)
+                    .orElseThrow(
+                            () -> ApiException.badRequest("error.orderNotFound").withField("orderIds"));
+            if (order.getStatus() != OrderStatus.ORDERED)
+                throw ApiException.badRequest("error.invoiceOrderStatus").withField("orderIds");
+            var lines = billableLines(order, ym);
+            var invoiced =
+                    invoicedLineIds(lines.stream().map(SalesOrderLine::lineId).toList(), ym.atDay(1), null);
+            lines = lines.stream().filter(l -> !invoiced.contains(l.lineId())).toList();
+            if (lines.isEmpty()) continue;
+
+            var employeeNames = employees
+                    .findAllById(lines.stream()
+                            .map(SalesOrderLine::employeeId)
+                            .filter(Objects::nonNull)
+                            .collect(Collectors.toSet()))
+                    .stream()
+                    .collect(Collectors.toMap(e -> e.getId(), e -> e.getName()));
+            var requestLines = lines.stream()
+                    .map(l -> new InvoiceLineRequest(
+                            null,
+                            l.lineId(),
+                            l.item(),
+                            l.unit(),
+                            l.unitPrice(),
+                            l.unit() == OrderUnit.MONTH ? BigDecimal.ONE : BigDecimal.ZERO,
+                            TaxCategory.STANDARD,
+                            null,
+                            l.employeeId() == null ? null : employeeNames.get(l.employeeId())))
+                    .toList();
+            var contact = contacts.findAllByPartnerId(order.getPartnerId()).stream()
+                    .filter(PartnerContact::isPrimary)
+                    .findFirst()
+                    .map(PartnerContact::getId)
+                    .orElse(null);
+            var r = new InvoiceRequest(
+                    order.getPartnerId(),
+                    contact,
+                    order.getId(),
+                    order.getTitle(),
+                    ym.toString(),
+                    ym.atEndOfMonth(),
+                    null,
+                    order.getCurrency(),
+                    requestLines,
+                    null,
+                    null);
+            created.add(repository.save(build(r, null)));
+        }
+        repository.flush();
+        var toResponse = responses(created);
+        return created.stream().map(toResponse).toList();
+    }
+
+    /** 受注の請求状況（確定・下書きの小計の合計と残額） */
+    public OrderBillingResponse orderBilling(UUID orderId) {
+        var order = orders.findById(orderId).orElseThrow(() -> ApiException.notFound("error.orderNotFound"));
+        var sums = new EnumMap<InvoiceStatus, BigDecimal>(InvoiceStatus.class);
+        jdbc.sql("""
+                        select status, sum(subtotal) as amount from invoice
+                        where order_id = :orderId and deleted_at is null and status in ('ISSUED', 'DRAFT')
+                        group by status""")
+                .param("orderId", orderId)
+                .query((rs, n) -> Map.entry(InvoiceStatus.valueOf(rs.getString("status")), rs.getBigDecimal("amount")))
+                .list()
+                .forEach(e -> sums.put(e.getKey(), e.getValue()));
+        var currency = order.getCurrency();
+        var issued = sums.getOrDefault(InvoiceStatus.ISSUED, BigDecimal.ZERO);
+        var remaining = order.getAmount().subtract(issued);
+        return new OrderBillingResponse(
+                currency,
+                Money.scaled(order.getAmount(), currency),
+                Money.scaled(issued, currency),
+                Money.scaled(sums.getOrDefault(InvoiceStatus.DRAFT, BigDecimal.ZERO), currency),
+                Money.scaled(remaining, currency),
+                remaining.signum() < 0);
+    }
+
+    // ---------------------------------------------------------------- 検査・計算
+
+    /** 请求を検査して請求書を作る（current が null）または下書きを更新する */
+    private Invoice build(InvoiceRequest r, Invoice current) {
+        var currency = currencies.resolve(r.currency());
+        var month = month(r.billingMonth()).atDay(1);
+
+        // 顧客・担当者は新しく指定した値だけ検査する
+        var partnerChanged = current == null || !r.partnerId().equals(current.getPartnerId());
+        var partner = partners.findById(r.partnerId()).orElse(null);
+        if (partnerChanged) {
+            if (partner == null)
+                throw ApiException.badRequest("error.partnerNotFound").withField("partnerId");
+            if (!partner.isCustomer())
+                throw ApiException.badRequest("error.partnerNotCustomer").withField("partnerId");
+        }
+        if (r.contactId() != null
+                && (partnerChanged || !r.contactId().equals(current.getContactId()))
+                && contacts.findByIdAndPartnerId(r.contactId(), r.partnerId()).isEmpty())
+            throw ApiException.badRequest("error.contactNotFound").withField("contactId");
+
+        SalesOrder order = null;
+        if (r.orderId() != null) {
+            var orderChanged = current == null || !r.orderId().equals(current.getOrderId());
+            order = orders.findById(r.orderId()).orElse(null);
+            if (order == null)
+                throw ApiException.badRequest("error.orderNotFound").withField("orderId");
+            if (!order.getPartnerId().equals(r.partnerId()))
+                throw ApiException.badRequest("error.invoiceOrderPartner").withField("orderId");
+            if (orderChanged && !BILLABLE.contains(order.getStatus()))
+                throw ApiException.badRequest("error.invoiceOrderStatus").withField("orderId");
+            if (!order.getCurrency().equals(currency))
+                throw ApiException.badRequest("error.invoiceCurrency").withField("currency");
+        }
+
+        var dueDate = r.dueDate() != null ? r.dueDate() : dueDate(partner, YearMonth.from(month));
+        if (dueDate.isBefore(r.invoiceDate()))
+            throw ApiException.badRequest("error.invoiceDueBeforeDate").withField("dueDate");
+
+        var lines = lines(r, currency, order, current == null ? List.of() : current.getLines());
+        checkInvoiced(lines, month, current == null ? null : current.getId());
+
+        var taxes = taxes(lines, currency);
+        var subtotal = taxes.stream().map(TaxSummary::base).reduce(BigDecimal.ZERO, BigDecimal::add);
+        var tax = taxes.stream().map(TaxSummary::tax).reduce(BigDecimal.ZERO, BigDecimal::add);
+        var total = subtotal.add(tax);
+        if (total.abs().compareTo(MAX_AMOUNT) >= 0)
+            throw ApiException.badRequest("error.invoiceAmountTooLarge").withField("lines");
+        var header = new Invoice.Header(
+                r.partnerId(),
+                r.contactId(),
+                r.orderId(),
+                r.title(),
+                month,
+                r.invoiceDate(),
+                dueDate,
+                currency,
+                subtotal,
+                tax,
+                total,
+                r.note());
+        if (current == null) return new Invoice(header, lines);
+        current.update(header, lines);
+        return current;
+    }
+
+    /** 明細：受注明細の検査、金額・精算額の計算、既存の明細 ID の引き継ぎ */
+    private List<InvoiceLine> lines(InvoiceRequest r, Currency currency, SalesOrder order, List<InvoiceLine> current) {
+        var orderLines = order == null
+                ? Map.<UUID, SalesOrderLine>of()
+                : order.getLines().stream().collect(Collectors.toMap(SalesOrderLine::lineId, l -> l));
+        var ids = current.stream().map(InvoiceLine::lineId).collect(Collectors.toSet());
+        var used = new HashSet<UUID>();
+        var linked = new HashSet<UUID>();
+        var result = new ArrayList<InvoiceLine>();
+        for (int i = 0; i < r.lines().size(); i++) {
+            var l = r.lines().get(i);
+            SalesOrderLine source = null;
+            if (l.orderLineId() != null) {
+                source = orderLines.get(l.orderLineId());
+                if (source == null)
+                    throw ApiException.badRequest("error.invoiceOrderLineNotFound")
+                            .withField(field(i, "orderLineId"));
+                if (!linked.add(l.orderLineId()))
+                    throw ApiException.badRequest("error.invoiceLineDuplicated").withField(field(i, "orderLineId"));
+            }
+            requireScale(l.unitPrice(), currency, field(i, "unitPrice"));
+            var amount = Money.round(l.unitPrice().multiply(l.quantity()), currency, ROUNDING);
+            if (amount.compareTo(MAX_AMOUNT) >= 0)
+                throw ApiException.badRequest("validation.amount").withField(field(i, "quantity"));
+
+            // 精算条件は受注明細から写す（上下割のときだけ稼働時間を使う）
+            var range = source != null && source.settlement() == Settlement.RANGE;
+            var hours = range ? l.workHours() : null;
+            var id = l.id() != null && ids.contains(l.id()) && used.add(l.id()) ? l.id() : UUID.randomUUID();
+            result.add(new InvoiceLine(
+                    id,
+                    l.orderLineId(),
+                    l.item(),
+                    l.unit(),
+                    l.unitPrice(),
+                    l.quantity(),
+                    amount,
+                    l.taxCategory(),
+                    hours,
+                    range ? source.lowerHours() : null,
+                    range ? source.upperHours() : null,
+                    range ? source.excessRate() : null,
+                    range ? source.deductionRate() : null,
+                    range ? settlement(hours, source, currency) : null,
+                    l.note()));
+        }
+        return result;
+    }
+
+    /** 精算額：上限超過は（稼働 − 上限）× 超過単価、下限未満は −（下限 − 稼働）× 控除単価。稼働時間未入力は null */
+    static BigDecimal settlement(BigDecimal hours, SalesOrderLine terms, Currency currency) {
+        if (hours == null) return null;
+        if (hours.compareTo(terms.upperHours()) > 0)
+            return Money.round(hours.subtract(terms.upperHours()).multiply(terms.excessRate()), currency, ROUNDING);
+        if (hours.compareTo(terms.lowerHours()) < 0)
+            return Money.round(terms.lowerHours().subtract(hours).multiply(terms.deductionRate()), currency, ROUNDING)
+                    .negate();
+        return BigDecimal.ZERO;
+    }
+
+    /** 税区分ごとの税抜額と消費税（合計してから一回だけ切り捨て）。明細にある税区分のみ、標準・軽減・対象外の順 */
+    private static List<TaxSummary> taxes(List<InvoiceLine> lines, Currency currency) {
+        var bases = new EnumMap<TaxCategory, BigDecimal>(TaxCategory.class);
+        for (var l : lines) bases.merge(l.taxCategory(), l.netAmount(), BigDecimal::add);
+        return bases.entrySet().stream()
+                .map(e -> new TaxSummary(
+                        e.getKey(),
+                        e.getKey().rate(),
+                        Money.scaled(e.getValue(), currency),
+                        Money.scaled(
+                                Money.round(e.getValue().multiply(e.getKey().ratio()), currency, ROUNDING), currency)))
+                .toList();
+    }
+
+    /** 同じ受注明細を同じ対象月に請求済みなら、その明細のエラー */
+    private void checkInvoiced(List<InvoiceLine> lines, LocalDate month, UUID self) {
+        var ids = lines.stream()
+                .map(InvoiceLine::orderLineId)
+                .filter(Objects::nonNull)
+                .toList();
+        var taken = invoicedLineIds(ids, month, self);
+        for (int i = 0; i < lines.size(); i++)
+            if (lines.get(i).orderLineId() != null
+                    && taken.contains(lines.get(i).orderLineId()))
+                throw new ApiException(
+                                HttpStatus.CONFLICT,
+                                "error.invoiceLineInvoiced",
+                                YearMonth.from(month).toString())
+                        .withField(field(i, "orderLineId"));
+    }
+
+    /** 対象月の請求書（取消・自分自身を除く）で請求済みの受注明細 */
+    private Set<UUID> invoicedLineIds(Collection<UUID> orderLineIds, LocalDate month, UUID self) {
+        if (orderLineIds.isEmpty()) return Set.of();
+        var sql = """
+                select distinct l.order_line_id from invoice_line l join invoice i on i.id = l.invoice_id
+                where l.order_line_id in (:ids) and i.billing_month = :month and i.status <> 'CANCELLED'
+                  and i.deleted_at is null and l.deleted_at is null""";
+        var spec = jdbc.sql(self == null ? sql : sql + " and i.id <> :self")
+                .param("ids", orderLineIds)
+                .param("month", month);
+        if (self != null) spec = spec.param("self", self);
+        return new HashSet<>(spec.query(UUID.class).list());
+    }
+
+    /** 自動で請求する明細：人月・時間で、明細期間（空は受注期間）が対象月に重なるもの */
+    private static List<SalesOrderLine> billableLines(SalesOrder order, YearMonth month) {
+        return order.getLines().stream()
+                .filter(l -> AUTO_UNITS.contains(l.unit()))
+                .filter(l -> {
+                    var start = l.startDate() != null ? l.startDate() : order.getStartDate();
+                    var end = l.endDate() != null ? l.endDate() : order.getEndDate();
+                    return !start.isAfter(month.atEndOfMonth()) && !end.isBefore(month.atDay(1));
+                })
+                .toList();
+    }
+
+    /** 支払期限：対象月から支払月（既定 翌月）後の支払日（既定 末日、月の日数を超えると末日） */
+    private static LocalDate dueDate(Partner partner, YearMonth month) {
+        var months = partner != null && partner.getPaymentMonth() != null ? partner.getPaymentMonth() : 1;
+        var day = partner != null && partner.getPaymentDay() != null ? partner.getPaymentDay() : 31;
+        var due = month.plusMonths(months);
+        return due.atDay(Math.min(day, due.lengthOfMonth()));
+    }
+
+    private static BillTo billTo(Partner partner, PartnerContact contact) {
+        String contactName = null;
+        if (contact != null)
+            contactName = contact.getDepartment() == null
+                    ? contact.getName()
+                    : contact.getDepartment() + " " + contact.getName();
+        return partner == null
+                ? new BillTo("", null, null, contactName)
+                : new BillTo(partner.getName(), partner.getPostalCode(), partner.getAddress(), contactName);
+    }
+
+    private static void requireDraft(Invoice invoice) {
+        if (invoice.getStatus() != InvoiceStatus.DRAFT) throw ApiException.conflict("error.invoiceNotDraft");
+    }
+
+    /** 小数位が通貨の桁数を超えるとき、その項目のエラー */
+    private static void requireScale(BigDecimal amount, Currency currency, String field) {
+        if (amount != null && amount.stripTrailingZeros().scale() > Money.digits(currency))
+            throw new ApiException(
+                            HttpStatus.BAD_REQUEST,
+                            Money.SCALE_ERROR,
+                            currency.getCurrencyCode(),
+                            Money.digits(currency))
+                    .withField(field);
+    }
+
+    private static String field(int i, String name) {
+        return "lines[" + i + "]." + name;
+    }
+
+    private static YearMonth month(String value) {
+        try {
+            return YearMonth.parse(value);
+        } catch (DateTimeParseException | NullPointerException e) {
+            throw ApiException.badRequest("error.badRequest");
+        }
+    }
+
+    /** S2026-0001 形式：確定日（業務時区）の年ごとの連番 */
+    private String nextNumber() {
+        var year = LocalDate.now(clock.withZone(system.zone())).getYear();
+        var no = jdbc.sql("""
+                        insert into invoice_number (year, last_no) values (:year, 1)
+                        on conflict (year) do update set last_no = invoice_number.last_no + 1
+                        returning last_no""").param("year", year).query(Integer.class).single();
+        return "S%d-%04d".formatted(year, no);
+    }
+
+    private static UUID currentUserId() {
+        var auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth == null || !auth.isAuthenticated()) return null;
+        try {
+            return UUID.fromString(auth.getName());
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
+    }
+
+    // ---------------------------------------------------------------- 响应
+
+    private Function<Invoice, InvoiceResponse> responses(Collection<Invoice> invoices) {
+        var partnerList = partners.findAllById(
+                invoices.stream().map(Invoice::getPartnerId).collect(Collectors.toSet()));
+        var partnerMap = partnerList.stream().collect(Collectors.toMap(Partner::getId, p -> p));
+        var contactMap = contacts
+                .findAllById(invoices.stream()
+                        .map(Invoice::getContactId)
+                        .filter(Objects::nonNull)
+                        .collect(Collectors.toSet()))
+                .stream()
+                .collect(Collectors.toMap(PartnerContact::getId, c -> c));
+        var orderMap = orders
+                .findAllById(invoices.stream()
+                        .map(Invoice::getOrderId)
+                        .filter(Objects::nonNull)
+                        .collect(Collectors.toSet()))
+                .stream()
+                .collect(Collectors.toMap(SalesOrder::getId, o -> o));
+        var userIds = new HashSet<UUID>();
+        invoices.forEach(i -> {
+            userIds.add(i.getCreatedBy());
+            userIds.add(i.getUpdatedBy());
+            userIds.add(i.getIssuedBy());
+        });
+        userIds.remove(null);
+        var names = userNames.ofIds(userIds);
+        return inv -> {
+            var currency = inv.getCurrency();
+            var partner = partnerMap.get(inv.getPartnerId());
+            var order = inv.getOrderId() == null ? null : orderMap.get(inv.getOrderId());
+            var issued = inv.getBillTo();
+            var billTo = issued != null
+                    ? new BillTo(issued.name(), issued.postalCode(), issued.address(), issued.contact())
+                    : billTo(partner, inv.getContactId() == null ? null : contactMap.get(inv.getContactId()));
+            var lines = inv.getLines().stream()
+                    .map(l -> new InvoiceLineResponse(
+                            l.lineId(),
+                            l.orderLineId(),
+                            l.item(),
+                            l.unit(),
+                            Money.scaled(l.unitPrice(), currency),
+                            plain(l.quantity()),
+                            Money.scaled(l.amount(), currency),
+                            l.taxCategory(),
+                            plain(l.workHours()),
+                            plain(l.lowerHours()),
+                            plain(l.upperHours()),
+                            Money.scaled(l.excessRate(), currency),
+                            Money.scaled(l.deductionRate(), currency),
+                            Money.scaled(l.settlementAmount(), currency),
+                            l.note()))
+                    .toList();
+            return new InvoiceResponse(
+                    inv.getId(),
+                    inv.getNumber(),
+                    inv.getPartnerId(),
+                    partner == null ? null : new CodeName(partner.getCode(), partner.getName()),
+                    inv.getContactId(),
+                    inv.getOrderId(),
+                    order == null ? null : new OrderRef(order.getNumber(), order.getTitle()),
+                    order == null ? null : order.getCustomerOrderNo(),
+                    inv.getTitle(),
+                    YearMonth.from(inv.getBillingMonth()).toString(),
+                    inv.getInvoiceDate(),
+                    inv.getDueDate(),
+                    inv.getStatus(),
+                    currency,
+                    Money.scaled(inv.getSubtotal(), currency),
+                    Money.scaled(inv.getTax(), currency),
+                    Money.scaled(inv.getTotal(), currency),
+                    taxes(inv.getLines(), currency),
+                    lines,
+                    billTo,
+                    inv.getNote(),
+                    inv.getIssuedAt(),
+                    names.name(inv.getIssuedBy()),
+                    inv.getVersion(),
+                    inv.getCreatedAt(),
+                    names.name(inv.getCreatedBy()),
+                    inv.getUpdatedAt(),
+                    names.name(inv.getUpdatedBy()));
+        };
+    }
+
+    /** 数量・時間は末尾の 0 を付けない */
+    private static BigDecimal plain(BigDecimal v) {
+        if (v == null) return null;
+        var s = v.stripTrailingZeros();
+        return s.scale() < 0 ? s.setScale(0, RoundingMode.UNNECESSARY) : s;
+    }
+
+    private static <T> Map<UUID, CodeName> codeNames(
+            List<T> list, Function<T, UUID> id, Function<T, CodeName> codeName) {
+        var result = new HashMap<UUID, CodeName>();
+        list.forEach(t -> result.put(id.apply(t), codeName.apply(t)));
+        return result;
+    }
+
+    private Invoice find(UUID id) {
+        return repository.findById(id).orElseThrow(() -> ApiException.notFound("error.invoiceNotFound"));
+    }
+
+    private Specification<Invoice> spec(InvoiceQuery q) {
+        var specs = new ArrayList<Specification<Invoice>>();
+        if (q.keyword() != null && !q.keyword().isBlank()) {
+            var like = "%" + q.keyword().trim().toLowerCase(Locale.ROOT) + "%";
+            specs.add((root, query, cb) -> {
+                var p = query.subquery(UUID.class);
+                var partner = p.from(Partner.class);
+                p.select(partner.get("id"))
+                        .where(cb.or(
+                                cb.like(cb.lower(partner.get("name")), like),
+                                cb.like(cb.lower(partner.get("nameKana")), like),
+                                cb.like(cb.lower(partner.get("shortName")), like)));
+                var o = query.subquery(UUID.class);
+                var order = o.from(SalesOrder.class);
+                o.select(order.get("id")).where(cb.like(cb.lower(order.get("number")), like));
+                return cb.or(
+                        cb.like(cb.lower(root.get("number")), like),
+                        cb.like(cb.lower(root.get("title")), like),
+                        root.get("partnerId").in(p),
+                        root.get("orderId").in(o));
+            });
+        }
+        if (q.month() != null && !q.month().isBlank()) {
+            var month = month(q.month()).atDay(1);
+            specs.add((root, query, cb) -> cb.equal(root.get("billingMonth"), month));
+        }
+        if (q.partnerId() != null) specs.add((root, query, cb) -> cb.equal(root.get("partnerId"), q.partnerId()));
+        if (q.orderId() != null) specs.add((root, query, cb) -> cb.equal(root.get("orderId"), q.orderId()));
+        if (q.status() != null && !q.status().isBlank()) {
+            InvoiceStatus status;
+            try {
+                status = InvoiceStatus.from(q.status());
+            } catch (IllegalArgumentException e) {
+                throw ApiException.badRequest("error.badRequest");
+            }
+            specs.add((root, query, cb) -> cb.equal(root.get("status"), status));
+        }
+        return Specification.allOf(specs);
+    }
+}

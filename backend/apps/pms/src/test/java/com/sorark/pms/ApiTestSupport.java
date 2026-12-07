@@ -13,6 +13,7 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.transaction.annotation.Transactional;
@@ -26,6 +27,9 @@ public abstract class ApiTestSupport {
 
     @Autowired
     protected MockMvc mvc;
+
+    @Autowired
+    private JdbcClient jdbc;
 
     protected String login(String username, String password) throws Exception {
         var body = mvc.perform(post("/api/auth/login")
@@ -61,8 +65,16 @@ public abstract class ApiTestSupport {
                 .getFirst();
     }
 
-    /** 取引先の受注をすべて削除する（受注がある取引先は削除できないため、取引先の削除を試すテストの準備） */
+    /**
+     * 取引先の請求書と受注をすべて削除する（受注・請求書がある取引先は削除できないため、取引先の削除を試すテストの準備）。
+     * 確定した請求書は画面からは削除できないので、テスト用に表から直接消す（テスト終了時に回滚）
+     */
     protected void deleteOrdersOf(String partnerId) throws Exception {
+        var id = java.util.UUID.fromString(partnerId);
+        jdbc.sql("delete from invoice_line where invoice_id in (select id from invoice where partner_id = :id)")
+                .param("id", id)
+                .update();
+        jdbc.sql("delete from invoice where partner_id = :id").param("id", id).update();
         var admin = adminToken();
         var list = body(get("/api/orders")
                 .param("partnerId", partnerId)

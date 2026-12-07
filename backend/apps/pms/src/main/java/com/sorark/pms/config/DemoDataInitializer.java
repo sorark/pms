@@ -1,6 +1,9 @@
 package com.sorark.pms.config;
 
 import com.sorark.pms.PmsPermissions;
+import com.sorark.pms.company.CompanyDtos.CompanyBankAccountDto;
+import com.sorark.pms.company.CompanyDtos.CompanyRequest;
+import com.sorark.pms.company.CompanyService;
 import com.sorark.pms.dept.Dept;
 import com.sorark.pms.dept.DeptRepository;
 import com.sorark.pms.employee.BankAccountDtos.BankAccountRequest;
@@ -12,6 +15,11 @@ import com.sorark.pms.employee.EmployeeDtos.EmployeeRequest;
 import com.sorark.pms.employee.EmployeeRepository;
 import com.sorark.pms.employee.EmployeeType;
 import com.sorark.pms.employee.Gender;
+import com.sorark.pms.invoice.InvoiceDtos.GenerateRequest;
+import com.sorark.pms.invoice.InvoiceDtos.InvoiceLineRequest;
+import com.sorark.pms.invoice.InvoiceDtos.InvoiceRequest;
+import com.sorark.pms.invoice.InvoiceDtos.InvoiceResponse;
+import com.sorark.pms.invoice.InvoiceService;
 import com.sorark.pms.order.ContractType;
 import com.sorark.pms.order.OrderDtos.OrderLineRequest;
 import com.sorark.pms.order.OrderDtos.OrderRequest;
@@ -39,6 +47,7 @@ import com.sorark.raku.system.user.SysUserRepository;
 import com.sorark.raku.system.user.UserStatus;
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.List;
@@ -303,6 +312,8 @@ public class DemoDataInitializer implements ApplicationRunner {
     private final PartnerService partners;
     private final PartnerBankAccountRepository partnerBankAccounts;
     private final OrderService orders;
+    private final InvoiceService invoices;
+    private final CompanyService company;
     private final String viewerPassword;
 
     public DemoDataInitializer(
@@ -317,6 +328,8 @@ public class DemoDataInitializer implements ApplicationRunner {
             PartnerService partners,
             PartnerBankAccountRepository partnerBankAccounts,
             OrderService orders,
+            InvoiceService invoices,
+            CompanyService company,
             @Value("${app.demo-data.viewer-password}") String viewerPassword) {
         this.depts = depts;
         this.positions = positions;
@@ -329,6 +342,8 @@ public class DemoDataInitializer implements ApplicationRunner {
         this.partners = partners;
         this.partnerBankAccounts = partnerBankAccounts;
         this.orders = orders;
+        this.invoices = invoices;
+        this.company = company;
         this.viewerPassword = viewerPassword;
     }
 
@@ -389,8 +404,15 @@ public class DemoDataInitializer implements ApplicationRunner {
         var accounting = roles.save(new Role(
                 "accounting",
                 "経理担当",
-                "社員・取引先の振込口座の参照・変更、変更申請の承認（財務経理部に権限ルールで付与）",
-                Set.of(PmsPermissions.EMPLOYEE_VIEW, PmsPermissions.EMPLOYEE_BANK, PmsPermissions.PARTNER_BANK)));
+                "社員・取引先の振込口座の参照・変更、変更申請の承認、請求書の確定・取消、自社情報（財務経理部に権限ルールで付与）",
+                Set.of(
+                        PmsPermissions.EMPLOYEE_VIEW,
+                        PmsPermissions.EMPLOYEE_BANK,
+                        PmsPermissions.PARTNER_BANK,
+                        PmsPermissions.INVOICE_VIEW,
+                        PmsPermissions.INVOICE_EDIT,
+                        PmsPermissions.INVOICE_ISSUE,
+                        PmsPermissions.COMPANY_EDIT)));
         var sysops = roles.save(new Role(
                 "sysops",
                 "システム運用担当",
@@ -426,8 +448,12 @@ public class DemoDataInitializer implements ApplicationRunner {
         var orderEditor = roles.save(new Role(
                 "order_editor",
                 "受注管理",
-                "受注の登録・編集（権限ルールで付与）",
-                Set.of(PmsPermissions.ORDER_VIEW, PmsPermissions.ORDER_EDIT)));
+                "受注の登録・編集、請求書の作成（下書き）（権限ルールで付与）",
+                Set.of(
+                        PmsPermissions.ORDER_VIEW,
+                        PmsPermissions.ORDER_EDIT,
+                        PmsPermissions.INVOICE_VIEW,
+                        PmsPermissions.INVOICE_EDIT)));
         rule(dept.get("BIZ"), true, position.get("P60"), true, null, orderEditor, null);
         rule(dept.get("BD"), true, null, false, null, orderEditor, null);
 
@@ -451,7 +477,8 @@ public class DemoDataInitializer implements ApplicationRunner {
                 employeeIds.put(
                         EMPLOYEES.get(i).code(), demoEmployee(i, accounts, dept, position, partnerIds.get(company)));
         }
-        demoOrders(partnerIds, employeeIds, dept);
+        demoCompany();
+        demoInvoices(demoOrders(partnerIds, employeeIds, dept));
         log.info(
                 "Demo data created: {} departments, 8 positions, {} employees, role rules, accounts hr / viewer / bucho / sysops / member / keiri",
                 dept.size(),
@@ -668,11 +695,11 @@ public class DemoDataInitializer implements ApplicationRunner {
     }
 
     /** 演示用の受注：契約形態・状態・精算条件の各パターン（番号は登録順に J{年}-0001〜） */
-    private void demoOrders(Map<String, UUID> partnerIds, Map<String, UUID> employeeIds, Map<String, UUID> dept) {
+    private UUID demoOrders(Map<String, UUID> partnerIds, Map<String, UUID> employeeIds, Map<String, UUID> dept) {
         var sakura = partnerIds.get("株式会社さくらシステムズ");
         var toto = partnerIds.get("東都物産株式会社");
         var mirai = partnerIds.get("株式会社みらいデータ");
-        orders.create(order(
+        var first = orders.create(order(
                 sakura,
                 "基幹システム保守・開発支援",
                 ContractType.QUASI_MANDATE,
@@ -766,6 +793,58 @@ public class DemoDataInitializer implements ApplicationRunner {
                 null,
                 List.of(line("PoC 一式", null, OrderUnit.LOT, "2500000", "1", null)),
                 "他社に決定"));
+        return first.id();
+    }
+
+    /** 自社情報（請求書の発行者） */
+    private void demoCompany() {
+        company.save(new CompanyRequest(
+                "株式会社ソラーク",
+                "T1234567890123",
+                "100-0005",
+                "東京都千代田区丸の内 1-1-1 丸の内ビル 10F",
+                "03-1234-5678",
+                List.of(new CompanyBankAccountDto("みずほ銀行", "丸の内支店", BankAccountType.ORDINARY, "1234567", "カ）ソラーク")),
+                null));
+    }
+
+    /** 演示用の請求書：基幹システム保守・開発支援の 10 月分（稼働時間を入れて確定）と 11 月分（下書き） */
+    private void demoInvoices(UUID orderId) {
+        var october = invoices.generate(new GenerateRequest("2026-10", List.of(orderId)))
+                .getFirst();
+        // SE 185h（上限 180h を 5h 超過）、PG 130h（下限 140h に 10h 不足）
+        var updated = invoices.update(october.id(), withHours(october, "185", "130"));
+        invoices.issue(updated.id(), updated.version());
+        invoices.generate(new GenerateRequest("2026-11", List.of(orderId)));
+    }
+
+    private static InvoiceRequest withHours(InvoiceResponse r, String... hours) {
+        var lines = new ArrayList<InvoiceLineRequest>();
+        for (int i = 0; i < r.lines().size(); i++) {
+            var l = r.lines().get(i);
+            lines.add(new InvoiceLineRequest(
+                    l.id(),
+                    l.orderLineId(),
+                    l.item(),
+                    l.unit(),
+                    l.unitPrice(),
+                    l.quantity(),
+                    l.taxCategory(),
+                    new BigDecimal(hours[i]),
+                    l.note()));
+        }
+        return new InvoiceRequest(
+                r.partnerId(),
+                r.contactId(),
+                r.orderId(),
+                r.title(),
+                r.billingMonth(),
+                r.invoiceDate(),
+                r.dueDate(),
+                r.currency(),
+                lines,
+                r.note(),
+                r.version());
     }
 
     private static OrderRequest order(
