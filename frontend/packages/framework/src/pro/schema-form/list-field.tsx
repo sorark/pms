@@ -242,7 +242,8 @@ export function ListField({ form, config, values, schema, requiredMark }: ListFi
                         <div
                           role="group"
                           aria-label={t('form.list.detail', { row: i + 1 })}
-                          className="space-y-3 rounded-md border bg-muted/30 p-3"
+                          // 浅灰底与主行区分，输入控件（透明背景）设为白底
+                          className="space-y-3 rounded-md border bg-muted/30 p-3 [&_.border-input]:bg-background dark:[&_.border-input]:bg-input/30"
                         >
                           {shown.map(({ g, fields }) => (
                             <div
