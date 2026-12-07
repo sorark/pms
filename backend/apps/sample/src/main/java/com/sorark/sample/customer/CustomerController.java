@@ -1,7 +1,9 @@
 package com.sorark.sample.customer;
 
 import com.sorark.raku.core.api.PageResult;
+import com.sorark.raku.core.error.ApiException;
 import com.sorark.raku.system.audit.AuditLog;
+import com.sorark.raku.system.file.FileService;
 import com.sorark.raku.system.job.JobDtos.JobResponse;
 import com.sorark.raku.system.job.JobService;
 import com.sorark.raku.system.mail.MailRequest;
@@ -46,18 +48,21 @@ public class CustomerController {
     private final MailService mail;
     private final NotificationService notifications;
     private final UserNames userNames;
+    private final FileService files;
 
     public CustomerController(
             CustomerService service,
             JobService jobs,
             MailService mail,
             NotificationService notifications,
-            UserNames userNames) {
+            UserNames userNames,
+            FileService files) {
         this.service = service;
         this.jobs = jobs;
         this.mail = mail;
         this.notifications = notifications;
         this.userNames = userNames;
+        this.files = files;
     }
 
     @GetMapping
@@ -89,9 +94,16 @@ public class CustomerController {
     @ResponseStatus(HttpStatus.ACCEPTED)
     @PreAuthorize("hasAuthority('customer:edit')")
     @AuditLog(value = "customer.mail", target = "customer")
-    public JobResponse sendMail(@PathVariable UUID id, @Valid @RequestBody CustomerMailRequest request) {
+    public JobResponse sendMail(
+            @PathVariable UUID id, @Valid @RequestBody CustomerMailRequest request, Authentication auth) {
         var customer = service.get(id);
-        return mail.send(MailRequest.of(customer.email(), request.subject(), request.text()));
+        var message = MailRequest.of(customer.email(), request.subject(), request.text());
+        // 附件只能用本人可以读取的文件（框架的 MailService 不检查访问规则）
+        var ids = request.attachments();
+        if (files.list(ids, auth).size() != ids.size())
+            throw ApiException.badRequest("error.fileNotFound").withField("attachmentIds");
+        for (var fileId : ids) message = message.attach(fileId);
+        return mail.send(message);
     }
 
     /**

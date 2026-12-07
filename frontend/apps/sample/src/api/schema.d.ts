@@ -1125,6 +1125,7 @@ export interface components {
         CustomerMailRequest: {
             subject: string;
             text: string;
+            attachmentIds?: string[] | null;
         };
         CustomerImportRequest: {
             /** Format: uuid */

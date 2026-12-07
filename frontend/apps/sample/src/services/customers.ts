@@ -1,7 +1,12 @@
 import { http } from '@sorark/raku/core'
 import type { PageResult } from '@sorark/raku/core'
 import type { Job } from '@sorark/raku/system'
-import type { Customer, CustomerFormValues, CustomerQuery } from '@/types/customer'
+import type {
+  Customer,
+  CustomerFormValues,
+  CustomerMailRequest,
+  CustomerQuery,
+} from '@/types/customer'
 import { createCrudHooks } from '@sorark/raku/core'
 
 export const customersApi = {
@@ -17,7 +22,7 @@ export const customersApi = {
   /** 导入 CSV（后台任务）：先上传文件，再提交文件 ID */
   import: (fileId: string) => http.post<Job>('/customers/import', { fileId }),
   /** 给客户发送邮件（后台任务） */
-  sendMail: (id: string, data: { subject: string; text: string }) =>
+  sendMail: (id: string, data: CustomerMailRequest) =>
     http.post<Job>(`/customers/${id}/mail`, data),
   /** 分享给其他用户（系统内通知），返回实际通知的人数 */
   share: (id: string, data: { userIds: string[]; mail?: boolean }) =>

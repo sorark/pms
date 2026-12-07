@@ -53,7 +53,7 @@ const zhCN = {
       'CSV 文件（UTF-8）：第 1 行为表头，列依次为名称、邮箱、等级、状态、信用额度。等级、状态用编码（如 key、active），与导出文件的格式相同。',
     importFile: 'CSV 文件',
     sendMail: '发送邮件',
-    mail: { subject: '标题', text: '正文', send: '发送' },
+    mail: { subject: '标题', text: '正文', send: '发送', attachments: '附件' },
     share: {
       action: '分享给同事',
       title: '分享客户',

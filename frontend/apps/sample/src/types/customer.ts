@@ -16,6 +16,8 @@ export type CustomerStatus = (typeof CUSTOMER_STATUSES)[number]
 
 /** 客户（与后台 CustomerResponse 一致，由 OpenAPI 生成） */
 export type Customer = Schemas['CustomerResponse']
+/** 发送邮件（附件为文件 ID） */
+export type CustomerMailRequest = Schemas['CustomerMailRequest']
 
 /** 客户的联系人（与后台 CustomerContact 一致） */
 export type CustomerContact = Schemas['CustomerContact']

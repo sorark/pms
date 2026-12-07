@@ -144,7 +144,7 @@ backend/
   - 定时任务：`raku.system.job.schedules: [{type, cron}]`（时区为 `raku.system.time-zone`），到时刻生成一条任务，多台服务器也只生成一条；停机期间错过的时刻不补做。
   - 任务名称的文案 key 为 `job.type.<type>`。`raku.system.job.enabled=false` 时本服务器不执行任务（集成测试中用 `JobWorker.runPending()` 同步执行）。
   - 查询 / 取消：`/api/jobs`（自己的任务；他人的需要 `system:job:view` / `system:job:edit`）。发送邮件见下一项。
-- **发送邮件**（`raku-system` 的 `mail`）：`MailService.send(MailRequest.of(收件人, 标题, 正文))`，作为后台任务发送（调用方不等待 SMTP；在业务事务中调用时提交后才发送），连接失败等按 `raku.system.mail.max-attempts`（默认 3）重试，结果在任务中心查看。SMTP 用 Spring Boot 的 `spring.mail.*`，发件人 `raku.system.mail.from`；未配置时任务失败并提示。
+- **发送邮件**（`raku-system` 的 `mail`）：`MailService.send(MailRequest.of(收件人, 标题, 正文))`，作为后台任务发送（调用方不等待 SMTP；在业务事务中调用时提交后才发送），连接失败等按 `raku.system.mail.max-attempts`（默认 3）重试，结果在任务中心查看。附件：`.attach(fileId[, 附件名])`（文件模块中的文件，任务参数只存文件 ID，发送时从 `FileStorage` 读取；合计上限 `raku.system.mail.max-attachment-size`，默认 10MB，超过时提交返回 413 `error.mailAttachmentTooLarge`；`MailService` 不检查文件访问规则，用户指定的附件由业务接口先用 `FileService.list(ids, auth)` 确认，示例见 sample 客户的「发送邮件」）。SMTP 用 Spring Boot 的 `spring.mail.*`，发件人 `raku.system.mail.from`；未配置时任务失败并提示。
   - 本地开发：`compose.yaml` 中的 Mailpit 接收邮件（不会真正发出），在 http://localhost:8025 查看。PostgreSQL 已在运行时后台不会再拉起其他服务，请执行一次 `docker compose up -d`。
   - 生产：环境变量 `MAIL_HOST`、`MAIL_PORT`、`MAIL_FROM`，需要认证时 `SPRING_MAIL_USERNAME` / `SPRING_MAIL_PASSWORD`（如 Amazon SES 的 SMTP 接口）。
 - **系统内通知**（`raku-system` 的 `notification`）：`NotificationService.notify(用户ID集合, Notification.of("customer.shared", 参数...).link("/customers?keyword=x").withMail())`，顶栏铃铛显示。

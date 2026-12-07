@@ -124,6 +124,18 @@ public class FileService {
         }
     }
 
+    /**
+     * 服务器端使用文件（不检查访问规则，由调用方决定可以使用哪些文件，如邮件附件）。不存在的 ID 不在结果中
+     */
+    public List<FileObject> findAll(java.util.Collection<UUID> ids) {
+        return ids.isEmpty() ? List.of() : repository.findAllByIdIn(ids);
+    }
+
+    /** 服务器端读取文件内容（不检查访问规则）。调用方负责关闭流 */
+    public InputStream openContent(FileObject file) throws IOException {
+        return storage.open(file.getStorageKey());
+    }
+
     @Transactional
     public void delete(UUID id, Authentication auth) {
         var file = find(id);

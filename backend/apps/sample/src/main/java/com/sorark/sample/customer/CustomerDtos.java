@@ -111,13 +111,27 @@ public final class CustomerDtos {
     public record CustomerImportRequest(
             @NotNull(message = "{validation.required}") UUID fileId) {}
 
-    /** 给客户发送邮件（收件人为客户的邮箱） */
+    /**
+     * 给客户发送邮件（收件人为客户的邮箱）。
+     *
+     * @param attachmentIds 附件（先用 POST /api/files 上传），最多 5 个
+     */
     public record CustomerMailRequest(
             @NotBlank(message = "{validation.required}") @Size(max = 200, message = "{validation.size}")
             String subject,
 
             @NotBlank(message = "{validation.required}") @Size(max = 5000, message = "{validation.size}")
-            String text) {}
+            String text,
+
+            @Schema(nullable = true) @Size(max = 5, message = "{validation.size}")
+            List<UUID> attachmentIds) {
+
+        public List<UUID> attachments() {
+            return attachmentIds == null
+                    ? List.of()
+                    : attachmentIds.stream().distinct().toList();
+        }
+    }
 
     /**
      * 把客户分享给其他用户（系统内通知）。

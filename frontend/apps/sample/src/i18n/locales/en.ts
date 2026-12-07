@@ -49,7 +49,7 @@ const en = {
       'CSV file (UTF-8): the first row is a header, columns are name, email, level, status, credit limit. Use codes for level and status (e.g. key, active), the same format as the export file.',
     importFile: 'CSV file',
     sendMail: 'Send email',
-    mail: { subject: 'Subject', text: 'Message', send: 'Send' },
+    mail: { subject: 'Subject', text: 'Message', send: 'Send', attachments: 'Attachments' },
     share: {
       action: 'Share with a colleague',
       title: 'Share customer',

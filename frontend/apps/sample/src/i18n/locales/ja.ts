@@ -50,7 +50,7 @@ const ja = {
       'CSV ファイル（UTF-8）：1 行目は見出しで、列は名称、メールアドレス、ランク、ステータス、与信限度額の順です。ランク・ステータスはコード（key、active など）で、エクスポートファイルと同じ形式です。',
     importFile: 'CSV ファイル',
     sendMail: 'メール送信',
-    mail: { subject: '件名', text: '本文', send: '送信' },
+    mail: { subject: '件名', text: '本文', send: '送信', attachments: '添付ファイル' },
     share: {
       action: '同僚に共有',
       title: '顧客を共有',

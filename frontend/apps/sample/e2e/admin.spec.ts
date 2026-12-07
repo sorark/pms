@@ -360,7 +360,7 @@ test('后台任务：导出完成后通知并下载；导入在后台登录，�
   await expect(page.getByRole('row', { name: /客户导出.*已导出 57 件客户/ })).toBeVisible()
 })
 
-test('发送邮件：在后台发送，完成后通知', async ({ page }) => {
+test('发送邮件（带附件）：在后台发送，完成后通知', async ({ page }) => {
   await login(page)
   await nav(page).getByRole('button', { name: '业务示例' }).click()
   await page.getByRole('link', { name: '客户管理' }).click()
@@ -374,6 +374,13 @@ test('发送邮件：在后台发送，完成后通知', async ({ page }) => {
   await expect(dialog.getByText('必填').first()).toBeVisible()
   await dialog.getByLabel('标题').fill('报价单')
   await dialog.getByLabel('正文').fill('您好，附上报价。')
+  // 附件：选择即上传，提交文件 ID
+  await dialog.locator('input[type="file"]').setInputFiles({
+    name: '报价单.pdf',
+    mimeType: 'application/pdf',
+    buffer: Buffer.from('%PDF-1.4 test'),
+  })
+  await expect(dialog.getByText('报价单.pdf')).toBeVisible()
   await dialog.getByRole('button', { name: '发送' }).click()
   await expect(dialog).toBeHidden()
   await expect(page.getByText('「发送邮件」已开始在后台处理')).toBeVisible()
