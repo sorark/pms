@@ -300,30 +300,54 @@ function Lines({ invoice: i }: { invoice: Invoice }) {
   return (
     <SectionCard title={t('invoice.sections.lines')} testId="invoice-lines">
       <DataTable columns={columns} data={i.lines} />
-      <dl
-        className="mt-4 ml-auto grid w-full max-w-sm grid-cols-[1fr_auto] gap-x-6 gap-y-1 text-sm"
-        data-testid="invoice-totals"
-      >
-        <dt className="text-muted-foreground">{f.subtotal}</dt>
-        <dd className="text-right tabular-nums">
-          <Amount value={i.subtotal} currency={i.currency} />
-        </dd>
-        {i.taxes.map((x) => (
-          <div key={x.taxCategory} className="contents">
-            <dt className="text-muted-foreground">
-              {f.tax}（{taxRowLabel(x.taxCategory, x.rate)}{' '}
-              <Amount value={x.base} currency={i.currency} />）
-            </dt>
-            <dd className="text-right tabular-nums">
-              <Amount value={x.tax} currency={i.currency} />
-            </dd>
-          </div>
-        ))}
-        <dt className="border-t pt-1 font-medium">{f.total}</dt>
-        <dd className="border-t pt-1 text-right text-base font-semibold tabular-nums">
-          <Amount value={i.total} currency={i.currency} />
-        </dd>
-      </dl>
+      <div className="mt-4 grid gap-4 md:grid-cols-[1fr_auto] md:items-start">
+        <table className="w-full max-w-md text-sm" data-testid="invoice-tax-breakdown">
+          <caption className="mb-1 text-left font-medium">
+            {t('invoice.print.taxBreakdown')}
+          </caption>
+          <thead className="text-muted-foreground">
+            <tr className="border-b">
+              <th className="py-1 text-left font-normal">{t('invoice.print.taxRate')}</th>
+              <th className="py-1 text-right font-normal">{t('invoice.print.taxableAmount')}</th>
+              <th className="py-1 text-right font-normal">{t('invoice.print.taxAmount')}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {i.taxes.map((x) => (
+              <tr key={x.taxCategory} className="border-b last:border-0">
+                <td className="py-1">{taxRowLabel(x.taxCategory, x.rate)}</td>
+                <td className="py-1 text-right tabular-nums">
+                  <Amount value={x.base} currency={i.currency} />
+                </td>
+                <td className="py-1 text-right tabular-nums">
+                  {x.taxCategory === 'exempt' ? (
+                    '—'
+                  ) : (
+                    <Amount value={x.tax} currency={i.currency} />
+                  )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <dl
+          className="grid min-w-64 grid-cols-[1fr_auto] gap-x-6 gap-y-1 text-sm"
+          data-testid="invoice-totals"
+        >
+          <dt className="text-muted-foreground">{f.subtotal}</dt>
+          <dd className="text-right tabular-nums">
+            <Amount value={i.subtotal} currency={i.currency} />
+          </dd>
+          <dt className="text-muted-foreground">{f.tax}</dt>
+          <dd className="text-right tabular-nums">
+            <Amount value={i.tax} currency={i.currency} />
+          </dd>
+          <dt className="border-t pt-1 font-medium">{f.total}</dt>
+          <dd className="border-t pt-1 text-right text-base font-semibold tabular-nums">
+            <Amount value={i.total} currency={i.currency} />
+          </dd>
+        </dl>
+      </div>
     </SectionCard>
   )
 }
