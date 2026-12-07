@@ -425,4 +425,30 @@ class ApprovalApiTest extends ApiTestSupport {
                         .value())
                 .isEqualTo("approved");
     }
+
+    @Test
+    void 対象の進行中の申請を一括で取得できる() throws Exception {
+        var key = "customer:" + customerId;
+        var other = "customer:" + UUID.randomUUID();
+        assertThat(approvals.active("customer.creditLimit", List.of(key, other)))
+                .isEmpty();
+
+        var id = applyOk(viewer, "8000000");
+        var pending = approvals.active("customer.creditLimit", List.of(key, other));
+        assertThat(pending).containsOnlyKeys(key);
+        assertThat(pending.get(key).id()).isEqualTo(UUID.fromString(id));
+        assertThat(pending.get(key).status().value()).isEqualTo("pending");
+        assertThat(approvals.active("other.type", List.of(key))).isEmpty();
+
+        act(user1, id, "return", version(id), "根拠を追記").andExpect(status().isOk());
+        assertThat(approvals
+                        .active("customer.creditLimit", List.of(key))
+                        .get(key)
+                        .status()
+                        .value())
+                .isEqualTo("returned");
+
+        act(viewer, id, "withdraw", version(id), null).andExpect(status().isOk());
+        assertThat(approvals.active("customer.creditLimit", List.of(key))).isEmpty();
+    }
 }

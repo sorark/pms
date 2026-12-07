@@ -41,6 +41,14 @@ export interface MockApprovalType {
   ) => Response | void
 }
 
+/** 对象的进行中申请（后台 ApprovalRef） */
+export interface MockApprovalRef {
+  id: string
+  subjectKey: string
+  status: ApprovalStatus
+  version: number
+}
+
 /** system.submitApproval / resubmitApproval 的参数 */
 export interface MockApprovalSubmit {
   summary: string
@@ -453,6 +461,19 @@ export function createApprovalMocks(deps: Deps) {
     return approvals.find((x) => x.request.id === id)?.payload
   }
 
+  /** 对象的进行中（承认中・差し戻し中）申请（与后台 ApprovalService.active 对应） */
+  function activeApproval(type: string, subjectKey: string): MockApprovalRef | undefined {
+    const a = approvals.find(
+      (x) =>
+        x.request.type === type &&
+        x.subjectKey === subjectKey &&
+        (x.request.status === 'pending' || x.request.status === 'returned'),
+    )
+    return (
+      a && { id: a.request.id, subjectKey, status: a.request.status, version: a.request.version }
+    )
+  }
+
   function cancelOpen(a: MockApproval) {
     currentSteps(a)
       .filter((s) => s.status === 'waiting' || s.status === 'pending')
@@ -630,5 +651,5 @@ export function createApprovalMocks(deps: Deps) {
     ),
   ]
 
-  return { handlers, reset, submitApproval, resubmitApproval, approvalPayload }
+  return { handlers, reset, submitApproval, resubmitApproval, approvalPayload, activeApproval }
 }

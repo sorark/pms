@@ -184,6 +184,14 @@ describe('承认', () => {
     expect(screen.queryByRole('button', { name: '撤回' })).toBeNull()
   })
 
+  it('activeApproval：对象的进行中申请（mock，与后台 ApprovalService.active 一致）', async () => {
+    expect(system.activeApproval('doc.publish', 'doc:1')).toBeUndefined()
+    const id = await submit()
+    expect(system.activeApproval('doc.publish', 'doc:1')).toMatchObject({ id, status: 'pending' })
+    expect(system.activeApproval('doc.publish', 'doc:2')).toBeUndefined()
+    expect(system.activeApproval('other', 'doc:1')).toBeUndefined()
+  })
+
   it('两步承认：第 1 步承认后轮到第 2 步，最后一步承认时执行 onApproved', async () => {
     const id = await submit()
     // 还没轮到第 2 步：不能操作

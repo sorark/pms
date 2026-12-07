@@ -6,6 +6,7 @@ import com.sorark.raku.core.error.OptimisticLock;
 import com.sorark.raku.system.approval.ApprovalDtos.ActionResponse;
 import com.sorark.raku.system.approval.ApprovalDtos.ApprovalDetail;
 import com.sorark.raku.system.approval.ApprovalDtos.ApprovalQuery;
+import com.sorark.raku.system.approval.ApprovalDtos.ApprovalRef;
 import com.sorark.raku.system.approval.ApprovalDtos.ApprovalResponse;
 import com.sorark.raku.system.approval.ApprovalDtos.ApprovalTypeResponse;
 import com.sorark.raku.system.approval.ApprovalDtos.StepResponse;
@@ -184,6 +185,31 @@ public class ApprovalService {
         var request = load(id);
         requireVisible(request, currentUserId());
         return json.readValue(request.payload(), type);
+    }
+
+    /**
+     * 对象的进行中（承认中、差し戻し中）申请，按 {@link ApprovalHandler#subjectKey} 批量查询（业务画面显示「申请中」、
+     * 申请中禁止编辑对象等）。不检查查看权限：调用方按自己的画面权限决定是否返回给前端。
+     *
+     * @return subjectKey → 申请；没有进行中申请的 key 不在结果中
+     */
+    public Map<String, ApprovalRef> active(String type, Collection<String> subjectKeys) {
+        if (subjectKeys.isEmpty()) return Map.of();
+        return jdbc
+                .sql("""
+                        select id, subject_key, status, version from sys.approval_request
+                         where type = :type and subject_key in (:keys) and status in ('PENDING', 'RETURNED')
+                        """)
+                .param("type", type)
+                .param("keys", Set.copyOf(subjectKeys))
+                .query((rs, i) -> new ApprovalRef(
+                        rs.getObject("id", UUID.class),
+                        rs.getString("subject_key"),
+                        ApprovalStatus.valueOf(rs.getString("status")),
+                        rs.getLong("version")))
+                .list()
+                .stream()
+                .collect(Collectors.toMap(ApprovalRef::subjectKey, Function.identity()));
     }
 
     // ---------------------------------------------------------------- 承认人的操作
