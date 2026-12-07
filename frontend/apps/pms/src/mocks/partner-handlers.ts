@@ -284,6 +284,8 @@ export const partnerHandlers = [
     if (conflict) return conflict
     if (inUse(before.id)) return mockError(request, MESSAGES.partnerInUse, 409)
     if (hasOrders(before.id)) return mockError(request, MESSAGES.partnerHasOrders, 409)
+    if (db.invoices.some((i) => i.partnerId === before.id))
+      return mockError(request, MESSAGES.partnerHasInvoices, 409)
     db.partners = db.partners.filter((p) => p.id !== before.id)
     db.contacts = db.contacts.filter((c) => c.partnerId !== before.id)
     db.partnerBankAccounts = db.partnerBankAccounts.filter((a) => a.partnerId !== before.id)

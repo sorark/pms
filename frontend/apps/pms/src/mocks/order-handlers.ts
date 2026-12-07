@@ -271,6 +271,8 @@ export const orderHandlers = [
     if (!before) return mockError(request, MESSAGES.orderNotFound, 404)
     const conflict = checkVersion(request, before, versionParam(request))
     if (conflict) return conflict
+    if (db.invoices.some((i) => i.orderId === before.id))
+      return mockError(request, MESSAGES.orderHasInvoices, 409)
     db.orders = db.orders.filter((o) => o.id !== before.id)
     system.audit(request, {
       action: 'order.delete',

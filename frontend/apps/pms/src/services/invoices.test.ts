@@ -1,0 +1,173 @@
+import { useAuthStore } from '@sorark/raku/core'
+import { emptyFormValues, fromOrderLine, toFormValues } from '@/components/invoice/form-values'
+import { companyApi } from '@/services/company'
+import { invoicesApi } from '@/services/invoices'
+import { ordersApi } from '@/services/orders'
+import { companyFormSchema } from '@/types/company'
+import { invoiceFormSchema, type Invoice, type InvoiceFormInput } from '@/types/invoice'
+
+/** mock 的 token 为 mock-token-<用户 ID>，权限由 mock 按角色（权限规则）计算 */
+function loginAs(username: string) {
+  useAuthStore.getState().setAuth(`mock-token-u-${username}`, {
+    id: `u-${username}`,
+    username,
+    name: username,
+    roles: [],
+    permissions: [],
+  })
+}
+
+const year = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Tokyo', year: 'numeric' }).format(
+  new Date(),
+)
+
+/** 下書きの稼働時間を入れて保存 */
+function withHours(i: Invoice, ...hours: string[]) {
+  const v = toFormValues(i)
+  v.lines = v.lines.map((l, n) => ({ ...l, workHours: hours[n] }))
+  return invoicesApi.update(i.id, invoiceFormSchema.parse(v))
+}
+
+function issues(values: InvoiceFormInput) {
+  const result = invoiceFormSchema.safeParse(values)
+  return result.success
+    ? {}
+    : Object.fromEntries(result.error.issues.map((i) => [i.path.join('.'), i.message]))
+}
+
+describe('請求書フォーム', () => {
+  it('支払期限は請求日以降、数量は 0 以上、空の支払期限は null（后台で計算）', () => {
+    const base = { ...emptyFormValues('pt-1'), title: '保守', invoiceDate: '2026-10-31' }
+    base.lines = [{ ...base.lines[0], item: '保守', unitPrice: '100000' }]
+    expect(invoiceFormSchema.parse(base).dueDate).toBeNull()
+    expect(issues({ ...base, dueDate: '2026-10-30' })).toEqual({
+      dueDate: '支付期限不能早于请求日',
+    })
+    expect(Object.keys(issues({ ...base, lines: [{ ...base.lines[0], quantity: '-1' }] }))).toEqual(
+      ['lines.0.quantity'],
+    )
+  })
+
+  it('受注明細から：人月・式は数量 1、時間は 0（実績を入力）', async () => {
+    loginAs('bucho')
+    const orders = await ordersApi.list({ pageSize: 100 })
+    const dispatch = orders.list.find((o) => o.title === 'データ入力支援（派遣）')!
+    expect(fromOrderLine(dispatch.lines[0]).quantity).toBe('0')
+    const v = emptyFormValues(dispatch.partnerId, dispatch)
+    expect(v).toMatchObject({ orderId: dispatch.id, title: dispatch.title, currency: 'JPY' })
+  })
+})
+
+describe('請求書', () => {
+  it('演示数据：10 月分は確定（精算 +25,000 / −50,000、税 10% 切り捨て）、11 月分は下書き', async () => {
+    loginAs('keiri')
+    const { list } = await invoicesApi.list({})
+    expect(list.map((i) => [i.billingMonth, i.status])).toEqual([
+      ['2026-11', 'draft'],
+      ['2026-10', 'issued'],
+    ])
+    const october = list[1]
+    expect(october).toMatchObject({
+      number: `S${year}-0001`,
+      subtotal: '1475000',
+      tax: '147500',
+      total: '1622500',
+      billTo: { name: '株式会社さくらシステムズ' },
+    })
+    expect(october.lines.map((l) => l.settlementAmount)).toEqual(['25000', '-50000'])
+    expect(list[0].subtotal).toBe('1500000')
+  })
+
+  it('一般社員は参照できない', async () => {
+    loginAs('member')
+    await expect(invoicesApi.list({})).rejects.toMatchObject({ status: 403 })
+  })
+
+  it('受注から作成 → 稼働時間を入力 → 確定（採番）→ 取消。同じ月の明細は二重に請求できない', async () => {
+    loginAs('bucho')
+    const candidates = await invoicesApi.candidates('2026-12')
+    const sakura = candidates.find((c) => c.title === '基幹システム保守・開発支援')!
+    expect(sakura).toMatchObject({ billableLines: 2, invoicedLines: 0 })
+    const [draft] = await invoicesApi.generate('2026-12', [sakura.orderId])
+    expect(draft).toMatchObject({ status: 'draft', number: null, invoiceDate: '2026-12-31' })
+    expect(draft.lines.map((l) => l.quantity)).toEqual(['1', '1'])
+    // 2 回目は作成されない
+    expect(await invoicesApi.generate('2026-12', [sakura.orderId])).toEqual([])
+    // 営業は確定できない
+    await expect(invoicesApi.issue(draft.id, draft.version)).rejects.toMatchObject({
+      status: 403,
+    })
+
+    loginAs('keiri')
+    await expect(invoicesApi.issue(draft.id, draft.version)).rejects.toMatchObject({
+      status: 400,
+      message: expect.stringContaining('第 1 行'),
+    })
+    const saved = await withHours(draft, '160', '150')
+    expect(saved.subtotal).toBe('1500000')
+    const issued = await invoicesApi.issue(saved.id, saved.version)
+    expect(issued).toMatchObject({ status: 'issued', number: `S${year}-0002` })
+    // 確定後は変更・削除できない
+    await expect(invoicesApi.remove(issued.id, issued.version)).rejects.toMatchObject({
+      status: 409,
+    })
+
+    // 同じ受注明細・同じ月で手入力の請求書は作れない（項目の下に表示）
+    const v = toFormValues(issued)
+    await expect(
+      invoicesApi.create(
+        invoiceFormSchema.parse({
+          ...v,
+          lines: v.lines.map((l) => ({ ...l, id: null })),
+          version: null,
+        }),
+      ),
+    ).rejects.toMatchObject({
+      status: 409,
+      fieldErrors: { 'lines[0].orderLineId': expect.any(String) },
+    })
+
+    const cancelled = await invoicesApi.cancel(issued.id, issued.version)
+    expect(cancelled.status).toBe('cancelled')
+    expect(
+      (await invoicesApi.candidates('2026-12')).find((c) => c.orderId === sakura.orderId),
+    ).toMatchObject({ invoicedLines: 0 })
+
+    // 受注の請求状況：確定 1 件（10 月分）
+    const billing = await invoicesApi.orderBilling(sakura.orderId)
+    expect(billing).toMatchObject({ issuedAmount: '1475000', over: false })
+  })
+
+  it('請求書がある受注は削除できない', async () => {
+    loginAs('bucho')
+    const { list } = await invoicesApi.list({ status: 'draft' })
+    const order = await ordersApi.detail(list[0].orderId!)
+    await expect(ordersApi.remove(order.id, order.version)).rejects.toMatchObject({ status: 409 })
+  })
+})
+
+describe('自社情報', () => {
+  it('経理は変更でき、誰でも参照できる', async () => {
+    loginAs('member')
+    const company = await companyApi.get()
+    expect(company.name).toBe('株式会社ソラーク')
+    await expect(
+      companyApi.save(companyFormSchema.parse({ ...company, bankAccounts: [] })),
+    ).rejects.toMatchObject({ status: 403 })
+
+    loginAs('keiri')
+    const saved = await companyApi.save(
+      companyFormSchema.parse({
+        ...company,
+        invoiceNumber: 't9999999999999',
+        postalCode: '1000005',
+        bankAccounts: [...company.bankAccounts],
+      }),
+    )
+    expect(saved).toMatchObject({
+      invoiceNumber: 'T9999999999999',
+      postalCode: '100-0005',
+      version: 1,
+    })
+  })
+})

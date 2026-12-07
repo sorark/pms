@@ -22,6 +22,7 @@ import { Button } from '@sorark/raku/ui/button'
 import { Card, CardContent, CardDescription, CardHeader } from '@sorark/raku/ui/card'
 import { Skeleton } from '@sorark/raku/ui/skeleton'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@sorark/raku/ui/tabs'
+import { OrderInvoices } from '@/components/invoice/order-invoices'
 import { OrderNotFound } from '@/components/order/order-not-found'
 import { useOrderLabels } from '@/components/order/use-order-labels'
 import { orderHooks } from '@/services/orders'
@@ -58,6 +59,9 @@ function OrderDetailPage() {
     <div className="space-y-4">
       <BasicInfo order={o} />
       <Lines order={o} />
+      <Access permission="invoice:view">
+        <OrderInvoices order={o} />
+      </Access>
       <Other order={o} />
     </div>
   )

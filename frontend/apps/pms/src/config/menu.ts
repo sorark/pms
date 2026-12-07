@@ -3,6 +3,8 @@ import {
   BriefcaseBusinessIcon,
   BuildingIcon,
   HandshakeIcon,
+  LandmarkIcon,
+  ReceiptTextIcon,
   CircleUserRoundIcon,
   FileSignatureIcon,
   IdCardIcon,
@@ -41,6 +43,13 @@ export const menu: MenuItem<MenuKey>[] = [
     children: [
       { title: 'menu.partners', to: '/partners', icon: HandshakeIcon, permission: 'partner:view' },
       { title: 'menu.orders', to: '/orders', icon: FileSignatureIcon, permission: 'order:view' },
+      {
+        title: 'menu.invoices',
+        to: '/invoices',
+        icon: ReceiptTextIcon,
+        permission: 'invoice:view',
+      },
+      { title: 'menu.company', to: '/company', icon: LandmarkIcon, permission: 'company:edit' },
     ],
   },
   // 框架提供的申请与承认（待我承认 / 我的申请）

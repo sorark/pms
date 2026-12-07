@@ -679,3 +679,63 @@ test('受注：事業部長が明細付きで登録（番号は自動採番、�
   await expect(page.getByText('750,000')).toBeVisible()
   await expect(page.getByRole('link', { name: '编辑' })).toHaveCount(0)
 })
+
+test('請求：経理担当が受注から下書きを作成 → 実績時間を入力 → 確定（採番）、受注詳細・印刷画面にも表示', async ({
+  page,
+}) => {
+  await login(page, 'keiri', 'viewer123')
+  await nav(page).getByRole('button', { name: '业务管理' }).click()
+  await nav(page).getByRole('link', { name: '请求' }).click()
+  await expect(page.getByRole('heading', { name: '请求管理' })).toBeVisible()
+  await expect(page.getByText('共 2 条')).toBeVisible()
+
+  // 対象月 2026-11：開発支援は請求済み（演示数据の下書き）、派遣はまだ
+  await page.getByRole('link', { name: '从受注生成' }).click()
+  await expect(page.getByRole('heading', { name: '从受注生成请求书' })).toBeVisible()
+  await page.getByLabel('对象月').click()
+  await page.getByRole('option', { name: '2026-11' }).click()
+  const support = page.getByRole('row', { name: /基幹システム保守・開発支援/ })
+  await expect(support).toContainText('已请求')
+  const dispatch = page.getByRole('row', { name: /データ入力支援（派遣）/ })
+  await expect(dispatch).toContainText('未请求')
+  await dispatch.getByRole('checkbox').click()
+  await page.getByRole('button', { name: '生成草稿（1 件）' }).click()
+  await expect(page.getByText('已生成 1 张草稿')).toBeVisible()
+  await expect(page.getByText('共 2 条')).toBeVisible()
+
+  // 時間単位の明細：実績時間を数量に入力
+  await page.getByRole('link', { name: /データ入力支援（派遣）/ }).click()
+  await expect(page.getByText('（确认时采番） · 株式会社みらいデータ')).toBeVisible()
+  await page.getByRole('link', { name: '编辑' }).click()
+  await page.getByLabel('数量（第 1 行）').fill('160')
+  await page.getByRole('button', { name: '保存' }).click()
+  const totals = page.getByTestId('invoice-totals')
+  // 4,500 × 160 = 720,000、消費税 72,000
+  await expect(totals).toContainText('720,000')
+  await expect(totals).toContainText('792,000')
+
+  await page.getByRole('button', { name: '确认发行' }).click()
+  await page.getByRole('button', { name: '确定' }).click()
+  await expect(page.getByText('已确认发行')).toBeVisible()
+  await expect(page.getByText(/S\d{4}-0002 · 株式会社みらいデータ/)).toBeVisible()
+  await expect(page.getByRole('link', { name: '编辑' })).toHaveCount(0)
+
+  // 受注詳細の「請求」：確定した金額
+  await page.getByRole('link', { name: /データ入力支援（派遣）/ }).click()
+  const card = page.getByTestId('order-invoices')
+  await expect(card.getByRole('link', { name: /S\d{4}-0002/ })).toBeVisible()
+  await expect(card).toContainText('720,000')
+
+  // 印刷画面（日本語・A4）
+  await card.getByRole('link', { name: /S\d{4}-0002/ }).click()
+  await page.evaluate(() => {
+    const a = document.querySelector<HTMLAnchorElement>('a[href^="/print/invoices/"]')!
+    window.history.pushState({}, '', a.getAttribute('href'))
+    window.dispatchEvent(new PopStateEvent('popstate'))
+  })
+  const doc = page.getByTestId('invoice-print')
+  await expect(doc.getByRole('heading', { name: '請求書' })).toBeVisible()
+  await expect(doc).toContainText('株式会社みらいデータ 御中')
+  await expect(page.getByTestId('print-total')).toHaveText('￥792,000')
+  await expect(page.getByTestId('print-issuer')).toContainText('T1234567890123')
+})
