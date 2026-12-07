@@ -98,7 +98,7 @@ export interface ListItemGroup {
   /** 分组标题（显示在该组项目的左侧） */
   label?: ReactNode
   /**
-   * 可折叠：默认收起，点行右侧的展开按钮显示。已有值的行、组内项目有错误的行自动展开。
+   * 可折叠：默认收起，点行右侧的展开按钮显示。有值（与 newItem 的初始值不同）的行、组内项目有错误的行自动展开。
    * 不设置时只要组内有显示的项目（hidden 为 false）就显示
    */
   collapsible?: boolean
