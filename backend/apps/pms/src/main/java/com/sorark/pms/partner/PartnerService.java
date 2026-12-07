@@ -1,6 +1,7 @@
 package com.sorark.pms.partner;
 
 import com.sorark.pms.employee.EmployeeRepository;
+import com.sorark.pms.order.SalesOrderRepository;
 import com.sorark.pms.partner.PartnerDtos.ContactRequest;
 import com.sorark.pms.partner.PartnerDtos.ContactResponse;
 import com.sorark.pms.partner.PartnerDtos.OwnerInfo;
@@ -31,7 +32,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * 取引先と先方担当者。取引先を削除すると担当者・振込口座も削除する（どちらも逻辑删除）。社員の所属会社として参照されている取引先は
- * 削除できず、協力会社の区分も外せない。
+ * 削除できず、協力会社の区分も外せない。受注の顧客になっている取引先も削除できず、顧客の区分を外せない。
  */
 @Service
 @Transactional(readOnly = true)
@@ -44,6 +45,7 @@ public class PartnerService {
     private final PartnerContactRepository contacts;
     private final PartnerBankAccountService bankAccounts;
     private final EmployeeRepository employees;
+    private final SalesOrderRepository orders;
     private final UserNames userNames;
     private final JdbcClient jdbc;
 
@@ -52,12 +54,14 @@ public class PartnerService {
             PartnerContactRepository contacts,
             PartnerBankAccountService bankAccounts,
             EmployeeRepository employees,
+            SalesOrderRepository orders,
             UserNames userNames,
             JdbcClient jdbc) {
         this.repository = repository;
         this.contacts = contacts;
         this.bankAccounts = bankAccounts;
         this.employees = employees;
+        this.orders = orders;
         this.userNames = userNames;
         this.jdbc = jdbc;
     }
@@ -137,6 +141,7 @@ public class PartnerService {
         var partner = find(id);
         OptimisticLock.check(version, partner.getVersion());
         if (employees.existsByPartnerId(id)) throw ApiException.conflict("error.partnerInUse");
+        if (orders.existsByPartnerId(id)) throw ApiException.conflict("error.partnerHasOrders");
         contacts.deleteAll(contacts.findAllByPartnerId(id));
         bankAccounts.deleteByPartner(id);
         repository.delete(partner);
@@ -216,6 +221,9 @@ public class PartnerService {
         // 社員の所属会社になっている取引先は協力会社の区分を外せない
         if (id != null && !r.supplier() && employees.existsByPartnerId(id))
             throw ApiException.conflict("error.partnerSupplierInUse").withField("supplier");
+        // 受注の顧客になっている取引先は顧客の区分を外せない
+        if (id != null && !r.customer() && orders.existsByPartnerId(id))
+            throw ApiException.conflict("error.partnerCustomerInUse").withField("customer");
         if (r.ownerId() != null && !employees.existsById(r.ownerId()))
             throw ApiException.badRequest("error.employeeNotFound").withField("ownerId");
     }

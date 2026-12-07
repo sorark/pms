@@ -202,6 +202,7 @@ class PartnerApiTest extends ApiTestSupport {
                 .andExpect(status().isForbidden());
 
         // 取引先を削除すると担当者も見えなくなる
+        deleteOrdersOf(id);
         int pv = JsonPath.read(body(get("/api/partners/" + id).header(HttpHeaders.AUTHORIZATION, bucho)), "$.version");
         mvc.perform(delete("/api/partners/" + id)
                         .param("version", String.valueOf(pv))

@@ -23,6 +23,9 @@ public class PmsPermissions implements PermissionProvider {
     /** 取引先の振込口座（支払先）の参照・登録・変更 */
     public static final String PARTNER_BANK = "partner:bank";
 
+    public static final String ORDER_VIEW = "order:view";
+    public static final String ORDER_EDIT = "order:edit";
+
     @Override
     public List<PermissionGroup> permissionGroups() {
         return List.of(
@@ -38,6 +41,11 @@ public class PmsPermissions implements PermissionProvider {
                         item(PARTNER_VIEW, "permission.view"),
                         item(PARTNER_EDIT, "permission.edit"),
                         item(PARTNER_BANK, "permission.partnerBank")),
+                PermissionGroup.of(
+                        "order",
+                        "permission.order",
+                        item(ORDER_VIEW, "permission.view"),
+                        item(ORDER_EDIT, "permission.edit")),
                 // 部署、役職的一览登录即可查看（社員画面的选项也要用），只控制维护
                 PermissionGroup.of("dept", "permission.dept", item(DEPT_EDIT, "permission.edit")),
                 PermissionGroup.of("position", "permission.position", item(POSITION_EDIT, "permission.edit")));

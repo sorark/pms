@@ -42,9 +42,9 @@ class RoleRuleApiTest extends ApiTestSupport {
                 .andExpect(jsonPath("$.permissions", not(hasItem("employee:bank"))));
         mvc.perform(get("/api/auth/me").header(HttpHeaders.AUTHORIZATION, login("keiri", "viewer123")))
                 .andExpect(jsonPath("$.permissions", hasItem("employee:bank")));
-        // 一般社員は取引先の参照のみ
+        // 一般社員は受注・取引先の参照のみ
         mvc.perform(get("/api/auth/me").header(HttpHeaders.AUTHORIZATION, login("member", "viewer123")))
-                .andExpect(jsonPath("$.permissions", contains("partner:view")));
+                .andExpect(jsonPath("$.permissions", contains("order:view", "partner:view")));
 
         // 用户画面：自动分配的ロールと来源（ルールの条件）
         var admin = adminToken();
@@ -61,7 +61,7 @@ class RoleRuleApiTest extends ApiTestSupport {
                         .header(HttpHeaders.AUTHORIZATION, login("sysops", "viewer123"))
                         .header(HttpHeaders.ACCEPT_LANGUAGE, "zh-CN"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$", hasSize(10)))
+                .andExpect(jsonPath("$", hasSize(12)))
                 .andExpect(jsonPath("$[0].roleName").value("一般社員"))
                 .andExpect(jsonPath("$[0].conditionLabel").value("正式员工／合同员工"))
                 .andExpect(jsonPath("$[0].employeeTypes", contains("regular", "contract")))
@@ -162,7 +162,7 @@ class RoleRuleApiTest extends ApiTestSupport {
         mvc.perform(delete("/api/role-rules/" + id).param("version", "1").header(HttpHeaders.AUTHORIZATION, sysops))
                 .andExpect(status().isNoContent());
         mvc.perform(get("/api/role-rules").header(HttpHeaders.AUTHORIZATION, sysops))
-                .andExpect(jsonPath("$", hasSize(10)));
+                .andExpect(jsonPath("$", hasSize(12)));
     }
 
     @Test
