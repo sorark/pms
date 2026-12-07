@@ -739,3 +739,48 @@ test('請求：経理担当が受注から下書きを作成 → 実績時間を
   await expect(page.getByTestId('print-total')).toHaveText('￥792,000')
   await expect(page.getByTestId('print-issuer')).toContainText('T1234567890123')
 })
+
+test('入金・消込：経理担当が一部入金に変更 → 請求書は一部入金・期限超過 → 残りを手数料込みで消込して入金済み', async ({
+  page,
+}) => {
+  await login(page, 'keiri', 'viewer123')
+  await nav(page).getByRole('button', { name: '业务管理' }).click()
+  await nav(page).getByRole('link', { name: '入金' }).click()
+  await expect(page.getByRole('heading', { name: '入金管理' })).toBeVisible()
+  const demo = page.getByRole('row', { name: /株式会社さくらシステムズ/ })
+  await expect(demo).toContainText('1,621,840')
+
+  // 演示の入金を 1,000,000 に変更（消込も 1,000,000、手数料なし）
+  await demo.getByRole('link', { name: '编辑' }).click()
+  await expect(page.getByRole('heading', { name: '编辑入金' })).toBeVisible()
+  await page.getByLabel('入金额', { exact: true }).fill('1000000')
+  await page.getByLabel('消込额（第 1 行）').fill('1000000')
+  await page.getByLabel('振込手数料（第 1 行）').fill('')
+  await page.getByRole('button', { name: '保存' }).click()
+  await expect(page.getByRole('heading', { name: '入金管理' })).toBeVisible()
+
+  // 請求書：一部入金・期限超過、残高 622,500
+  await page.getByRole('link', { name: /S\d{4}-0001/ }).click()
+  const card = page.getByTestId('invoice-payments')
+  await expect(card).toContainText('部分入金')
+  await expect(card).toContainText('期限超过')
+  await expect(card).toContainText('622,500')
+
+  // 残りを入金：振込手数料 660 円を差し引いて 621,840
+  await card.getByRole('link', { name: '登记入金' }).click()
+  await expect(page.getByRole('heading', { name: '登记入金' })).toBeVisible()
+  await page.getByLabel('入金额', { exact: true }).fill('621840')
+  const open = page.getByRole('region', { name: '未结清的请求书' })
+  await expect(open.getByRole('row', { name: /S\d{4}-0001/ })).toContainText('622,500')
+  await open.getByRole('button', { name: /^消込 S\d{4}-0001/ }).click()
+  await expect(page.getByLabel('消込额（第 1 行）')).toHaveValue(/^622,?500$/)
+  await page.getByLabel('消込额（第 1 行）').fill('621840')
+  await page.getByLabel('振込手数料（第 1 行）').fill('660')
+  await page.getByRole('button', { name: '保存' }).click()
+  await expect(page.getByText('共 2 条')).toBeVisible()
+
+  // 請求一覧：入金済み
+  await nav(page).getByRole('link', { name: '请求' }).click()
+  await expect(page.getByRole('heading', { name: '请求管理' })).toBeVisible()
+  await expect(page.getByRole('row', { name: /S\d{4}-0001/ })).toContainText('已入金')
+})

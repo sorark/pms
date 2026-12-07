@@ -17,7 +17,7 @@ import { MESSAGES } from '@/mocks/messages'
 import { candidates, matches, sourceLabel, type StoredRule } from '@/mocks/rule-match'
 import type { Position } from '@/types/position'
 import type { Partner, PartnerContact } from '@/types/partner'
-import { seedCompany, seedInvoices } from '@/mocks/invoice-data'
+import { applyPayments, seedCompany, seedInvoices, seedPayments } from '@/mocks/invoice-data'
 import { seedOrders } from '@/mocks/order-data'
 
 const view = { 'zh-CN': '查看', ja: '閲覧', en: 'View' }
@@ -100,6 +100,10 @@ export const system = createSystemMocks({
           code: 'invoice:issue',
           label: { 'zh-CN': '确认・取消', ja: '確定・取消', en: 'Issue / cancel' },
         },
+        {
+          code: 'payment:edit',
+          label: { 'zh-CN': '入金・消込', ja: '入金・消込', en: 'Payments / matching' },
+        },
       ],
     },
     {
@@ -148,7 +152,7 @@ export const system = createSystemMocks({
       code: 'accounting',
       name: '経理担当',
       description:
-        '社員・取引先の振込口座の参照・変更、変更申請の承認、請求書の確定・取消、自社情報（財務経理部に権限ルールで付与）',
+        '社員・取引先の振込口座の参照・変更、変更申請の承認、請求書の確定・取消、入金・消込、自社情報（財務経理部に権限ルールで付与）',
       permissions: [
         'employee:view',
         'employee:bank',
@@ -156,6 +160,7 @@ export const system = createSystemMocks({
         'invoice:view',
         'invoice:edit',
         'invoice:issue',
+        'payment:edit',
         'company:edit',
       ],
     },
@@ -691,7 +696,9 @@ function seed() {
   const { partners, contacts, partnerBankAccounts } = seedPartners(employees)
   const orders = seedOrders(depts, employees, partners)
   const employeeName = (id: string) => employees.find((e) => e.id === id)?.name ?? null
-  const invoices = seedInvoices({ partners, contacts, orders }, employeeName)
+  const seededInvoices = seedInvoices({ partners, contacts, orders }, employeeName)
+  const payments = seedPayments(seededInvoices)
+  const invoices = applyPayments(seededInvoices, payments)
   return {
     depts,
     positions,
@@ -703,6 +710,7 @@ function seed() {
     partnerBankAccounts,
     orders,
     invoices,
+    payments,
     company: seedCompany(),
   }
 }

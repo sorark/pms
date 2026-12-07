@@ -19,6 +19,7 @@ import { bankHandlers, bankNames } from '@/mocks/bank-handlers'
 import { partnerHandlers } from '@/mocks/partner-handlers'
 import { orderHandlers } from '@/mocks/order-handlers'
 import { invoiceHandlers } from '@/mocks/invoice-handlers'
+import { paymentHandlers } from '@/mocks/payment-handlers'
 
 const API = '*/api'
 
@@ -303,6 +304,7 @@ export const handlers = [
   ...partnerHandlers,
   ...orderHandlers,
   ...invoiceHandlers,
+  ...paymentHandlers,
 
   // ---------- 社員 ----------
   http.get(`${API}/employees`, async ({ request }) => {

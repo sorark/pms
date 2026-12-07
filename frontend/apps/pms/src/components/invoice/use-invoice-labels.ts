@@ -3,14 +3,18 @@ import { useLocale } from '@sorark/raku/i18n'
 import type { StatusMap } from '@sorark/raku/pro'
 import {
   INVOICE_STATUSES,
+  PAYMENT_FILTERS,
+  PAYMENT_STATUSES,
   TAX_CATEGORIES,
   type Invoice,
   type InvoiceLine,
   type InvoiceStatus,
+  type PaymentStatus,
   type TaxCategory,
 } from '@/types/invoice'
 
 const STATUS_COLORS = { draft: 'warning', issued: 'success', cancelled: 'default' } as const
+const PAYMENT_COLORS = { unpaid: 'default', partial: 'warning', paid: 'success' } as const
 
 const FIELD_KEYS = [
   'number',
@@ -30,6 +34,9 @@ const FIELD_KEYS = [
   'lines',
   'note',
   'issuedAt',
+  'paidAmount',
+  'balance',
+  'paymentStatus',
 ] as const
 
 const LINE_KEYS = [
@@ -63,6 +70,16 @@ export function useInvoiceLabels() {
       { label: t(`invoice.statuses.${k}`), color: STATUS_COLORS[k] },
     ]),
   ) as StatusMap<InvoiceStatus>
+  const paymentStatusMap = Object.fromEntries(
+    PAYMENT_STATUSES.map((k) => [
+      k,
+      { label: t(`invoice.paymentStatuses.${k}`), color: PAYMENT_COLORS[k] },
+    ]),
+  ) as StatusMap<PaymentStatus>
+  const paymentFilterOptions = PAYMENT_FILTERS.map((k) => ({
+    value: k,
+    label: t(`invoice.paymentFilters.${k}`),
+  }))
   const taxLabel = (c: TaxCategory) => t(`invoice.taxCategories.${c}`)
   const taxOptions = TAX_CATEGORIES.map((c) => ({ value: c, label: taxLabel(c) }))
   /** 精算の表示：「稼働 185h（140〜180h）」。稼働時間未入力は「稼働時間未入力」、精算なしは null */
@@ -80,5 +97,15 @@ export function useInvoiceLabels() {
     v == null
       ? ''
       : `${v.startsWith('-') ? '−' : '+'}${formatAmount(v.replace('-', ''), { currency })}`
-  return { f, lf, statusMap, taxLabel, taxOptions, settlementText, signedAmount }
+  return {
+    f,
+    lf,
+    statusMap,
+    paymentStatusMap,
+    paymentFilterOptions,
+    taxLabel,
+    taxOptions,
+    settlementText,
+    signedAmount,
+  }
 }

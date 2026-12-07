@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
-import { BanIcon, PencilIcon, PrinterIcon, StampIcon, Trash2Icon } from 'lucide-react'
+import { BanIcon, PencilIcon, PlusIcon, PrinterIcon, StampIcon, Trash2Icon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { z } from 'zod'
 import { formatDateTime, requirePermission, useAccess } from '@sorark/raku/core'
@@ -22,6 +22,7 @@ import { Card, CardContent, CardDescription, CardHeader } from '@sorark/raku/ui/
 import { Skeleton } from '@sorark/raku/ui/skeleton'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@sorark/raku/ui/tabs'
 import { InvoiceNotFound } from '@/components/invoice/invoice-not-found'
+import { PaymentState } from '@/components/invoice/payment-state'
 import { useInvoiceLabels } from '@/components/invoice/use-invoice-labels'
 import { useOrderLabels } from '@/components/order/use-order-labels'
 import { invoiceHooks, useInvoiceActions } from '@/services/invoices'
@@ -63,6 +64,7 @@ function InvoiceDetailPage() {
     <div className="space-y-4">
       <BasicInfo invoice={i} />
       <Lines invoice={i} />
+      {i.status !== 'draft' && <Payments invoice={i} />}
       <Other invoice={i} />
     </div>
   )
@@ -347,6 +349,75 @@ function Lines({ invoice: i }: { invoice: Invoice }) {
             <Amount value={i.total} currency={i.currency} />
           </dd>
         </dl>
+      </div>
+    </SectionCard>
+  )
+}
+
+/** 入金：入金済み額・残高・入金状況と消込した入金 */
+function Payments({ invoice: i }: { invoice: Invoice }) {
+  const { t } = useTranslation()
+  const { f } = useInvoiceLabels()
+  const can = useAccess()
+  const columns: DataTableColumnDef<Invoice['payments'][number]>[] = [
+    {
+      accessorKey: 'paymentDate',
+      header: t('invoice.paymentsCard.paymentDate'),
+      meta: { title: t('invoice.paymentsCard.paymentDate'), mobile: 'title' },
+      cell: ({ row }) =>
+        can('payment:edit') ? (
+          <Link
+            to="/payments/$id"
+            params={{ id: row.original.paymentId }}
+            className="text-primary hover:underline"
+          >
+            {row.original.paymentDate}
+          </Link>
+        ) : (
+          row.original.paymentDate
+        ),
+    },
+    {
+      accessorKey: 'amount',
+      header: t('invoice.paymentsCard.amount'),
+      meta: { title: t('invoice.paymentsCard.amount'), align: 'right' },
+      cell: ({ row }) => <Amount value={row.original.amount} currency={i.currency} />,
+    },
+    {
+      accessorKey: 'fee',
+      header: t('invoice.paymentsCard.fee'),
+      meta: { title: t('invoice.paymentsCard.fee'), align: 'right' },
+      cell: ({ row }) => <Amount value={row.original.fee} currency={i.currency} />,
+    },
+  ]
+  return (
+    <SectionCard title={t('invoice.paymentsCard.title')} testId="invoice-payments">
+      <div className="space-y-4">
+        <Descriptions
+          columns={3}
+          items={[
+            { label: f.paymentStatus, value: <PaymentState invoice={i} /> },
+            { label: f.paidAmount, value: <Amount value={i.paidAmount} currency={i.currency} /> },
+            {
+              label: f.balance,
+              value: <Amount value={i.balance} currency={i.currency} className="font-semibold" />,
+            },
+          ]}
+        />
+        <DataTable
+          columns={columns}
+          data={i.payments}
+          rowKey="paymentId"
+          emptyText={t('invoice.paymentsCard.empty')}
+        />
+        {i.status === 'issued' && i.paymentStatus !== 'paid' && can('payment:edit') && (
+          <Button asChild variant="outline" size="sm">
+            <Link to="/payments/new" search={{ partnerId: i.partnerId }}>
+              <PlusIcon />
+              {t('payment.create')}
+            </Link>
+          </Button>
+        )}
       </div>
     </SectionCard>
   )

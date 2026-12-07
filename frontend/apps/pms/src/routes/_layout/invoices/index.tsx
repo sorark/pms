@@ -20,10 +20,11 @@ import {
 } from '@sorark/raku/pro'
 import { Button } from '@sorark/raku/ui/button'
 import { monthOptions } from '@/components/invoice/form-values'
+import { PaymentState } from '@/components/invoice/payment-state'
 import { useInvoiceLabels } from '@/components/invoice/use-invoice-labels'
 import { invoiceHooks } from '@/services/invoices'
 import { customerRemoteOptions } from '@/services/partners'
-import { INVOICE_STATUSES, MONTH_PATTERN, type Invoice } from '@/types/invoice'
+import { INVOICE_STATUSES, MONTH_PATTERN, PAYMENT_FILTERS, type Invoice } from '@/types/invoice'
 import { zodMsg } from '@sorark/raku/i18n'
 
 /** URL 上的查询参数：刷新/分享链接可还原列表状态 */
@@ -34,6 +35,7 @@ const searchSchema = z.object({
   month: z.string().regex(MONTH_PATTERN).optional().catch(undefined),
   partnerId: z.string().optional().catch(undefined),
   status: z.enum(INVOICE_STATUSES).optional().catch(undefined),
+  payment: z.enum(PAYMENT_FILTERS).optional().catch(undefined),
   sort: z.string().optional().catch(undefined),
 })
 type InvoiceSearch = z.infer<typeof searchSchema>
@@ -64,7 +66,7 @@ function InvoicesPage() {
   const [choosing, setChoosing] = useState(false)
 
   const { data, isFetching } = invoiceHooks.useList({ page, pageSize, sort, ...filters })
-  const { f, statusMap } = useInvoiceLabels()
+  const { f, statusMap, paymentFilterOptions } = useInvoiceLabels()
 
   const setSearch = (patch: Partial<InvoiceSearch>) =>
     navigate({ search: (prev) => ({ ...prev, ...patch }), replace: true })
@@ -116,6 +118,24 @@ function InvoicesPage() {
       cell: ({ row }) => <EnumTag value={row.original.status} map={statusMap} />,
     },
     {
+      id: 'payment',
+      meta: { title: f.paymentStatus },
+      header: f.paymentStatus,
+      cell: ({ row }) => <PaymentState invoice={row.original} />,
+    },
+    {
+      id: 'balance',
+      meta: { title: f.balance, align: 'right', mobile: 'hidden' },
+      header: f.balance,
+      enableSorting: false,
+      cell: ({ row }) =>
+        row.original.paymentStatus ? (
+          <Amount value={row.original.balance} currency={row.original.currency} />
+        ) : (
+          '-'
+        ),
+    },
+    {
       accessorKey: 'updatedAt',
       meta: { title: t('common.lastUpdated'), mobile: 'hidden' },
       header: ({ column }) => (
@@ -160,6 +180,12 @@ function InvoicesPage() {
             options: monthOptions(filters.month),
           },
           { name: 'status', label: f.status, type: 'select', options: mapToOptions(statusMap) },
+          {
+            name: 'payment',
+            label: f.paymentStatus,
+            type: 'select',
+            options: paymentFilterOptions,
+          },
           { name: 'partnerId', label: f.partner, type: 'combobox', remote: customerRemoteOptions },
         ]}
         values={filters}
