@@ -1,0 +1,372 @@
+import { createFileRoute, Link } from '@tanstack/react-router'
+import type { ReactNode } from 'react'
+import { BanIcon, PencilIcon, PrinterIcon, StampIcon, Trash2Icon } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
+import { z } from 'zod'
+import { formatDateTime, requirePermission, useAccess } from '@sorark/raku/core'
+import {
+  Amount,
+  ConfirmButton,
+  DataTable,
+  Descriptions,
+  EnumTag,
+  PageContainer,
+  SectionTitle,
+  UpdatedInfo,
+  type DataTableColumnDef,
+  type DescriptionItem,
+} from '@sorark/raku/pro'
+import { ChangeHistory, SYSTEM_PERMISSIONS, type ChangeLabels } from '@sorark/raku/system'
+import { Button } from '@sorark/raku/ui/button'
+import { Card, CardContent, CardDescription, CardHeader } from '@sorark/raku/ui/card'
+import { Skeleton } from '@sorark/raku/ui/skeleton'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@sorark/raku/ui/tabs'
+import { InvoiceNotFound } from '@/components/invoice/invoice-not-found'
+import { useInvoiceLabels } from '@/components/invoice/use-invoice-labels'
+import { useOrderLabels } from '@/components/order/use-order-labels'
+import { invoiceHooks, useInvoiceActions } from '@/services/invoices'
+import type { Invoice, InvoiceLine, InvoiceStatus, TaxCategory } from '@/types/invoice'
+
+const TABS = ['basic', 'history'] as const
+
+const searchSchema = z.object({
+  tab: z.enum(TABS).optional().catch(undefined),
+})
+
+export const Route = createFileRoute('/_layout/invoices/$id/')({
+  validateSearch: (search: Record<string, unknown>) => searchSchema.parse(search),
+  beforeLoad: requirePermission('invoice:view'),
+  component: InvoiceDetailPage,
+})
+
+/** 請求番号（下書きは「確定時に採番」） */
+const numberOf = (i: Invoice, draft: string) => i.number ?? draft
+
+function InvoiceDetailPage() {
+  const { t } = useTranslation()
+  const { id } = Route.useParams()
+  const { tab = 'basic' } = Route.useSearch()
+  const navigate = Route.useNavigate()
+  const { data: invoice, isPending } = invoiceHooks.useDetail(id)
+  const remove = invoiceHooks.useRemove()
+  const { issue, cancel } = useInvoiceActions()
+  const can = useAccess()
+  const canViewHistory = can(SYSTEM_PERMISSIONS.auditView)
+  const activeTab = tab === 'history' && !canViewHistory ? 'basic' : tab
+
+  if (!invoice) {
+    return isPending ? <Skeleton className="h-96" /> : <InvoiceNotFound />
+  }
+  const i = invoice
+  const draft = i.status === 'draft'
+  const basic = (
+    <div className="space-y-4">
+      <BasicInfo invoice={i} />
+      <Lines invoice={i} />
+      <Other invoice={i} />
+    </div>
+  )
+
+  return (
+    <PageContainer
+      title={i.title}
+      back="/invoices"
+      description={`${numberOf(i, t('invoice.draftNumber'))} · ${i.partner?.name ?? '-'}`}
+      extra={
+        <>
+          <Button asChild variant="outline">
+            <a href={`/print/invoices/${i.id}`} target="_blank" rel="noreferrer">
+              <PrinterIcon />
+              {t('invoice.printButton')}
+            </a>
+          </Button>
+          {draft && can('invoice:edit') && (
+            <>
+              <ConfirmButton
+                variant="outline"
+                danger
+                title={t('invoice.deleteConfirm', { name: i.title })}
+                onConfirm={async () => {
+                  await remove.mutateAsync(i)
+                  await navigate({ to: '/invoices' })
+                }}
+              >
+                <Trash2Icon className="text-destructive" />
+                {t('common.delete')}
+              </ConfirmButton>
+              <Button asChild variant="outline">
+                <Link to="/invoices/$id/edit" params={{ id }}>
+                  <PencilIcon />
+                  {t('common.edit')}
+                </Link>
+              </Button>
+            </>
+          )}
+          {draft && can('invoice:issue') && (
+            <ConfirmButton
+              title={t('invoice.issueConfirm', { name: i.title })}
+              onConfirm={() => issue.mutateAsync(i)}
+            >
+              <StampIcon />
+              {t('invoice.issue')}
+            </ConfirmButton>
+          )}
+          {i.status === 'issued' && can('invoice:issue') && (
+            <ConfirmButton
+              variant="outline"
+              danger
+              title={t('invoice.cancelConfirm', { name: i.number ?? i.title })}
+              onConfirm={() => cancel.mutateAsync(i)}
+            >
+              <BanIcon className="text-destructive" />
+              {t('invoice.cancel')}
+            </ConfirmButton>
+          )}
+        </>
+      }
+    >
+      {canViewHistory ? (
+        <Tabs
+          value={activeTab}
+          onValueChange={(v) =>
+            navigate({
+              search: { tab: v === 'basic' ? undefined : (v as 'history') },
+              replace: true,
+            })
+          }
+        >
+          <TabsList>
+            <TabsTrigger value="basic">{t('invoice.tabs.basic')}</TabsTrigger>
+            <TabsTrigger value="history">{t('system.audit.history')}</TabsTrigger>
+          </TabsList>
+          <TabsContent value="basic">{basic}</TabsContent>
+          <TabsContent value="history">
+            <History invoice={i} />
+          </TabsContent>
+        </Tabs>
+      ) : (
+        basic
+      )}
+    </PageContainer>
+  )
+}
+
+function SectionCard({
+  title,
+  description,
+  children,
+  testId,
+}: {
+  title: string
+  description?: ReactNode
+  children: ReactNode
+  testId?: string
+}) {
+  return (
+    <Card className="gap-4" data-testid={testId}>
+      <CardHeader className="space-y-1.5">
+        <SectionTitle as="h2" className="text-base">
+          {title}
+        </SectionTitle>
+        {description && <CardDescription>{description}</CardDescription>}
+      </CardHeader>
+      <CardContent>{children}</CardContent>
+    </Card>
+  )
+}
+
+function BasicInfo({ invoice: i }: { invoice: Invoice }) {
+  const { t } = useTranslation()
+  const { f, statusMap } = useInvoiceLabels()
+  const items: DescriptionItem[] = [
+    { label: f.number, value: numberOf(i, t('invoice.draftNumber')) },
+    { label: f.status, value: <EnumTag value={i.status} map={statusMap} /> },
+    {
+      label: f.partner,
+      value: i.partner ? (
+        <Link
+          to="/partners/$id"
+          params={{ id: i.partnerId }}
+          className="text-primary hover:underline"
+        >
+          {i.partner.name}
+        </Link>
+      ) : (
+        '-'
+      ),
+    },
+    { label: f.contact, value: i.billTo.contact ?? '-' },
+    {
+      label: f.order,
+      value:
+        i.orderId && i.order ? (
+          <Link
+            to="/orders/$id"
+            params={{ id: i.orderId }}
+            className="text-primary hover:underline"
+          >
+            {i.order.number} {i.order.title}
+          </Link>
+        ) : (
+          '-'
+        ),
+    },
+    { label: f.customerOrderNo, value: i.customerOrderNo ?? '-' },
+    { label: f.billingMonth, value: i.billingMonth },
+    { label: f.invoiceDate, value: i.invoiceDate },
+    { label: f.dueDate, value: i.dueDate },
+    {
+      label: f.total,
+      value: <Amount value={i.total} currency={i.currency} className="text-lg font-semibold" />,
+    },
+  ]
+  return (
+    <SectionCard title={t('invoice.sections.basic')}>
+      <Descriptions items={items} columns={2} />
+    </SectionCard>
+  )
+}
+
+/** 明細と合計：金額・精算額・消費税は后台で計算した値 */
+function Lines({ invoice: i }: { invoice: Invoice }) {
+  const { t } = useTranslation()
+  const { f, lf, taxLabel, settlementText, signedAmount } = useInvoiceLabels()
+  const { unitLabel } = useOrderLabels()
+  const columns: DataTableColumnDef<InvoiceLine>[] = [
+    {
+      accessorKey: 'item',
+      header: lf.item,
+      meta: { title: lf.item, mobile: 'title' },
+      cell: ({ row }) => (
+        <span>
+          {row.original.item}
+          {row.original.note && (
+            <span className="block text-xs text-muted-foreground">{row.original.note}</span>
+          )}
+        </span>
+      ),
+    },
+    {
+      accessorKey: 'unitPrice',
+      header: lf.unitPrice,
+      meta: { title: lf.unitPrice, align: 'right' },
+      cell: ({ row }) => (
+        <span className="whitespace-nowrap">
+          <Amount value={row.original.unitPrice} currency={i.currency} />
+          <span className="text-xs text-muted-foreground"> / {unitLabel(row.original.unit)}</span>
+        </span>
+      ),
+    },
+    {
+      accessorKey: 'quantity',
+      header: lf.quantity,
+      meta: { title: lf.quantity, align: 'right' },
+    },
+    {
+      accessorKey: 'amount',
+      header: lf.amount,
+      meta: { title: lf.amount, align: 'right' },
+      cell: ({ row }) => <Amount value={row.original.amount} currency={i.currency} />,
+    },
+    {
+      id: 'settlement',
+      header: lf.settlement,
+      meta: { title: lf.settlement },
+      cell: ({ row }) => {
+        const text = settlementText(row.original)
+        if (!text) return '-'
+        return (
+          <span className="whitespace-nowrap">
+            {text}
+            {row.original.settlementAmount != null &&
+              Number(row.original.settlementAmount) !== 0 && (
+                <span className="block text-xs">
+                  {signedAmount(row.original.settlementAmount, i.currency)}
+                </span>
+              )}
+          </span>
+        )
+      },
+    },
+    {
+      accessorKey: 'taxCategory',
+      header: lf.taxCategory,
+      meta: { title: lf.taxCategory },
+      cell: ({ row }) => taxLabel(row.original.taxCategory),
+    },
+  ]
+  const taxRowLabel = (c: TaxCategory, rate: number) =>
+    c === 'exempt' ? t('invoice.exemptRow') : t('invoice.taxRow', { rate })
+  return (
+    <SectionCard title={t('invoice.sections.lines')} testId="invoice-lines">
+      <DataTable columns={columns} data={i.lines} />
+      <dl
+        className="mt-4 ml-auto grid w-full max-w-sm grid-cols-[1fr_auto] gap-x-6 gap-y-1 text-sm"
+        data-testid="invoice-totals"
+      >
+        <dt className="text-muted-foreground">{f.subtotal}</dt>
+        <dd className="text-right tabular-nums">
+          <Amount value={i.subtotal} currency={i.currency} />
+        </dd>
+        {i.taxes.map((x) => (
+          <div key={x.taxCategory} className="contents">
+            <dt className="text-muted-foreground">
+              {f.tax}（{taxRowLabel(x.taxCategory, x.rate)}{' '}
+              <Amount value={x.base} currency={i.currency} />）
+            </dt>
+            <dd className="text-right tabular-nums">
+              <Amount value={x.tax} currency={i.currency} />
+            </dd>
+          </div>
+        ))}
+        <dt className="border-t pt-1 font-medium">{f.total}</dt>
+        <dd className="border-t pt-1 text-right text-base font-semibold tabular-nums">
+          <Amount value={i.total} currency={i.currency} />
+        </dd>
+      </dl>
+    </SectionCard>
+  )
+}
+
+function Other({ invoice: i }: { invoice: Invoice }) {
+  const { t } = useTranslation()
+  const { f } = useInvoiceLabels()
+  const items: DescriptionItem[] = [
+    { label: f.note, value: <span className="whitespace-pre-wrap">{i.note ?? '-'}</span>, span: 2 },
+    {
+      label: f.issuedAt,
+      value: i.issuedAt
+        ? `${formatDateTime(i.issuedAt)}${i.issuedByName ? ` ${i.issuedByName}` : ''}`
+        : '-',
+    },
+    {
+      label: t('common.lastUpdated'),
+      value: <UpdatedInfo at={i.updatedAt} by={i.updatedByName} />,
+    },
+  ]
+  return (
+    <SectionCard title={t('invoice.sections.other')}>
+      <Descriptions items={items} columns={2} />
+    </SectionCard>
+  )
+}
+
+/** 修改历史：字段名・状態の表示を現在の言語に */
+function History({ invoice }: { invoice: Invoice }) {
+  const { f, statusMap } = useInvoiceLabels()
+  const labels: ChangeLabels = {
+    fields: { ...f, partnerId: f.partner, contactId: f.contact, orderId: f.order },
+    value: (field, value) => {
+      if (field === 'status' && typeof value === 'string')
+        return statusMap[value.toLowerCase() as InvoiceStatus]?.label as string | undefined
+      return undefined
+    },
+  }
+  return (
+    <Card>
+      <CardContent>
+        <ChangeHistory entityType="invoice" entityId={invoice.id} labels={labels} />
+      </CardContent>
+    </Card>
+  )
+}

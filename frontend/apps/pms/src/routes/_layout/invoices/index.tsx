@@ -1,0 +1,202 @@
+import { createFileRoute, Link } from '@tanstack/react-router'
+import type { SortingState } from '@tanstack/react-table'
+import { FilePlus2Icon, PlusIcon } from 'lucide-react'
+import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { z } from 'zod'
+import { requirePermission } from '@sorark/raku/core'
+import {
+  Access,
+  Amount,
+  DataTable,
+  DataTableColumnHeader,
+  EnumTag,
+  mapToOptions,
+  ModalForm,
+  PageContainer,
+  SearchForm,
+  UpdatedInfo,
+  type DataTableColumnDef,
+} from '@sorark/raku/pro'
+import { Button } from '@sorark/raku/ui/button'
+import { monthOptions } from '@/components/invoice/form-values'
+import { useInvoiceLabels } from '@/components/invoice/use-invoice-labels'
+import { invoiceHooks } from '@/services/invoices'
+import { customerRemoteOptions } from '@/services/partners'
+import { INVOICE_STATUSES, MONTH_PATTERN, type Invoice } from '@/types/invoice'
+import { zodMsg } from '@sorark/raku/i18n'
+
+/** URL 上的查询参数：刷新/分享链接可还原列表状态 */
+const searchSchema = z.object({
+  page: z.coerce.number().int().positive().optional().catch(undefined),
+  pageSize: z.coerce.number().int().positive().max(100).optional().catch(undefined),
+  keyword: z.string().optional().catch(undefined),
+  month: z.string().regex(MONTH_PATTERN).optional().catch(undefined),
+  partnerId: z.string().optional().catch(undefined),
+  status: z.enum(INVOICE_STATUSES).optional().catch(undefined),
+  sort: z.string().optional().catch(undefined),
+})
+type InvoiceSearch = z.infer<typeof searchSchema>
+
+export const Route = createFileRoute('/_layout/invoices/')({
+  validateSearch: (search: Record<string, unknown>): InvoiceSearch => searchSchema.parse(search),
+  beforeLoad: requirePermission('invoice:view'),
+  component: InvoicesPage,
+})
+
+const EMPTY: Invoice[] = []
+
+const toSorting = (sort?: string): SortingState => {
+  const [id, dir] = (sort ?? 'billingMonth.desc').split('.')
+  return [{ id, desc: dir === 'desc' }]
+}
+
+const choosePartnerSchema = z.object({
+  partnerId: z.string().min(1, zodMsg('validation.required')),
+})
+
+/** 請求一览。新建、详细、编辑为独立页面 */
+function InvoicesPage() {
+  const { t } = useTranslation()
+  const search = Route.useSearch()
+  const navigate = Route.useNavigate()
+  const { page = 1, pageSize = 10, sort, ...filters } = search
+  const [choosing, setChoosing] = useState(false)
+
+  const { data, isFetching } = invoiceHooks.useList({ page, pageSize, sort, ...filters })
+  const { f, statusMap } = useInvoiceLabels()
+
+  const setSearch = (patch: Partial<InvoiceSearch>) =>
+    navigate({ search: (prev) => ({ ...prev, ...patch }), replace: true })
+
+  const columns: DataTableColumnDef<Invoice>[] = [
+    {
+      accessorKey: 'number',
+      meta: { title: f.number, width: 120, mobile: 'hidden' },
+      header: ({ column }) => <DataTableColumnHeader column={column} title={f.number} />,
+      cell: ({ row }) => row.original.number ?? <span className="text-muted-foreground">-</span>,
+    },
+    {
+      accessorKey: 'title',
+      meta: { title: f.title, mobile: 'title' },
+      header: f.title,
+      enableSorting: false,
+      cell: ({ row }) => (
+        <Link to="/invoices/$id" params={{ id: row.original.id }} className="group block">
+          <span className="font-medium text-primary group-hover:underline">
+            {row.original.title}
+          </span>
+          <span className="block text-xs text-muted-foreground">
+            {row.original.partner?.name ?? '-'}
+          </span>
+        </Link>
+      ),
+    },
+    {
+      accessorKey: 'billingMonth',
+      meta: { title: f.billingMonth },
+      header: ({ column }) => <DataTableColumnHeader column={column} title={f.billingMonth} />,
+    },
+    {
+      accessorKey: 'dueDate',
+      meta: { title: f.dueDate, mobile: 'hidden' },
+      header: ({ column }) => <DataTableColumnHeader column={column} title={f.dueDate} />,
+    },
+    {
+      accessorKey: 'total',
+      meta: { title: f.total, align: 'right' },
+      header: ({ column }) => <DataTableColumnHeader column={column} title={f.total} />,
+      cell: ({ row }) => <Amount value={row.original.total} currency={row.original.currency} />,
+    },
+    {
+      accessorKey: 'status',
+      meta: { title: f.status },
+      header: f.status,
+      enableSorting: false,
+      cell: ({ row }) => <EnumTag value={row.original.status} map={statusMap} />,
+    },
+    {
+      accessorKey: 'updatedAt',
+      meta: { title: t('common.lastUpdated'), mobile: 'hidden' },
+      header: ({ column }) => (
+        <DataTableColumnHeader column={column} title={t('common.lastUpdated')} />
+      ),
+      cell: ({ row }) => (
+        <UpdatedInfo at={row.original.updatedAt} by={row.original.updatedByName} />
+      ),
+    },
+  ]
+
+  return (
+    <PageContainer
+      title={t('invoice.title')}
+      description={t('invoice.description')}
+      extra={
+        <Access permission="invoice:edit">
+          <Button variant="outline" onClick={() => setChoosing(true)}>
+            <PlusIcon />
+            {t('invoice.create')}
+          </Button>
+          <Button asChild>
+            <Link to="/invoices/generate">
+              <FilePlus2Icon />
+              {t('invoice.createFromOrders')}
+            </Link>
+          </Button>
+        </Access>
+      }
+    >
+      <SearchForm
+        fields={[
+          {
+            name: 'keyword',
+            label: t('invoice.keyword'),
+            placeholder: t('invoice.keywordPlaceholder'),
+          },
+          {
+            name: 'month',
+            label: f.billingMonth,
+            type: 'select',
+            options: monthOptions(filters.month),
+          },
+          { name: 'status', label: f.status, type: 'select', options: mapToOptions(statusMap) },
+          { name: 'partnerId', label: f.partner, type: 'combobox', remote: customerRemoteOptions },
+        ]}
+        values={filters}
+        onSearch={(v) => setSearch({ ...(v as Partial<InvoiceSearch>), page: undefined })}
+      />
+
+      <DataTable
+        columns={columns}
+        data={data?.list ?? EMPTY}
+        loading={isFetching}
+        total={data?.total ?? 0}
+        pagination={{ page, pageSize }}
+        onPaginationChange={(p) => setSearch({ page: p.page, pageSize: p.pageSize })}
+        sorting={toSorting(sort)}
+        onSortingChange={(s) =>
+          setSearch({
+            sort: s[0] ? `${s[0].id}.${s[0].desc ? 'desc' : 'asc'}` : undefined,
+            page: undefined,
+          })
+        }
+      />
+
+      <ModalForm
+        open={choosing}
+        onOpenChange={setChoosing}
+        title={t('invoice.choosePartner.title')}
+        description={t('invoice.choosePartner.description')}
+        schema={choosePartnerSchema}
+        defaultValues={{ partnerId: '' }}
+        submitText={t('invoice.choosePartner.next')}
+        fields={[
+          { name: 'partnerId', label: f.partner, type: 'combobox', remote: customerRemoteOptions },
+        ]}
+        onSubmit={async ({ partnerId }) => {
+          await navigate({ to: '/invoices/new', search: { partnerId } })
+        }}
+      />
+    </PageContainer>
+  )
+}

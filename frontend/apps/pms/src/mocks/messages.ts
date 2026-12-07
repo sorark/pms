@@ -1,5 +1,80 @@
 /** 本系统接口的本地化错误信息（与后台 messages*.properties 一致；框架接口的错误由 @sorark/raku/mocks 提供） */
 export const MESSAGES = {
+  invoiceNotFound: {
+    'zh-CN': '请求书不存在',
+    ja: '請求書が存在しません',
+    en: 'The invoice does not exist',
+  },
+  invoiceNotDraft: {
+    'zh-CN': '只有草稿状态的请求书可以修改或删除',
+    ja: '変更・削除できるのは下書きの請求書だけです',
+    en: 'Only draft invoices can be changed or deleted',
+  },
+  invoiceNotIssued: {
+    'zh-CN': '只有已确认的请求书可以取消',
+    ja: '取消できるのは確定した請求書だけです',
+    en: 'Only issued invoices can be cancelled',
+  },
+  invoiceQuantityZero: {
+    'zh-CN': '第 {0} 行的数量为 0，请输入数量后再确认',
+    ja: '{0} 行目の数量が 0 です。数量を入力してから確定してください',
+    en: 'Line {0} has a quantity of 0. Enter the quantity before issuing',
+  },
+  invoiceHoursRequired: {
+    'zh-CN': '请输入第 {0} 行的稼働時間后再确认',
+    ja: '{0} 行目の稼働時間を入力してから確定してください',
+    en: 'Enter the working hours of line {0} before issuing',
+  },
+  contactNotFound: {
+    'zh-CN': '担当者不存在',
+    ja: '担当者が存在しません',
+    en: 'The contact does not exist',
+  },
+  invoiceOrderPartner: {
+    'zh-CN': '请选择同一顾客的受注',
+    ja: '同じ顧客の受注を選択してください',
+    en: 'Select an order of the same customer',
+  },
+  invoiceOrderStatus: {
+    'zh-CN': '只有状态为「受注」「完了」的受注可以做成请求书',
+    ja: '請求書を作成できるのは状態が「受注」「完了」の受注だけです',
+    en: 'Invoices can only be created for orders whose status is "Ordered" or "Completed"',
+  },
+  invoiceCurrency: {
+    'zh-CN': '币种必须与受注相同',
+    ja: '通貨は受注と同じにしてください',
+    en: 'The currency must be the same as the order',
+  },
+  invoiceDueBeforeDate: {
+    'zh-CN': '支付期限应在请求日当天或之后',
+    ja: '支払期限は請求日以降の日付を入力してください',
+    en: 'The due date must be on or after the invoice date',
+  },
+  invoiceOrderLineNotFound: {
+    'zh-CN': '请选择受注的明细',
+    ja: '受注の明細を選択してください',
+    en: 'Select a line item of the order',
+  },
+  invoiceLineDuplicated: {
+    'zh-CN': '同一受注明细被选择了多次',
+    ja: '同じ受注明細が複数の行で選択されています',
+    en: 'The same order line item is selected more than once',
+  },
+  invoiceLineInvoiced: {
+    'zh-CN': '该受注明细 {0} 已经请求过',
+    ja: 'この受注明細は {0} 分を請求済みです',
+    en: 'This order line item has already been invoiced for {0}',
+  },
+  orderHasInvoices: {
+    'zh-CN': '该受注已有请求书，不能删除',
+    ja: '請求書があるため削除できません',
+    en: 'This order has invoices and cannot be deleted',
+  },
+  partnerHasInvoices: {
+    'zh-CN': '该取引先已有请求书，不能删除。请将状态改为「停止交易」',
+    ja: '請求書があるため削除できません。状態を「取引停止」にしてください',
+    en: 'This business partner has invoices and cannot be deleted. Set the status to suspended instead',
+  },
   required: { 'zh-CN': '必填', ja: '必須項目です', en: 'Required' },
   fileNotFound: { 'zh-CN': '文件不存在', ja: 'ファイルが存在しません', en: 'File not found' },
   orderNotFound: {

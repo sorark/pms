@@ -26,6 +26,14 @@ public class PmsPermissions implements PermissionProvider {
     public static final String ORDER_VIEW = "order:view";
     public static final String ORDER_EDIT = "order:edit";
 
+    public static final String INVOICE_VIEW = "invoice:view";
+    /** 請求書（下書き）の作成・編集・削除 */
+    public static final String INVOICE_EDIT = "invoice:edit";
+    /** 請求書の確定（発行）・取消 */
+    public static final String INVOICE_ISSUE = "invoice:issue";
+    /** 自社情報（請求書の発行者情報）の変更 */
+    public static final String COMPANY_EDIT = "company:edit";
+
     @Override
     public List<PermissionGroup> permissionGroups() {
         return List.of(
@@ -46,6 +54,13 @@ public class PmsPermissions implements PermissionProvider {
                         "permission.order",
                         item(ORDER_VIEW, "permission.view"),
                         item(ORDER_EDIT, "permission.edit")),
+                PermissionGroup.of(
+                        "invoice",
+                        "permission.invoice",
+                        item(INVOICE_VIEW, "permission.view"),
+                        item(INVOICE_EDIT, "permission.edit"),
+                        item(INVOICE_ISSUE, "permission.invoiceIssue")),
+                PermissionGroup.of("company", "permission.company", item(COMPANY_EDIT, "permission.edit")),
                 // 部署、役職的一览登录即可查看（社員画面的选项也要用），只控制维护
                 PermissionGroup.of("dept", "permission.dept", item(DEPT_EDIT, "permission.edit")),
                 PermissionGroup.of("position", "permission.position", item(POSITION_EDIT, "permission.edit")));

@@ -1,0 +1,114 @@
+package com.sorark.pms.company;
+
+import com.sorark.raku.system.audit.AuditableEntity;
+import com.sorark.raku.system.audit.Audited;
+import jakarta.persistence.CollectionTable;
+import jakarta.persistence.Column;
+import jakarta.persistence.ElementCollection;
+import jakarta.persistence.Entity;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.OrderColumn;
+import jakarta.persistence.Table;
+import jakarta.persistence.Version;
+import java.util.ArrayList;
+import java.util.List;
+
+/** 自社情報（一行のみ、ID は 1）。請求書の発行者として記載する。 */
+@Entity
+@Audited("company")
+@Table(name = "company_profile")
+public class CompanyProfile extends AuditableEntity {
+
+    public static final int ID = 1;
+
+    @Id
+    private Integer id;
+
+    @Version
+    private long version;
+
+    @Column(nullable = false, length = 200)
+    private String name;
+
+    @Column(length = 14)
+    private String invoiceNumber;
+
+    @Column(length = 8)
+    private String postalCode;
+
+    @Column(length = 300)
+    private String address;
+
+    @Column(length = 20)
+    private String phone;
+
+    @ElementCollection
+    @CollectionTable(name = "company_bank_account", joinColumns = @JoinColumn(name = "company_id"))
+    @OrderColumn(name = "sort_order")
+    private List<CompanyBankAccount> bankAccounts = new ArrayList<>();
+
+    protected CompanyProfile() {}
+
+    public CompanyProfile(
+            String name,
+            String invoiceNumber,
+            String postalCode,
+            String address,
+            String phone,
+            List<CompanyBankAccount> bankAccounts) {
+        this.id = ID;
+        update(name, invoiceNumber, postalCode, address, phone, bankAccounts);
+    }
+
+    public void update(
+            String name,
+            String invoiceNumber,
+            String postalCode,
+            String address,
+            String phone,
+            List<CompanyBankAccount> bankAccounts) {
+        this.name = name;
+        this.invoiceNumber = invoiceNumber;
+        this.postalCode = postalCode;
+        this.address = address;
+        this.phone = phone;
+        // 変わらない集合は置き換えない（修改历史を増やさない）
+        if (!this.bankAccounts.equals(bankAccounts)) {
+            this.bankAccounts.clear();
+            this.bankAccounts.addAll(bankAccounts);
+        }
+    }
+
+    public Integer getId() {
+        return id;
+    }
+
+    public long getVersion() {
+        return version;
+    }
+
+    public String getName() {
+        return name;
+    }
+
+    public String getInvoiceNumber() {
+        return invoiceNumber;
+    }
+
+    public String getPostalCode() {
+        return postalCode;
+    }
+
+    public String getAddress() {
+        return address;
+    }
+
+    public String getPhone() {
+        return phone;
+    }
+
+    public List<CompanyBankAccount> getBankAccounts() {
+        return List.copyOf(bankAccounts);
+    }
+}

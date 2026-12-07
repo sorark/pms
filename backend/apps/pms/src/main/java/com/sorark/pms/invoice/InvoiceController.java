@@ -1,0 +1,110 @@
+package com.sorark.pms.invoice;
+
+import com.sorark.pms.invoice.InvoiceDtos.CandidateResponse;
+import com.sorark.pms.invoice.InvoiceDtos.GenerateRequest;
+import com.sorark.pms.invoice.InvoiceDtos.InvoiceActionRequest;
+import com.sorark.pms.invoice.InvoiceDtos.InvoiceQuery;
+import com.sorark.pms.invoice.InvoiceDtos.InvoiceRequest;
+import com.sorark.pms.invoice.InvoiceDtos.InvoiceResponse;
+import com.sorark.pms.invoice.InvoiceDtos.OrderBillingResponse;
+import com.sorark.raku.core.api.PageResult;
+import com.sorark.raku.system.audit.AuditLog;
+import jakarta.validation.Valid;
+import java.util.List;
+import java.util.UUID;
+import org.springdoc.core.annotations.ParameterObject;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
+
+/** 請求書（参照 invoice:view、下書きの作成・編集・削除 invoice:edit、確定・取消 invoice:issue）。 */
+@RestController
+@RequestMapping("/api/invoices")
+public class InvoiceController {
+
+    private final InvoiceService service;
+
+    public InvoiceController(InvoiceService service) {
+        this.service = service;
+    }
+
+    @GetMapping
+    @PreAuthorize("hasAuthority('invoice:view')")
+    public PageResult<InvoiceResponse> list(@ParameterObject InvoiceQuery query) {
+        return service.list(query);
+    }
+
+    @GetMapping("/{id}")
+    @PreAuthorize("hasAuthority('invoice:view')")
+    public InvoiceResponse get(@PathVariable UUID id) {
+        return service.get(id);
+    }
+
+    @PostMapping
+    @ResponseStatus(HttpStatus.CREATED)
+    @PreAuthorize("hasAuthority('invoice:edit')")
+    @AuditLog(value = "invoice.create", target = "invoice")
+    public InvoiceResponse create(@Valid @RequestBody InvoiceRequest request) {
+        return service.create(request);
+    }
+
+    @PutMapping("/{id}")
+    @PreAuthorize("hasAuthority('invoice:edit')")
+    @AuditLog(value = "invoice.update", target = "invoice")
+    public InvoiceResponse update(@PathVariable UUID id, @Valid @RequestBody InvoiceRequest request) {
+        return service.update(id, request);
+    }
+
+    @DeleteMapping("/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @PreAuthorize("hasAuthority('invoice:edit')")
+    @AuditLog(value = "invoice.delete", target = "invoice")
+    public void delete(@PathVariable UUID id, @RequestParam long version) {
+        service.delete(id, version);
+    }
+
+    @PostMapping("/{id}/issue")
+    @PreAuthorize("hasAuthority('invoice:issue')")
+    @AuditLog(value = "invoice.issue", target = "invoice")
+    public InvoiceResponse issue(@PathVariable UUID id, @Valid @RequestBody InvoiceActionRequest request) {
+        return service.issue(id, request.version());
+    }
+
+    @PostMapping("/{id}/cancel")
+    @PreAuthorize("hasAuthority('invoice:issue')")
+    @AuditLog(value = "invoice.cancel", target = "invoice")
+    public InvoiceResponse cancel(@PathVariable UUID id, @Valid @RequestBody InvoiceActionRequest request) {
+        return service.cancel(id, request.version());
+    }
+
+    /** 受注から一括作成の候補（month は yyyy-MM） */
+    @GetMapping("/candidates")
+    @PreAuthorize("hasAuthority('invoice:edit')")
+    public List<CandidateResponse> candidates(@RequestParam String month) {
+        return service.candidates(month);
+    }
+
+    @PostMapping("/generate")
+    @ResponseStatus(HttpStatus.CREATED)
+    @PreAuthorize("hasAuthority('invoice:edit')")
+    @AuditLog(value = "invoice.generate", target = "invoice")
+    public List<InvoiceResponse> generate(@Valid @RequestBody GenerateRequest request) {
+        return service.generate(request);
+    }
+
+    /** 受注の請求状況 */
+    @GetMapping("/order-billing")
+    @PreAuthorize("hasAuthority('invoice:view')")
+    public OrderBillingResponse orderBilling(@RequestParam UUID orderId) {
+        return service.orderBilling(orderId);
+    }
+}
