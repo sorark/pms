@@ -416,11 +416,12 @@ public class OrderService {
         if (q.keyword() != null && !q.keyword().isBlank()) {
             var like = "%" + q.keyword().trim().toLowerCase(Locale.ROOT) + "%";
             specs.add((root, query, cb) -> {
-                // 顧客名（名称・カナ・略称）でも探せる
+                // 顧客（コード・名称・カナ・略称）でも探せる
                 var sub = query.subquery(UUID.class);
                 var p = sub.from(Partner.class);
                 sub.select(p.get("id"))
                         .where(cb.or(
+                                cb.like(cb.lower(p.get("code")), like),
                                 cb.like(cb.lower(p.get("name")), like),
                                 cb.like(cb.lower(p.get("nameKana")), like),
                                 cb.like(cb.lower(p.get("shortName")), like)));

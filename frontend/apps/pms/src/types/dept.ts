@@ -69,7 +69,7 @@ export function deptOptions(depts: Dept[]) {
   return flattenDeptTree(depts).map((d) => ({
     value: d.id,
     code: d.code,
-    label: `${'　'.repeat(d.depth)}${d.name}`,
-    keywords: [d.name],
+    label: d.name,
+    level: d.depth,
   }))
 }

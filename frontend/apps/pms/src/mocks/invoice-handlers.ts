@@ -264,7 +264,15 @@ export const invoiceHandlers = [
       const partner = db.partners.find((p) => p.id === i.partnerId)
       return (
         (!keyword ||
-          [i.number, i.title, partner?.name, partner?.nameKana, partner?.shortName, i.order?.number]
+          [
+            i.number,
+            i.title,
+            partner?.code,
+            partner?.name,
+            partner?.nameKana,
+            partner?.shortName,
+            i.order?.number,
+          ]
             .filter((v): v is string => !!v)
             .some((v) => v.toLowerCase().includes(keyword))) &&
         (!month || i.billingMonth === month) &&

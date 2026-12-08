@@ -950,6 +950,7 @@ public class InvoiceService {
                 var partner = p.from(Partner.class);
                 p.select(partner.get("id"))
                         .where(cb.or(
+                                cb.like(cb.lower(partner.get("code")), like),
                                 cb.like(cb.lower(partner.get("name")), like),
                                 cb.like(cb.lower(partner.get("nameKana")), like),
                                 cb.like(cb.lower(partner.get("shortName")), like)));

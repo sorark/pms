@@ -89,6 +89,11 @@ class InvoiceApiTest extends ApiTestSupport {
     @Test
     void demoInvoiceTotalsSettlementAndTaxes() throws Exception {
         var keiri = login("keiri", "viewer123");
+        // キーワードは顧客コードでも探せる（演示の請求書は 2 件ともさくらシステムズ）
+        mvc.perform(get("/api/invoices").param("keyword", "T00001").header(HttpHeaders.AUTHORIZATION, keiri))
+                .andExpect(jsonPath("$.total").value(2));
+        mvc.perform(get("/api/invoices").param("keyword", "T00003").header(HttpHeaders.AUTHORIZATION, keiri))
+                .andExpect(jsonPath("$.total").value(0));
         mvc.perform(get("/api/invoices").param("month", "2026-10").header(HttpHeaders.AUTHORIZATION, keiri))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.total").value(1))
