@@ -105,6 +105,8 @@ public final class InvoiceDtos {
             /** 支払期限を過ぎて残高がある（確定した請求書のみ） */
             boolean overdue,
             List<InvoicePaymentResponse> payments,
+            /** 最後の送付日（送信に失敗・取消したメールを除く）。未送付は null */
+            @Schema(nullable = true) LocalDate deliveredOn,
             long version,
             Instant createdAt,
             @Schema(nullable = true) String createdByName,

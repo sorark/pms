@@ -218,19 +218,23 @@ describe('請求書', () => {
   })
 })
 
+/** テンプレート未設定（null）はフォームでは空欄 */
+const noTemplate = { mailSubject: '', mailBody: '' }
+
 describe('自社情報', () => {
   it('経理は変更でき、誰でも参照できる', async () => {
     loginAs('member')
     const company = await companyApi.get()
     expect(company.name).toBe('株式会社ソラーク')
     await expect(
-      companyApi.save(companyFormSchema.parse({ ...company, bankAccounts: [] })),
+      companyApi.save(companyFormSchema.parse({ ...company, ...noTemplate, bankAccounts: [] })),
     ).rejects.toMatchObject({ status: 403 })
 
     loginAs('keiri')
     const saved = await companyApi.save(
       companyFormSchema.parse({
         ...company,
+        ...noTemplate,
         invoiceNumber: 't9999999999999',
         postalCode: '1000005',
         bankAccounts: [...company.bankAccounts],

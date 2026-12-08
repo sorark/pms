@@ -65,6 +65,16 @@ export const MESSAGES = {
     ja: '取消できるのは確定した請求書だけです',
     en: 'Only issued invoices can be cancelled',
   },
+  invoiceNotDeliverable: {
+    'zh-CN': '只有已确认的请求书可以送付',
+    ja: '送付できるのは確定した請求書だけです',
+    en: 'Only issued invoices can be sent',
+  },
+  deliveredOnFuture: {
+    'zh-CN': '送付日不能晚于今天',
+    ja: '送付日に未来の日付は指定できません',
+    en: 'The delivery date cannot be in the future',
+  },
   invoiceQuantityZero: {
     'zh-CN': '第 {0} 行的数量为 0，请输入数量后再确认',
     ja: '{0} 行目の数量が 0 です。数量を入力してから確定してください',

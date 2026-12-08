@@ -21,6 +21,7 @@ import { Card, CardContent, CardDescription, CardHeader } from '@sorark/raku/ui/
 import { Skeleton } from '@sorark/raku/ui/skeleton'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@sorark/raku/ui/tabs'
 import { CancelInvoice } from '@/components/invoice/cancel-invoice'
+import { InvoiceDeliveries } from '@/components/invoice/invoice-deliveries'
 import { InvoiceNotFound } from '@/components/invoice/invoice-not-found'
 import { InvoiceStatusTag } from '@/components/invoice/invoice-status'
 import { InvoicePdfButton } from '@/components/invoice/invoice-pdf-button'
@@ -67,6 +68,7 @@ function InvoiceDetailPage() {
     <div className="space-y-4">
       <BasicInfo invoice={i} />
       <Lines invoice={i} />
+      {i.status !== 'draft' && <InvoiceDeliveries invoice={i} />}
       {i.status !== 'draft' && <Payments invoice={i} />}
       <Other invoice={i} />
     </div>

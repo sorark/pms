@@ -16,6 +16,7 @@ import {
   issueSubject,
   type IssuePayload,
 } from '@/mocks/invoice-issue'
+import { deliveredOn } from '@/mocks/invoice-delivery-handlers'
 import { mockInvoicePdf } from '@/mocks/invoice-pdf'
 import { MESSAGES } from '@/mocks/messages'
 import { sumAmounts } from '@/mocks/order-data'
@@ -116,6 +117,7 @@ const present = (inv: Invoice): Invoice => {
   return {
     ...applyPayments([inv], db.payments)[0],
     approval: approval ? { id: approval.id, status: approval.status } : null,
+    deliveredOn: inv.status === 'draft' ? null : deliveredOn(inv.id),
   }
 }
 const activeApproval = (id: string) => system.activeApproval(ISSUE_TYPE, issueSubject(id))
@@ -281,7 +283,9 @@ export const invoiceHandlers = [
       return (x > y ? 1 : x < y ? -1 : a.id.localeCompare(b.id)) * (dir === 'desc' ? -1 : 1)
     })
     return HttpResponse.json({
-      list: list.slice((page - 1) * pageSize, page * pageSize),
+      list: list
+        .slice((page - 1) * pageSize, page * pageSize)
+        .map((i) => ({ ...i, deliveredOn: i.status === 'draft' ? null : deliveredOn(i.id) })),
       total: list.length,
       page,
       pageSize,
@@ -490,6 +494,8 @@ export const invoiceHandlers = [
         ...a,
         accountNumber: a.accountNumber.padStart(7, '0'),
       })),
+      mailSubject: data.mailSubject ?? null,
+      mailBody: data.mailBody ?? null,
       version: (before.version ?? -1) + 1,
       ...system.touched(request),
     }

@@ -9,6 +9,9 @@ import { useCompany, useSaveCompany } from '@/services/company'
 import { BANK_ACCOUNT_TYPES } from '@/types/bank-account'
 import {
   companyFormSchema,
+  DEFAULT_MAIL_BODY,
+  DEFAULT_MAIL_SUBJECT,
+  MAIL_PLACEHOLDERS,
   MAX_COMPANY_ACCOUNTS,
   type Company,
   type CompanyFormInput,
@@ -26,6 +29,8 @@ const toFormValues = (c: Company): CompanyFormInput => ({
   address: c.address ?? '',
   phone: c.phone ?? '',
   bankAccounts: c.bankAccounts,
+  mailSubject: c.mailSubject ?? '',
+  mailBody: c.mailBody ?? '',
   version: c.version,
 })
 
@@ -36,6 +41,8 @@ function CompanyPage() {
   const save = useSaveCompany()
   const basic = t('invoice.sections.basic')
   const bank = t('company.fields.bankAccounts')
+  const mail = t('company.mail.section')
+  const placeholders = MAIL_PLACEHOLDERS.map((p) => `{${p}}`).join(' ')
 
   return (
     <PageContainer
@@ -121,6 +128,22 @@ function CompanyPage() {
                     },
                     { name: 'accountHolder', label: t('company.bank.accountHolder') },
                   ],
+                },
+                {
+                  section: mail,
+                  name: 'mailSubject',
+                  label: t('company.mail.subject'),
+                  placeholder: DEFAULT_MAIL_SUBJECT,
+                  description: t('company.mail.description', { placeholders }),
+                  span: 2,
+                },
+                {
+                  section: mail,
+                  name: 'mailBody',
+                  label: t('company.mail.body'),
+                  type: 'textarea',
+                  placeholder: DEFAULT_MAIL_BODY,
+                  span: 2,
                 },
               ]}
               footer={(form) => (

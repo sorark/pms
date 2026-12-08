@@ -35,7 +35,9 @@ class InvoicePdfRenderer {
     private static final float SMALL = 8f;
     private static final float PAD = 1.6f * MM;
     private static final float HEAD_GRAY = 0.93f;
-    private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("yyyy年M月d日");
+    /** 日付の表記（2026年10月31日）。メール本文でも使う */
+    static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("yyyy年M月d日");
+
     private static final Map<OrderUnit, String> UNITS =
             Map.of(OrderUnit.MONTH, "人月", OrderUnit.HOUR, "時間", OrderUnit.LOT, "式");
     private static final Map<BankAccountType, String> ACCOUNT_TYPES =
@@ -56,6 +58,16 @@ class InvoicePdfRenderer {
             new Page(pdf, invoice, company).draw(draft);
             return pdf.finish(draft ? "下書き" : null);
         }
+    }
+
+    /** 金額の表記（￥1,622,500。小数位は通貨による）。メール本文でも使う */
+    static NumberFormat moneyFormat(Currency currency) {
+        var f = NumberFormat.getCurrencyInstance(Locale.JAPAN);
+        f.setCurrency(currency);
+        var digits = Money.digits(currency);
+        f.setMinimumFractionDigits(digits);
+        f.setMaximumFractionDigits(digits);
+        return f;
     }
 
     /** PDF のファイル名：請求書_S2026-0001_株式会社〇〇.pdf（下書きは件名） */
@@ -399,15 +411,6 @@ class InvoicePdfRenderer {
 
         private static String plain(BigDecimal v) {
             return v == null ? "" : v.stripTrailingZeros().toPlainString();
-        }
-
-        private static NumberFormat moneyFormat(Currency currency) {
-            var f = NumberFormat.getCurrencyInstance(Locale.JAPAN);
-            f.setCurrency(currency);
-            var digits = Money.digits(currency);
-            f.setMinimumFractionDigits(digits);
-            f.setMaximumFractionDigits(digits);
-            return f;
         }
     }
 }

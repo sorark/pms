@@ -57,6 +57,9 @@ public final class CompanyDtos {
             @Schema(nullable = true) String address,
             @Schema(nullable = true) String phone,
             List<CompanyBankAccountDto> bankAccounts,
+            /** 請求書送付メールのテンプレート（空は既定の文面） */
+            @Schema(nullable = true) String mailSubject,
+            @Schema(nullable = true) String mailBody,
             @Schema(nullable = true) Long version,
             @Schema(nullable = true) Instant updatedAt,
             @Schema(nullable = true) String updatedByName) {}
@@ -85,6 +88,14 @@ public final class CompanyDtos {
             @NotNull(message = "{validation.required}") @Size(max = 5, message = "{validation.size}")
             List<@Valid @NotNull CompanyBankAccountDto> bankAccounts,
 
+            /** 請求書送付メールの件名テンプレート（空は既定の文面） */
+            @Schema(nullable = true) @Size(max = 200, message = "{validation.size}")
+            String mailSubject,
+
+            /** 本文テンプレート */
+            @Schema(nullable = true) @Size(max = 4000, message = "{validation.size}")
+            String mailBody,
+
             /** 初回登録時は空、以降は読み取り時の版本号（乐观锁） */
             @Schema(nullable = true) Long version) {
 
@@ -99,6 +110,8 @@ public final class CompanyDtos {
                     blank(address),
                     blank(phone),
                     bankAccounts,
+                    blank(mailSubject),
+                    mailBody == null || mailBody.isBlank() ? null : mailBody.strip(),
                     version);
         }
     }

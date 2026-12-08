@@ -290,20 +290,35 @@ public class InvoiceService {
     @Transactional
     public Pdf pdf(UUID id) {
         var invoice = find(id);
-        var response = responses(List.of(invoice)).apply(invoice);
-        var filename = InvoicePdfRenderer.filename(response);
-        if (invoice.getStatus() == InvoiceStatus.DRAFT)
-            return new Pdf(filename, pdfRenderer.render(response, company.get(), true));
-        // この機能より前に確定した請求書は、最初に開いたときに作って保存する
-        if (invoice.getPdfFileId() == null) storePdf(invoice);
-        var file = files.findAll(List.of(invoice.getPdfFileId())).stream()
+        if (invoice.getStatus() == InvoiceStatus.DRAFT) {
+            var response = responses(List.of(invoice)).apply(invoice);
+            return new Pdf(InvoicePdfRenderer.filename(response), pdfRenderer.render(response, company.get(), true));
+        }
+        var stored = storedPdf(invoice);
+        var file = files.findAll(List.of(stored.fileId())).stream()
                 .findFirst()
                 .orElseThrow(() -> ApiException.notFound("error.fileNotFound"));
         try (var in = files.openContent(file)) {
-            return new Pdf(filename, in.readAllBytes());
+            return new Pdf(stored.filename(), in.readAllBytes());
         } catch (java.io.IOException e) {
             throw ApiException.notFound("error.fileNotFound");
         }
+    }
+
+    /** 保存した PDF の文件 ID と（メール添付用の）ファイル名 */
+    record StoredPdf(UUID fileId, String filename) {}
+
+    /** 確定・取消した請求書の PDF（この機能より前に確定した請求書は、最初に使うときに作って保存する） */
+    @Transactional
+    StoredPdf storedPdf(UUID id) {
+        return storedPdf(find(id));
+    }
+
+    private StoredPdf storedPdf(Invoice invoice) {
+        if (invoice.getStatus() == InvoiceStatus.DRAFT) throw new IllegalStateException("draft has no stored pdf");
+        if (invoice.getPdfFileId() == null) storePdf(invoice);
+        var response = responses(List.of(invoice)).apply(invoice);
+        return new StoredPdf(invoice.getPdfFileId(), InvoicePdfRenderer.filename(response));
     }
 
     /** 確定した内容（宛名・自社情報はこの時点のもの）で PDF を作り、文件模块に保存して請求書に記録する */
@@ -785,6 +800,10 @@ public class InvoiceService {
         userIds.remove(null);
         var names = userNames.ofIds(userIds);
         var paymentMap = payments(invoices.stream().map(Invoice::getId).toList());
+        var deliveredMap = deliveredOn(invoices.stream()
+                .filter(i -> i.getStatus() != InvoiceStatus.DRAFT)
+                .map(Invoice::getId)
+                .toList());
         var today = LocalDate.now(clock.withZone(system.zone()));
         var approvalMap = approvals.active(
                 InvoiceIssueApproval.TYPE,
@@ -862,6 +881,7 @@ public class InvoiceService {
                                     Money.scaled(p.amount(), currency),
                                     Money.scaled(p.fee(), currency)))
                             .toList(),
+                    deliveredMap.get(inv.getId()),
                     inv.getVersion(),
                     inv.getCreatedAt(),
                     names.name(inv.getCreatedBy()),
@@ -882,6 +902,20 @@ public class InvoiceService {
                         where a.invoice_id in (:ids) and a.deleted_at is null and p.deleted_at is null
                         order by p.payment_date, p.created_at""").param("ids", invoiceIds).query(AllocatedPayment.class).list().stream()
                 .collect(Collectors.groupingBy(AllocatedPayment::invoiceId));
+    }
+
+    private record Delivered(UUID invoiceId, LocalDate deliveredOn) {}
+
+    /** 請求書ごとの最後の送付日。送信に失敗・取消したメールは数えない（送信中は数える） */
+    private Map<UUID, LocalDate> deliveredOn(Collection<UUID> invoiceIds) {
+        if (invoiceIds.isEmpty()) return Map.of();
+        return jdbc.sql("""
+                        select d.invoice_id, max(d.delivered_on) as delivered_on
+                        from invoice_delivery d left join sys.job j on j.id = d.job_id
+                        where d.invoice_id in (:ids)
+                          and (j.status is null or j.status not in ('FAILED', 'CANCELLED'))
+                        group by d.invoice_id""").param("ids", invoiceIds).query(Delivered.class).list().stream()
+                .collect(Collectors.toMap(Delivered::invoiceId, Delivered::deliveredOn));
     }
 
     /** 数量・時間は末尾の 0 を付けない */

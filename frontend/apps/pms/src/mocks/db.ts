@@ -1,5 +1,6 @@
 import { createSystemMocks, mockError, seeded } from '@sorark/raku/mocks'
 import type { Dept } from '@/types/dept'
+import type { InvoiceDelivery } from '@/types/invoice-delivery'
 import type {
   BankAccount,
   BankAccountChange,
@@ -741,8 +742,13 @@ function seed() {
     invoices,
     payments,
     company: seedCompany(),
+    /** 請求書の送付記録（新しいものが先頭） */
+    deliveries: [] as MockDelivery[],
   }
 }
+
+/** 送付記録。メールは送信後しばらく「送信中」、その後「送信済み」とする（mock では SMTP に送らない） */
+export type MockDelivery = InvoiceDelivery & { invoiceId: string }
 
 /** BP の所属会社（取引先）：名称 → ID */
 const PARTNER_IDS: Record<string, { id: string }> = {

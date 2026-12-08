@@ -1,5 +1,9 @@
 package com.sorark.pms.invoice;
 
+import com.sorark.pms.invoice.InvoiceDeliveryDtos.DeliveryRecordRequest;
+import com.sorark.pms.invoice.InvoiceDeliveryDtos.InvoiceDeliveryResponse;
+import com.sorark.pms.invoice.InvoiceDeliveryDtos.InvoiceMailRequest;
+import com.sorark.pms.invoice.InvoiceDeliveryDtos.MailDraft;
 import com.sorark.pms.invoice.InvoiceDtos.CandidateResponse;
 import com.sorark.pms.invoice.InvoiceDtos.GenerateRequest;
 import com.sorark.pms.invoice.InvoiceDtos.InvoiceCancelRequest;
@@ -12,6 +16,7 @@ import com.sorark.pms.invoice.InvoiceDtos.OrderBillingResponse;
 import com.sorark.raku.core.api.PageResult;
 import com.sorark.raku.system.approval.ApprovalDtos.ApprovalResponse;
 import com.sorark.raku.system.audit.AuditLog;
+import com.sorark.raku.system.job.JobDtos.JobResponse;
 import jakarta.validation.Valid;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
@@ -40,9 +45,11 @@ import org.springframework.web.bind.annotation.RestController;
 public class InvoiceController {
 
     private final InvoiceService service;
+    private final InvoiceDeliveryService deliveries;
 
-    public InvoiceController(InvoiceService service) {
+    public InvoiceController(InvoiceService service, InvoiceDeliveryService deliveries) {
         this.service = service;
+        this.deliveries = deliveries;
     }
 
     @GetMapping
@@ -120,6 +127,39 @@ public class InvoiceController {
                                 .build()
                                 .toString())
                 .body(pdf.content());
+    }
+
+    /** メール送信画面の初期値（宛先・CC・件名・本文・添付ファイル名） */
+    @GetMapping("/{id}/mail-draft")
+    @PreAuthorize("hasAuthority('invoice:issue')")
+    public MailDraft mailDraft(@PathVariable UUID id) {
+        return deliveries.mailDraft(id);
+    }
+
+    /** 確定時の PDF を添付してメールで送る（後台任务） */
+    @PostMapping("/{id}/mail")
+    @ResponseStatus(HttpStatus.ACCEPTED)
+    @PreAuthorize("hasAuthority('invoice:issue')")
+    @AuditLog(value = "invoice.mail", target = "invoice")
+    public JobResponse mail(@PathVariable UUID id, @Valid @RequestBody InvoiceMailRequest request) {
+        return deliveries.sendMail(id, request);
+    }
+
+    /** 送付記録（新しい順） */
+    @GetMapping("/{id}/deliveries")
+    @PreAuthorize("hasAuthority('invoice:view')")
+    public List<InvoiceDeliveryResponse> deliveries(@PathVariable UUID id) {
+        return deliveries.list(id);
+    }
+
+    /** 郵送・手渡しの記録 */
+    @PostMapping("/{id}/deliveries")
+    @ResponseStatus(HttpStatus.CREATED)
+    @PreAuthorize("hasAuthority('invoice:issue')")
+    @AuditLog(value = "invoice.deliver", target = "invoice")
+    public InvoiceDeliveryResponse recordDelivery(
+            @PathVariable UUID id, @Valid @RequestBody DeliveryRecordRequest request) {
+        return deliveries.record(id, request);
     }
 
     /** 受注から一括作成の候補（month は yyyy-MM） */

@@ -39,6 +39,7 @@ const FIELD_KEYS = [
   'paidAmount',
   'balance',
   'paymentStatus',
+  'deliveryStatus',
 ] as const
 
 const LINE_KEYS = [

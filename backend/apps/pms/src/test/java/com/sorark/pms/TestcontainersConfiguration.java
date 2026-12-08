@@ -14,4 +14,10 @@ class TestcontainersConfiguration {
     PostgreSQLContainer postgresContainer() {
         return new PostgreSQLContainer(DockerImageName.parse("postgres:18-alpine"));
     }
+
+    /** 不连接 SMTP，记录发送的邮件 */
+    @Bean
+    RecordingMailSender mailSender() {
+        return new RecordingMailSender();
+    }
 }

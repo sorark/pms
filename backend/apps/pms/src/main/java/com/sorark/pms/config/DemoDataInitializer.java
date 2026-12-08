@@ -813,6 +813,8 @@ public class DemoDataInitializer implements ApplicationRunner {
                 "東京都千代田区丸の内 1-1-1 丸の内ビル 10F",
                 "03-1234-5678",
                 List.of(new CompanyBankAccountDto("みずほ銀行", "丸の内支店", BankAccountType.ORDINARY, "1234567", "カ）ソラーク")),
+                null,
+                null,
                 null));
     }
 

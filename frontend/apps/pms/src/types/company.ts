@@ -53,8 +53,38 @@ export const companyFormSchema = z.object({
   bankAccounts: z
     .array(companyBankAccountSchema)
     .max(MAX_COMPANY_ACCOUNTS, zodMsg('company.accountsMax', { count: MAX_COMPANY_ACCOUNTS })),
+  /** 請求書送付メールのテンプレート（空は既定の文面） */
+  mailSubject: optionalText(200),
+  mailBody: optionalText(4000),
   version: z.number().nullable().optional(),
 })
+/** テンプレートの差し込み項目（请求书邮件发送时替换） */
+export const MAIL_PLACEHOLDERS = [
+  '取引先',
+  '担当者',
+  '請求番号',
+  '件名',
+  '請求金額',
+  '支払期限',
+  '自社名',
+] as const
+
+/** 既定の件名・本文（与后台 InvoiceDeliveryService.DEFAULT_SUBJECT / DEFAULT_BODY 一致） */
+export const DEFAULT_MAIL_SUBJECT = '【請求書送付】{件名}（{請求番号}）'
+export const DEFAULT_MAIL_BODY = `{取引先}
+{担当者} 様
+
+いつもお世話になっております。{自社名}でございます。
+
+{件名}の請求書を添付にてお送りいたします。
+ご確認のほど、よろしくお願いいたします。
+
+請求番号：{請求番号}
+ご請求金額：{請求金額}（税込）
+お支払期限：{支払期限}
+
+{自社名}`
+
 export type CompanyFormInput = z.input<typeof companyFormSchema>
 export type CompanyFormValues = z.output<typeof companyFormSchema>
 
