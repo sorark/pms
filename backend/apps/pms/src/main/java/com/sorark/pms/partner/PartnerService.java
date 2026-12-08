@@ -102,11 +102,11 @@ public class PartnerService {
         return new PartnerOption(p.getId(), p.getCode(), p.getName());
     }
 
-    /** 取引先の名称（社員の所属会社の表示用，一次查询） */
-    public Map<UUID, String> names(Collection<UUID> ids) {
-        var result = new HashMap<UUID, String>();
+    /** ID → 取引先（社員の所属会社のコード・名称の表示用，一次查询） */
+    public Map<UUID, Partner> byIds(Collection<UUID> ids) {
+        var result = new HashMap<UUID, Partner>();
         var set = ids.stream().filter(Objects::nonNull).collect(Collectors.toSet());
-        if (!set.isEmpty()) repository.findAllById(set).forEach(p -> result.put(p.getId(), p.getName()));
+        if (!set.isEmpty()) repository.findAllById(set).forEach(p -> result.put(p.getId(), p));
         return result;
     }
 

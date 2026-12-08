@@ -25,6 +25,7 @@ import { useDepts } from '@/services/organization'
 import { customerRemoteOptions } from '@/services/partners'
 import { deptOptions } from '@/types/dept'
 import { CONTRACT_TYPES, ORDER_STATUSES, type Order } from '@/types/order'
+import { partnerLabel } from '@/types/partner'
 
 /** URL 上的查询参数：刷新/分享链接可还原列表状态 */
 const searchSchema = z.object({
@@ -87,7 +88,7 @@ function OrdersPage() {
             {row.original.title}
           </span>
           <span className="block text-xs text-muted-foreground">
-            {row.original.partner?.name ?? '-'}
+            {partnerLabel(row.original.partner)}
           </span>
         </Link>
       ),

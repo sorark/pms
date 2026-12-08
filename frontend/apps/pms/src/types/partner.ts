@@ -14,6 +14,15 @@ export type PartnerType = (typeof PARTNER_TYPES)[number]
 export type Partner = Schemas['PartnerResponse']
 export type PartnerContact = Schemas['ContactResponse']
 
+/**
+ * 画面での取引先の表示「コード 名称」（同名の取引先を見分ける）。下拉框の選択肢と同じ並び。
+ * 請求書・メール等の対外文書では名称のみ（請求先名）
+ */
+export function partnerLabel(p?: { code?: string | null; name?: string | null } | null) {
+  if (!p?.name) return '-'
+  return p.code ? `${p.code} ${p.name}` : p.name
+}
+
 /** 締日・支払日の「末日」 */
 export const LAST_DAY = 31
 /** 支払月：0 当月 / 1 翌月 / 2 翌々月 / 3 3ヶ月後 */

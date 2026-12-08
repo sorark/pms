@@ -27,6 +27,7 @@ import { invoiceHooks } from '@/services/invoices'
 import { customerRemoteOptions } from '@/services/partners'
 import { INVOICE_STATUSES, MONTH_PATTERN, PAYMENT_FILTERS, type Invoice } from '@/types/invoice'
 import { zodMsg } from '@sorark/raku/i18n'
+import { partnerLabel } from '@/types/partner'
 
 /** URL 上的查询参数：刷新/分享链接可还原列表状态 */
 const searchSchema = z.object({
@@ -90,7 +91,7 @@ function InvoicesPage() {
             {row.original.title}
           </span>
           <span className="block text-xs text-muted-foreground">
-            {row.original.partner?.name ?? '-'}
+            {partnerLabel(row.original.partner)}
           </span>
         </Link>
       ),

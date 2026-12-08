@@ -1,5 +1,6 @@
 package com.sorark.pms.employee;
 
+import com.sorark.pms.partner.Partner;
 import com.sorark.raku.system.user.UserNames;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.Valid;
@@ -31,7 +32,8 @@ public final class EmployeeDtos {
             @Schema(nullable = true) UUID positionId,
             /** 所属会社（取引先） */
             @Schema(nullable = true) UUID partnerId,
-            /** 所属会社の名称 */
+            /** 所属会社のコードと名称 */
+            @Schema(nullable = true) String partnerCode,
             @Schema(nullable = true) String partnerName,
             LocalDate hireDate,
             @Schema(nullable = true) LocalDate retireDate,
@@ -53,7 +55,7 @@ public final class EmployeeDtos {
             @Schema(nullable = true) String updatedByName) {
 
         static EmployeeResponse from(
-                Employee e, LocalDate today, String username, String partnerName, UserNames.Lookup names) {
+                Employee e, LocalDate today, String username, Partner partner, UserNames.Lookup names) {
             return new EmployeeResponse(
                     e.getId(),
                     e.getCode(),
@@ -66,7 +68,8 @@ public final class EmployeeDtos {
                     e.getDeptId(),
                     e.getPositionId(),
                     e.getPartnerId(),
-                    partnerName,
+                    partner == null ? null : partner.getCode(),
+                    partner == null ? null : partner.getName(),
                     e.getHireDate(),
                     e.getRetireDate(),
                     e.status(today),

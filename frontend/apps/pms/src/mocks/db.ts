@@ -669,6 +669,7 @@ function seed() {
         deptId: `d-${dept}`,
         positionId: position ? `p-${position}` : null,
         partnerId: partner?.id ?? null,
+        partnerCode: partner?.code ?? null,
         partnerName: company,
         hireDate,
         retireDate,
@@ -751,9 +752,9 @@ function seed() {
 export type MockDelivery = InvoiceDelivery & { invoiceId: string }
 
 /** BP の所属会社（取引先）：名称 → ID */
-const PARTNER_IDS: Record<string, { id: string }> = {
-  株式会社テックパートナーズ: { id: 'pt-2' },
-  有限会社システムワークス: { id: 'pt-5' },
+const PARTNER_IDS: Record<string, { id: string; code: string }> = {
+  株式会社テックパートナーズ: { id: 'pt-2', code: 'T00002' },
+  有限会社システムワークス: { id: 'pt-5', code: 'T00005' },
 }
 
 /** 取引先・先方担当者・振込口座（与后台 DemoDataInitializer.demoPartners 相同） */

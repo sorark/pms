@@ -2032,6 +2032,7 @@ export interface components {
             birthDate?: string | null;
             deptName?: string | null;
             positionName?: string | null;
+            partnerCode?: string | null;
             partnerName?: string | null;
             /** Format: date */
             hireDate: string;
@@ -2348,6 +2349,7 @@ export interface components {
             positionId?: string | null;
             /** Format: uuid */
             partnerId?: string | null;
+            partnerCode?: string | null;
             partnerName?: string | null;
             /** Format: date */
             hireDate: string;

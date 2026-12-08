@@ -8,6 +8,7 @@ import { InvoiceForm } from '@/components/invoice/invoice-form'
 import { InvoiceNotFound } from '@/components/invoice/invoice-not-found'
 import { invoiceHooks } from '@/services/invoices'
 import { orderHooks } from '@/services/orders'
+import { partnerLabel } from '@/types/partner'
 
 export const Route = createFileRoute('/_layout/invoices/$id/edit')({
   beforeLoad: requirePermission('invoice:edit'),
@@ -35,7 +36,7 @@ function InvoiceEditPage() {
     <PageContainer
       title={t('invoice.edit')}
       description={[
-        invoice.partner?.name,
+        invoice.partner && partnerLabel(invoice.partner),
         invoice.order && `${invoice.order.number} ${invoice.order.title}`,
       ]
         .filter(Boolean)

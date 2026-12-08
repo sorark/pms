@@ -30,6 +30,7 @@ import { useInvoiceLabels } from '@/components/invoice/use-invoice-labels'
 import { useOrderLabels } from '@/components/order/use-order-labels'
 import { invoiceHooks, useInvoiceActions } from '@/services/invoices'
 import type { Invoice, InvoiceLine, InvoiceStatus, TaxCategory } from '@/types/invoice'
+import { partnerLabel } from '@/types/partner'
 
 const TABS = ['basic', 'history'] as const
 
@@ -78,7 +79,7 @@ function InvoiceDetailPage() {
     <PageContainer
       title={i.title}
       back="/invoices"
-      description={`${numberOf(i, t('invoice.draftNumber'))} · ${i.partner?.name ?? '-'}`}
+      description={`${numberOf(i, t('invoice.draftNumber'))} · ${partnerLabel(i.partner)}`}
       extra={
         <>
           <InvoicePdfButton invoice={i} />
@@ -190,7 +191,7 @@ function BasicInfo({ invoice: i }: { invoice: Invoice }) {
           params={{ id: i.partnerId }}
           className="text-primary hover:underline"
         >
-          {i.partner.name}
+          {partnerLabel(i.partner)}
         </Link>
       ) : (
         '-'

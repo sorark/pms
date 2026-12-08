@@ -87,12 +87,12 @@ public class EmployeeService {
         var page = repository.findAll(spec(q, today), pageable);
         var names = userNames.of(page.getContent());
         var usernames = usernames(page.getContent());
-        var partnerNames = partners.names(
+        var partnersById = partners.byIds(
                 page.getContent().stream().map(Employee::getPartnerId).toList());
         return PageResult.of(
                 page,
                 e -> EmployeeResponse.from(
-                        e, today, usernames.get(e.getUserId()), partnerNames.get(e.getPartnerId()), names));
+                        e, today, usernames.get(e.getUserId()), partnersById.get(e.getPartnerId()), names));
     }
 
     /**
@@ -225,11 +225,10 @@ public class EmployeeService {
     }
 
     private EmployeeResponse toResponse(Employee e) {
-        var partnerName = e.getPartnerId() == null
+        var partner = e.getPartnerId() == null
                 ? null
-                : partners.names(List.of(e.getPartnerId())).get(e.getPartnerId());
-        return EmployeeResponse.from(
-                e, today(), usernames(List.of(e)).get(e.getUserId()), partnerName, userNames.of(e));
+                : partners.byIds(List.of(e.getPartnerId())).get(e.getPartnerId());
+        return EmployeeResponse.from(e, today(), usernames(List.of(e)).get(e.getUserId()), partner, userNames.of(e));
     }
 
     private LocalDate today() {

@@ -8,7 +8,6 @@ import com.sorark.pms.employee.EmployeeChangeDtos.BankAccountChangeRequest;
 import com.sorark.pms.employee.EmployeeChangeDtos.ProfileChangeRequest;
 import com.sorark.pms.employee.MyEmployeeDtos.MyContactRequest;
 import com.sorark.pms.employee.MyEmployeeDtos.MyEmployeeResponse;
-import com.sorark.pms.partner.Partner;
 import com.sorark.pms.partner.PartnerRepository;
 import com.sorark.pms.position.PositionRepository;
 import com.sorark.raku.core.error.ApiException;
@@ -144,9 +143,9 @@ public class MyEmployeeService {
         var positionName = e.getPositionId() == null
                 ? null
                 : positions.findById(e.getPositionId()).map(p -> p.getName()).orElse(null);
-        var partnerName = e.getPartnerId() == null
+        var partner = e.getPartnerId() == null
                 ? null
-                : partners.findById(e.getPartnerId()).map(Partner::getName).orElse(null);
+                : partners.findById(e.getPartnerId()).orElse(null);
         var today = LocalDate.now(clock.withZone(system.zone()));
         return new MyEmployeeResponse(
                 e.getId(),
@@ -159,7 +158,8 @@ public class MyEmployeeService {
                 e.getBirthDate(),
                 deptName,
                 positionName,
-                partnerName,
+                partner == null ? null : partner.getCode(),
+                partner == null ? null : partner.getName(),
                 e.getHireDate(),
                 e.getRetireDate(),
                 e.status(today),

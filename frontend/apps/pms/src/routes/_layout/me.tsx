@@ -20,6 +20,7 @@ import { useActiveChangeRequest, type ChangeRequestKind } from '@/services/chang
 import { useMyBankAccount, useMyEmployee, useUpdateMyContact } from '@/services/me'
 import { BANK_ACCOUNT_TYPES, type BankAccount } from '@/types/bank-account'
 import { myContactSchema, type MyEmployee } from '@/types/employee'
+import { partnerLabel } from '@/types/partner'
 
 /** マイページ：登录即可。本人的社員信息、振込口座（只读），联系方式可以直接修改 */
 export const Route = createFileRoute('/_layout/me')({
@@ -107,7 +108,7 @@ function Profile({ me }: { me: MyEmployee }) {
         items={[
           { label: f.dept, value: me.deptName ?? '-' },
           { label: f.position, value: me.positionName ?? '-' },
-          { label: f.company, value: me.partnerName ?? '-' },
+          { label: f.company, value: partnerLabel({ code: me.partnerCode, name: me.partnerName }) },
           { label: f.status, value: <EnumTag value={me.status} map={statusMap} /> },
           { label: f.hireDate, value: me.hireDate },
           { label: f.retireDate, value: me.retireDate ?? '-' },
