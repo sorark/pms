@@ -351,6 +351,16 @@ public class InvoiceService {
 
     /** 営業担当（受注の担当者、受注がなければ取引先の自社担当）の社員のアカウントへ。操作した本人には送らない */
     private void notifyCancelled(Invoice invoice, UUID actor) {
+        var userId = salesUserId(invoice);
+        if (userId == null || userId.equals(actor)) return;
+        notifications.notify(
+                List.of(userId),
+                Notification.of(CANCELLED, invoice.getNumber(), invoice.getTitle(), invoice.getCancelReason())
+                        .link("/invoices/" + invoice.getId()));
+    }
+
+    /** 営業担当のアカウント：受注の担当者、受注がなければ取引先の自社担当（アカウントがなければ null） */
+    UUID salesUserId(Invoice invoice) {
         var order = invoice.getOrderId() == null
                 ? null
                 : orders.findById(invoice.getOrderId()).orElse(null);
@@ -359,14 +369,9 @@ public class InvoiceService {
                 : partners.findById(invoice.getPartnerId())
                         .map(Partner::getOwnerId)
                         .orElse(null);
-        var userId = ownerId == null
+        return ownerId == null
                 ? null
                 : employees.findById(ownerId).map(Employee::getUserId).orElse(null);
-        if (userId == null || userId.equals(actor)) return;
-        notifications.notify(
-                List.of(userId),
-                Notification.of(CANCELLED, invoice.getNumber(), invoice.getTitle(), invoice.getCancelReason())
-                        .link("/invoices/" + invoice.getId()));
     }
 
     private IssueApproval activeApproval(UUID invoiceId) {
@@ -989,6 +994,7 @@ public class InvoiceService {
                 case "partial" -> cb.and(issued, cb.lessThan(paid, total), cb.greaterThan(paid, BigDecimal.ZERO));
                 case "paid" -> cb.and(issued, cb.greaterThanOrEqualTo(paid, total));
                 case "overdue" -> cb.and(issued, cb.lessThan(paid, total), cb.lessThan(root.get("dueDate"), today));
+                case "outstanding" -> cb.and(issued, cb.lessThan(paid, total));
                 default -> throw ApiException.badRequest("error.badRequest");
             };
         };

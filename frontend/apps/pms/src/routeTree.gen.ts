@@ -18,6 +18,7 @@ import { Route as LayoutCompanyRouteImport } from './routes/_layout/company'
 import { Route as LayoutJobsRouteImport } from './routes/_layout/jobs'
 import { Route as LayoutMeRouteImport } from './routes/_layout/me'
 import { Route as LayoutNotificationsRouteImport } from './routes/_layout/notifications'
+import { Route as LayoutReceivablesRouteImport } from './routes/_layout/receivables'
 import { Route as LayoutRequestsRouteImport } from './routes/_layout/requests'
 import { Route as LayoutApprovalsIndexRouteImport } from './routes/_layout/approvals/index'
 import { Route as LayoutApprovalsIdRouteImport } from './routes/_layout/approvals/$id'
@@ -89,6 +90,11 @@ const LayoutMeRoute = LayoutMeRouteImport.update({
 const LayoutNotificationsRoute = LayoutNotificationsRouteImport.update({
   id: '/notifications',
   path: '/notifications',
+  getParentRoute: () => LayoutRoute,
+} as any)
+const LayoutReceivablesRoute = LayoutReceivablesRouteImport.update({
+  id: '/receivables',
+  path: '/receivables',
   getParentRoute: () => LayoutRoute,
 } as any)
 const LayoutRequestsRoute = LayoutRequestsRouteImport.update({
@@ -241,6 +247,7 @@ export interface FileRoutesByFullPath {
   '/jobs': typeof LayoutJobsRoute
   '/me': typeof LayoutMeRoute
   '/notifications': typeof LayoutNotificationsRoute
+  '/receivables': typeof LayoutReceivablesRoute
   '/requests': typeof LayoutRequestsRoute
   '/approvals/$id': typeof LayoutApprovalsIdRoute
   '/employees/new': typeof LayoutEmployeesNewRoute
@@ -279,6 +286,7 @@ export interface FileRoutesByTo {
   '/jobs': typeof LayoutJobsRoute
   '/me': typeof LayoutMeRoute
   '/notifications': typeof LayoutNotificationsRoute
+  '/receivables': typeof LayoutReceivablesRoute
   '/requests': typeof LayoutRequestsRoute
   '/approvals/$id': typeof LayoutApprovalsIdRoute
   '/employees/new': typeof LayoutEmployeesNewRoute
@@ -319,6 +327,7 @@ export interface FileRoutesById {
   '/_layout/jobs': typeof LayoutJobsRoute
   '/_layout/me': typeof LayoutMeRoute
   '/_layout/notifications': typeof LayoutNotificationsRoute
+  '/_layout/receivables': typeof LayoutReceivablesRoute
   '/_layout/requests': typeof LayoutRequestsRoute
   '/_layout/approvals/$id': typeof LayoutApprovalsIdRoute
   '/_layout/employees/new': typeof LayoutEmployeesNewRoute
@@ -359,6 +368,7 @@ export interface FileRouteTypes {
     | '/jobs'
     | '/me'
     | '/notifications'
+    | '/receivables'
     | '/requests'
     | '/approvals/$id'
     | '/employees/new'
@@ -397,6 +407,7 @@ export interface FileRouteTypes {
     | '/jobs'
     | '/me'
     | '/notifications'
+    | '/receivables'
     | '/requests'
     | '/approvals/$id'
     | '/employees/new'
@@ -436,6 +447,7 @@ export interface FileRouteTypes {
     | '/_layout/jobs'
     | '/_layout/me'
     | '/_layout/notifications'
+    | '/_layout/receivables'
     | '/_layout/requests'
     | '/_layout/approvals/$id'
     | '/_layout/employees/new'
@@ -537,6 +549,13 @@ declare module '@tanstack/react-router' {
       path: '/notifications'
       fullPath: '/notifications'
       preLoaderRoute: typeof LayoutNotificationsRouteImport
+      parentRoute: typeof LayoutRoute
+    }
+    '/_layout/receivables': {
+      id: '/_layout/receivables'
+      path: '/receivables'
+      fullPath: '/receivables'
+      preLoaderRoute: typeof LayoutReceivablesRouteImport
       parentRoute: typeof LayoutRoute
     }
     '/_layout/requests': {
@@ -743,6 +762,7 @@ interface LayoutRouteChildren {
   LayoutJobsRoute: typeof LayoutJobsRoute
   LayoutMeRoute: typeof LayoutMeRoute
   LayoutNotificationsRoute: typeof LayoutNotificationsRoute
+  LayoutReceivablesRoute: typeof LayoutReceivablesRoute
   LayoutRequestsRoute: typeof LayoutRequestsRoute
   LayoutApprovalsIdRoute: typeof LayoutApprovalsIdRoute
   LayoutEmployeesNewRoute: typeof LayoutEmployeesNewRoute
@@ -778,6 +798,7 @@ const LayoutRouteChildren: LayoutRouteChildren = {
   LayoutJobsRoute: LayoutJobsRoute,
   LayoutMeRoute: LayoutMeRoute,
   LayoutNotificationsRoute: LayoutNotificationsRoute,
+  LayoutReceivablesRoute: LayoutReceivablesRoute,
   LayoutRequestsRoute: LayoutRequestsRoute,
   LayoutApprovalsIdRoute: LayoutApprovalsIdRoute,
   LayoutEmployeesNewRoute: LayoutEmployeesNewRoute,

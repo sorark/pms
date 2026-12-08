@@ -18,6 +18,7 @@ const ja = {
     orders: '受注',
     invoices: '請求',
     payments: '入金',
+    receivables: '売掛金',
     company: '自社情報',
   },
   rules: {
@@ -474,6 +475,7 @@ const ja = {
       partial: '一部入金',
       paid: '入金済み',
       overdue: '期限超過',
+      outstanding: '未消込',
     },
     overdue: '期限超過',
     paymentsCard: {
@@ -564,6 +566,25 @@ const ja = {
       rate: '税率',
       base: '対象金額（税抜）',
       tax: '消費税額',
+    },
+  },
+  receivable: {
+    title: '売掛金残高',
+    description:
+      '確定した請求書のうち入金が済んでいないものを、取引先ごとに支払期限からの経過日数で区分します（基準日 {{date}}）',
+    export: 'CSV 出力',
+    empty: '未入金の請求書はありません',
+    total: '合計',
+    invoices: '{{count}} 件',
+    fields: {
+      partner: '取引先',
+      invoiceCount: '件数',
+      oldestDueDate: '最古の支払期限',
+      notDue: '期限内',
+      overdue30: '1〜30 日超過',
+      overdue60: '31〜60 日超過',
+      overdueOver60: '61 日以上超過',
+      total: '合計',
     },
   },
   payment: {

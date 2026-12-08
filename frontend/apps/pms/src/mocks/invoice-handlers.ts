@@ -271,7 +271,12 @@ export const invoiceHandlers = [
         (!partnerId || i.partnerId === partnerId) &&
         (!orderId || i.orderId === orderId) &&
         (!status || i.status === status) &&
-        (!payment || (payment === 'overdue' ? i.overdue : i.paymentStatus === payment))
+        (!payment ||
+          (payment === 'overdue'
+            ? i.overdue
+            : payment === 'outstanding'
+              ? i.paymentStatus === 'unpaid' || i.paymentStatus === 'partial'
+              : i.paymentStatus === payment))
       )
     })
     const [key, dir] = (q('sort') ?? 'billingMonth.desc').split('.') as [keyof Invoice, string]

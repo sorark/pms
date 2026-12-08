@@ -22,6 +22,7 @@ const zhCN = {
     orders: '受注',
     invoices: '请求',
     payments: '入金',
+    receivables: '売掛金',
     company: '自社情報',
   },
   /** 本系统的业务校验文案（与后台 messages 一致） */
@@ -466,7 +467,13 @@ const zhCN = {
     },
     statuses: { draft: '草稿', issued: '已确认', cancelled: '已取消' },
     paymentStatuses: { unpaid: '未入金', partial: '部分入金', paid: '已入金' },
-    paymentFilters: { unpaid: '未入金', partial: '部分入金', paid: '已入金', overdue: '期限超过' },
+    paymentFilters: {
+      unpaid: '未入金',
+      partial: '部分入金',
+      paid: '已入金',
+      overdue: '期限超过',
+      outstanding: '未结清',
+    },
     overdue: '期限超过',
     paymentsCard: {
       title: '入金',
@@ -555,6 +562,25 @@ const zhCN = {
       rate: '税率',
       base: '对象金额（税抜）',
       tax: '消费税额',
+    },
+  },
+  receivable: {
+    title: '売掛金残高',
+    description:
+      '已确认、还没结清的请求书，按顾客汇总并按支付期限的逾期天数区分（基准日 {{date}}）',
+    export: '导出 CSV',
+    empty: '没有未结清的请求书',
+    total: '合计',
+    invoices: '{{count}} 件',
+    fields: {
+      partner: '顾客',
+      invoiceCount: '件数',
+      oldestDueDate: '最早支付期限',
+      notDue: '未到期',
+      overdue30: '逾期 1〜30 天',
+      overdue60: '逾期 31〜60 天',
+      overdueOver60: '逾期 61 天以上',
+      total: '合计',
     },
   },
   payment: {

@@ -1,6 +1,7 @@
 import {
   BadgeIcon,
   BanknoteIcon,
+  ChartColumnStackedIcon,
   BriefcaseBusinessIcon,
   BuildingIcon,
   HandshakeIcon,
@@ -51,6 +52,12 @@ export const menu: MenuItem<MenuKey>[] = [
         permission: 'invoice:view',
       },
       { title: 'menu.payments', to: '/payments', icon: BanknoteIcon, permission: 'invoice:view' },
+      {
+        title: 'menu.receivables',
+        to: '/receivables',
+        icon: ChartColumnStackedIcon,
+        permission: 'invoice:view',
+      },
       { title: 'menu.company', to: '/company', icon: LandmarkIcon, permission: 'company:edit' },
     ],
   },
