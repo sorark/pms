@@ -18,6 +18,7 @@ import {
 } from '@sorark/raku/ui/table'
 import { invoiceHooks, useInvoiceActions } from '@/services/invoices'
 import type { IssuePayload } from '@/types/invoice'
+import { InvoicePdfButton } from './invoice-pdf-button'
 import { useInvoiceLabels } from './use-invoice-labels'
 
 const payloadOf = (detail: ApprovalDetail) => detail.payload as unknown as IssuePayload
@@ -93,12 +94,15 @@ export function InvoiceIssueDetail({ detail }: { detail: ApprovalDetail }) {
           </TableBody>
         </Table>
       </div>
-      <Button asChild variant="outline" size="sm">
-        <Link to="/invoices/$id" params={{ id: invoice.id }}>
-          <ExternalLinkIcon />
-          {t('invoice.issueApproval.open')}
-        </Link>
-      </Button>
+      <div className="flex flex-wrap gap-2">
+        <Button asChild variant="outline" size="sm">
+          <Link to="/invoices/$id" params={{ id: invoice.id }}>
+            <ExternalLinkIcon />
+            {t('invoice.issueApproval.open')}
+          </Link>
+        </Button>
+        <InvoicePdfButton invoice={invoice} size="sm" />
+      </div>
     </div>
   )
 }

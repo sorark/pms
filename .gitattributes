@@ -7,6 +7,8 @@
 
 # 二进制文件
 *.png binary
+*.ttf binary
+*.otf binary
 *.jpg binary
 *.ico binary
 *.jar binary

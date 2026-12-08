@@ -86,6 +86,22 @@ describe('請求書', () => {
     await expect(invoicesApi.list({})).rejects.toMatchObject({ status: 403 })
   })
 
+  it('PDF：確定は番号入り、下書きはプレビュー。一般社員は取得できない', async () => {
+    loginAs('keiri')
+    const { list } = await invoicesApi.list({})
+    const text = async (id: string) => {
+      const blob = await invoicesApi.pdf(id)
+      expect(blob.type).toBe('application/pdf')
+      return new TextDecoder().decode(await blob.arrayBuffer())
+    }
+    const issued = await text(list[1].id)
+    expect(issued.startsWith('%PDF-')).toBe(true)
+    expect(issued).toContain(`No. S${year}-0001`)
+    expect(await text(list[0].id)).toContain('DRAFT')
+    loginAs('member')
+    await expect(invoicesApi.pdf(list[1].id)).rejects.toMatchObject({ status: 403 })
+  })
+
   it('受注から作成 → 稼働時間を入力 → 確定（採番）→ 取消。同じ月の明細は二重に請求できない', async () => {
     loginAs('bucho')
     const candidates = await invoicesApi.candidates('2026-12')

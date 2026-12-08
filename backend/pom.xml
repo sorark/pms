@@ -31,6 +31,8 @@
 	<properties>
 		<java.version>25</java.version>
 		<springdoc.version>3.2.1</springdoc.version>
+		<!-- PDF 生成（pms 请求书）。字体由各系统自带 -->
+		<pdfbox.version>3.0.8</pdfbox.version>
 		<!-- Spring AI 的小版本与 Spring Boot 的小版本对应（2.1.x ↔ Boot 4.2.x），升级 Boot 前先确认 -->
 		<spring-ai.version>2.1.0</spring-ai.version>
 		<spotless.version>3.12.0</spotless.version>
@@ -72,6 +74,11 @@
 				<groupId>org.springdoc</groupId>
 				<artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
 				<version>${springdoc.version}</version>
+			</dependency>
+			<dependency>
+				<groupId>org.apache.pdfbox</groupId>
+				<artifactId>pdfbox</artifactId>
+				<version>${pdfbox.version}</version>
 			</dependency>
 		</dependencies>
 	</dependencyManagement>

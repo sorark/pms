@@ -120,6 +120,14 @@ public class Invoice extends AuditableEntity {
 
     private UUID issuedBy;
 
+    /**
+     * 確定時に生成した PDF（文件模块の文件 ID）。送付した原本として再生成しない。
+     * 派生データなので版本号を進めない（確定直後に開いた画面の取消・入金などを妨げない）
+     */
+    @AuditIgnore
+    @OptimisticLock(excluded = true)
+    private UUID pdfFileId;
+
     @Column(length = 500)
     private String cancelReason;
 
@@ -177,6 +185,12 @@ public class Invoice extends AuditableEntity {
         this.billToContact = billTo.contact();
         this.issuedAt = at;
         this.issuedBy = by;
+    }
+
+    /** 確定時に生成した PDF を記録する（一度だけ） */
+    public void attachPdf(UUID fileId) {
+        if (this.pdfFileId != null) throw new IllegalStateException("invoice pdf already attached");
+        this.pdfFileId = fileId;
     }
 
     /** 入金済み額を設定する（PaymentService が消込から計算した値） */
@@ -273,6 +287,10 @@ public class Invoice extends AuditableEntity {
 
     public UUID getIssuedBy() {
         return issuedBy;
+    }
+
+    public UUID getPdfFileId() {
+        return pdfFileId;
     }
 
     public String getCancelReason() {
