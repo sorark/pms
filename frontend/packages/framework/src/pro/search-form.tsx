@@ -112,7 +112,14 @@ export function SearchForm({
   ) : null
 
   const renderField = (f: SearchField) => (
-    <label key={f.name} className="grid w-full gap-1.5 text-sm sm:w-52">
+    <label
+      key={f.name}
+      className={cn(
+        'grid w-full gap-1.5 text-sm',
+        // 文字输入（关键字）占 2 列宽，使列出搜索对象的提示文字能完整显示
+        !f.type || f.type === 'input' ? 'sm:w-[26.75rem]' : 'sm:w-52',
+      )}
+    >
       <span className="text-muted-foreground">{f.label}</span>
       {f.type === 'select' ? (
         <OptionSelect

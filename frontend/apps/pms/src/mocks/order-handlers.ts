@@ -174,6 +174,7 @@ export const orderHandlers = [
             o.number,
             o.title,
             o.customerOrderNo,
+            partner?.code,
             partner?.name,
             partner?.nameKana,
             partner?.shortName,

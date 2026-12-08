@@ -55,6 +55,7 @@ type Item = {
   code?: string
   label: ReactNode
   disabled?: boolean
+  level?: number
 }
 
 /**
@@ -189,6 +190,8 @@ function ComboboxView({
       code: o.code,
       label: o.label,
       disabled: o.disabled,
+      // 筛选中层级不连续，不缩进
+      level: keyword ? undefined : o.level,
     }))
     if (emptyLabel !== undefined && !keyword) {
       list.unshift({ key: '__empty', value: EMPTY, label: emptyLabel })
@@ -289,12 +292,12 @@ function ComboboxView({
             if (!open) onBlur?.()
           }}
           className={cn(
-            'flex h-9 w-full items-center justify-between gap-2 rounded-md border border-input bg-transparent px-3 py-2 text-sm whitespace-nowrap shadow-xs transition-[color,box-shadow] outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:bg-input/30 dark:hover:bg-input/50 dark:aria-invalid:ring-destructive/40',
+            'flex h-9 w-full min-w-0 items-center justify-between gap-2 rounded-md border border-input bg-transparent px-3 py-2 text-sm whitespace-nowrap shadow-xs transition-[color,box-shadow] outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:bg-input/30 dark:hover:bg-input/50 dark:aria-invalid:ring-destructive/40',
             className,
           )}
           {...a11y}
         >
-          <span className={cn('truncate', display === undefined && 'text-placeholder')}>
+          <span className={cn('min-w-0 truncate', display === undefined && 'text-placeholder')}>
             {display ?? placeholder ?? t('common.pleaseSelect')}
           </span>
           <ChevronDownIcon className="size-4 shrink-0 opacity-50" aria-hidden />
@@ -302,7 +305,8 @@ function ComboboxView({
       </PopoverTrigger>
       <PopoverContent
         align="start"
-        className="w-(--radix-popover-trigger-width) min-w-48 p-0"
+        // 列表按内容加宽（不窄于框，最宽 24rem）
+        className="w-max max-w-[min(24rem,calc(100vw-2rem))] min-w-[max(12rem,var(--radix-popover-trigger-width))] p-0"
         onCloseAutoFocus={() => onBlur?.()}
       >
         <div className="flex items-center gap-2 border-b px-3">
@@ -358,7 +362,12 @@ function ComboboxView({
                 onClick={() => choose(item)}
               >
                 <span className="min-w-0 truncate">
-                  <OptionLabel code={item.code} label={item.label} codeWidth={width} />
+                  <OptionLabel
+                    code={item.code}
+                    label={item.label}
+                    codeWidth={width}
+                    level={item.level}
+                  />
                 </span>
                 {isSelected && <CheckIcon className="absolute right-2 size-4" aria-hidden />}
               </li>

@@ -41,3 +41,16 @@ export const Default: Story = {}
 export const WithEmptyLabel: Story = { args: { emptyLabel: '全部' } }
 
 export const Disabled: Story = { args: { disabled: true } }
+
+/** 树形选项：level 只在列表中缩进；名称较长时框内省略（w-52 相当于筛选栏的宽度） */
+export const TreeAndLongLabel: Story = {
+  args: {
+    options: [
+      { value: 'h', code: 'HQ', label: '管理本部', level: 0 },
+      { value: 'f', code: 'FIN', label: '财务经理部', level: 1 },
+      { value: 'b', code: 'BD', label: '事业本部', level: 0 },
+      { value: 'b1', code: 'BD1', label: '第一事业部 系统集成与运维服务组', level: 1 },
+    ],
+  },
+  decorators: [(Story) => <div className="w-52">{Story()}</div>],
+}

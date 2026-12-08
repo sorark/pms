@@ -51,6 +51,7 @@ export function OptionSelect({
   const useNative = allText && (native === 'auto' ? coarse : native)
   const hint = placeholder ?? t('common.pleaseSelect')
   const width = codeWidth(options)
+  const selected = options.find((o) => o.value === value)
 
   if (useNative) {
     return (
@@ -72,7 +73,8 @@ export function OptionSelect({
         )}
         {options.map((o) => (
           <NativeSelectOption key={o.value} value={o.value} disabled={o.disabled}>
-            {optionText(o)}
+            {/* 系统原生列表只能用全角空格缩进 */}
+            {'\u3000'.repeat(o.level ?? 0) + optionText(o)}
           </NativeSelectOption>
         ))}
       </NativeSelect>
@@ -85,14 +87,22 @@ export function OptionSelect({
       onValueChange={(v) => onChange(v === EMPTY ? undefined : v)}
       disabled={disabled}
     >
-      <SelectTrigger className={cn('w-full', className)} onBlur={onBlur} {...a11y}>
-        <SelectValue placeholder={hint} />
+      <SelectTrigger
+        className={cn('w-full min-w-0 *:data-[slot=select-value]:min-w-0', className)}
+        onBlur={onBlur}
+        {...a11y}
+      >
+        {/* 选中的值不按 code 列宽对齐、不缩进（只在列表中对齐） */}
+        <SelectValue placeholder={hint}>
+          {/* 为 undefined 时由 Radix 显示所选项的内容（emptyLabel 等） */}
+          {selected ? <OptionLabel code={selected.code} label={selected.label} /> : undefined}
+        </SelectValue>
       </SelectTrigger>
       <SelectContent>
         {emptyLabel !== undefined && <SelectItem value={EMPTY}>{emptyLabel}</SelectItem>}
         {options.map((o) => (
           <SelectItem key={o.value} value={o.value} disabled={o.disabled}>
-            <OptionLabel code={o.code} label={o.label} codeWidth={width} />
+            <OptionLabel code={o.code} label={o.label} codeWidth={width} level={o.level} />
           </SelectItem>
         ))}
       </SelectContent>

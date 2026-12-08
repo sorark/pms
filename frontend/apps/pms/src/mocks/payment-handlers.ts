@@ -199,7 +199,7 @@ export const paymentHandlers = [
       const partner = db.partners.find((x) => x.id === p.partnerId)
       return (
         (!keyword ||
-          [partner?.name, partner?.nameKana, partner?.shortName, p.note]
+          [partner?.code, partner?.name, partner?.nameKana, partner?.shortName, p.note]
             .filter((v): v is string => !!v)
             .some((v) => v.toLowerCase().includes(keyword))) &&
         (!partnerId || p.partnerId === partnerId) &&
