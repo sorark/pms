@@ -226,3 +226,28 @@ describe('code（编码 + 名称）', () => {
     expect(onChange).toHaveBeenLastCalledWith('S01')
   })
 })
+
+describe('OptionCombobox 树形选项', () => {
+  it('level 只在列表中缩进，选中后框内不缩进', async () => {
+    const tree = [
+      { value: 'h', code: 'HQ', label: '管理本部', level: 0 },
+      { value: 'f', code: 'FIN', label: '财务部', level: 1 },
+    ]
+    function Tree() {
+      const [value, setValue] = useState<string>()
+      return <OptionCombobox aria-label="部门" options={tree} value={value} onChange={setValue} />
+    }
+    render(<Tree />)
+    await userEvent.click(screen.getByRole('combobox', { name: '部门' }))
+    const item = screen.getByRole('option', { name: /财务部/ })
+    expect(within(item).getByText('财务部').getAttribute('style')).toContain('padding-left: 1em')
+    expect(
+      within(screen.getByRole('option', { name: /管理本部/ })).getByText('管理本部'),
+    ).not.toHaveAttribute('style')
+
+    await userEvent.click(item)
+    const trigger = screen.getByRole('combobox', { name: '部门' })
+    expect(trigger).toHaveTextContent('FIN')
+    expect(within(trigger).getByText('财务部')).not.toHaveAttribute('style')
+  })
+})

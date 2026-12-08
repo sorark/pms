@@ -11,6 +11,11 @@ export interface Option<V extends string = string> {
    */
   code?: string
   disabled?: boolean
+  /**
+   * 层级（0 起）。树形数据（部门等）在下拉列表中按层级缩进名称；选中后框内不缩进。
+   * 不要自己在 label 前加空格缩进（选中后空格也会显示）
+   */
+  level?: number
   /** 可搜索下拉框（combobox）中额外参与匹配的文字，如读音、别名；label 不是纯文本时用它提供搜索文字 */
   keywords?: string[]
 }
