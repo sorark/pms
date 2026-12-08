@@ -468,6 +468,7 @@ const en = {
       paidAmount: 'Paid',
       balance: 'Balance',
       paymentStatus: 'Payment status',
+      deliveryStatus: 'Delivery',
     },
     line: {
       item: 'Item',
@@ -545,6 +546,41 @@ const en = {
       empty: 'No invoices yet',
       create: 'New invoice',
     },
+    delivery: {
+      title: 'Delivery',
+      description:
+        'Email the invoice PDF (the original saved at issue) or record a postal / hand delivery',
+      empty: 'No deliveries yet',
+      sendMail: 'Send email',
+      send: 'Send',
+      confirmSend: 'Send this email? It cannot be recalled once sent',
+      record: 'Record delivery',
+      recorded: 'Delivery recorded',
+      recipientsHint: 'Separate multiple addresses with commas, spaces or new lines',
+      recipientsMax: 'Up to {{count}} addresses',
+      badEmail: 'Invalid email address: {{email}}',
+      delivered: 'Sent {{date}}',
+      undelivered: 'Not sent',
+      fields: {
+        deliveredOn: 'Delivery date',
+        method: 'Method',
+        detail: 'Details',
+        to: 'To',
+        cc: 'Cc',
+        subject: 'Subject',
+        text: 'Message',
+        note: 'Note',
+        createdBy: 'Recorded by',
+      },
+      methods: { mail: 'Email', post: 'Post', hand: 'By hand' },
+      mailStatus: {
+        queued: 'Sending',
+        running: 'Sending',
+        succeeded: 'Sent',
+        failed: 'Failed',
+        cancelled: 'Cancelled',
+      },
+    },
     taxBreakdown: {
       title: 'Breakdown by tax rate',
       rate: 'Tax rate',
@@ -617,6 +653,13 @@ const en = {
       address: 'Address',
       phone: 'Phone',
       bankAccounts: 'Bank accounts',
+    },
+    mail: {
+      section: 'Invoice email',
+      subject: 'Email subject',
+      body: 'Email body',
+      description:
+        'Initial content when emailing an invoice. Leave blank to use the default text. Placeholders: {{placeholders}}',
     },
     bank: {
       bankName: 'Bank',

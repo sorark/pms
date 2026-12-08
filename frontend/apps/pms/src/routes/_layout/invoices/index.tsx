@@ -19,6 +19,7 @@ import {
 } from '@sorark/raku/pro'
 import { Button } from '@sorark/raku/ui/button'
 import { monthOptions } from '@/components/invoice/form-values'
+import { DeliveryState } from '@/components/invoice/invoice-deliveries'
 import { InvoiceStatusTag } from '@/components/invoice/invoice-status'
 import { PaymentState } from '@/components/invoice/payment-state'
 import { useInvoiceLabels } from '@/components/invoice/use-invoice-labels'
@@ -116,6 +117,12 @@ function InvoicesPage() {
       header: f.status,
       enableSorting: false,
       cell: ({ row }) => <InvoiceStatusTag invoice={row.original} />,
+    },
+    {
+      id: 'delivery',
+      meta: { title: f.deliveryStatus },
+      header: f.deliveryStatus,
+      cell: ({ row }) => <DeliveryState invoice={row.original} />,
     },
     {
       id: 'payment',

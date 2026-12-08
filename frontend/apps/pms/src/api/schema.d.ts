@@ -564,6 +564,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/invoices/{id}/mail": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["mail"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/invoices/{id}/deliveries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["deliveries"];
+        put?: never;
+        post: operations["recordDelivery"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/invoices/{id}/cancel": {
         parameters: {
             query?: never;
@@ -1068,6 +1100,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["pdf"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/invoices/{id}/mail-draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["mailDraft"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2170,6 +2218,8 @@ export interface components {
             paymentStatus?: "unpaid" | "partial" | "paid" | null;
             overdue: boolean;
             payments: components["schemas"]["InvoicePaymentResponse"][];
+            /** Format: date */
+            deliveredOn?: string | null;
             /** Format: int64 */
             version: number;
             /** Format: date-time */
@@ -2356,6 +2406,8 @@ export interface components {
             address?: string | null;
             phone?: string | null;
             bankAccounts: components["schemas"]["CompanyBankAccountDto"][];
+            mailSubject?: string | null;
+            mailBody?: string | null;
             /** Format: int64 */
             version?: number | null;
         };
@@ -2366,6 +2418,8 @@ export interface components {
             address?: string | null;
             phone?: string | null;
             bankAccounts: components["schemas"]["CompanyBankAccountDto"][];
+            mailSubject?: string | null;
+            mailBody?: string | null;
             /** Format: int64 */
             version?: number | null;
             /** Format: date-time */
@@ -2452,6 +2506,37 @@ export interface components {
             startedAt?: string | null;
             /** Format: date-time */
             finishedAt?: string | null;
+        };
+        InvoiceMailRequest: {
+            to: string[];
+            cc?: string[] | null;
+            subject: string;
+            text: string;
+        };
+        DeliveryRecordRequest: {
+            /** @enum {string} */
+            method: "mail" | "post" | "hand";
+            /** Format: date */
+            deliveredOn: string;
+            note?: string | null;
+        };
+        InvoiceDeliveryResponse: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            method: "mail" | "post" | "hand";
+            /** Format: date */
+            deliveredOn: string;
+            to: string[];
+            cc: string[];
+            subject?: string | null;
+            note?: string | null;
+            /** @enum {string|null} */
+            mailStatus?: "queued" | "running" | "succeeded" | "failed" | "cancelled" | null;
+            mailError?: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            createdByName?: string | null;
         };
         InvoiceCancelRequest: {
             /** Format: int64 */
@@ -2729,6 +2814,13 @@ export interface components {
             page: number;
             /** Format: int32 */
             pageSize: number;
+        };
+        MailDraft: {
+            to: string[];
+            cc: string[];
+            subject: string;
+            text: string;
+            attachmentName: string;
         };
         OrderBillingResponse: {
             /** @example JPY */
@@ -4431,6 +4523,80 @@ export interface operations {
             };
         };
     };
+    mail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InvoiceMailRequest"];
+            };
+        };
+        responses: {
+            /** @description Accepted */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["JobResponse"];
+                };
+            };
+        };
+    };
+    deliveries: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["InvoiceDeliveryResponse"][];
+                };
+            };
+        };
+    };
+    recordDelivery: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeliveryRecordRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["InvoiceDeliveryResponse"];
+                };
+            };
+        };
+    };
     cancel_1: {
         parameters: {
             query?: never;
@@ -5251,6 +5417,28 @@ export interface operations {
                 };
                 content: {
                     "application/pdf": string;
+                };
+            };
+        };
+    };
+    mailDraft: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MailDraft"];
                 };
             };
         };

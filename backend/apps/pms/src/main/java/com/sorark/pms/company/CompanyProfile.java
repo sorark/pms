@@ -43,6 +43,13 @@ public class CompanyProfile extends AuditableEntity {
     @Column(length = 20)
     private String phone;
 
+    /** 請求書送付メールの件名・本文テンプレート（空は既定の文面） */
+    @Column(length = 200)
+    private String mailSubject;
+
+    @Column(length = 4000)
+    private String mailBody;
+
     @ElementCollection
     @CollectionTable(name = "company_bank_account", joinColumns = @JoinColumn(name = "company_id"))
     @OrderColumn(name = "sort_order")
@@ -80,6 +87,11 @@ public class CompanyProfile extends AuditableEntity {
         }
     }
 
+    public void updateMailTemplate(String mailSubject, String mailBody) {
+        this.mailSubject = mailSubject;
+        this.mailBody = mailBody;
+    }
+
     public Integer getId() {
         return id;
     }
@@ -106,6 +118,14 @@ public class CompanyProfile extends AuditableEntity {
 
     public String getPhone() {
         return phone;
+    }
+
+    public String getMailSubject() {
+        return mailSubject;
+    }
+
+    public String getMailBody() {
+        return mailBody;
     }
 
     public List<CompanyBankAccount> getBankAccounts() {

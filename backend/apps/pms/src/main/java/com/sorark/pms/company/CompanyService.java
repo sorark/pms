@@ -29,7 +29,8 @@ public class CompanyService {
         return repository
                 .findById(CompanyProfile.ID)
                 .map(this::toResponse)
-                .orElseGet(() -> new CompanyResponse("", null, null, null, null, List.of(), null, null, null));
+                .orElseGet(
+                        () -> new CompanyResponse("", null, null, null, null, List.of(), null, null, null, null, null));
     }
 
     @Transactional
@@ -50,6 +51,7 @@ public class CompanyService {
             company = new CompanyProfile(r.name(), r.invoiceNumber(), r.postalCode(), r.address(), r.phone(), accounts);
             entityManager.persist(company);
         }
+        company.updateMailTemplate(r.mailSubject(), r.mailBody());
         repository.flush();
         return toResponse(company);
     }
@@ -62,6 +64,8 @@ public class CompanyService {
                 c.getAddress(),
                 c.getPhone(),
                 c.getBankAccounts().stream().map(CompanyBankAccountDto::of).toList(),
+                c.getMailSubject(),
+                c.getMailBody(),
                 c.getVersion(),
                 c.getUpdatedAt(),
                 userNames.of(c).name(c.getUpdatedBy()));

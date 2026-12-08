@@ -179,6 +179,8 @@ export function computeInvoice(ctx: InvoiceContext, d: InvoiceFormValues, curren
     paymentStatus: null,
     overdue: false,
     payments: [],
+    // 送付日は送付記録から計算（invoice-handlers の present）
+    deliveredOn: null,
   }
 }
 
@@ -274,6 +276,8 @@ export const seedCompany = (): Company => ({
       accountHolder: 'カ）ソラーク',
     },
   ],
+  mailSubject: null,
+  mailBody: null,
   version: 0,
   ...seeded(),
 })

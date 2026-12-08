@@ -809,3 +809,47 @@ test('入金・消込：経理担当が一部入金に変更 → 請求書は一
   await expect(page.getByRole('heading', { name: '请求管理' })).toBeVisible()
   await expect(page.getByRole('row', { name: /S\d{4}-0001/ })).toContainText('已入金')
 })
+
+test('請求書の送付：経理担当が PDF 付きメールを送信（宛先・CC・文面は初期値）→ 郵送も記録 → 一覧は送付済み', async ({
+  page,
+}) => {
+  await login(page, 'keiri', 'viewer123')
+  await nav(page).getByRole('button', { name: '业务管理' }).click()
+  await nav(page).getByRole('link', { name: '请求' }).click()
+  await expect(page.getByRole('heading', { name: '请求管理' })).toBeVisible()
+  const row = page.getByRole('row', { name: /S\d{4}-0001/ })
+  await expect(row).toContainText('未送付')
+  await row.getByRole('link', { name: /基幹システム保守・開発支援/ }).click()
+
+  const card = page.getByTestId('invoice-deliveries')
+  await expect(card).toContainText('还没有送付记录')
+  await card.getByRole('button', { name: '邮件发送' }).click()
+  const dialog = page.getByRole('dialog', { name: /邮件发送/ })
+  await expect(dialog).toContainText(/請求書_S\d{4}-0001_株式会社さくらシステムズ\.pdf/)
+  await expect(dialog.getByLabel('收件人')).toHaveValue('ichiro.sakurai@sakura-systems.example.com')
+  await expect(dialog.getByLabel('抄送')).toHaveValue('keiri@example.com')
+  await expect(dialog.getByLabel('标题')).toHaveValue(/【請求書送付】基幹システム保守・開発支援/)
+  await expect(dialog.getByLabel('正文')).toHaveValue(/桜井 一郎 様/)
+  await dialog.getByLabel('收件人').fill('ichiro.sakurai@sakura-systems.example.com, wrong')
+  await dialog.getByRole('button', { name: '下一步' }).click()
+  await expect(dialog).toContainText('邮箱格式不正确：wrong')
+  await dialog.getByLabel('收件人').fill('ichiro.sakurai@sakura-systems.example.com')
+  // 送信前に内容を確認
+  await dialog.getByRole('button', { name: '下一步' }).click()
+  await expect(dialog).toContainText('发送后不能撤回')
+  await dialog.getByRole('button', { name: '发送' }).click()
+  await expect(dialog).toBeHidden()
+  await expect(card.getByRole('row', { name: /邮件/ })).toContainText('ichiro.sakurai@')
+  await expect(card.getByRole('row', { name: /邮件/ })).toContainText('已发送')
+
+  // 郵送の記録
+  await card.getByRole('button', { name: '记录送付' }).click()
+  const record = page.getByRole('dialog', { name: /记录送付/ })
+  await record.getByLabel('邮寄').check()
+  await record.getByLabel('备注').fill('原本を郵送')
+  await record.getByRole('button', { name: '确定' }).click()
+  await expect(card.getByRole('row', { name: /邮寄/ })).toContainText('原本を郵送')
+
+  await nav(page).getByRole('link', { name: '请求' }).click()
+  await expect(page.getByRole('row', { name: /S\d{4}-0001/ })).toContainText('已送付')
+})
