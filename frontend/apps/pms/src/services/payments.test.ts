@@ -35,9 +35,9 @@ describe('入金フォーム', () => {
 describe('入金・消込', () => {
   it('キーワードは顧客コード・名称・備考で探せる', async () => {
     loginAs('keiri')
-    expect((await paymentsApi.list({ keyword: 'T00001' })).total).toBe(1)
+    expect((await paymentsApi.list({ keyword: 'T001' })).total).toBe(1)
     expect((await paymentsApi.list({ keyword: 'さくら' })).total).toBe(1)
-    expect((await paymentsApi.list({ keyword: 'T00002' })).total).toBe(0)
+    expect((await paymentsApi.list({ keyword: 'T002' })).total).toBe(0)
   })
 
   it('演示数据：10 月分は手数料 660 円差し引きで入金済み', async () => {

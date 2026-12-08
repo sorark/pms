@@ -99,7 +99,7 @@ describe('受注 API（MSW）', () => {
     expect(page.list[0].number).toMatch(/-0006$/)
     expect((await ordersApi.list({ keyword: 'さくら' })).total).toBe(2)
     // 顧客コードでも探せる（与后台相同）
-    expect((await ordersApi.list({ keyword: 't00001' })).total).toBe(2)
+    expect((await ordersApi.list({ keyword: 't001' })).total).toBe(2)
     expect((await ordersApi.list({ status: 'prospect' })).list[0].title).toBe('データ分析基盤構築')
     expect((await ordersApi.list({ to: '2026-03-31' })).list.map((o) => o.title)).toEqual([
       '物流システム改修',

@@ -31,7 +31,7 @@ class PartnerBankAccountApiTest extends ApiTestSupport {
     void onlyBankPermissionCanSeeAccounts() throws Exception {
         var keiri = login("keiri", "viewer123"); // 財務経理部：経理担当
         var bucho = login("bucho", "viewer123"); // 取引先の編集はできるが口座は見られない
-        var tech = partnerId("T00002", keiri);
+        var tech = partnerId("T002", keiri);
         mvc.perform(get(url(tech)).header(HttpHeaders.AUTHORIZATION, keiri))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.bankName").value("三菱ＵＦＪ銀行"))
@@ -47,7 +47,7 @@ class PartnerBankAccountApiTest extends ApiTestSupport {
     void registerChangeDeleteAndNotifyOtherBankStaff() throws Exception {
         var keiri = login("keiri", "viewer123");
         var admin = adminToken();
-        var works = partnerId("T00005", keiri);
+        var works = partnerId("T005", keiri);
         mvc.perform(get(url(works)).header(HttpHeaders.AUTHORIZATION, keiri)).andExpect(status().isNoContent());
 
         // 管理者が登録すると経理担当に通知される（名称はマスタから）
@@ -84,7 +84,7 @@ class PartnerBankAccountApiTest extends ApiTestSupport {
     @Test
     void onlySuppliersCanHaveAnAccount() throws Exception {
         var keiri = login("keiri", "viewer123");
-        var sakura = partnerId("T00001", keiri); // 顧客のみ
+        var sakura = partnerId("T001", keiri); // 顧客のみ
         mvc.perform(json(put(url(sakura)), keiri, ACCOUNT.formatted("1", "サクラ", "")))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("error.partnerNotSupplier"));
@@ -96,7 +96,7 @@ class PartnerBankAccountApiTest extends ApiTestSupport {
     @Test
     void deletingThePartnerDeletesTheAccount() throws Exception {
         var keiri = login("keiri", "viewer123");
-        var toto = partnerId("T00003", keiri); // 社員の所属会社ではない協力会社
+        var toto = partnerId("T003", keiri); // 社員の所属会社ではない協力会社
         mvc.perform(json(put(url(toto)), keiri, ACCOUNT.formatted("1", "トウトブツサン", "")))
                 .andExpect(status().isOk());
         deleteOrdersOf(toto); // 受注がある取引先は削除できない

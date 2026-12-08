@@ -526,7 +526,7 @@ public class DemoDataInitializer implements ApplicationRunner {
         return saved.getId();
     }
 
-    /** 演示用の取引先（架空の会社。コードは T00001 から採番）。BP の所属会社も含み、名称 → ID を返す */
+    /** 演示用の取引先（架空の会社。コードは T001 から採番）。BP の所属会社も含み、名称 → ID を返す */
     private Map<String, UUID> demoPartners(Map<String, UUID> employeeIds) {
         var sakura = partners.create(new PartnerRequest(
                 "株式会社さくらシステムズ",

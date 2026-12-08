@@ -235,7 +235,7 @@ export const partnerHandlers = [
     const partner: Partner = {
       ...toPartner(data),
       id: newId('pt'),
-      code: `T${String(db.nextPartnerCode++).padStart(5, '0')}`,
+      code: `T${String(db.nextPartnerCode++).padStart(3, '0')}`,
       version: 0,
       ...system.created(request),
     }

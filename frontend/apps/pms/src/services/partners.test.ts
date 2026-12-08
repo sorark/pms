@@ -75,7 +75,7 @@ describe('取引先 API（mock）', () => {
     loginAs('member')
     const { list, total } = await partnersApi.list({ type: 'supplier' })
     expect(total).toBe(3)
-    expect(list.map((p) => p.code)).toEqual(['T00002', 'T00003', 'T00005'])
+    expect(list.map((p) => p.code)).toEqual(['T002', 'T003', 'T005'])
     await expect(partnersApi.create(partnerFormSchema.parse(input()))).rejects.toMatchObject({
       status: 403,
     })
@@ -84,7 +84,7 @@ describe('取引先 API（mock）', () => {
   it('事業部長が登録するとコードを自動採番、法人番号の重複は 409', async () => {
     loginAs('bucho')
     const created = await partnersApi.create(partnerFormSchema.parse(input()))
-    expect(created.code).toBe('T00006')
+    expect(created.code).toBe('T006')
     await expect(
       partnersApi.create(partnerFormSchema.parse(input({ corporateNumber: '4010001234567' }))),
     ).rejects.toMatchObject({ status: 409, fieldErrors: { corporateNumber: '该法人番号已登记' } })
@@ -142,7 +142,7 @@ describe('第 2 阶段：振込口座・所属会社（mock）', () => {
   it('所属会社：協力会社から選び、所属社員のいる取引先は削除できない', async () => {
     loginAs('member')
     const suppliers = await http.get<PartnerOption[]>('/partners/options', { type: 'supplier' })
-    expect(suppliers.map((p) => p.code)).toEqual(['T00005', 'T00002', 'T00003'])
+    expect(suppliers.map((p) => p.code)).toEqual(['T005', 'T002', 'T003'])
 
     loginAs('hr')
     const { list } = await employeesApi.list({ partnerId: 'pt-2', sort: 'code.asc' })

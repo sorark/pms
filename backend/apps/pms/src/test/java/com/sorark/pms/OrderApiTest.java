@@ -79,7 +79,7 @@ class OrderApiTest extends ApiTestSupport {
         // 顧客（名称・コード）・状態・契約形態・期間で絞り込み
         mvc.perform(get("/api/orders").param("keyword", "さくら").header(HttpHeaders.AUTHORIZATION, viewer))
                 .andExpect(jsonPath("$.total").value(2));
-        mvc.perform(get("/api/orders").param("keyword", "t00001").header(HttpHeaders.AUTHORIZATION, viewer))
+        mvc.perform(get("/api/orders").param("keyword", "t001").header(HttpHeaders.AUTHORIZATION, viewer))
                 .andExpect(jsonPath("$.total").value(2));
         mvc.perform(get("/api/orders").param("keyword", number(3)).header(HttpHeaders.AUTHORIZATION, viewer))
                 .andExpect(jsonPath("$.list[*].title", contains("物流システム改修")));
