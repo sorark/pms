@@ -1,5 +1,6 @@
 package com.sorark.pms.invoice;
 
+import com.sorark.pms.company.CompanyService;
 import com.sorark.pms.employee.Employee;
 import com.sorark.pms.employee.EmployeeRepository;
 import com.sorark.pms.invoice.InvoiceDtos.BillTo;
@@ -39,6 +40,7 @@ import com.sorark.raku.system.RakuSystemProperties;
 import com.sorark.raku.system.approval.ApprovalDtos.ApprovalResponse;
 import com.sorark.raku.system.approval.ApprovalService;
 import com.sorark.raku.system.approval.ApprovalStatus;
+import com.sorark.raku.system.file.FileService;
 import com.sorark.raku.system.notification.Notification;
 import com.sorark.raku.system.notification.NotificationService;
 import com.sorark.raku.system.user.UserNames;
@@ -118,6 +120,9 @@ public class InvoiceService {
     private final Clock clock;
     private final ApprovalService approvals;
     private final NotificationService notifications;
+    private final CompanyService company;
+    private final InvoicePdfRenderer pdfRenderer;
+    private final FileService files;
 
     /** ApprovalService は確定申請の handler（→ InvoiceService）を持つので、循環しないよう遅延取得する */
     public InvoiceService(
@@ -132,7 +137,10 @@ public class InvoiceService {
             RakuSystemProperties system,
             Clock clock,
             @Lazy ApprovalService approvals,
-            NotificationService notifications) {
+            NotificationService notifications,
+            CompanyService company,
+            InvoicePdfRenderer pdfRenderer,
+            FileService files) {
         this.repository = repository;
         this.partners = partners;
         this.contacts = contacts;
@@ -145,6 +153,9 @@ public class InvoiceService {
         this.clock = clock;
         this.approvals = approvals;
         this.notifications = notifications;
+        this.company = company;
+        this.pdfRenderer = pdfRenderer;
+        this.files = files;
     }
 
     public PageResult<InvoiceResponse> list(InvoiceQuery q) {
@@ -267,6 +278,44 @@ public class InvoiceService {
                 new Invoice.BillTo(billTo.name(), billTo.postalCode(), billTo.address(), billTo.contact()),
                 clock.instant(),
                 currentUserId());
+        repository.flush();
+        storePdf(invoice);
+    }
+
+    // ---------------------------------------------------------------- PDF
+
+    /** PDF（ファイル名と内容）。確定・取消した請求書は確定時に保存した原本、下書きはその場で作るプレビュー（透かし入り） */
+    public record Pdf(String filename, byte[] content) {}
+
+    @Transactional
+    public Pdf pdf(UUID id) {
+        var invoice = find(id);
+        var response = responses(List.of(invoice)).apply(invoice);
+        var filename = InvoicePdfRenderer.filename(response);
+        if (invoice.getStatus() == InvoiceStatus.DRAFT)
+            return new Pdf(filename, pdfRenderer.render(response, company.get(), true));
+        // この機能より前に確定した請求書は、最初に開いたときに作って保存する
+        if (invoice.getPdfFileId() == null) storePdf(invoice);
+        var file = files.findAll(List.of(invoice.getPdfFileId())).stream()
+                .findFirst()
+                .orElseThrow(() -> ApiException.notFound("error.fileNotFound"));
+        try (var in = files.openContent(file)) {
+            return new Pdf(filename, in.readAllBytes());
+        } catch (java.io.IOException e) {
+            throw ApiException.notFound("error.fileNotFound");
+        }
+    }
+
+    /** 確定した内容（宛名・自社情報はこの時点のもの）で PDF を作り、文件模块に保存して請求書に記録する */
+    private void storePdf(Invoice invoice) {
+        var response = responses(List.of(invoice)).apply(invoice);
+        var bytes = pdfRenderer.render(response, company.get(), false);
+        var saved = files.store(
+                InvoicePdfRenderer.filename(response),
+                new java.io.ByteArrayInputStream(bytes),
+                bytes.length,
+                invoice.getIssuedBy());
+        invoice.attachPdf(saved.id());
         repository.flush();
     }
 

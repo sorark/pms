@@ -690,7 +690,7 @@ test('受注：事業部長が明細付きで登録（番号は自動採番、�
   await expect(page.getByRole('link', { name: '编辑' })).toHaveCount(0)
 })
 
-test('請求：事業部長が受注から下書きを作成 → 実績時間を入力 → 確定を申請 → 経理担当が承認（採番）、受注詳細・印刷画面にも表示', async ({
+test('請求：事業部長が受注から下書きを作成 → 実績時間を入力 → 確定を申請 → 経理担当が承認（採番）、受注詳細にも表示、PDF を開ける', async ({
   page,
 }) => {
   await login(page, 'bucho', 'viewer123')
@@ -752,18 +752,17 @@ test('請求：事業部長が受注から下書きを作成 → 実績時間を
   await expect(card.getByRole('link', { name: /S\d{4}-0002/ })).toBeVisible()
   await expect(card).toContainText('720,000')
 
-  // 印刷画面（日本語・A4）
+  // 請求書 PDF：新しいタブで開く（接口需要登录凭证，用 blob URL）
   await card.getByRole('link', { name: /S\d{4}-0002/ }).click()
-  await page.evaluate(() => {
-    const a = document.querySelector<HTMLAnchorElement>('a[href^="/print/invoices/"]')!
-    window.history.pushState({}, '', a.getAttribute('href'))
-    window.dispatchEvent(new PopStateEvent('popstate'))
-  })
-  const doc = page.getByTestId('invoice-print')
-  await expect(doc.getByRole('heading', { name: '請求書' })).toBeVisible()
-  await expect(doc).toContainText('株式会社みらいデータ 御中')
-  await expect(page.getByTestId('print-total')).toHaveText('￥792,000')
-  await expect(page.getByTestId('print-issuer')).toContainText('T1234567890123')
+  // （headless では PDF ビューアがないため、タブの表示ではなく取得した内容を確認）
+  const popup = page.waitForEvent('popup')
+  const pdf = page.waitForResponse((r) => r.url().endsWith('/pdf'))
+  await page.getByRole('button', { name: 'PDF' }).click()
+  await popup
+  const res = await pdf
+  expect(res.status()).toBe(200)
+  expect(res.headers()['content-type']).toBe('application/pdf')
+  expect((await res.body()).toString('latin1')).toMatch(/^%PDF-[\s\S]*No\. S\d{4}-0002/)
 })
 
 test('入金・消込：経理担当が一部入金に変更 → 請求書は一部入金・期限超過 → 残りを手数料込みで消込して入金済み', async ({

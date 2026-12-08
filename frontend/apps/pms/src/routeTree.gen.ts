@@ -38,7 +38,6 @@ import { Route as LayoutPositionsIndexRouteImport } from './routes/_layout/posit
 import { Route as LayoutSystemAuditLogsRouteImport } from './routes/_layout/system/audit-logs'
 import { Route as LayoutSystemRolesRouteImport } from './routes/_layout/system/roles'
 import { Route as LayoutSystemUsersRouteImport } from './routes/_layout/system/users'
-import { Route as PrintInvoicesIdRouteImport } from './routes/print.invoices.$id'
 import { Route as LayoutEmployeesIdIndexRouteImport } from './routes/_layout/employees/$id/index'
 import { Route as LayoutEmployeesIdEditRouteImport } from './routes/_layout/employees/$id/edit'
 import { Route as LayoutInvoicesIdIndexRouteImport } from './routes/_layout/invoices/$id/index'
@@ -192,11 +191,6 @@ const LayoutSystemUsersRoute = LayoutSystemUsersRouteImport.update({
   path: '/system/users',
   getParentRoute: () => LayoutRoute,
 } as any)
-const PrintInvoicesIdRoute = PrintInvoicesIdRouteImport.update({
-  id: '/print/invoices/$id',
-  path: '/print/invoices/$id',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const LayoutEmployeesIdIndexRoute = LayoutEmployeesIdIndexRouteImport.update({
   id: '/employees/$id/',
   path: '/employees/$id/',
@@ -259,7 +253,6 @@ export interface FileRoutesByFullPath {
   '/system/audit-logs': typeof LayoutSystemAuditLogsRoute
   '/system/roles': typeof LayoutSystemRolesRoute
   '/system/users': typeof LayoutSystemUsersRoute
-  '/print/invoices/$id': typeof PrintInvoicesIdRoute
   '/approvals/': typeof LayoutApprovalsIndexRoute
   '/depts/': typeof LayoutDeptsIndexRoute
   '/employees/': typeof LayoutEmployeesIndexRoute
@@ -298,7 +291,6 @@ export interface FileRoutesByTo {
   '/system/audit-logs': typeof LayoutSystemAuditLogsRoute
   '/system/roles': typeof LayoutSystemRolesRoute
   '/system/users': typeof LayoutSystemUsersRoute
-  '/print/invoices/$id': typeof PrintInvoicesIdRoute
   '/approvals': typeof LayoutApprovalsIndexRoute
   '/depts': typeof LayoutDeptsIndexRoute
   '/employees': typeof LayoutEmployeesIndexRoute
@@ -339,7 +331,6 @@ export interface FileRoutesById {
   '/_layout/system/audit-logs': typeof LayoutSystemAuditLogsRoute
   '/_layout/system/roles': typeof LayoutSystemRolesRoute
   '/_layout/system/users': typeof LayoutSystemUsersRoute
-  '/print/invoices/$id': typeof PrintInvoicesIdRoute
   '/_layout/approvals/': typeof LayoutApprovalsIndexRoute
   '/_layout/depts/': typeof LayoutDeptsIndexRoute
   '/_layout/employees/': typeof LayoutEmployeesIndexRoute
@@ -380,7 +371,6 @@ export interface FileRouteTypes {
     | '/system/audit-logs'
     | '/system/roles'
     | '/system/users'
-    | '/print/invoices/$id'
     | '/approvals/'
     | '/depts/'
     | '/employees/'
@@ -419,7 +409,6 @@ export interface FileRouteTypes {
     | '/system/audit-logs'
     | '/system/roles'
     | '/system/users'
-    | '/print/invoices/$id'
     | '/approvals'
     | '/depts'
     | '/employees'
@@ -459,7 +448,6 @@ export interface FileRouteTypes {
     | '/_layout/system/audit-logs'
     | '/_layout/system/roles'
     | '/_layout/system/users'
-    | '/print/invoices/$id'
     | '/_layout/approvals/'
     | '/_layout/depts/'
     | '/_layout/employees/'
@@ -484,7 +472,6 @@ export interface RootRouteChildren {
   LayoutRoute: typeof LayoutRouteWithChildren
   LoginRoute: typeof LoginRoute
   SetPasswordRoute: typeof SetPasswordRoute
-  PrintInvoicesIdRoute: typeof PrintInvoicesIdRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -692,13 +679,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LayoutSystemUsersRouteImport
       parentRoute: typeof LayoutRoute
     }
-    '/print/invoices/$id': {
-      id: '/print/invoices/$id'
-      path: '/print/invoices/$id'
-      fullPath: '/print/invoices/$id'
-      preLoaderRoute: typeof PrintInvoicesIdRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/_layout/employees/$id/': {
       id: '/_layout/employees/$id/'
       path: '/employees/$id'
@@ -837,7 +817,6 @@ const rootRouteChildren: RootRouteChildren = {
   LayoutRoute: LayoutRouteWithChildren,
   LoginRoute: LoginRoute,
   SetPasswordRoute: SetPasswordRoute,
-  PrintInvoicesIdRoute: PrintInvoicesIdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

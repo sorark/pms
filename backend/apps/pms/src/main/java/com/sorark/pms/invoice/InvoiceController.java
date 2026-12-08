@@ -13,10 +13,15 @@ import com.sorark.raku.core.api.PageResult;
 import com.sorark.raku.system.approval.ApprovalDtos.ApprovalResponse;
 import com.sorark.raku.system.audit.AuditLog;
 import jakarta.validation.Valid;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.UUID;
 import org.springdoc.core.annotations.ParameterObject;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -99,6 +104,22 @@ public class InvoiceController {
     @AuditLog(value = "invoice.cancel", target = "invoice")
     public InvoiceResponse cancel(@PathVariable UUID id, @Valid @RequestBody InvoiceCancelRequest request) {
         return service.cancel(id, request);
+    }
+
+    /** PDF（ブラウザで開く）。確定した請求書は確定時の原本、下書きは透かし入りのプレビュー */
+    @GetMapping(value = "/{id}/pdf", produces = MediaType.APPLICATION_PDF_VALUE)
+    @PreAuthorize("hasAuthority('invoice:view')")
+    public ResponseEntity<byte[]> pdf(@PathVariable UUID id) {
+        var pdf = service.pdf(id);
+        return ResponseEntity.ok()
+                .contentType(MediaType.APPLICATION_PDF)
+                .header(
+                        HttpHeaders.CONTENT_DISPOSITION,
+                        ContentDisposition.inline()
+                                .filename(pdf.filename(), StandardCharsets.UTF_8)
+                                .build()
+                                .toString())
+                .body(pdf.content());
     }
 
     /** 受注から一括作成の候補（month は yyyy-MM） */

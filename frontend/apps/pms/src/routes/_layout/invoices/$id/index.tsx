@@ -1,13 +1,6 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
-import {
-  FileClockIcon,
-  PencilIcon,
-  PlusIcon,
-  PrinterIcon,
-  StampIcon,
-  Trash2Icon,
-} from 'lucide-react'
+import { FileClockIcon, PencilIcon, PlusIcon, StampIcon, Trash2Icon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { z } from 'zod'
 import { formatDateTime, requirePermission, useAccess } from '@sorark/raku/core'
@@ -30,6 +23,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@sorark/raku/ui/tabs'
 import { CancelInvoice } from '@/components/invoice/cancel-invoice'
 import { InvoiceNotFound } from '@/components/invoice/invoice-not-found'
 import { InvoiceStatusTag } from '@/components/invoice/invoice-status'
+import { InvoicePdfButton } from '@/components/invoice/invoice-pdf-button'
 import { PaymentState } from '@/components/invoice/payment-state'
 import { useInvoiceLabels } from '@/components/invoice/use-invoice-labels'
 import { useOrderLabels } from '@/components/order/use-order-labels'
@@ -85,12 +79,7 @@ function InvoiceDetailPage() {
       description={`${numberOf(i, t('invoice.draftNumber'))} · ${i.partner?.name ?? '-'}`}
       extra={
         <>
-          <Button asChild variant="outline">
-            <a href={`/print/invoices/${i.id}`} target="_blank" rel="noreferrer">
-              <PrinterIcon />
-              {t('invoice.printButton')}
-            </a>
-          </Button>
+          <InvoicePdfButton invoice={i} />
           {draft && can('invoice:edit') && !approval && (
             <ConfirmButton
               variant="outline"
@@ -313,13 +302,13 @@ function Lines({ invoice: i }: { invoice: Invoice }) {
       <div className="mt-4 grid gap-4 md:grid-cols-[1fr_auto] md:items-start">
         <table className="w-full max-w-md text-sm" data-testid="invoice-tax-breakdown">
           <caption className="mb-1 text-left font-medium">
-            {t('invoice.print.taxBreakdown')}
+            {t('invoice.taxBreakdown.title')}
           </caption>
           <thead className="text-muted-foreground">
             <tr className="border-b">
-              <th className="py-1 text-left font-normal">{t('invoice.print.taxRate')}</th>
-              <th className="py-1 text-right font-normal">{t('invoice.print.taxableAmount')}</th>
-              <th className="py-1 text-right font-normal">{t('invoice.print.taxAmount')}</th>
+              <th className="py-1 text-left font-normal">{t('invoice.taxBreakdown.rate')}</th>
+              <th className="py-1 text-right font-normal">{t('invoice.taxBreakdown.base')}</th>
+              <th className="py-1 text-right font-normal">{t('invoice.taxBreakdown.tax')}</th>
             </tr>
           </thead>
           <tbody>
