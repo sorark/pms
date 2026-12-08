@@ -16,8 +16,8 @@ export const INVOICE_STATUSES = ['draft', 'issued', 'cancelled'] as const
 export const TAX_CATEGORIES = ['standard', 'reduced', 'exempt'] as const
 /** 確定した請求書の入金状況 */
 export const PAYMENT_STATUSES = ['unpaid', 'partial', 'paid'] as const
-/** 一覧の入金状況の絞り込み（期限超過は支払期限を過ぎて残高があるもの） */
-export const PAYMENT_FILTERS = [...PAYMENT_STATUSES, 'overdue'] as const
+/** 一覧の入金状況の絞り込み（期限超過は支払期限を過ぎて残高があるもの、未結清は残高があるもの） */
+export const PAYMENT_FILTERS = [...PAYMENT_STATUSES, 'overdue', 'outstanding'] as const
 export type InvoiceStatus = (typeof INVOICE_STATUSES)[number]
 export type TaxCategory = (typeof TAX_CATEGORIES)[number]
 export type PaymentStatus = (typeof PAYMENT_STATUSES)[number]

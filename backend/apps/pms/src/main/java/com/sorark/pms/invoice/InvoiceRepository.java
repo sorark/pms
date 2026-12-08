@@ -19,4 +19,12 @@ public interface InvoiceRepository extends JpaRepository<Invoice, UUID>, JpaSpec
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select i from Invoice i where i.id in :ids")
     List<Invoice> lockAllById(Collection<UUID> ids);
+
+    /** 督促の対象：確定・残高あり・支払期限（today より前）を過ぎた・まだ通知していない */
+    @Query("""
+            select i from Invoice i
+            where i.status = com.sorark.pms.invoice.InvoiceStatus.ISSUED
+              and i.paidAmount < i.total and i.dueDate < :today and i.dunnedAt is null
+            order by i.dueDate, i.number""")
+    List<Invoice> findToDun(@org.springframework.data.repository.query.Param("today") java.time.LocalDate today);
 }

@@ -18,6 +18,7 @@ const en = {
     orders: 'Orders',
     invoices: 'Invoices',
     payments: 'Payments',
+    receivables: 'Receivables',
     company: 'Company info',
   },
   rules: {
@@ -493,6 +494,7 @@ const en = {
       partial: 'Partially paid',
       paid: 'Paid',
       overdue: 'Overdue',
+      outstanding: 'Outstanding',
     },
     overdue: 'Overdue',
     paymentsCard: {
@@ -586,6 +588,25 @@ const en = {
       rate: 'Tax rate',
       base: 'Taxable amount (excl. tax)',
       tax: 'Consumption tax',
+    },
+  },
+  receivable: {
+    title: 'Accounts receivable',
+    description:
+      'Issued invoices not yet fully paid, by customer and days past the due date (as of {{date}})',
+    export: 'Export CSV',
+    empty: 'No outstanding invoices',
+    total: 'Total',
+    invoices: '{{count}} invoices',
+    fields: {
+      partner: 'Customer',
+      invoiceCount: 'Invoices',
+      oldestDueDate: 'Oldest due date',
+      notDue: 'Not due',
+      overdue30: '1-30 days overdue',
+      overdue60: '31-60 days overdue',
+      overdueOver60: '61+ days overdue',
+      total: 'Total',
     },
   },
   payment: {

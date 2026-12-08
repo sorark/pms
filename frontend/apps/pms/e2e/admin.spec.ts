@@ -853,3 +853,38 @@ test('請求書の送付：経理担当が PDF 付きメールを送信（宛先
   await nav(page).getByRole('link', { name: '请求' }).click()
   await expect(page.getByRole('row', { name: /S\d{4}-0001/ })).toContainText('已送付')
 })
+
+test('売掛金残高：一部入金にすると残高が取引先別・年齢別に表示され、取引先から未結清の請求書を開ける', async ({
+  page,
+}) => {
+  await login(page, 'keiri', 'viewer123')
+  await nav(page).getByRole('button', { name: '业务管理' }).click()
+  await nav(page).getByRole('link', { name: '売掛金' }).click()
+  await expect(page.getByRole('heading', { name: '売掛金残高' })).toBeVisible()
+  await expect(page.getByText('没有未结清的请求书')).toBeVisible()
+
+  // 演示の入金を 1,000,000 に変更（消込も 1,000,000、手数料なし）→ 残高 622,500
+  await nav(page).getByRole('link', { name: '入金' }).click()
+  const demo = page.getByRole('row', { name: /株式会社さくらシステムズ/ })
+  await demo.getByRole('link', { name: '编辑' }).click()
+  await page.getByLabel('入金额', { exact: true }).fill('1000000')
+  await page.getByLabel('消込额（第 1 行）').fill('1000000')
+  await page.getByLabel('振込手数料（第 1 行）').fill('')
+  await page.getByRole('button', { name: '保存' }).click()
+  await expect(page.getByRole('heading', { name: '入金管理' })).toBeVisible()
+
+  await nav(page).getByRole('link', { name: '売掛金' }).click()
+  const row = page.getByRole('row', { name: /株式会社さくらシステムズ/ })
+  await expect(row).toContainText('2026-11-30')
+  await expect(row).toContainText('622,500')
+  await expect(page.getByTestId('receivable-totals')).toContainText('合计')
+  await expect(page.getByTestId('receivable-totals')).toContainText('622,500')
+
+  await page.getByRole('button', { name: '导出 CSV' }).click()
+  await expect(page.getByText(/导出売掛金残高/).first()).toBeVisible()
+
+  await row.getByRole('link', { name: /株式会社さくらシステムズ/ }).click()
+  await expect(page.getByRole('heading', { name: '请求管理' })).toBeVisible()
+  await expect(page.getByRole('row', { name: /S\d{4}-0001/ })).toContainText('部分入金')
+  await expect(page.getByText('共 1 条')).toBeVisible()
+})

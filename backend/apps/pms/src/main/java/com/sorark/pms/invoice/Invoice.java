@@ -128,6 +128,11 @@ public class Invoice extends AuditableEntity {
     @OptimisticLock(excluded = true)
     private UUID pdfFileId;
 
+    /** 督促（期限超過の通知）をした日時。1 枚につき 1 回。派生データなので版本号を進めない */
+    @AuditIgnore
+    @OptimisticLock(excluded = true)
+    private Instant dunnedAt;
+
     @Column(length = 500)
     private String cancelReason;
 
@@ -287,6 +292,15 @@ public class Invoice extends AuditableEntity {
 
     public UUID getIssuedBy() {
         return issuedBy;
+    }
+
+    /** 督促を通知した */
+    void markDunned(Instant at) {
+        this.dunnedAt = at;
+    }
+
+    public Instant getDunnedAt() {
+        return dunnedAt;
     }
 
     public UUID getPdfFileId() {

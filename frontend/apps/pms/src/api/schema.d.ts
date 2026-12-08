@@ -388,6 +388,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/receivables/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["export"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/positions": {
         parameters: {
             query?: never;
@@ -940,6 +956,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["members"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/receivables": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["summary"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2711,6 +2743,59 @@ export interface components {
             /** @example JPY */
             defaultCurrency?: string | null;
         };
+        Aging: {
+            /**
+             * Format: decimal
+             * @example 12345.67
+             */
+            notDue: string;
+            /**
+             * Format: decimal
+             * @example 12345.67
+             */
+            overdue30: string;
+            /**
+             * Format: decimal
+             * @example 12345.67
+             */
+            overdue60: string;
+            /**
+             * Format: decimal
+             * @example 12345.67
+             */
+            overdueOver60: string;
+            /**
+             * Format: decimal
+             * @example 12345.67
+             */
+            total: string;
+        };
+        ReceivableRow: {
+            /** Format: uuid */
+            partnerId: string;
+            partnerCode: string;
+            partnerName: string;
+            /** @example JPY */
+            currency: string;
+            /** Format: int32 */
+            invoiceCount: number;
+            /** Format: date */
+            oldestDueDate: string;
+            aging: components["schemas"]["Aging"];
+        };
+        ReceivableSummary: {
+            /** Format: date */
+            asOf: string;
+            rows: components["schemas"]["ReceivableRow"][];
+            totals: components["schemas"]["ReceivableTotal"][];
+        };
+        ReceivableTotal: {
+            /** @example JPY */
+            currency: string;
+            /** Format: int32 */
+            invoiceCount: number;
+            aging: components["schemas"]["Aging"];
+        };
         PageResultPaymentResponse: {
             list: components["schemas"]["PaymentResponse"][];
             /** Format: int64 */
@@ -4108,6 +4193,26 @@ export interface operations {
             };
         };
     };
+    export: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Accepted */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["JobResponse"];
+                };
+            };
+        };
+    };
     list_3: {
         parameters: {
             query?: never;
@@ -5195,6 +5300,26 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["RuleMember"][];
+                };
+            };
+        };
+    };
+    summary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ReceivableSummary"];
                 };
             };
         };

@@ -271,7 +271,7 @@ public final class InvoiceDtos {
      * @param keyword 請求番号、件名、顧客名、受注番号
      * @param month 対象月 yyyy-MM
      * @param status draft / issued / cancelled
-     * @param payment 入金状況 unpaid / partial / paid / overdue（期限超過で残高あり）。確定した請求書のみ
+     * @param payment 入金状況 unpaid / partial / paid / overdue（期限超過で残高あり）/ outstanding（残高あり）。確定した請求書のみ
      * @param sort 形如 billingMonth.desc / invoiceDate.asc / total.desc，默认 billingMonth.desc
      */
     public record InvoiceQuery(
