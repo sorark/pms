@@ -40,6 +40,7 @@ import {
   type EmployeeType,
   type Gender,
 } from '@/types/employee'
+import { partnerLabel } from '@/types/partner'
 
 const TABS = ['basic', 'history'] as const
 
@@ -213,7 +214,15 @@ function BasicInfo({ employee: e }: { employee: Employee }) {
       items: [
         { label: f.dept, value: deptName(e.deptId) ?? '-' },
         { label: f.position, value: positionName(e.positionId) ?? '-' },
-        { label: f.company, value: <PartnerLink id={e.partnerId} name={e.partnerName} /> },
+        {
+          label: f.company,
+          value: (
+            <PartnerLink
+              id={e.partnerId}
+              name={e.partnerName && partnerLabel({ code: e.partnerCode, name: e.partnerName })}
+            />
+          ),
+        },
         { label: f.status, value: <EnumTag value={e.status} map={statusMap} /> },
         { label: f.hireDate, value: e.hireDate },
         { label: f.retireDate, value: e.retireDate ?? '-' },

@@ -8,6 +8,7 @@ import { Button } from '@sorark/raku/ui/button'
 import { Card, CardContent } from '@sorark/raku/ui/card'
 import { Skeleton } from '@sorark/raku/ui/skeleton'
 import { receivablesApi, useReceivables } from '@/services/receivables'
+import { partnerLabel } from '@/types/partner'
 import { AGING_BUCKETS, type Aging, type ReceivableRow } from '@/types/receivable'
 
 export const Route = createFileRoute('/_layout/receivables')({
@@ -71,8 +72,7 @@ function ReceivablesPage() {
             search={{ partnerId: p.partnerId, payment: 'outstanding' }}
             className="text-primary hover:underline"
           >
-            <span className="block">{p.partnerName}</span>
-            <span className="block text-xs text-muted-foreground">{p.partnerCode}</span>
+            {partnerLabel({ code: p.partnerCode, name: p.partnerName })}
           </Link>
         )
       },

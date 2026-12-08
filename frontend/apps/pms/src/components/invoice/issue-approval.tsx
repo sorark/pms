@@ -20,6 +20,7 @@ import { invoiceHooks, useInvoiceActions } from '@/services/invoices'
 import type { IssuePayload } from '@/types/invoice'
 import { InvoicePdfButton } from './invoice-pdf-button'
 import { useInvoiceLabels } from './use-invoice-labels'
+import { partnerLabel } from '@/types/partner'
 
 const payloadOf = (detail: ApprovalDetail) => detail.payload as unknown as IssuePayload
 const active = (detail: ApprovalDetail) =>
@@ -42,7 +43,7 @@ export function InvoiceIssueDetail({ detail }: { detail: ApprovalDetail }) {
     return <p className="text-sm text-muted-foreground">{t('invoice.issueApproval.notDraft')}</p>
   const c = invoice.currency
   const items: DescriptionItem[] = [
-    { label: f.partner, value: invoice.partner?.name ?? '-' },
+    { label: f.partner, value: partnerLabel(invoice.partner) },
     { label: f.title, value: invoice.title },
     { label: f.billingMonth, value: invoice.billingMonth },
     {

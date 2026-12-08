@@ -16,6 +16,7 @@ import { Label } from '@sorark/raku/ui/label'
 import { currentMonth, monthOptions, shiftMonth } from '@/components/invoice/form-values'
 import { useInvoiceActions, useInvoiceCandidates } from '@/services/invoices'
 import { MONTH_PATTERN, type InvoiceCandidate } from '@/types/invoice'
+import { partnerLabel } from '@/types/partner'
 
 const searchSchema = z.object({
   month: z.string().regex(MONTH_PATTERN).optional().catch(undefined),
@@ -65,7 +66,7 @@ function InvoiceGeneratePage() {
             {row.original.title}
           </span>
           <span className="block text-xs text-muted-foreground">
-            {row.original.partner?.name ?? '-'}
+            {partnerLabel(row.original.partner)}
           </span>
         </Link>
       ),

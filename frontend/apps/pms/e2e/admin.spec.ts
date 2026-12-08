@@ -664,7 +664,7 @@ test('受注：事業部長が明細付きで登録（番号は自動採番、�
   // 詳細：番号は自動採番、金額は 800,000 × 6 + 3,333 × 0.33（切り捨て 1,099）
   await expect(page.getByText('创建成功')).toBeVisible()
   await expect(page.getByRole('heading', { name: 'E2E テスト案件' })).toBeVisible()
-  await expect(page.getByText(/J\d{4}-0007 · 株式会社さくらシステムズ/)).toBeVisible()
+  await expect(page.getByText(/J\d{4}-0007 · T00001 株式会社さくらシステムズ/)).toBeVisible()
   const lines = page.getByTestId('order-lines')
   await expect(lines).toContainText('4,801,099')
   await expect(lines.getByRole('row', { name: /PG/ })).toContainText('1,099')
@@ -715,7 +715,7 @@ test('請求：事業部長が受注から下書きを作成 → 実績時間を
 
   // 時間単位の明細：実績時間を数量に入力
   await page.getByRole('link', { name: /データ入力支援（派遣）/ }).click()
-  await expect(page.getByText('（确认时采番） · 株式会社みらいデータ')).toBeVisible()
+  await expect(page.getByText('（确认时采番） · T00004 株式会社みらいデータ')).toBeVisible()
   await page.getByRole('link', { name: '编辑' }).click()
   await page.getByLabel('数量（第 1 行）').fill('160')
   await page.getByRole('button', { name: '保存' }).click()
@@ -743,7 +743,7 @@ test('請求：事業部長が受注から下書きを作成 → 実績時間を
   await page.getByRole('dialog', { name: '承认' }).getByRole('button', { name: '承认' }).click()
   await expect(page.getByText('已承认').first()).toBeVisible()
   await page.getByRole('link', { name: '打开请求书' }).click()
-  await expect(page.getByText(/S\d{4}-0002 · 株式会社みらいデータ/)).toBeVisible()
+  await expect(page.getByText(/S\d{4}-0002 · T00004 株式会社みらいデータ/)).toBeVisible()
   await expect(page.getByRole('link', { name: '编辑' })).toHaveCount(0)
 
   // 受注詳細の「請求」：確定した金額

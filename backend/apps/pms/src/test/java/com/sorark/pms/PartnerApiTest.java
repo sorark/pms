@@ -236,12 +236,13 @@ class PartnerApiTest extends ApiTestSupport {
         var tech = idByCode("T00002", bucho);
         var sakura = idByCode("T00001", bucho); // 顧客のみ
 
-        // 社員の所属会社は取引先の名称で返す。取引先で絞り込める
+        // 社員の所属会社は取引先のコード・名称で返す。取引先で絞り込める
         mvc.perform(get("/api/employees")
                         .param("partnerId", tech)
                         .param("sort", "code.asc")
                         .header(HttpHeaders.AUTHORIZATION, hr))
                 .andExpect(jsonPath("$.list[*].code", contains("B0001", "B0002")))
+                .andExpect(jsonPath("$.list[0].partnerCode").isNotEmpty())
                 .andExpect(jsonPath("$.list[0].partnerName").value("株式会社テックパートナーズ"));
 
         // 顧客だけの取引先は所属会社にできない

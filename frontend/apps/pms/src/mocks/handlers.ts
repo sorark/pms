@@ -48,8 +48,11 @@ const usernameOf = (userId?: string | null) =>
   (userId && system.state.users.find((u) => u.id === userId)?.username) || null
 
 const internalType = (type: string) => type === 'regular' || type === 'contract'
-const partnerNameOf = (id?: string | null) =>
-  (id && db.partners.find((p) => p.id === id)?.name) || null
+/** 所属会社のコード・名称（与后台 EmployeeResponse 相同） */
+const partnerOf = (id?: string | null) => {
+  const p = id ? db.partners.find((x) => x.id === id) : undefined
+  return { partnerCode: p?.code ?? null, partnerName: p?.name ?? null }
+}
 
 /** 与后台 EmployeeService.validate 相同的业务检查 */
 function validateEmployee(request: Request, data: EmployeeFormValues, id?: string) {
@@ -122,7 +125,7 @@ function toEmployee(
     positionId: data.positionId ?? null,
     // 正社員・契約社員は自社所属（与后台 EmployeeRequest.normalized 相同）
     partnerId: internalType(data.type) ? null : (data.partnerId ?? null),
-    partnerName: internalType(data.type) ? null : partnerNameOf(data.partnerId),
+    ...partnerOf(internalType(data.type) ? null : data.partnerId),
     retireDate: data.retireDate ?? null,
     email: data.email ?? null,
     phone: data.phone ?? null,
@@ -331,7 +334,7 @@ export const handlers = [
       .map((e) => ({
         ...e,
         status: employeeStatus(e.retireDate),
-        partnerName: partnerNameOf(e.partnerId),
+        ...partnerOf(e.partnerId),
       }))
       .filter(
         (e) =>
@@ -363,7 +366,7 @@ export const handlers = [
     if (denied) return denied
     const employee = db.employees.find((e) => e.id === params.id)
     return employee
-      ? HttpResponse.json({ ...employee, partnerName: partnerNameOf(employee.partnerId) })
+      ? HttpResponse.json({ ...employee, ...partnerOf(employee.partnerId) })
       : mockError(request, MESSAGES.employeeNotFound, 404)
   }),
   http.post(`${API}/employees`, async ({ request }) => {
@@ -664,7 +667,7 @@ function toMyEmployee(e: Employee): MyEmployee {
     birthDate: e.birthDate,
     deptName: db.depts.find((d) => d.id === e.deptId)?.name ?? null,
     positionName: db.positions.find((p) => p.id === e.positionId)?.name ?? null,
-    partnerName: partnerNameOf(e.partnerId),
+    ...partnerOf(e.partnerId),
     hireDate: e.hireDate,
     retireDate: e.retireDate,
     status: employeeStatus(e.retireDate),

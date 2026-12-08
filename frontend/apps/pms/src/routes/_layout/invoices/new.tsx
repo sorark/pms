@@ -10,6 +10,7 @@ import { OrderNotFound } from '@/components/order/order-not-found'
 import { invoiceHooks } from '@/services/invoices'
 import { orderHooks } from '@/services/orders'
 import { partnerHooks } from '@/services/partners'
+import { partnerLabel } from '@/types/partner'
 
 /** 受注詳細から開いたときは orderId、一覧の「新建」からは partnerId（顧客を選択済み） */
 const searchSchema = z.object({
@@ -40,7 +41,7 @@ function InvoiceCreatePage() {
   return (
     <PageContainer
       title={t('invoice.create')}
-      description={[partner?.name, order && `${order.number} ${order.title}`]
+      description={[partner && partnerLabel(partner), order && `${order.number} ${order.title}`]
         .filter(Boolean)
         .join(' · ')}
       back="/invoices"

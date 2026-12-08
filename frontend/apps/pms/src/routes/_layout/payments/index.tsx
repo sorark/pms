@@ -20,6 +20,7 @@ import { Button } from '@sorark/raku/ui/button'
 import { customerRemoteOptions } from '@/services/partners'
 import { paymentHooks, useRefreshInvoices } from '@/services/payments'
 import type { Payment } from '@/types/payment'
+import { partnerLabel } from '@/types/partner'
 
 /** URL 上的查询参数：刷新/分享链接可还原列表状态 */
 const searchSchema = z.object({
@@ -86,7 +87,7 @@ function PaymentsPage() {
       header: f('partner'),
       cell: ({ row }) => (
         <span>
-          {row.original.partner?.name ?? '-'}
+          {partnerLabel(row.original.partner)}
           {row.original.note && (
             <span className="block text-xs text-muted-foreground">{row.original.note}</span>
           )}
@@ -176,7 +177,7 @@ function PaymentsPage() {
             danger
             title={t('payment.deleteConfirm', {
               date: row.original.paymentDate,
-              name: row.original.partner?.name ?? '-',
+              name: partnerLabel(row.original.partner),
             })}
             onConfirm={async () => {
               await remove.mutateAsync(row.original)

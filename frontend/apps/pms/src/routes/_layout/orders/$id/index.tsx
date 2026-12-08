@@ -27,6 +27,7 @@ import { OrderNotFound } from '@/components/order/order-not-found'
 import { useOrderLabels } from '@/components/order/use-order-labels'
 import { orderHooks } from '@/services/orders'
 import type { ContractType, Order, OrderLine, OrderStatus } from '@/types/order'
+import { partnerLabel } from '@/types/partner'
 
 const TABS = ['basic', 'history'] as const
 
@@ -70,7 +71,7 @@ function OrderDetailPage() {
     <PageContainer
       title={o.title}
       back="/orders"
-      description={`${o.number} · ${o.partner?.name ?? '-'}`}
+      description={`${o.number} · ${partnerLabel(o.partner)}`}
       extra={
         <Access permission="order:edit">
           <ConfirmButton
@@ -159,7 +160,7 @@ function BasicInfo({ order: o }: { order: Order }) {
           params={{ id: o.partnerId }}
           className="text-primary hover:underline"
         >
-          {o.partner.name}
+          {partnerLabel(o.partner)}
         </Link>
       ) : (
         '-'

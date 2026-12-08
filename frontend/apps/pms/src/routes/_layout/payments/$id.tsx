@@ -7,6 +7,7 @@ import { Skeleton } from '@sorark/raku/ui/skeleton'
 import { toFormValues } from '@/components/payment/form-values'
 import { PaymentForm } from '@/components/payment/payment-form'
 import { paymentHooks, useRefreshInvoices } from '@/services/payments'
+import { partnerLabel } from '@/types/partner'
 
 export const Route = createFileRoute('/_layout/payments/$id')({
   beforeLoad: requirePermission('payment:edit'),
@@ -37,7 +38,7 @@ function PaymentEditPage() {
   return (
     <PageContainer
       title={t('payment.edit')}
-      description={`${payment.paymentDate} · ${payment.partner?.name ?? '-'}`}
+      description={`${payment.paymentDate} · ${partnerLabel(payment.partner)}`}
       back="/payments"
     >
       {/* 已被他人修改（409）时框架刷新数据，表单随之重置为最新内容 */}
