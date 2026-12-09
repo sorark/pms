@@ -34,6 +34,7 @@ import org.springframework.ai.chat.messages.UserMessage;
 import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.ai.chat.prompt.Prompt;
 import org.springframework.ai.model.tool.ToolCallingChatOptions;
+import org.springframework.ai.model.tool.ToolCallingManager;
 import org.springframework.ai.tool.ToolCallback;
 import org.springframework.ai.tool.definition.ToolDefinition;
 import org.springframework.ai.util.json.schema.JsonSchemaGenerator;
@@ -102,6 +103,7 @@ public class AiChatService {
     private final JsonMapper jsonMapper;
     private final MessageSource messages;
     private final Clock clock;
+    private final ToolCallingManager toolCalling;
     private final byte[] nameKey;
 
     public AiChatService(
@@ -112,6 +114,7 @@ public class AiChatService {
             JsonMapper jsonMapper,
             MessageSource messages,
             Clock clock,
+            ToolCallingManager toolCalling,
             byte[] nameKey) {
         for (var tool : tools)
             if (!TOOL_NAME.matcher(tool.name()).matches())
@@ -127,6 +130,7 @@ public class AiChatService {
         this.jsonMapper = jsonMapper;
         this.messages = messages;
         this.clock = clock;
+        this.toolCalling = toolCalling;
         this.nameKey = nameKey.clone();
     }
 
@@ -158,8 +162,9 @@ public class AiChatService {
 
         var prompt = new Prompt(messagesOf(request.screens(), history), options(model, callbacks));
         org.springframework.ai.chat.model.ChatResponse response;
+        var totals = new UsageTotals();
         try {
-            response = model.call(prompt);
+            response = callWithTools(model, prompt, totals);
         } catch (RuntimeException e) {
             log.warn("AI chat failed", e);
             throw new ApiException(HttpStatus.BAD_GATEWAY, "error.aiChatFailed");
@@ -167,7 +172,7 @@ public class AiChatService {
         var result = response == null ? null : response.getResult();
         var content = result == null ? null : result.getOutput().getText();
         if (content == null || content.isBlank()) throw new ApiException(HttpStatus.BAD_GATEWAY, "error.aiChatFailed");
-        logUsage(response, usedTools);
+        logUsage(totals, response, usedTools);
 
         // 只返回回答中出现的代号（之前对话中的代号前端已经有）
         var shown = new LinkedHashMap<String, String>();
@@ -200,6 +205,8 @@ public class AiChatService {
 
     private List<Message> messagesOf(List<ChatScreen> screens, List<ChatMessage> history) {
         var list = new ArrayList<Message>();
+        // 提示缓存（AiDefaultsEnvironmentPostProcessor）：只缓存第一条系统消息及之前的工具定义。固定的内容放在第一条，
+        // 随用户 / 日期变化的内容（日期、语言、画面一览）放在第二条，不能挪到第一条里，否则缓存无法在用户之间共享
         list.add(new SystemMessage(SYSTEM_PROMPT));
         list.add(new SystemMessage(context(screens)));
         for (var m : history)
@@ -350,15 +357,61 @@ public class AiChatService {
         return jsonMapper.writeValueAsString(Map.of("error", message));
     }
 
-    private static void logUsage(org.springframework.ai.chat.model.ChatResponse response, List<String> usedTools) {
+    /**
+     * 调用模型并完成工具调用，返回最终回答。
+     *
+     * <p>Spring AI 2.x 的模型（如 Anthropic）只返回「要调用的工具」，不在内部执行；执行工具并把结果再发给模型的循环
+     * 在这里做，直到模型给出回答。自己完成循环的模型（命令行方式、测试替身）返回的就是最终回答，不会进入循环。
+     * 每一轮都重新发送完整的提示（含工具定义），所以提示缓存对对话的费用影响很大，见 README。
+     */
+    private org.springframework.ai.chat.model.ChatResponse callWithTools(
+            ChatModel model, Prompt prompt, UsageTotals totals) {
+        var response = model.call(prompt);
+        totals.add(response);
+        // 一轮可以并行调用多个工具；调用次数的上限由工具回调控制（超过后返回错误让 AI 直接回答），这里再限制轮数防止不结束
+        int maxRounds = properties.chat().maxToolCalls() + 2;
+        int rounds = 0;
+        while (response != null && response.hasToolCalls()) {
+            if (++rounds > maxRounds) throw new IllegalStateException("The AI model keeps requesting tools");
+            var executed = toolCalling.executeToolCalls(prompt, response);
+            prompt = new Prompt(executed.conversationHistory(), prompt.getOptions());
+            response = model.call(prompt);
+            totals.add(response);
+        }
+        return response;
+    }
+
+    /** 一次对话中所有模型调用的用量合计（每次工具调用后都会再调用一次模型） */
+    private static final class UsageTotals {
+        int calls;
+        long promptTokens;
+        long completionTokens;
+        long cacheReadTokens;
+        long cacheWriteTokens;
+
+        void add(org.springframework.ai.chat.model.ChatResponse response) {
+            calls++;
+            var metadata = response == null ? null : response.getMetadata();
+            var usage = metadata == null ? null : metadata.getUsage();
+            if (usage == null) return;
+            if (usage.getPromptTokens() != null) promptTokens += usage.getPromptTokens();
+            if (usage.getCompletionTokens() != null) completionTokens += usage.getCompletionTokens();
+            if (usage.getCacheReadInputTokens() != null) cacheReadTokens += usage.getCacheReadInputTokens();
+            if (usage.getCacheWriteInputTokens() != null) cacheWriteTokens += usage.getCacheWriteInputTokens();
+        }
+    }
+
+    private static void logUsage(
+            UsageTotals totals, org.springframework.ai.chat.model.ChatResponse response, List<String> usedTools) {
         var metadata = response.getMetadata();
-        var usage = metadata == null ? null : metadata.getUsage();
         log.info(
-                "AI chat: model={}, tools={}, promptTokens={}, completionTokens={}, cacheReadTokens={}",
+                "AI chat: model={}, calls={}, tools={}, promptTokens={}, completionTokens={}, cacheReadTokens={}, cacheWriteTokens={}",
                 metadata == null ? null : metadata.getModel(),
+                totals.calls,
                 usedTools,
-                usage == null ? null : usage.getPromptTokens(),
-                usage == null ? null : usage.getCompletionTokens(),
-                usage == null ? null : usage.getCacheReadInputTokens());
+                totals.promptTokens,
+                totals.completionTokens,
+                totals.cacheReadTokens,
+                totals.cacheWriteTokens);
     }
 }
