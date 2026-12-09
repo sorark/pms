@@ -1,5 +1,7 @@
 # 持续集成：推送到 main、提交/更新 PR 时自动检查
 # 按改动路径只运行相关部分（端到端测试按系统并行，只跑受影响的系统）；最后的「CI 结果」汇总所有检查，将来开启分支保护时只需把它设为必需检查
+# 后台改动时还会构建各系统的后台镜像并用生产配置启动一次：镜像构建失败（如 Dockerfile 漏复制模块）、
+# 启动失败、健康检查不通过都会在这里发现，而不是等到部署时
 name: CI
 
 on:
@@ -156,15 +158,75 @@ jobs:
       - name: 格式检查 + 编译 + 集成测试（Testcontainers）
         run: ./mvnw -B -ntp spotless:check verify
 
+  # 后台镜像：用部署时相同的 Dockerfile 构建，再用生产配置（prod profile）连空数据库启动，检查 /actuator/health 返回 200
+  # （deploy/compose.yaml 的 healthcheck 就是这个检查）。镜像测试服务器和将来的 AWS ECS 共用
+  image:
+    name: 后台镜像（${{ matrix.app }}）
+    needs: changes
+    if: needs.changes.outputs.backend == 'true' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # 各系统初始管理员密码的环境变量名不同
+          - app: sample
+            admin-password-env: APP_DEMO_ADMIN_PASSWORD
+          - app: pms
+            admin-password-env: APP_ADMIN_PASSWORD
+    steps:
+      - uses: actions/checkout@v7
+      - name: 构建镜像
+        run: docker build -f backend/apps/${{ matrix.app }}/Dockerfile -t raku-${{ matrix.app }}-api backend
+      - name: 用生产配置启动并检查健康
+        env:
+          APP: ${{ matrix.app }}
+          ADMIN_PASSWORD_ENV: ${{ matrix.admin-password-env }}
+        run: |
+          docker network create ci-net
+          docker run -d --name db --network ci-net \
+            -e POSTGRES_DB=raku -e POSTGRES_USER=raku -e POSTGRES_PASSWORD=ci postgres:18-alpine
+          for i in $(seq 1 30); do
+            docker exec db pg_isready -U raku -d raku >/dev/null 2>&1 && break
+            sleep 2
+          done
+          docker run -d --name api --network ci-net -p 8080:8080 \
+            -e DB_URL=jdbc:postgresql://db:5432/raku -e DB_USERNAME=raku -e DB_PASSWORD=ci \
+            -e APP_JWT_SECRET=ci-only-secret-ci-only-secret-ci-only-secret \
+            -e "$ADMIN_PASSWORD_ENV=ci-Admin-pass-123" \
+            -e APP_BASE_URL=http://localhost \
+            "raku-$APP-api"
+          ok=""
+          for i in $(seq 1 60); do
+            if curl -sf http://localhost:8080/actuator/health >/dev/null; then ok=1; break; fi
+            sleep 3
+          done
+          if [ -z "$ok" ]; then
+            echo "::error::后台没有在 3 分钟内变为健康（/actuator/health 不是 200）"
+            curl -s http://localhost:8080/actuator/health || true
+            docker logs api | tail -100
+            exit 1
+          fi
+          echo "健康检查通过：$(curl -s http://localhost:8080/actuator/health)"
+      - name: AI 命令行版本（镜像里安装的与 mise.toml 固定的一致）
+        if: matrix.app == 'sample'
+        run: |
+          expected=$(sed -n 's/^claude = "\(.*\)".*/\1/p' mise.toml)
+          docker build --build-arg INSTALL_CLAUDE_CLI=true -f backend/apps/sample/Dockerfile -t raku-sample-api-cli backend
+          actual=$(docker run --rm --entrypoint claude raku-sample-api-cli --version)
+          echo "mise.toml: $expected / 镜像: $actual"
+          [[ "$actual" == "$expected "* ]] || { echo "::error::镜像里的 claude 版本与 mise.toml 不一致"; exit 1; }
+
   result:
     name: CI 结果
-    needs: [changes, frontend, e2e, backend]
+    needs: [changes, frontend, e2e, backend, image]
     if: always()
     runs-on: ubuntu-24.04
     steps:
       - name: 汇总
         run: |
-          echo "changes=${{ needs.changes.result }} frontend=${{ needs.frontend.result }} e2e=${{ needs.e2e.result }} backend=${{ needs.backend.result }}"
+          echo "changes=${{ needs.changes.result }} frontend=${{ needs.frontend.result }} e2e=${{ needs.e2e.result }} backend=${{ needs.backend.result }} image=${{ needs.image.result }}"
           if [[ "${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}" == "true" ]]; then
             echo "::error::有检查未通过"
             exit 1
