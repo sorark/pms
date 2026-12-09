@@ -37,7 +37,7 @@ class CliToolBridgeTest {
     private static final String SECRET = "test-secret-test-secret-test-secret-123456";
 
     private final RakuAiProperties.Cli config = new RakuAiProperties.Cli(
-            true, List.of("claude"), Duration.ofSeconds(120), 2, List.of(), "http://127.0.0.1:9999/");
+            true, List.of("claude"), Duration.ofSeconds(120), 2, List.of(), "http://127.0.0.1:9999/", null);
     private final TokenService tokens = new TokenService(
             new NimbusJwtEncoder(
                     new ImmutableSecret<>(new SecretKeySpec(SECRET.getBytes(StandardCharsets.UTF_8), "HmacSHA256"))),
@@ -105,7 +105,7 @@ class CliToolBridgeTest {
     void needsAUserAndAReachableAddress() {
         assertThatThrownBy(() -> bridge.open(List.of(), null)).isInstanceOf(IllegalStateException.class);
         var noAddress = new CliToolBridge(
-                new RakuAiProperties.Cli(true, List.of("claude"), Duration.ofSeconds(5), 1, List.of(), null),
+                new RakuAiProperties.Cli(true, List.of("claude"), Duration.ofSeconds(5), 1, List.of(), null, null),
                 tokens,
                 JSON);
         // 还没有启动 Web 服务器，又没有配置 mcp-base-url

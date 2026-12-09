@@ -38,6 +38,11 @@ public class FakeCli {
             System.err.println("fake cli failed");
             System.exit(3);
         }
+        if (stdin.contains("@authfail")) {
+            // 真实命令行令牌无效时：JSON 的 result 里是原因，退出码 1
+            print(true, "Failed to authenticate. API Error: 401 OAuth access token is invalid.");
+            System.exit(1);
+        }
         if (stdin.contains("@sleep")) Thread.sleep(60_000);
         if (stdin.contains("@notjson")) {
             System.out.println("hello, this is not json");
@@ -53,6 +58,9 @@ public class FakeCli {
             for (var a : args) list.add(a);
             echo.put("stdin", stdin);
             echo.put("cwd", cwd.toString());
+            var env = echo.putObject("env");
+            for (var key : List.of("CLAUDE_CODE_OAUTH_TOKEN", "CLAUDE_CONFIG_DIR", "ANTHROPIC_API_KEY"))
+                env.put(key, System.getenv(key));
             var system = cwd.resolve("system.txt");
             echo.put("system", Files.exists(system) ? Files.readString(system) : null);
             var files = echo.putArray("files");

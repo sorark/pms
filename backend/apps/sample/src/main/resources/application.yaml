@@ -1,6 +1,10 @@
 spring:
   application:
     name: raku-sample
+  config:
+    # 本地私有配置（不提交：.gitignore 的 *.local）：AI 命令行方式的开关与令牌等，见仓库根目录的 raku-ai.local.example。
+    # 相对启动目录（apps/sample）；文件不存在时忽略
+    import: optional:file:../../../raku-ai.local[.properties]
   # 本地开发：启动时自动拉起仓库根目录 compose.yaml 中的 PostgreSQL（需 Docker）
   # 生产打包时该模块不会进入 jar，改用下方 datasource 配置
   docker:

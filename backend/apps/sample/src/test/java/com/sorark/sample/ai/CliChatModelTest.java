@@ -29,7 +29,8 @@ class CliChatModelTest {
     private static final JsonMapper JSON = JsonMapper.builder().build();
 
     private static CliChatModel model(Duration timeout, int concurrency, String... extraArgs) {
-        var config = new RakuAiProperties.Cli(true, FakeCli.command(), timeout, concurrency, List.of(extraArgs), null);
+        var config =
+                new RakuAiProperties.Cli(true, FakeCli.command(), timeout, concurrency, List.of(extraArgs), null, null);
         return new CliChatModel(config, JSON, null);
     }
 
@@ -160,6 +161,11 @@ class CliChatModelTest {
         assertThatThrownBy(() -> model.call(new Prompt(List.of(new UserMessage("@fail")))))
                 .isInstanceOf(CliChatModel.CliException.class)
                 .hasMessageContaining("exited with 3");
+        // 失败原因（如令牌无效）取自 JSON 的 result，写进异常和日志，方便定位
+        assertThatThrownBy(() -> model.call(new Prompt(List.of(new UserMessage("@authfail")))))
+                .isInstanceOf(CliChatModel.CliException.class)
+                .hasMessageContaining("exited with 1")
+                .hasMessageContaining("OAuth access token is invalid");
         assertThatThrownBy(() -> model.call(new Prompt(List.of(new UserMessage("@error")))))
                 .isInstanceOf(CliChatModel.CliException.class)
                 .hasMessageContaining("boom");
@@ -171,7 +177,7 @@ class CliChatModelTest {
     @Test
     void commandThatCannotStart() {
         var config = new RakuAiProperties.Cli(
-                true, List.of("raku-no-such-command"), Duration.ofSeconds(5), 1, List.of(), null);
+                true, List.of("raku-no-such-command"), Duration.ofSeconds(5), 1, List.of(), null, null);
         assertThatThrownBy(() -> new CliChatModel(config, JSON, null).call(new Prompt(List.of(new UserMessage("hi")))))
                 .isInstanceOf(CliChatModel.CliException.class)
                 .hasMessageContaining("Cannot start");
@@ -213,10 +219,82 @@ class CliChatModelTest {
         };
         var options = CliChatOptions.builder().toolCallbacks(tool).build();
         // 没有登录用户（测试线程没有 SecurityContext）时不开放工具
-        var config = new RakuAiProperties.Cli(true, FakeCli.command(), Duration.ofSeconds(5), 1, List.of(), null);
+        var config = new RakuAiProperties.Cli(true, FakeCli.command(), Duration.ofSeconds(5), 1, List.of(), null, null);
         var bridge = new com.sorark.raku.ai.cli.CliToolBridge(config, null, JSON);
         assertThatThrownBy(() -> new CliChatModel(config, JSON, bridge)
                         .call(new Prompt(List.of(new UserMessage("hi")), options)))
                 .isInstanceOf(IllegalStateException.class);
+    }
+
+    private static CliChatModel modelWithToken(String token) {
+        var config =
+                new RakuAiProperties.Cli(true, FakeCli.command(), Duration.ofSeconds(30), 1, List.of(), null, token);
+        return new CliChatModel(config, JSON, null);
+    }
+
+    @Test
+    void oauthTokenIsPassedAndTheConfigDirIsIsolatedInsideTheWorkDir() throws Exception {
+        var result = echo(modelWithToken("  sk-ant-oat01-secret  "), new Prompt(List.of(new UserMessage("@echo"))));
+        var env = result.path("env");
+        // 令牌（去掉首尾空白）传给命令行；配置目录是本次调用的目录（不读也不写这台机器的 ~/.claude）
+        assertThat(env.path("CLAUDE_CODE_OAUTH_TOKEN").asString()).isEqualTo("sk-ant-oat01-secret");
+        var configDir = Path.of(env.path("CLAUDE_CONFIG_DIR").asString());
+        // （macOS 的临时目录有 /var → /private/var 的符号链接，所以比较目录名而不是完整路径）
+        assertThat(configDir.getFileName().toString()).isEqualTo(".claude-config");
+        assertThat(configDir.getParent().getFileName())
+                .isEqualTo(Path.of(result.path("cwd").asString()).getFileName());
+        // 令牌不出现在命令行参数中（ps 里能看到参数）
+        assertThat(result.path("args").toString()).doesNotContain("sk-ant-oat01-secret");
+    }
+
+    @Test
+    void withoutTokenTheEnvironmentIsInherited() throws Exception {
+        var env = echo(model(), new Prompt(List.of(new UserMessage("@echo")))).path("env");
+        // 没有配置令牌：不设置配置目录，用这台机器已登录的命令行
+        assertThat(env.path("CLAUDE_CONFIG_DIR").isNull()).isTrue();
+        assertThat(env.path("CLAUDE_CODE_OAUTH_TOKEN").isNull())
+                .isEqualTo(System.getenv("CLAUDE_CODE_OAUTH_TOKEN") == null);
+    }
+
+    @Test
+    void otherAuthenticationMethodsAreRemovedWhenATokenIsConfigured() {
+        var config =
+                new RakuAiProperties.Cli(true, List.of("claude"), Duration.ofSeconds(5), 1, List.of(), null, "tok");
+        var env = new java.util.HashMap<>(java.util.Map.of(
+                "ANTHROPIC_API_KEY", "k",
+                "ANTHROPIC_AUTH_TOKEN", "a",
+                "CLAUDE_CODE_USE_BEDROCK", "1",
+                "CLAUDE_CODE_USE_VERTEX", "1",
+                "CLAUDE_CODE_USE_FOUNDRY", "1",
+                "PATH", "/usr/bin",
+                "HOME", "/home/x"));
+        CliChatModel.applyEnvironment(env, config, Path.of("/tmp/cfg"));
+        assertThat(env)
+                .containsEntry("CLAUDE_CODE_OAUTH_TOKEN", "tok")
+                .containsEntry("CLAUDE_CONFIG_DIR", Path.of("/tmp/cfg").toString())
+                // 其他变量（PATH 等）不动
+                .containsEntry("PATH", "/usr/bin")
+                .containsEntry("HOME", "/home/x")
+                .doesNotContainKeys(
+                        "ANTHROPIC_API_KEY",
+                        "ANTHROPIC_AUTH_TOKEN",
+                        "CLAUDE_CODE_USE_BEDROCK",
+                        "CLAUDE_CODE_USE_VERTEX",
+                        "CLAUDE_CODE_USE_FOUNDRY");
+
+        // 没有令牌（空白也算）：什么都不改
+        var untouched = new java.util.HashMap<>(java.util.Map.of("ANTHROPIC_API_KEY", "k"));
+        CliChatModel.applyEnvironment(
+                untouched,
+                new RakuAiProperties.Cli(true, List.of("claude"), Duration.ofSeconds(5), 1, List.of(), null, "  "),
+                Path.of("/tmp/cfg"));
+        assertThat(untouched).containsOnlyKeys("ANTHROPIC_API_KEY");
+    }
+
+    @Test
+    void tokenIsMaskedInToString() {
+        var config = new RakuAiProperties.Cli(
+                true, List.of("claude"), Duration.ofSeconds(5), 1, List.of(), null, "sk-ant-oat01-secret");
+        assertThat(config.toString()).doesNotContain("sk-ant-oat01-secret").contains("oauthToken=******");
     }
 }
