@@ -1,5 +1,6 @@
 package com.sorark.raku.security;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
@@ -26,12 +27,17 @@ public class TokenService {
     }
 
     public String issue(String subject, Collection<String> permissions) {
+        return issue(subject, permissions, properties.jwtTtl());
+    }
+
+    /** 指定有效期（给只在一次处理中使用的令牌，如 AI 命令行工具回调本系统的接口） */
+    public String issue(String subject, Collection<String> permissions, Duration ttl) {
         var now = Instant.now();
         var claims = JwtClaimsSet.builder()
                 .issuer("raku")
                 .subject(subject)
                 .issuedAt(now)
-                .expiresAt(now.plus(properties.jwtTtl()))
+                .expiresAt(now.plus(ttl))
                 .claim(PERMISSIONS_CLAIM, List.copyOf(permissions))
                 .build();
         var header = JwsHeader.with(MacAlgorithm.HS256).build();

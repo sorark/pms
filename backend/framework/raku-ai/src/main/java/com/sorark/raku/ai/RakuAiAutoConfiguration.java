@@ -3,6 +3,9 @@ package com.sorark.raku.ai;
 import com.sorark.raku.ai.action.AiAction;
 import com.sorark.raku.ai.action.AiActionService;
 import com.sorark.raku.ai.chat.AiChatService;
+import com.sorark.raku.ai.cli.CliChatModel;
+import com.sorark.raku.ai.cli.CliMcpController;
+import com.sorark.raku.ai.cli.CliToolBridge;
 import com.sorark.raku.ai.formfill.FormFillService;
 import com.sorark.raku.ai.report.AiReport;
 import com.sorark.raku.ai.report.AiReportJob;
@@ -10,6 +13,7 @@ import com.sorark.raku.ai.report.AiReportService;
 import com.sorark.raku.ai.tool.AiTool;
 import com.sorark.raku.ai.tools.ApprovalSearchTool;
 import com.sorark.raku.ai.tools.ProcessApprovalAction;
+import com.sorark.raku.security.TokenService;
 import com.sorark.raku.system.RakuSystemAutoConfiguration;
 import com.sorark.raku.system.RakuSystemProperties;
 import com.sorark.raku.system.approval.ApprovalService;
@@ -21,10 +25,13 @@ import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.MessageSource;
 import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
+import org.springframework.context.annotation.Primary;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
@@ -35,6 +42,33 @@ import tools.jackson.databind.json.JsonMapper;
 @EnableConfigurationProperties(RakuAiProperties.class)
 @Import(AiController.class)
 public class RakuAiAutoConfiguration {
+
+    /**
+     * 命令行方式（{@code raku.ai.cli.enabled=true}）：框架自带 {@link ChatModel}，优先于业务系统引入的 starter，
+     * 不需要 API Key。只适合开发与小范围内部使用，见 {@link RakuAiProperties.Cli}。
+     */
+    @Configuration(proxyBeanMethods = false)
+    @ConditionalOnProperty(prefix = "raku.ai.cli", name = "enabled", havingValue = "true")
+    static class CliConfiguration {
+
+        @Bean
+        @ConditionalOnMissingBean
+        CliToolBridge cliToolBridge(RakuAiProperties properties, TokenService tokens, JsonMapper jsonMapper) {
+            return new CliToolBridge(properties.cli(), tokens, jsonMapper);
+        }
+
+        @Bean
+        @Primary
+        CliChatModel cliChatModel(RakuAiProperties properties, JsonMapper jsonMapper, CliToolBridge bridge) {
+            return new CliChatModel(properties.cli(), jsonMapper, bridge);
+        }
+
+        /** 命令行回调本系统工具的 MCP 端点 */
+        @Bean
+        CliMcpController cliMcpController(RakuAiProperties properties, CliToolBridge bridge) {
+            return new CliMcpController(bridge, properties.cli());
+        }
+    }
 
     @Bean
     AiPermissions aiPermissions() {

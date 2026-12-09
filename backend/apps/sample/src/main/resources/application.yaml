@@ -44,6 +44,11 @@ raku:
     form-fill:
       # 从文字中读取项目是简单任务，用便宜、快的模型（其他 AI 功能用 spring.ai.anthropic.chat.model）
       model: ${AI_FORM_FILL_MODEL:claude-haiku-5-5}
+    # 命令行方式：不用 API Key，改用本机已登录的 Claude Code（claude -p）。只适合开发与小范围内部使用。
+    # 本地试用：RAKU_AI_ENABLED=true RAKU_AI_CLI_ENABLED=true 后启动（命令不在 PATH 时设 RAKU_AI_CLI_COMMAND）
+    cli:
+      enabled: ${RAKU_AI_CLI_ENABLED:false}
+      command: ${RAKU_AI_CLI_COMMAND:claude}
   money:
     # 启用的币种（第一个为默认）。只有一种时前端不显示币种选择；扩展外币时追加，如 [JPY, USD, CNY]
     currencies: [JPY]

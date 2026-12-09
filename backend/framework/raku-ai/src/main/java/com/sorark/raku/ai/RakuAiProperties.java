@@ -1,5 +1,6 @@
 package com.sorark.raku.ai;
 
+import java.time.Duration;
 import java.util.List;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.context.properties.bind.DefaultValue;
@@ -15,6 +16,7 @@ import org.springframework.util.unit.DataSize;
  * @param formFill 粘贴内容填表
  * @param chat 对话
  * @param report 报告草稿
+ * @param cli 通过命令行工具（Claude Code 的 {@code claude -p}）调用 AI，代替 API Key 方式的模型
  */
 @ConfigurationProperties("raku.ai")
 public record RakuAiProperties(
@@ -22,7 +24,8 @@ public record RakuAiProperties(
         @DefaultValue(AiPermissions.USE) String permission,
         @DefaultValue FormFill formFill,
         @DefaultValue Chat chat,
-        @DefaultValue Report report) {
+        @DefaultValue Report report,
+        @DefaultValue Cli cli) {
 
     /**
      * @param maxTextLength 粘贴文字的最大字数
@@ -61,4 +64,28 @@ public record RakuAiProperties(
      * @param model 报告使用的模型；为空时用模型 starter 的默认模型
      */
     public record Report(@DefaultValue("200000") int maxDataLength, String model) {}
+
+    /**
+     * 命令行方式：每次调用启动一个 {@code claude -p} 进程（约 2 秒），使用该命令行已登录的账号（订阅）或其环境变量中的认证，
+     * 不需要 API Key。启用后框架提供的 {@code ChatModel} 优先于业务系统引入的 starter，所有 AI 功能（填表、筛选、报告、
+     * 对话与工具）都走命令行。
+     *
+     * <p><b>只适合开发与小范围内部使用。</b>订阅账号是个人 / 席位的额度，不是服务器的服务账号；多人使用或常驻部署时
+     * 应使用 API Key（Anthropic API、Bedrock 等）。命令行必须已安装并登录，运行用户的 HOME 下要有登录信息。
+     *
+     * @param enabled 是否使用命令行方式。默认关闭
+     * @param command 命令（可执行文件及固定参数）。Windows 的 npm 安装版要写 {@code claude.cmd}
+     * @param timeout 一次调用的最长时间，超时强制结束进程
+     * @param maxConcurrency 同时运行的进程数上限（进程较重），超出的等待
+     * @param extraArgs 追加到命令行末尾的参数（框架固定的参数之后），如 {@code --effort low}
+     * @param mcpBaseUrl 命令行回调本系统工具接口时使用的地址（到 {@code /api/ai/cli/mcp} 之前的部分）。
+     *     默认 {@code http://127.0.0.1:<本机端口>}；有 context-path 或需要走其他地址时设置
+     */
+    public record Cli(
+            @DefaultValue("false") boolean enabled,
+            @DefaultValue("claude") List<String> command,
+            @DefaultValue("120s") Duration timeout,
+            @DefaultValue("4") int maxConcurrency,
+            @DefaultValue List<String> extraArgs,
+            String mcpBaseUrl) {}
 }
