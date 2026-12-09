@@ -30,6 +30,9 @@ services:
     build:
       context: ../backend
       dockerfile: apps/sample/Dockerfile
+      args:
+        # AI 命令行方式：true 时镜像里安装固定版本的 Claude Code 命令行（镜像增大约 450MB），见 deploy/README.md
+        INSTALL_CLAUDE_CLI: ${AI_CLI:-false}
     image: raku-sample-api:latest
     restart: unless-stopped
     environment:
@@ -42,6 +45,10 @@ services:
       APP_DEMO_VIEWER_PASSWORD: ${APP_DEMO_VIEWER_PASSWORD:?请在 deploy/.env 中设置 APP_DEMO_VIEWER_PASSWORD}
       # 画面的地址：设置密码链接、通知中的链接用
       APP_BASE_URL: https://${DOMAIN}
+      # AI 命令行方式（AI_CLI=true 时）：用订阅令牌调用，不需要 API Key
+      RAKU_AI_ENABLED: ${AI_CLI:-false}
+      RAKU_AI_CLI_ENABLED: ${AI_CLI:-false}
+      RAKU_AI_CLI_OAUTH_TOKEN: ${AI_CLI_OAUTH_TOKEN:-}
     volumes:
       - files-data:/app/data/files # 上传的文件
     healthcheck:
