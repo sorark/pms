@@ -238,10 +238,10 @@ public class PartnerService {
             throw ApiException.badRequest("error.employeeNotFound").withField("ownerId");
     }
 
-    /** T00001 形式（シーケンス partner_code_seq） */
+    /** T001 形式（シーケンス partner_code_seq） */
     private String nextCode() {
         var n = jdbc.sql("select nextval('partner_code_seq')").query(Long.class).single();
-        return "T%05d".formatted(n);
+        return "T%03d".formatted(n);
     }
 
     private PartnerResponse toResponse(Partner p) {

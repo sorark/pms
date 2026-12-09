@@ -753,8 +753,8 @@ export type MockDelivery = InvoiceDelivery & { invoiceId: string }
 
 /** BP の所属会社（取引先）：名称 → ID */
 const PARTNER_IDS: Record<string, { id: string; code: string }> = {
-  株式会社テックパートナーズ: { id: 'pt-2', code: 'T00002' },
-  有限会社システムワークス: { id: 'pt-5', code: 'T00005' },
+  株式会社テックパートナーズ: { id: 'pt-2', code: 'T002' },
+  有限会社システムワークス: { id: 'pt-5', code: 'T005' },
 }
 
 /** 取引先・先方担当者・振込口座（与后台 DemoDataInitializer.demoPartners 相同） */
@@ -787,7 +787,7 @@ function seedPartners(employees: Employee[]) {
     {
       ...base,
       id: 'pt-1',
-      code: 'T00001',
+      code: 'T001',
       name: '株式会社さくらシステムズ',
       nameKana: 'サクラシステムズ',
       shortName: 'さくらシステムズ',
@@ -813,7 +813,7 @@ function seedPartners(employees: Employee[]) {
     {
       ...base,
       id: 'pt-2',
-      code: 'T00002',
+      code: 'T002',
       name: '株式会社テックパートナーズ',
       nameKana: 'テックパートナーズ',
       shortName: 'テックパートナーズ',
@@ -838,7 +838,7 @@ function seedPartners(employees: Employee[]) {
     {
       ...base,
       id: 'pt-3',
-      code: 'T00003',
+      code: 'T003',
       name: '東都物産株式会社',
       nameKana: 'トウトブッサン',
       shortName: '東都物産',
@@ -861,7 +861,7 @@ function seedPartners(employees: Employee[]) {
     {
       ...base,
       id: 'pt-4',
-      code: 'T00004',
+      code: 'T004',
       name: '株式会社みらいデータ',
       nameKana: 'ミライデータ',
       customer: true,
@@ -876,7 +876,7 @@ function seedPartners(employees: Employee[]) {
     {
       ...base,
       id: 'pt-5',
-      code: 'T00005',
+      code: 'T005',
       name: '有限会社システムワークス',
       nameKana: 'システムワークス',
       shortName: 'システムワークス',

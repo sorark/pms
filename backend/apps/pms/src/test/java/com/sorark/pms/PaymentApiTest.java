@@ -59,9 +59,9 @@ class PaymentApiTest extends ApiTestSupport {
                 .andExpect(jsonPath("$.list[0].unallocatedAmount").value("0"))
                 .andExpect(jsonPath("$.list[0].allocations[0].invoiceTitle").value("基幹システム保守・開発支援"));
         // キーワードは顧客コードでも探せる
-        mvc.perform(get("/api/payments").param("keyword", "T00001").header(HttpHeaders.AUTHORIZATION, keiri))
+        mvc.perform(get("/api/payments").param("keyword", "T001").header(HttpHeaders.AUTHORIZATION, keiri))
                 .andExpect(jsonPath("$.total").value(1));
-        mvc.perform(get("/api/payments").param("keyword", "T00002").header(HttpHeaders.AUTHORIZATION, keiri))
+        mvc.perform(get("/api/payments").param("keyword", "T002").header(HttpHeaders.AUTHORIZATION, keiri))
                 .andExpect(jsonPath("$.total").value(0));
         // 下書きには入金状況がない
         mvc.perform(get("/api/invoices").param("month", "2026-11").header(HttpHeaders.AUTHORIZATION, keiri))

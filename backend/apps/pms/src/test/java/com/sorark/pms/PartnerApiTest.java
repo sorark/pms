@@ -35,7 +35,7 @@ class PartnerApiTest extends ApiTestSupport {
         mvc.perform(get("/api/partners").header(HttpHeaders.AUTHORIZATION, viewer))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.total").value(5))
-                .andExpect(jsonPath("$.list[0].code").value("T00001"))
+                .andExpect(jsonPath("$.list[0].code").value("T001"))
                 .andExpect(jsonPath("$.list[0].owner.name").value("鈴木 一郎"))
                 .andExpect(jsonPath("$.list[0].closingDay").value(31));
         mvc.perform(get("/api/partners").param("type", "supplier").header(HttpHeaders.AUTHORIZATION, viewer))
@@ -63,7 +63,7 @@ class PartnerApiTest extends ApiTestSupport {
         String id = JsonPath.read(created, "$.id");
         int version = JsonPath.read(created, "$.version");
         mvc.perform(get("/api/partners/" + id).header(HttpHeaders.AUTHORIZATION, bucho))
-                .andExpect(jsonPath("$.code").value("T00006"))
+                .andExpect(jsonPath("$.code").value("T006"))
                 .andExpect(jsonPath("$.postalCode").value("100-0001"))
                 .andExpect(jsonPath("$.invoiceNumber").value("T4010001234567"))
                 .andExpect(jsonPath("$.createdByName").value("鈴木 一郎"));
@@ -74,7 +74,7 @@ class PartnerApiTest extends ApiTestSupport {
         mvc.perform(json(put("/api/partners/" + id), bucho, update))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.name").value("株式会社テスト物産"))
-                .andExpect(jsonPath("$.code").value("T00006"))
+                .andExpect(jsonPath("$.code").value("T006"))
                 .andExpect(jsonPath("$.supplier").value(true))
                 .andExpect(jsonPath("$.version").value(version + 1));
         // 古い version
@@ -94,7 +94,7 @@ class PartnerApiTest extends ApiTestSupport {
         // 次の採番は欠番のまま続く
         mvc.perform(json(post("/api/partners"), bucho, partner("")))
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.code").value("T00007"));
+                .andExpect(jsonPath("$.code").value("T007"));
     }
 
     @Test
@@ -158,7 +158,7 @@ class PartnerApiTest extends ApiTestSupport {
     @Test
     void contactsKeepOnePrimaryAndAreDeletedWithThePartner() throws Exception {
         var bucho = login("bucho", "viewer123");
-        var id = idByCode("T00001", bucho);
+        var id = idByCode("T001", bucho);
         var url = "/api/partners/" + id + "/contacts";
         mvc.perform(get(url).header(HttpHeaders.AUTHORIZATION, bucho))
                 .andExpect(jsonPath("$[*].name", contains("桜井 一郎", "森 由紀")))
@@ -187,7 +187,7 @@ class PartnerApiTest extends ApiTestSupport {
                         .header(HttpHeaders.AUTHORIZATION, bucho))
                 .andExpect(status().isConflict());
         // 他の取引先の担当者としては扱えない
-        var other = idByCode("T00002", bucho);
+        var other = idByCode("T002", bucho);
         mvc.perform(delete("/api/partners/" + other + "/contacts/" + contactId)
                         .param("version", String.valueOf(version + 1))
                         .header(HttpHeaders.AUTHORIZATION, bucho))
@@ -233,8 +233,8 @@ class PartnerApiTest extends ApiTestSupport {
     void employeeCompanyMustBeASupplierAndBlocksDeletion() throws Exception {
         var hr = login("hr", "viewer123");
         var bucho = login("bucho", "viewer123");
-        var tech = idByCode("T00002", bucho);
-        var sakura = idByCode("T00001", bucho); // 顧客のみ
+        var tech = idByCode("T002", bucho);
+        var sakura = idByCode("T001", bucho); // 顧客のみ
 
         // 社員の所属会社は取引先のコード・名称で返す。取引先で絞り込める
         mvc.perform(get("/api/employees")
@@ -276,14 +276,14 @@ class PartnerApiTest extends ApiTestSupport {
         var member = login("member", "viewer123"); // 一覧の権限に関係なく選べる
         mvc.perform(get("/api/partners/options").param("type", "supplier").header(HttpHeaders.AUTHORIZATION, member))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[*].code", contains("T00005", "T00002", "T00003")));
+                .andExpect(jsonPath("$[*].code", contains("T005", "T002", "T003")));
         mvc.perform(get("/api/partners/options").param("keyword", "システム").header(HttpHeaders.AUTHORIZATION, member))
                 .andExpect(jsonPath("$[*].name", contains("株式会社さくらシステムズ", "有限会社システムワークス")));
         // 取引停止は検索に出ないが、ID 指定では取れる
         mvc.perform(get("/api/partners/options").param("keyword", "みらい").header(HttpHeaders.AUTHORIZATION, member))
                 .andExpect(jsonPath("$", hasSize(0)));
-        var stopped = idByCode("T00004", member);
+        var stopped = idByCode("T004", member);
         mvc.perform(get("/api/partners/options").param("ids", stopped).header(HttpHeaders.AUTHORIZATION, member))
-                .andExpect(jsonPath("$[0].code").value("T00004"));
+                .andExpect(jsonPath("$[0].code").value("T004"));
     }
 }

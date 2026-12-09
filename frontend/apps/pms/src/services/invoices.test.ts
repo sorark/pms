@@ -64,8 +64,8 @@ describe('請求書フォーム', () => {
 describe('請求書', () => {
   it('演示数据：10 月分は確定（精算 +25,000 / −50,000、税 10% 切り捨て）、11 月分は下書き', async () => {
     loginAs('keiri')
-    expect((await invoicesApi.list({ keyword: 'T00001' })).total).toBe(2)
-    expect((await invoicesApi.list({ keyword: 'T00003' })).total).toBe(0)
+    expect((await invoicesApi.list({ keyword: 'T001' })).total).toBe(2)
+    expect((await invoicesApi.list({ keyword: 'T003' })).total).toBe(0)
     const { list } = await invoicesApi.list({})
     expect(list.map((i) => [i.billingMonth, i.status])).toEqual([
       ['2026-11', 'draft'],

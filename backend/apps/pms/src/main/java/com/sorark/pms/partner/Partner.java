@@ -16,7 +16,7 @@ import java.util.UUID;
 import org.hibernate.annotations.SoftDelete;
 import org.hibernate.annotations.SoftDeleteType;
 
-/** 取引先（顧客・協力会社）。コードは登録時に自動採番（T00001 形式）し、変更しない。 */
+/** 取引先（顧客・協力会社）。コードは登録時に自動採番（T001 形式）し、変更しない。 */
 @Entity
 @SoftDelete(strategy = SoftDeleteType.TIMESTAMP, columnName = "deleted_at")
 @Audited("partner")
