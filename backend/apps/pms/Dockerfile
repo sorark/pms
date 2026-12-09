@@ -3,6 +3,13 @@
 #   docker build -f backend/apps/pms/Dockerfile -t raku-pms-api backend
 # 运行需要的环境变量见 src/main/resources/application-prod.yaml
 
+# ---------- 各业务系统的 pom.xml ----------
+# 根 pom 的 <modules> 列出了所有业务系统，Maven 需要它们的 pom 都存在（即使只构建其中一个）。
+# 只留下 pom.xml：源码变更不会让下面「下载依赖」的缓存层失效，新增业务系统时也不用改这里
+FROM alpine:3 AS poms
+COPY apps /apps
+RUN find /apps -type f ! -name pom.xml -delete
+
 # ---------- 构建 ----------
 FROM eclipse-temurin:25-jdk-alpine AS build
 ARG APP=pms
@@ -15,7 +22,7 @@ COPY framework/raku-core/pom.xml framework/raku-core/
 COPY framework/raku-security/pom.xml framework/raku-security/
 COPY framework/raku-system/pom.xml framework/raku-system/
 COPY framework/raku-ai/pom.xml framework/raku-ai/
-COPY apps/${APP}/pom.xml apps/${APP}/
+COPY --from=poms /apps apps
 RUN --mount=type=cache,target=/root/.m2 ./mvnw -B -q -pl apps/${APP} -am dependency:go-offline
 
 COPY framework framework

@@ -9,6 +9,9 @@ pnpm = "12.23.0"
 lefthook = "2.2.4"   # Git 提交钩子，配置见 lefthook.yml
 cocogitto = "7.0.0"  # 提交信息格式检查（cog）
 gh = "2.106.0"       # GitHub 命令行（创建 PR、查看 CI、合并）
+# AI 命令行方式（raku.ai.cli）调用的 Claude Code。版本固定：框架依赖它的参数，升级前先跑 AI 的测试。
+# 需与 backend/apps/sample/Dockerfile 的 CLAUDE_CODE_VERSION 一致（ClaudeCliVersionTest 检查）；升级步骤见该 Dockerfile 的注释
+claude = "2.1.339"
 
 # 语言服务器：供 Claude Code 的 typescript-lsp / jdtls-lsp 插件使用（跳转定义、查找引用、类型诊断）
 "npm:typescript-language-server" = "6.1.0"

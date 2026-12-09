@@ -94,6 +94,34 @@ docker volume rm raku-staging_db-data
 ./deploy.sh
 ```
 
+## AI 命令行方式
+
+测试服务器上用订阅账号的令牌调用 AI（填表、自然语言筛选、报告草稿、AI 助手），不需要 API Key。**只适合测试环境和小范围内部使用**：订阅账号是个人 / 席位的额度，多人使用或常驻的生产环境应使用 API Key（上 AWS 时用 Bedrock）；「Anthropic 侧零数据保留」不适用于订阅账号。框架侧的说明见根目录 README 的「AI 功能」。
+
+### 打开
+
+1. 在任意一台能登录的电脑上执行 `claude setup-token`，在浏览器中登录订阅账号，得到以 `sk-ant-oat01-` 开头的长期令牌。**它等同于账号的登录凭证**：只写在服务器的 `deploy/.env`（不提交到仓库），不要发到聊天工具或写进 issue
+2. 在 `deploy/.env` 中设置：
+
+   ```
+   AI_CLI=true
+   AI_CLI_OAUTH_TOKEN=sk-ant-oat01-...
+   ```
+
+3. `./deploy/deploy.sh`。`AI_CLI=true` 会让镜像里安装固定版本的 Claude Code 命令行（原生二进制，镜像增大约 450MB（未压缩，实测），只在这个镜像里），并启用 AI 功能；令牌通过环境变量传给命令行，**不读也不写服务器或容器里的任何登录信息**
+
+使用 AI 的用户需要权限 `system:ai:use`（超级管理员默认有）。关闭：`AI_CLI=false` 后重新部署。
+
+### 版本固定
+
+命令行版本固定在 `backend/apps/sample/Dockerfile` 的 `CLAUDE_CODE_VERSION`，并校验 SHA256（不使用 `curl | bash` 的安装脚本），容器里也关闭了自动更新（`DISABLE_AUTOUPDATER=1`）：框架依赖它的参数，版本悄悄变化会让 AI 的行为变化。开发机用 `mise.toml` 里同一个版本（`ClaudeCliVersionTest` 检查两处一致）。升级步骤在 Dockerfile 的注释中：先在开发环境跑 AI 的测试，再同时改 Dockerfile（版本和两个 SHA256）和 `mise.toml`。
+
+### 资源与排查
+
+- **内存**：每次 AI 调用启动一个命令行进程（启动时约 140MB，对话中更多），同时运行的上限是 `raku.ai.cli.max-concurrency`（默认 4）。后台镜像的 JVM 使用容器内存的 75%（`MaxRAMPercentage=75`），给命令行进程留的只有 25%：测试服务器内存充足时没有问题；将来放进有内存上限的容器（如 ECS）时，要降低 `MaxRAMPercentage` 或 `max-concurrency`，并实测
+- **排查**：AI 回答失败时看 `docker compose logs api` 中的 `AI CLI exited with …`，里面有命令行返回的原因（令牌无效 / 过期等）。令牌过期或被撤销后，重新执行 `claude setup-token`，更新 `AI_CLI_OAUTH_TOKEN` 并重启后台（`docker compose up -d api`）
+- 镜像支持 `amd64` 和 `arm64`（Alpine，musl 版本的二进制）
+
 ## 以后改为自动部署
 
 现在是在服务器上直接构建镜像。代码托管确定后，可以改为：CI 构建镜像并推送到镜像仓库（将来用 Amazon ECR），服务器只负责拉取镜像并重启。合并到 main 后自动部署到这台服务器。
