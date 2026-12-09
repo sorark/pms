@@ -53,6 +53,9 @@ raku:
     cli:
       enabled: ${RAKU_AI_CLI_ENABLED:false}
       command: ${RAKU_AI_CLI_COMMAND:claude}
+      # 命令行方式默认使用的模型：别名 haiku / sonnet / opus 或完整的模型 ID。空为命令行自己的默认模型。
+      # 按功能指定的 raku.ai.chat.model / report.model / form-fill.model 优先于它
+      model: ${RAKU_AI_CLI_MODEL:}
   money:
     # 启用的币种（第一个为默认）。只有一种时前端不显示币种选择；扩展外币时追加，如 [JPY, USD, CNY]
     currencies: [JPY]

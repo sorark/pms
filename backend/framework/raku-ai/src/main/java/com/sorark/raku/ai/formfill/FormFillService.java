@@ -377,13 +377,14 @@ public class FormFillService {
         var usage =
                 response.getMetadata() == null ? null : response.getMetadata().getUsage();
         log.info(
-                "AI {}: model={}, fields={}, filled={}, promptTokens={}, completionTokens={}, cacheReadTokens={}",
+                "AI {}: model={}, fields={}, filled={}, promptTokens={}, completionTokens={}, cacheReadTokens={}, cacheWriteTokens={}",
                 purpose,
                 response.getMetadata() == null ? null : response.getMetadata().getModel(),
                 fields,
                 filled,
                 usage == null ? null : usage.getPromptTokens(),
                 usage == null ? null : usage.getCompletionTokens(),
-                usage == null ? null : usage.getCacheReadInputTokens());
+                usage == null ? null : usage.getCacheReadInputTokens(),
+                usage == null ? null : usage.getCacheWriteInputTokens());
     }
 }

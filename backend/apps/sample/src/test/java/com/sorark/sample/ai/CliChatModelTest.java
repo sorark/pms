@@ -29,8 +29,8 @@ class CliChatModelTest {
     private static final JsonMapper JSON = JsonMapper.builder().build();
 
     private static CliChatModel model(Duration timeout, int concurrency, String... extraArgs) {
-        var config =
-                new RakuAiProperties.Cli(true, FakeCli.command(), timeout, concurrency, List.of(extraArgs), null, null);
+        var config = new RakuAiProperties.Cli(
+                true, FakeCli.command(), timeout, concurrency, List.of(extraArgs), null, null, null);
         return new CliChatModel(config, JSON, null);
     }
 
@@ -149,10 +149,46 @@ class CliChatModelTest {
         var response = model().call(new Prompt(List.of(new UserMessage("hi"))));
         assertThat(response.getResult().getOutput().getText()).isEqualTo("ok");
         var usage = response.getMetadata().getUsage();
-        // 输入 = 新输入 + 缓存读取 + 缓存写入
-        assertThat(usage.getPromptTokens()).isEqualTo(10 + 100 + 1000);
+        // 与 API 方式相同的口径：输入是没命中缓存的部分，缓存读取 / 写入单独统计（价格不同）
+        assertThat(usage.getPromptTokens()).isEqualTo(10);
         assertThat(usage.getCompletionTokens()).isEqualTo(5);
-        assertThat(response.getMetadata().getModel()).isEqualTo("fake-model");
+        assertThat(usage.getCacheReadInputTokens()).isEqualTo(100);
+        assertThat(usage.getCacheWriteInputTokens()).isEqualTo(1000);
+        // 模型：命令行内部的辅助步骤可能用到更小的模型，取用量最多的（主要的）而不是第一个
+        assertThat(response.getMetadata().getModel()).isEqualTo("claude-sonnet-5-5");
+        // 命令行内部完成了工具循环，轮数（每轮是一次模型调用）放在元数据里，供日志统计调用次数
+        assertThat((Object) response.getMetadata().get("numTurns")).isEqualTo(3);
+    }
+
+    private static CliChatModel modelWithDefault(String model) {
+        var config = new RakuAiProperties.Cli(
+                true, FakeCli.command(), Duration.ofSeconds(30), 1, List.of(), null, null, model);
+        return new CliChatModel(config, JSON, null);
+    }
+
+    @Test
+    void modelComesFromTheFeatureThenFromTheCliDefault() throws Exception {
+        List<org.springframework.ai.chat.messages.Message> prompt = List.of(new UserMessage("@echo"));
+        // 都没有指定：不传 --model（用命令行自己的默认模型）
+        assertThat(args(echo(modelWithDefault(null), new Prompt(prompt)))).doesNotContain("--model");
+        // raku.ai.cli.model：所有功能的默认
+        assertThat(args(echo(modelWithDefault("sonnet"), new Prompt(prompt)))).containsSequence("--model", "sonnet");
+        // 按功能指定的模型（chat / report / form-fill）优先
+        var haiku = CliChatOptions.builder().model("claude-haiku-5-5").build();
+        assertThat(args(echo(modelWithDefault("sonnet"), new Prompt(prompt, haiku))))
+                .containsSequence("--model", "claude-haiku-5-5")
+                .doesNotContain("sonnet");
+        // 空白当作没有指定
+        var blank = CliChatOptions.builder().model("  ").build();
+        assertThat(args(echo(modelWithDefault("opus"), new Prompt(prompt, blank))))
+                .containsSequence("--model", "opus");
+    }
+
+    @Test
+    void modelNameCannotBeTakenForAnOption() {
+        assertThatThrownBy(() -> modelWithDefault("--dangerously-skip-permissions")
+                        .call(new Prompt(List.of(new UserMessage("hi")))))
+                .isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
@@ -177,7 +213,7 @@ class CliChatModelTest {
     @Test
     void commandThatCannotStart() {
         var config = new RakuAiProperties.Cli(
-                true, List.of("raku-no-such-command"), Duration.ofSeconds(5), 1, List.of(), null, null);
+                true, List.of("raku-no-such-command"), Duration.ofSeconds(5), 1, List.of(), null, null, null);
         assertThatThrownBy(() -> new CliChatModel(config, JSON, null).call(new Prompt(List.of(new UserMessage("hi")))))
                 .isInstanceOf(CliChatModel.CliException.class)
                 .hasMessageContaining("Cannot start");
@@ -219,7 +255,8 @@ class CliChatModelTest {
         };
         var options = CliChatOptions.builder().toolCallbacks(tool).build();
         // 没有登录用户（测试线程没有 SecurityContext）时不开放工具
-        var config = new RakuAiProperties.Cli(true, FakeCli.command(), Duration.ofSeconds(5), 1, List.of(), null, null);
+        var config = new RakuAiProperties.Cli(
+                true, FakeCli.command(), Duration.ofSeconds(5), 1, List.of(), null, null, null);
         var bridge = new com.sorark.raku.ai.cli.CliToolBridge(config, null, JSON);
         assertThatThrownBy(() -> new CliChatModel(config, JSON, bridge)
                         .call(new Prompt(List.of(new UserMessage("hi")), options)))
@@ -227,8 +264,8 @@ class CliChatModelTest {
     }
 
     private static CliChatModel modelWithToken(String token) {
-        var config =
-                new RakuAiProperties.Cli(true, FakeCli.command(), Duration.ofSeconds(30), 1, List.of(), null, token);
+        var config = new RakuAiProperties.Cli(
+                true, FakeCli.command(), Duration.ofSeconds(30), 1, List.of(), null, token, null);
         return new CliChatModel(config, JSON, null);
     }
 
@@ -258,8 +295,8 @@ class CliChatModelTest {
 
     @Test
     void otherAuthenticationMethodsAreRemovedWhenATokenIsConfigured() {
-        var config =
-                new RakuAiProperties.Cli(true, List.of("claude"), Duration.ofSeconds(5), 1, List.of(), null, "tok");
+        var config = new RakuAiProperties.Cli(
+                true, List.of("claude"), Duration.ofSeconds(5), 1, List.of(), null, "tok", null);
         var env = new java.util.HashMap<>(java.util.Map.of(
                 "ANTHROPIC_API_KEY", "k",
                 "ANTHROPIC_AUTH_TOKEN", "a",
@@ -286,7 +323,8 @@ class CliChatModelTest {
         var untouched = new java.util.HashMap<>(java.util.Map.of("ANTHROPIC_API_KEY", "k"));
         CliChatModel.applyEnvironment(
                 untouched,
-                new RakuAiProperties.Cli(true, List.of("claude"), Duration.ofSeconds(5), 1, List.of(), null, "  "),
+                new RakuAiProperties.Cli(
+                        true, List.of("claude"), Duration.ofSeconds(5), 1, List.of(), null, "  ", null),
                 Path.of("/tmp/cfg"));
         assertThat(untouched).containsOnlyKeys("ANTHROPIC_API_KEY");
     }
@@ -294,7 +332,7 @@ class CliChatModelTest {
     @Test
     void tokenIsMaskedInToString() {
         var config = new RakuAiProperties.Cli(
-                true, List.of("claude"), Duration.ofSeconds(5), 1, List.of(), null, "sk-ant-oat01-secret");
+                true, List.of("claude"), Duration.ofSeconds(5), 1, List.of(), null, "sk-ant-oat01-secret", null);
         assertThat(config.toString()).doesNotContain("sk-ant-oat01-secret").contains("oauthToken=******");
     }
 }

@@ -390,8 +390,11 @@ public class AiChatService {
         long cacheWriteTokens;
 
         void add(org.springframework.ai.chat.model.ChatResponse response) {
-            calls++;
             var metadata = response == null ? null : response.getMetadata();
+            // 命令行方式在内部完成工具循环，后台只看到一次调用：用命令行报告的轮数（每轮是一次模型调用）
+            calls += metadata != null && metadata.get("numTurns") instanceof Number n && n.intValue() > 0
+                    ? n.intValue()
+                    : 1;
             var usage = metadata == null ? null : metadata.getUsage();
             if (usage == null) return;
             if (usage.getPromptTokens() != null) promptTokens += usage.getPromptTokens();

@@ -49,6 +49,7 @@ services:
       RAKU_AI_ENABLED: ${AI_CLI:-false}
       RAKU_AI_CLI_ENABLED: ${AI_CLI:-false}
       RAKU_AI_CLI_OAUTH_TOKEN: ${AI_CLI_OAUTH_TOKEN:-}
+      RAKU_AI_CLI_MODEL: ${AI_CLI_MODEL:-}
     volumes:
       - files-data:/app/data/files # 上传的文件
     healthcheck:

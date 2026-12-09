@@ -14,3 +14,11 @@ raku.ai.cli.oauth-token=sk-ant-oat01-这里填令牌
 
 # 命令不在 PATH 上时指定完整路径（Windows 的 npm 版是 claude.cmd）。默认 claude
 #raku.ai.cli.command=/path/to/claude
+
+# 使用的模型（可选）：别名 haiku / sonnet / opus，或完整的模型 ID（如 claude-sonnet-5-5）。
+# 不设置时用命令行自己的默认模型（随命令行版本和账号变化）。费用 / 额度：haiku 最省，opus 最贵
+#raku.ai.cli.model=sonnet
+# 也可以按功能分别指定（优先于上面的 raku.ai.cli.model）：对话（AI 助手）、报告草稿、填表与自然语言筛选
+#raku.ai.chat.model=sonnet
+#raku.ai.report.model=sonnet
+#raku.ai.form-fill.model=haiku

@@ -140,12 +140,19 @@ public class FakeCli {
         out.put("subtype", error ? "error_during_execution" : "success");
         out.put("is_error", error);
         out.put("result", result);
-        out.put("num_turns", 1);
+        out.put("num_turns", 3);
         out.put("total_cost_usd", 0.001);
         var usage = out.putObject("usage");
         usage.put("input_tokens", 10).put("output_tokens", 5);
         usage.put("cache_read_input_tokens", 100).put("cache_creation_input_tokens", 1000);
-        out.putObject("modelUsage").putObject("fake-model");
+        // 命令行内部的辅助步骤可能用到更小的模型，并且排在前面：主要模型是用量最多的那个
+        var models = out.putObject("modelUsage");
+        models.putObject("claude-haiku-5-5").put("inputTokens", 50).put("outputTokens", 5);
+        models.putObject("claude-sonnet-5-5")
+                .put("inputTokens", 10)
+                .put("outputTokens", 5)
+                .put("cacheReadInputTokens", 100)
+                .put("cacheCreationInputTokens", 1000);
         System.out.println(JSON.writeValueAsString(out));
     }
 
