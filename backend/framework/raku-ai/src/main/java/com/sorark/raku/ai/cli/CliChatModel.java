@@ -77,7 +77,9 @@ public class CliChatModel implements ChatModel {
     @Override
     public ChatResponse call(Prompt prompt) {
         var options = prompt.getOptions();
+        // 模型：按功能指定的（chat / report / form-fill）优先，其次是 raku.ai.cli.model，都没有时用命令行自己的默认模型
         var model = options == null ? null : options.getModel();
+        if (model == null || model.isBlank()) model = config.model();
         var schema = options instanceof StructuredOutputChatOptions s ? s.getOutputSchema() : null;
         List<ToolCallback> tools = options instanceof ToolCallingChatOptions t ? t.getToolCallbacks() : List.of();
         var input = Input.of(prompt.getInstructions());
@@ -201,7 +203,11 @@ public class CliChatModel implements ChatModel {
         // 不加载用户 / 项目的设置、技能（不受这台机器上其他用途的配置影响）；没有人可以确认，不允许的操作直接拒绝
         cmd.addAll(List.of("--setting-sources", "", "--disable-slash-commands", "--permission-mode", "dontAsk"));
         cmd.addAll(List.of("--system-prompt-file", "system.txt"));
-        if (model != null && !model.isBlank()) cmd.addAll(List.of("--model", model.strip()));
+        if (model != null && !model.isBlank()) {
+            // 不能以 - 开头：否则会被当作命令行的选项
+            if (model.strip().startsWith("-")) throw new IllegalArgumentException("Invalid AI model name: " + model);
+            cmd.addAll(List.of("--model", model.strip()));
+        }
         if (schema != null && !schema.isBlank()) cmd.addAll(List.of("--json-schema", schema));
         var allowed = new ArrayList<String>();
         if (attachments) allowed.add("Read(./attachment-*)");
@@ -308,20 +314,39 @@ public class CliChatModel implements ChatModel {
                     null);
 
         var usage = root.path("usage");
-        // 输入 = 新输入 + 缓存读取 + 缓存写入（与 API 的统计口径一致，用于日志里的用量）
-        int input = usage.path("input_tokens").asInt(0)
-                + usage.path("cache_read_input_tokens").asInt(0)
-                + usage.path("cache_creation_input_tokens").asInt(0);
+        // 与 API 方式相同的口径：输入 = 没有命中缓存的输入，缓存读取、缓存写入单独统计（价格不同，要分开看）
+        int input = usage.path("input_tokens").asInt(0);
         int outputTokens = usage.path("output_tokens").asInt(0);
-        var modelUsed =
-                root.path("modelUsage").propertyNames().stream().findFirst().orElse(requestedModel);
+        long cacheRead = usage.path("cache_read_input_tokens").asLong(0);
+        long cacheWrite = usage.path("cache_creation_input_tokens").asLong(0);
         var metadata = ChatResponseMetadata.builder()
-                .model(modelUsed)
-                .usage(new DefaultUsage(input, outputTokens, input + outputTokens, Map.of()))
+                .model(mainModel(root.path("modelUsage"), requestedModel))
+                .usage(new DefaultUsage(input, outputTokens, input + outputTokens, Map.of(), cacheRead, cacheWrite))
                 .keyValue("costUsd", root.path("total_cost_usd").asDouble(0))
                 .keyValue("numTurns", root.path("num_turns").asInt(0))
                 .build();
         return new ChatResponse(List.of(new Generation(new AssistantMessage(result.asString()))), metadata);
+    }
+
+    /**
+     * 本次回答的主要模型：命令行返回的 modelUsage 按模型列出用量（命令行内部的辅助步骤可能用到别的、更小的模型），
+     * 取用量（含缓存）最多的那个；没有时用请求指定的模型
+     */
+    static String mainModel(JsonNode modelUsage, String requested) {
+        String best = null;
+        long bestTokens = -1;
+        for (var name : modelUsage.propertyNames()) {
+            var u = modelUsage.path(name);
+            long tokens = u.path("inputTokens").asLong(0)
+                    + u.path("outputTokens").asLong(0)
+                    + u.path("cacheReadInputTokens").asLong(0)
+                    + u.path("cacheCreationInputTokens").asLong(0);
+            if (tokens > bestTokens) {
+                best = name;
+                bestTokens = tokens;
+            }
+        }
+        return best != null ? best : requested;
     }
 
     // ---------- 工具 ----------

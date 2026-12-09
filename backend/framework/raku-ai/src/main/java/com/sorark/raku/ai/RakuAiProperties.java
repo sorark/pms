@@ -83,6 +83,9 @@ public record RakuAiProperties(
      *     配置目录（{@code CLAUDE_CONFIG_DIR}），并去掉环境中的 {@code ANTHROPIC_API_KEY} 等其他认证方式，所以换电脑只需带上
      *     这个令牌。<b>等同于账号的登录凭证</b>：只写在不提交的本地文件或密钥管理里，不要写进仓库。
      *     不设置时使用这台机器上已登录的命令行（或环境变量中的认证）
+     * @param model 命令行方式默认使用的模型，别名（{@code haiku}、{@code sonnet}、{@code opus}）或完整的模型 ID（如
+     *     {@code claude-sonnet-5-5}）。按功能指定的 {@code raku.ai.chat.model} / {@code report.model} /
+     *     {@code form-fill.model} 优先于它；都不设置时用命令行自己的默认模型（随命令行版本和账号变化）
      * @param mcpBaseUrl 命令行回调本系统工具接口时使用的地址（到 {@code /api/ai/cli/mcp} 之前的部分）。
      *     默认 {@code http://127.0.0.1:<本机端口>}；有 context-path 或需要走其他地址时设置
      */
@@ -93,12 +96,13 @@ public record RakuAiProperties(
             @DefaultValue("4") int maxConcurrency,
             @DefaultValue List<String> extraArgs,
             String mcpBaseUrl,
-            String oauthToken) {
+            String oauthToken,
+            String model) {
 
         /** 日志、配置查看中不输出令牌 */
         @Override
         public String toString() {
-            return "Cli[enabled=%s, command=%s, timeout=%s, maxConcurrency=%d, extraArgs=%s, mcpBaseUrl=%s, oauthToken=%s]"
+            return "Cli[enabled=%s, command=%s, timeout=%s, maxConcurrency=%d, extraArgs=%s, mcpBaseUrl=%s, model=%s, oauthToken=%s]"
                     .formatted(
                             enabled,
                             command,
@@ -106,6 +110,7 @@ public record RakuAiProperties(
                             maxConcurrency,
                             extraArgs,
                             mcpBaseUrl,
+                            model,
                             oauthToken == null || oauthToken.isBlank() ? "" : "******");
         }
     }
