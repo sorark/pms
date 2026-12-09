@@ -33,6 +33,7 @@ import org.springframework.web.client.RestClient;
             "raku.ai.enabled=true",
             "raku.ai.cli.enabled=true",
             "raku.ai.cli.timeout=60s",
+            "raku.ai.cli.oauth-token=",
             "raku.ai.form-fill.model=fast-model"
         })
 @Import(TestcontainersConfiguration.class)

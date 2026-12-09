@@ -1,0 +1,16 @@
+# AI 命令行方式（claude -p）的本地私有配置示例。
+# 复制为同目录的 raku-ai.local（已被 .gitignore 忽略，不要提交）后填写；sample 后台启动时自动读取。
+# 在另一台电脑开发时，把 raku-ai.local 复制过去（通过密码管理器等安全的方式）即可，不需要在那台电脑上登录 Claude Code。
+#
+# 令牌的生成（在任意一台能登录的电脑上做一次）：
+#   claude setup-token
+# 按提示在浏览器中登录订阅账号，得到以 sk-ant-oat01- 开头的长期令牌。它等同于账号的登录凭证，请像密码一样保管。
+#
+# 只适合开发与小范围内部使用：订阅账号是个人 / 席位的额度，多人使用或服务器常驻应使用 API Key。
+
+raku.ai.enabled=true
+raku.ai.cli.enabled=true
+raku.ai.cli.oauth-token=sk-ant-oat01-这里填令牌
+
+# 命令不在 PATH 上时指定完整路径（Windows 的 npm 版是 claude.cmd）。默认 claude
+#raku.ai.cli.command=/path/to/claude

@@ -78,6 +78,11 @@ public record RakuAiProperties(
      * @param timeout 一次调用的最长时间，超时强制结束进程
      * @param maxConcurrency 同时运行的进程数上限（进程较重），超出的等待
      * @param extraArgs 追加到命令行末尾的参数（框架固定的参数之后），如 {@code --effort low}
+     * @param oauthToken 订阅账号的长期令牌（在能登录的电脑上执行 {@code claude setup-token} 生成），以
+     *     {@code CLAUDE_CODE_OAUTH_TOKEN} 传给命令行。设置后**完全不使用运行这台机器上的登录信息**：每次调用用一个空的
+     *     配置目录（{@code CLAUDE_CONFIG_DIR}），并去掉环境中的 {@code ANTHROPIC_API_KEY} 等其他认证方式，所以换电脑只需带上
+     *     这个令牌。<b>等同于账号的登录凭证</b>：只写在不提交的本地文件或密钥管理里，不要写进仓库。
+     *     不设置时使用这台机器上已登录的命令行（或环境变量中的认证）
      * @param mcpBaseUrl 命令行回调本系统工具接口时使用的地址（到 {@code /api/ai/cli/mcp} 之前的部分）。
      *     默认 {@code http://127.0.0.1:<本机端口>}；有 context-path 或需要走其他地址时设置
      */
@@ -87,5 +92,21 @@ public record RakuAiProperties(
             @DefaultValue("120s") Duration timeout,
             @DefaultValue("4") int maxConcurrency,
             @DefaultValue List<String> extraArgs,
-            String mcpBaseUrl) {}
+            String mcpBaseUrl,
+            String oauthToken) {
+
+        /** 日志、配置查看中不输出令牌 */
+        @Override
+        public String toString() {
+            return "Cli[enabled=%s, command=%s, timeout=%s, maxConcurrency=%d, extraArgs=%s, mcpBaseUrl=%s, oauthToken=%s]"
+                    .formatted(
+                            enabled,
+                            command,
+                            timeout,
+                            maxConcurrency,
+                            extraArgs,
+                            mcpBaseUrl,
+                            oauthToken == null || oauthToken.isBlank() ? "" : "******");
+        }
+    }
 }

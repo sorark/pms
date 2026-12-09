@@ -219,6 +219,7 @@ public class CliChatModel implements ChatModel {
 
     private String execute(List<String> command, Path dir, String stdin) throws IOException {
         var builder = new ProcessBuilder(command).directory(dir.toFile());
+        applyEnvironment(builder.environment(), config, dir.resolve(".claude-config"));
         builder.redirectError(dir.resolve("stderr.txt").toFile());
         Process process;
         try {
@@ -250,8 +251,10 @@ public class CliChatModel implements ChatModel {
             }
             var text = new String(stdout.get(10, TimeUnit.SECONDS), StandardCharsets.UTF_8);
             if (process.exitValue() != 0) {
-                log.warn("AI CLI exited with {}: {} {}", process.exitValue(), stderr(dir), abbreviate(text));
-                throw new CliException("The AI CLI exited with " + process.exitValue(), null);
+                // 失败的原因（未登录、令牌无效等）在 JSON 的 result 里；取不出时用原文
+                var reason = failureReason(text, stderr(dir));
+                log.warn("AI CLI exited with {}: {}", process.exitValue(), reason);
+                throw new CliException("The AI CLI exited with " + process.exitValue() + ": " + reason, null);
             }
             return text;
         } catch (InterruptedException e) {
@@ -262,6 +265,26 @@ public class CliChatModel implements ChatModel {
             kill(process);
             throw new CliException("Cannot read the AI CLI output", e);
         }
+    }
+
+    /** 配置了令牌时去掉这些环境变量：它们是其他的认证方式（API Key、云厂商），不能让它们盖过订阅令牌 */
+    private static final List<String> OTHER_AUTH = List.of(
+            "ANTHROPIC_API_KEY",
+            "ANTHROPIC_AUTH_TOKEN",
+            "CLAUDE_CODE_USE_BEDROCK",
+            "CLAUDE_CODE_USE_VERTEX",
+            "CLAUDE_CODE_USE_FOUNDRY");
+
+    /**
+     * 命令行进程的环境变量。配置了 {@code oauth-token} 时：只用它认证——传入令牌，配置目录换成本次调用的空目录
+     * （不读也不写这台机器上的登录信息），并去掉其他认证方式；没有配置时原样继承后台进程的环境。
+     */
+    public static void applyEnvironment(Map<String, String> env, RakuAiProperties.Cli config, Path configDir) {
+        var token = config.oauthToken();
+        if (token == null || token.isBlank()) return;
+        OTHER_AUTH.forEach(env::remove);
+        env.put("CLAUDE_CODE_OAUTH_TOKEN", token.strip());
+        env.put("CLAUDE_CONFIG_DIR", configDir.toString());
     }
 
     private static void kill(Process process) {
@@ -305,6 +328,17 @@ public class CliChatModel implements ChatModel {
 
     private static void write(Path file, String text) throws IOException {
         Files.writeString(file, text, StandardCharsets.UTF_8);
+    }
+
+    /** 命令行失败的原因：标准输出的 JSON 中的 result（认证失败等都在这里），否则是标准错误 / 原文 */
+    private String failureReason(String output, String stderr) {
+        try {
+            var result = json.readTree(output).path("result");
+            if (result.isString() && !result.asString().isBlank()) return abbreviate(result.asString());
+        } catch (JacksonException e) {
+            // 不是 JSON：用下面的原文
+        }
+        return stderr.isBlank() ? abbreviate(output) : stderr;
     }
 
     private static String stderr(Path dir) {
