@@ -46,3 +46,7 @@ management:
   endpoint:
     health:
       show-details: never
+  health:
+    mail:
+      # 邮件服务暂时连不上不应让应用被判为不健康（容器编排会因此反复重启它）；邮件作为后台任务发送，失败会自动重试
+      enabled: false
