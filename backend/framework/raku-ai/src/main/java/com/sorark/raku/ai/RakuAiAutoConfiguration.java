@@ -22,6 +22,7 @@ import jakarta.validation.Validator;
 import java.security.SecureRandom;
 import java.time.Clock;
 import org.springframework.ai.chat.model.ChatModel;
+import org.springframework.ai.model.tool.ToolCallingManager;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
@@ -150,7 +151,8 @@ public class RakuAiAutoConfiguration {
             RakuSystemProperties systemProperties,
             JsonMapper jsonMapper,
             MessageSource messageSource,
-            Clock clock) {
+            Clock clock,
+            ObjectProvider<ToolCallingManager> toolCalling) {
         var key = randomKey();
         return new AiChatService(
                 tools.orderedStream().toList(),
@@ -160,6 +162,7 @@ public class RakuAiAutoConfiguration {
                 jsonMapper,
                 messageSource,
                 clock,
+                toolCalling.getIfAvailable(() -> ToolCallingManager.builder().build()),
                 key);
     }
 }
