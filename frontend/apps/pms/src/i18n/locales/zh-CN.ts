@@ -221,7 +221,7 @@ const zhCN = {
     notFound: '取引先不存在（可能已被删除）',
     backToList: '返回取引先一览',
     keyword: '关键字',
-    keywordPlaceholder: '代码、名称、假名、略称、英文名、法人番号',
+    keywordPlaceholder: '代码、名称、假名、略称、英文名、法人番号、自社担当',
     typeRequired: '请至少选择顾客、协力会社中的一项',
     paymentTermsIncomplete: '締日、支付月、支付日请一起填写',
     sections: {
@@ -307,7 +307,7 @@ const zhCN = {
     notFound: '受注不存在（可能已被删除）',
     backToList: '返回受注一览',
     keyword: '关键字',
-    keywordPlaceholder: '受注番号、件名、先方注文番号、顾客代码・名称',
+    keywordPlaceholder: '受注番号、件名、先方注文番号、顾客代码・名称、营业担当',
     periodFrom: '期间（起）',
     periodTo: '期间（止）',
     linesRequired: '请至少输入一行明细',

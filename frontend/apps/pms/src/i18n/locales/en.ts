@@ -230,7 +230,7 @@ const en = {
     notFound: 'Business partner not found (it may have been deleted)',
     backToList: 'Back to business partners',
     keyword: 'Keyword',
-    keywordPlaceholder: 'Code, name, kana, short or English name, corp. number',
+    keywordPlaceholder: 'Code, name, kana, English name, corp. no., account manager',
     typeRequired: 'Select customer, supplier or both',
     paymentTermsIncomplete: 'Enter the closing day, payment month and payment day together',
     sections: {
@@ -319,7 +319,7 @@ const en = {
     notFound: 'Order not found (it may have been deleted)',
     backToList: 'Back to orders',
     keyword: 'Keyword',
-    keywordPlaceholder: 'Order number, title, customer PO number, customer code or name',
+    keywordPlaceholder: 'Order no., title, customer PO no., customer code or name, sales person',
     periodFrom: 'Period from',
     periodTo: 'Period to',
     linesRequired: 'Add at least one line item',

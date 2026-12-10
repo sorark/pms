@@ -207,6 +207,7 @@ function PaymentsPage() {
       }
     >
       <SearchForm
+        aiSearch={{ context: t('payment.title') }}
         fields={[
           {
             name: 'keyword',

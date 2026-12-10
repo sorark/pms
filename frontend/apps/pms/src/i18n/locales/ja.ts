@@ -219,7 +219,7 @@ const ja = {
     notFound: '取引先が見つかりません（削除された可能性があります）',
     backToList: '取引先一覧に戻る',
     keyword: 'キーワード',
-    keywordPlaceholder: 'コード、名称、カナ、略称、英語名、法人番号',
+    keywordPlaceholder: 'コード、名称、カナ、略称、英語名、法人番号、自社担当',
     typeRequired: '顧客・協力会社のいずれかを選択してください',
     paymentTermsIncomplete: '締日・支払月・支払日はすべて入力してください',
     sections: {
@@ -307,7 +307,7 @@ const ja = {
     notFound: '受注が見つかりません（削除された可能性があります）',
     backToList: '受注一覧に戻る',
     keyword: 'キーワード',
-    keywordPlaceholder: '受注番号、件名、先方注文番号、顧客コード・名称',
+    keywordPlaceholder: '受注番号、件名、先方注文番号、顧客コード・名称、営業担当',
     periodFrom: '期間（開始）',
     periodTo: '期間（終了）',
     linesRequired: '明細を 1 行以上入力してください',

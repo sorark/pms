@@ -81,6 +81,14 @@ describe('取引先 API（mock）', () => {
     })
   })
 
+  it('キーワードは自社担当（氏名）でも探せる（与后台相同；AI 筛选里担当者只能通过关键字指定）', async () => {
+    loginAs('member')
+    const { list } = await partnersApi.list({ keyword: '鈴木' })
+    expect(list.length).toBeGreaterThan(0)
+    expect(list.every((p) => p.owner?.name === '鈴木 一郎')).toBe(true)
+    expect(list.map((p) => p.code)).toContain('T001')
+  })
+
   it('事業部長が登録するとコードを自動採番、法人番号の重複は 409', async () => {
     loginAs('bucho')
     const created = await partnersApi.create(partnerFormSchema.parse(input()))

@@ -1,6 +1,6 @@
 import { delay, http, HttpResponse } from 'msw'
 import { checkVersion, mockError, versionParam } from '@sorark/raku/mocks'
-import { db, employeeStatus, system } from '@/mocks/db'
+import { db, employeeStatus, ownerTexts, system } from '@/mocks/db'
 import { bankNames } from '@/mocks/bank-handlers'
 import { MESSAGES } from '@/mocks/messages'
 import type { BankAccountFormValues, PartnerBankAccount } from '@/types/bank-account'
@@ -199,7 +199,17 @@ export const partnerHandlers = [
     let list = db.partners.filter(
       (p) =>
         (!keyword ||
-          [p.code, p.name, p.nameKana, p.shortName, p.nameEn, p.shortNameEn, p.corporateNumber]
+          // 自社担当（社员的编码・姓名・假名）也能搜到：与后台 PartnerService 相同
+          [
+            p.code,
+            p.name,
+            p.nameKana,
+            p.shortName,
+            p.nameEn,
+            p.shortNameEn,
+            p.corporateNumber,
+            ...ownerTexts(p.ownerId),
+          ]
             .filter((v): v is string => !!v)
             .some((v) => v.toLowerCase().includes(keyword))) &&
         (!type || (type === 'customer' ? p.customer : p.supplier)) &&

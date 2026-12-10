@@ -100,6 +100,10 @@ describe('受注 API（MSW）', () => {
     expect((await ordersApi.list({ keyword: 'さくら' })).total).toBe(2)
     // 顧客コードでも探せる（与后台相同）
     expect((await ordersApi.list({ keyword: 't001' })).total).toBe(2)
+    // 営業担当（氏名・コード）でも探せる（与后台相同；AI 筛选里担当者只能通过关键字指定）
+    const byOwner = await ordersApi.list({ keyword: '木村' })
+    expect(byOwner.total).toBe(2)
+    expect(byOwner.list.every((o) => o.owner?.name === '木村 優子')).toBe(true)
     expect((await ordersApi.list({ status: 'prospect' })).list[0].title).toBe('データ分析基盤構築')
     expect((await ordersApi.list({ to: '2026-03-31' })).list.map((o) => o.title)).toEqual([
       '物流システム改修',

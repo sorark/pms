@@ -180,6 +180,7 @@ function PartnersPage() {
       }
     >
       <SearchForm
+        aiSearch={{ context: t('partner.title') }}
         fields={[
           {
             name: 'keyword',

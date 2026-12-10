@@ -1,7 +1,10 @@
 package com.sorark.pms;
 
 import static org.hamcrest.Matchers.contains;
+import static org.hamcrest.Matchers.everyItem;
+import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.hasSize;
+import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.startsWith;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -47,6 +50,10 @@ class PartnerApiTest extends ApiTestSupport {
                 .andExpect(jsonPath("$.list", hasSize(1)));
         mvc.perform(get("/api/partners").param("keyword", "8010401098765").header(HttpHeaders.AUTHORIZATION, viewer))
                 .andExpect(jsonPath("$.list[0].shortName").value("テックパートナーズ"));
+        // 自社担当（氏名）でも探せる（AI 筛选里担当者只能通过关键字指定）
+        mvc.perform(get("/api/partners").param("keyword", "鈴木").header(HttpHeaders.AUTHORIZATION, viewer))
+                .andExpect(jsonPath("$.list[*].owner.name", everyItem(is("鈴木 一郎"))))
+                .andExpect(jsonPath("$.list[*].code", hasItem("T001")));
         mvc.perform(get("/api/partners").param("sort", "nameKana.desc").header(HttpHeaders.AUTHORIZATION, viewer))
                 .andExpect(jsonPath("$.list[0].nameKana").value("ミライデータ"));
         mvc.perform(get("/api/partners").param("type", "x").header(HttpHeaders.AUTHORIZATION, viewer))

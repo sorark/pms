@@ -43,6 +43,13 @@ const searchSchema = z.object({
 })
 type OrderSearch = z.infer<typeof searchSchema>
 
+/**
+ * 给 AI 筛选的提示（只发给 AI，不显示）：「受注」既是这类数据的名称，也是一个状态的名称（受注 = ordered），
+ * 所以明确说明：只有问题里点名了状态才设定状态
+ */
+const AI_SEARCH_HINT =
+  'These are sales orders. Words like 受注 / 订单 / order in the question just name the records; set the status filter only when the question clearly names a status (prospect, ordered, completed, lost, cancelled), and set the sales person or customer through the keyword.'
+
 export const Route = createFileRoute('/_layout/orders/')({
   validateSearch: (search: Record<string, unknown>): OrderSearch => searchSchema.parse(search),
   beforeLoad: requirePermission('order:view'),
@@ -186,6 +193,7 @@ function OrdersPage() {
       }
     >
       <SearchForm
+        aiSearch={{ context: `${t('order.title')}. ${AI_SEARCH_HINT}` }}
         fields={[
           {
             name: 'keyword',

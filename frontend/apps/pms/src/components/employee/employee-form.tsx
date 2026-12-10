@@ -161,6 +161,7 @@ export function EmployeeForm({
     <Card className="max-w-4xl pb-0">
       <CardContent>
         <SchemaForm
+          aiFill={{ context: t('employee.title') }}
           schema={employeeFormSchema}
           columns={2}
           className="space-y-6"

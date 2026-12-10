@@ -1,5 +1,6 @@
 package com.sorark.pms.partner;
 
+import com.sorark.pms.employee.Employee;
 import com.sorark.pms.employee.EmployeeRepository;
 import com.sorark.pms.invoice.InvoiceRepository;
 import com.sorark.pms.order.SalesOrderRepository;
@@ -274,14 +275,25 @@ public class PartnerService {
         var specs = new ArrayList<Specification<Partner>>();
         if (q.keyword() != null && !q.keyword().isBlank()) {
             var like = "%" + q.keyword().trim().toLowerCase(Locale.ROOT) + "%";
-            specs.add((root, query, cb) -> cb.or(
-                    cb.like(cb.lower(root.get("code")), like),
-                    cb.like(cb.lower(root.get("name")), like),
-                    cb.like(cb.lower(root.get("nameKana")), like),
-                    cb.like(cb.lower(root.get("shortName")), like),
-                    cb.like(cb.lower(root.get("nameEn")), like),
-                    cb.like(cb.lower(root.get("shortNameEn")), like),
-                    cb.like(root.get("corporateNumber"), like)));
+            specs.add((root, query, cb) -> {
+                // 自社担当（社員のコード・氏名・カナ）でも探せる：担当者は远程搜索的下拉框，AI 筛选只能通过关键字指定
+                var owners = query.subquery(UUID.class);
+                var e = owners.from(Employee.class);
+                owners.select(e.get("id"))
+                        .where(cb.or(
+                                cb.like(cb.lower(e.get("code")), like),
+                                cb.like(cb.lower(e.get("name")), like),
+                                cb.like(cb.lower(e.get("nameKana")), like)));
+                return cb.or(
+                        cb.like(cb.lower(root.get("code")), like),
+                        cb.like(cb.lower(root.get("name")), like),
+                        cb.like(cb.lower(root.get("nameKana")), like),
+                        cb.like(cb.lower(root.get("shortName")), like),
+                        cb.like(cb.lower(root.get("nameEn")), like),
+                        cb.like(cb.lower(root.get("shortNameEn")), like),
+                        cb.like(root.get("corporateNumber"), like),
+                        root.get("ownerId").in(owners));
+            });
         }
         if (q.type() != null && !q.type().isBlank()) {
             switch (q.type().toLowerCase(Locale.ROOT)) {
