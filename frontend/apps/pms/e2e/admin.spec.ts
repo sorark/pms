@@ -888,3 +888,17 @@ test('売掛金残高：一部入金にすると残高が取引先別・年齢�
   await expect(page.getByRole('row', { name: /S\d{4}-0001/ })).toContainText('部分入金')
   await expect(page.getByText('共 1 条')).toBeVisible()
 })
+
+test('AI 助手：全员可用，询问画面并点击回答中的链接打开该画面', async ({ page }) => {
+  // 一般社員（受注・取引先のみ参照）也能使用；能查到什么由后台的业务权限决定
+  await login(page, 'member', 'viewer123')
+  await page.getByRole('button', { name: 'AI 助手' }).click()
+  const panel = page.getByRole('dialog', { name: 'AI 助手' })
+  await panel.getByLabel(/输入问题/).fill('受注在哪里？')
+  await panel.getByLabel(/输入问题/).press('Enter')
+
+  await expect(panel.getByText('受注在哪里？')).toBeVisible()
+  await panel.getByRole('link', { name: /受注/ }).first().click()
+  await expect(page).toHaveURL(/\/orders/)
+  await expect(panel).toBeHidden()
+})

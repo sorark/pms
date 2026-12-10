@@ -1,4 +1,4 @@
-import { createSystemMocks, mockError, seeded } from '@sorark/raku/mocks'
+import { createSystemMocks, mockError, screenGuideChat, seeded } from '@sorark/raku/mocks'
 import type { Dept } from '@/types/dept'
 import type { InvoiceDelivery } from '@/types/invoice-delivery'
 import type {
@@ -59,6 +59,8 @@ const edit = { 'zh-CN': '编辑', ja: '編集', en: 'Edit' }
 /** 登录与系统管理接口由框架模拟；数据与后台演示数据（DemoDataInitializer）一致 */
 export const system = createSystemMocks({
   currencies: ['JPY'],
+  // AI 助手：后台默认关闭（raku.ai.enabled）；mock 模式为了演示开启，只按画面名称给出链接（不是真正的 AI）
+  aiChat: screenGuideChat,
   permissionGroups: [
     {
       code: 'employee',
@@ -134,7 +136,8 @@ export const system = createSystemMocks({
       code: 'staff',
       name: '一般社員',
       description: '正社員・契約社員の共通権限（権限ルールで付与）',
-      permissions: ['partner:view', 'order:view'],
+      // 与后台演示数据相同：全员可以使用 AI 助手
+      permissions: ['partner:view', 'order:view', 'system:ai:use'],
     },
     {
       code: 'dept_head',

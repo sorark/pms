@@ -41,7 +41,7 @@ RUN --mount=type=cache,target=/root/.m2 ./mvnw -B -q -pl apps/${APP} -am -DskipT
 # 固定版本并校验 SHA256（不用 curl | bash 的安装脚本）。升级时一起改：
 #   1. 下面的 CLAUDE_CODE_VERSION 和两个 SHA256（取自 https://downloads.claude.ai/claude-code-releases/<版本>/manifest.json
 #      中 platforms 的 linux-x64-musl / linux-arm64-musl 的 checksum）
-#   2. 仓库根目录 mise.toml 的 claude 版本（开发机用的版本，ClaudeCliVersionTest 会检查两处一致）
+#   2. 仓库根目录 mise.toml 的 claude 版本（开发机用的版本），以及另一个系统的 Dockerfile（ClaudeCliVersionTest 检查都一致）
 # 升级前先在开发环境跑 AI 的测试：框架依赖它的参数（--setting-sources、--json-schema、--mcp-config 等）
 FROM alpine:3 AS claude-cli-false
 RUN mkdir /out

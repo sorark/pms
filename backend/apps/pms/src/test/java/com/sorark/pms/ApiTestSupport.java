@@ -19,7 +19,14 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 import org.springframework.transaction.annotation.Transactional;
 
 /** 集成测试基类：真实 PostgreSQL（Testcontainers）+ 演示数据，每个测试结束后回滚。 */
-@SpringBootTest(properties = {"raku.system.file.local-dir=target/test-files", "raku.system.job.enabled=false"})
+// raku-ai.local（开发者本机的私有配置，可能打开了 AI 命令行方式）不能影响测试：AI 默认关闭，需要的测试自己打开
+@SpringBootTest(
+        properties = {
+            "raku.system.file.local-dir=target/test-files",
+            "raku.system.job.enabled=false",
+            "raku.ai.enabled=false",
+            "raku.ai.cli.enabled=false"
+        })
 @AutoConfigureMockMvc
 @Import(TestcontainersConfiguration.class)
 @Transactional

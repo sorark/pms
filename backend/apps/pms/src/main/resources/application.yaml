@@ -1,6 +1,10 @@
 spring:
   application:
     name: raku-pms
+  config:
+    # 本地私有配置（不提交：.gitignore 的 *.local）：AI 命令行方式的开关与令牌等，见仓库根目录的 raku-ai.local.example。
+    # 相对启动目录（apps/pms）；文件不存在时忽略
+    import: optional:file:../../../raku-ai.local[.properties]
   # 本地开发：启动时自动拉起本系统目录下 compose.yaml 中的 PostgreSQL（端口 5433，需 Docker）
   # 生产打包时该模块不会进入 jar，改用下方 datasource 配置
   docker:
@@ -23,6 +27,14 @@ spring:
     basename: messages
     encoding: UTF-8
     fallback-to-system-locale: false
+  # AI 使用的模型（Claude，API Key 方式）。API Key 只通过环境变量设置，不写进仓库
+  ai:
+    anthropic:
+      api-key: ${ANTHROPIC_API_KEY:}
+      chat:
+        # 对话、报告用的模型。Sonnet 在能力与费用之间比较平衡；准确度不够时再换 claude-opus-5-5
+        model: ${AI_MODEL:claude-sonnet-5-5}
+        max-tokens: 16000
 
 server:
   # sample 为 8080，两个系统可以同时运行
@@ -31,6 +43,18 @@ server:
     include-message: never
 
 raku:
+  # AI 功能（AI 助手、粘贴填表、自然语言筛选等）。默认关闭：开启后输入的内容会发送给外部的模型服务。
+  # 本地试用：API Key 方式 export ANTHROPIC_API_KEY=... RAKU_AI_ENABLED=true；命令行方式（订阅令牌）见 raku-ai.local.example
+  ai:
+    enabled: ${RAKU_AI_ENABLED:false}
+    form-fill:
+      # 从文字中读取项目是简单任务，用便宜、快的模型
+      model: ${AI_FORM_FILL_MODEL:claude-haiku-5-5}
+    # 命令行方式（claude -p）：不用 API Key，改用订阅令牌。只适合开发与小范围内部使用，见 README
+    cli:
+      enabled: ${RAKU_AI_CLI_ENABLED:false}
+      command: ${RAKU_AI_CLI_COMMAND:claude}
+      model: ${RAKU_AI_CLI_MODEL:}
   money:
     # 启用的币种（第一个为默认）。扩展外币时追加，如 [JPY, USD]
     currencies: [JPY]
