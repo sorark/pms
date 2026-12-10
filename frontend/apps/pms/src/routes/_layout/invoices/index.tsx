@@ -175,6 +175,7 @@ function InvoicesPage() {
       }
     >
       <SearchForm
+        aiSearch={{ context: t('invoice.title') }}
         fields={[
           {
             name: 'keyword',

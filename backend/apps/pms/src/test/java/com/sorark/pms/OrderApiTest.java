@@ -2,7 +2,9 @@ package com.sorark.pms;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.contains;
+import static org.hamcrest.Matchers.everyItem;
 import static org.hamcrest.Matchers.hasSize;
+import static org.hamcrest.Matchers.is;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -81,6 +83,10 @@ class OrderApiTest extends ApiTestSupport {
                 .andExpect(jsonPath("$.total").value(2));
         mvc.perform(get("/api/orders").param("keyword", "t001").header(HttpHeaders.AUTHORIZATION, viewer))
                 .andExpect(jsonPath("$.total").value(2));
+        // 営業担当（氏名・コード）でも探せる（AI 筛选里担当者只能通过关键字指定）
+        mvc.perform(get("/api/orders").param("keyword", "木村").header(HttpHeaders.AUTHORIZATION, viewer))
+                .andExpect(jsonPath("$.total").value(2))
+                .andExpect(jsonPath("$.list[*].owner.name", everyItem(is("木村 優子"))));
         mvc.perform(get("/api/orders").param("keyword", number(3)).header(HttpHeaders.AUTHORIZATION, viewer))
                 .andExpect(jsonPath("$.list[*].title", contains("物流システム改修")));
         mvc.perform(get("/api/orders").param("status", "prospect").header(HttpHeaders.AUTHORIZATION, viewer))

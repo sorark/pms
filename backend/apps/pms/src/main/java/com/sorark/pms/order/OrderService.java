@@ -1,6 +1,7 @@
 package com.sorark.pms.order;
 
 import com.sorark.pms.dept.DeptRepository;
+import com.sorark.pms.employee.Employee;
 import com.sorark.pms.employee.EmployeeRepository;
 import com.sorark.pms.invoice.InvoiceRepository;
 import com.sorark.pms.order.OrderDtos.CodeName;
@@ -425,11 +426,20 @@ public class OrderService {
                                 cb.like(cb.lower(p.get("name")), like),
                                 cb.like(cb.lower(p.get("nameKana")), like),
                                 cb.like(cb.lower(p.get("shortName")), like)));
+                // 営業担当（社員のコード・氏名・カナ）でも探せる：担当者は远程搜索的下拉框，AI 筛选只能通过关键字指定
+                var owners = query.subquery(UUID.class);
+                var e = owners.from(Employee.class);
+                owners.select(e.get("id"))
+                        .where(cb.or(
+                                cb.like(cb.lower(e.get("code")), like),
+                                cb.like(cb.lower(e.get("name")), like),
+                                cb.like(cb.lower(e.get("nameKana")), like)));
                 return cb.or(
                         cb.like(cb.lower(root.get("number")), like),
                         cb.like(cb.lower(root.get("title")), like),
                         cb.like(cb.lower(root.get("customerOrderNo")), like),
-                        root.get("partnerId").in(sub));
+                        root.get("partnerId").in(sub),
+                        root.get("ownerId").in(owners));
             });
         }
         if (q.partnerId() != null) specs.add((root, query, cb) -> cb.equal(root.get("partnerId"), q.partnerId()));

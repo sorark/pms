@@ -195,6 +195,7 @@ export function OrderForm({
     <Card className="max-w-6xl pb-0">
       <CardContent>
         <SchemaForm
+          aiFill={{ context: t('order.title') }}
           schema={orderFormSchema}
           columns={2}
           className="space-y-6"

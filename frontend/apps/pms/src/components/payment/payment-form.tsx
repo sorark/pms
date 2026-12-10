@@ -242,6 +242,7 @@ export function PaymentForm({
     <Card className="max-w-5xl pb-0">
       <CardContent>
         <SchemaForm
+          aiFill={{ context: t('payment.title') }}
           schema={paymentFormSchema}
           columns={2}
           className="space-y-6"

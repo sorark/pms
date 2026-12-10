@@ -188,6 +188,7 @@ function EmployeesPage() {
       }
     >
       <SearchForm
+        aiSearch={{ context: t('employee.title') }}
         fields={[
           {
             name: 'keyword',

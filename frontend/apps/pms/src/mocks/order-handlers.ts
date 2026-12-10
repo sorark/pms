@@ -1,6 +1,6 @@
 import { delay, http, HttpResponse } from 'msw'
 import { checkAmountScale, checkVersion, mockError, versionParam } from '@sorark/raku/mocks'
-import { db, system } from '@/mocks/db'
+import { db, ownerTexts, system } from '@/mocks/db'
 import { MESSAGES } from '@/mocks/messages'
 import { lineAmount, orderNumber, sumAmounts } from '@/mocks/order-data'
 import {
@@ -178,6 +178,8 @@ export const orderHandlers = [
             partner?.name,
             partner?.nameKana,
             partner?.shortName,
+            // 営業担当（社员的编码・姓名・假名）也能搜到：与后台 OrderService 相同
+            ...ownerTexts(o.ownerId),
           ]
             .filter((v): v is string => !!v)
             .some((v) => v.toLowerCase().includes(keyword))) &&

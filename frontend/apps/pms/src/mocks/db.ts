@@ -1,4 +1,11 @@
-import { createSystemMocks, mockError, screenGuideChat, seeded } from '@sorark/raku/mocks'
+import {
+  createSystemMocks,
+  labelValueFormFill,
+  mockError,
+  optionLabelSearch,
+  screenGuideChat,
+  seeded,
+} from '@sorark/raku/mocks'
 import type { Dept } from '@/types/dept'
 import type { InvoiceDelivery } from '@/types/invoice-delivery'
 import type {
@@ -59,8 +66,11 @@ const edit = { 'zh-CN': '编辑', ja: '編集', en: 'Edit' }
 /** 登录与系统管理接口由框架模拟；数据与后台演示数据（DemoDataInitializer）一致 */
 export const system = createSystemMocks({
   currencies: ['JPY'],
-  // AI 助手：后台默认关闭（raku.ai.enabled）；mock 模式为了演示开启，只按画面名称给出链接（不是真正的 AI）
+  // AI：后台默认关闭（raku.ai.enabled）；mock 模式为了演示开启。助手只按画面名称给出链接（不是真正的 AI）
   aiChat: screenGuideChat,
+  // 粘贴填表、自然语言筛选：同样只在 mock 模式下演示（按「项目名：值」/ 选项名称读取，不是真正的 AI）
+  aiFormFill: labelValueFormFill,
+  aiSearch: optionLabelSearch,
   permissionGroups: [
     {
       code: 'employee',
@@ -997,4 +1007,10 @@ export const db = {
     })
     system.reset()
   },
+}
+
+/** 社员（自社担当 / 营业担当）的编码・姓名・假名：取引先・受注的关键字搜索用（与后台一致，担当者也能搜到） */
+export const ownerTexts = (employeeId?: string | null) => {
+  const e = db.employees.find((x) => x.id === employeeId)
+  return e ? [e.code, e.name, e.nameKana] : []
 }

@@ -164,6 +164,7 @@ export function InvoiceForm({
     <Card className="max-w-6xl pb-0">
       <CardContent>
         <SchemaForm
+          aiFill={{ context: t('invoice.title') }}
           schema={invoiceFormSchema}
           columns={2}
           className="space-y-6"

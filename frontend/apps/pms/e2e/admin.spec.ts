@@ -902,3 +902,29 @@ test('AI 助手：全员可用，询问画面并点击回答中的链接打开�
   await expect(page).toHaveURL(/\/orders/)
   await expect(panel).toBeHidden()
 })
+
+test('AI 筛选：用一句话设定受注的筛选条件并查询', async ({ page }) => {
+  await login(page, 'bucho', 'viewer123')
+  await page.goto('/orders')
+  const input = page.getByRole('textbox', { name: '用一句话描述要找的数据' })
+  await input.fill('契约形态是派遣的受注')
+  await input.press('Enter')
+
+  await expect(page).toHaveURL(/contractType=dispatch/)
+  await expect(page.getByRole('status')).toContainText('契约形态：派遣')
+  await expect(page.getByRole('row').nth(1)).toContainText('データ入力支援')
+})
+
+test('AI 填入：粘贴文字后读取并填入社员表单（保存前可以确认和修改）', async ({ page }) => {
+  await login(page, 'hr', 'viewer123')
+  await page.goto('/employees/new')
+  await page.getByRole('button', { name: 'AI 填入' }).click()
+  await page
+    .getByLabel('粘贴邮件、聊天记录、签名等文字')
+    .fill('姓名：中村 大地\n姓名（片假名）：ナカムラ ダイチ\n入职日：2027-04-01')
+  await page.getByRole('button', { name: '读取并填入' }).click()
+
+  await expect(page.getByRole('status')).toContainText('已填入')
+  await expect(page.getByLabel('姓名', { exact: true })).toHaveValue('中村 大地')
+  await expect(page.getByLabel('入职日')).toContainText('2027-04-01')
+})
