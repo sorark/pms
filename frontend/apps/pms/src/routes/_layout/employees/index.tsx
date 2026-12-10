@@ -1,3 +1,4 @@
+import { AiReportButton } from '@sorark/raku/system'
 import { createFileRoute, Link } from '@tanstack/react-router'
 import type { SortingState } from '@tanstack/react-table'
 import { PencilIcon, PlusIcon, Trash2Icon } from 'lucide-react'
@@ -176,15 +177,18 @@ function EmployeesPage() {
       title={t('employee.title')}
       description={t('employee.description')}
       extra={
-        <Access permission="employee:edit">
-          <Button asChild>
-            {/* 按部署筛选中时，新建的社員默认属于该部署 */}
-            <Link to="/employees/new" search={{ deptId }}>
-              <PlusIcon />
-              {t('employee.create')}
-            </Link>
-          </Button>
-        </Access>
+        <>
+          <AiReportButton report="pms.staffing">{t('aiReport.staffing')}</AiReportButton>
+          <Access permission="employee:edit">
+            <Button asChild>
+              {/* 按部署筛选中时，新建的社員默认属于该部署 */}
+              <Link to="/employees/new" search={{ deptId }}>
+                <PlusIcon />
+                {t('employee.create')}
+              </Link>
+            </Button>
+          </Access>
+        </>
       }
     >
       <SearchForm

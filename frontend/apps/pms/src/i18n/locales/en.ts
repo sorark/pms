@@ -590,6 +590,11 @@ const en = {
       tax: 'Consumption tax',
     },
   },
+  aiReport: {
+    monthly: 'AI monthly report',
+    receivables: 'AI receivables report',
+    staffing: 'AI staffing report',
+  },
   receivable: {
     title: 'Accounts receivable',
     description:

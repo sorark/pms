@@ -564,6 +564,12 @@ const zhCN = {
       tax: '消费税额',
     },
   },
+  aiReport: {
+    /** AI 报告草稿（后台任务生成 Markdown，确认、修改后使用） */
+    monthly: 'AI 月度经营报告',
+    receivables: 'AI 売掛金报告',
+    staffing: 'AI 人员报告',
+  },
   receivable: {
     title: '売掛金残高',
     description:

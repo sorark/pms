@@ -1,3 +1,4 @@
+import { AiReportButton } from '@sorark/raku/system'
 import { createFileRoute, Link } from '@tanstack/react-router'
 import type { SortingState } from '@tanstack/react-table'
 import { FilePlus2Icon, PlusIcon } from 'lucide-react'
@@ -160,18 +161,24 @@ function InvoicesPage() {
       title={t('invoice.title')}
       description={t('invoice.description')}
       extra={
-        <Access permission="invoice:edit">
-          <Button variant="outline" onClick={() => setChoosing(true)}>
-            <PlusIcon />
-            {t('invoice.create')}
-          </Button>
-          <Button asChild>
-            <Link to="/invoices/generate">
-              <FilePlus2Icon />
-              {t('invoice.createFromOrders')}
-            </Link>
-          </Button>
-        </Access>
+        <>
+          {/* AI 报告草稿：数字由后台计算，作为后台任务生成（对象月为筛选中的请求月，没有时为上个月） */}
+          <AiReportButton report="pms.monthly" params={{ month: search.month }}>
+            {t('aiReport.monthly')}
+          </AiReportButton>
+          <Access permission="invoice:edit">
+            <Button variant="outline" onClick={() => setChoosing(true)}>
+              <PlusIcon />
+              {t('invoice.create')}
+            </Button>
+            <Button asChild>
+              <Link to="/invoices/generate">
+                <FilePlus2Icon />
+                {t('invoice.createFromOrders')}
+              </Link>
+            </Button>
+          </Access>
+        </>
       }
     >
       <SearchForm
