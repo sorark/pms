@@ -93,7 +93,10 @@ export function RolesPage({ extraColumns = [], rowActions }: RolesPageProps = {}
       accessorKey: 'description',
       meta: { title: f('description') },
       header: f('description'),
-      cell: ({ row }) => row.original.description ?? '-',
+      // 单元格默认不换行：说明长时折行，避免把表格撑宽
+      cell: ({ row }) => (
+        <div className="max-w-52 min-w-32 whitespace-normal">{row.original.description ?? '-'}</div>
+      ),
     },
     {
       id: 'permissions',
@@ -103,7 +106,7 @@ export function RolesPage({ extraColumns = [], rowActions }: RolesPageProps = {}
         row.original.builtIn ? (
           <span className="text-muted-foreground">*</span>
         ) : (
-          <div className="flex max-w-md flex-wrap gap-1">
+          <div className="flex max-w-md min-w-56 flex-wrap gap-1">
             {row.original.permissions.map((p) => (
               <StatusTag key={p} dot={false}>
                 {labels.get(p) ?? p}

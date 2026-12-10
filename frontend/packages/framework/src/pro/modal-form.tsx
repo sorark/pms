@@ -155,16 +155,19 @@ export function ModalForm<S extends AnySchema>({
   return (
     <Dialog open={isOpen} onOpenChange={(o) => !submitting && setOpen(o)}>
       {trigger && <DialogTrigger asChild>{trigger}</DialogTrigger>}
-      <DialogContent className={widthClassName}>
+      {/* 电脑上内容超过窗口高度时，标题与按钮固定，只滚动表单 */}
+      <DialogContent className={cn('md:flex md:flex-col md:overflow-hidden', widthClassName)}>
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription className={flow.description ? undefined : 'sr-only'}>
             {flow.description ?? title}
           </DialogDescription>
         </DialogHeader>
-        {isOpen && (
-          <SchemaForm {...formProps} id={formId} onSubmit={handle} preview={flow.preview} />
-        )}
+        <div className="md:-mx-6 md:min-h-0 md:flex-1 md:overflow-y-auto md:px-6 md:py-1">
+          {isOpen && (
+            <SchemaForm {...formProps} id={formId} onSubmit={handle} preview={flow.preview} />
+          )}
+        </div>
         {/* 手机全屏时按钮固定在底部，左右各占一半 */}
         <DialogFooter className="max-md:sticky max-md:bottom-0 max-md:-mx-4 max-md:mt-auto max-md:-mb-4 max-md:grid max-md:grid-cols-2 max-md:border-t max-md:bg-background max-md:px-4 max-md:pt-3 max-md:pb-[max(0.75rem,env(safe-area-inset-bottom))]">
           <Button variant="outline" onClick={flow.secondary.onClick} disabled={submitting}>

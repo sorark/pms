@@ -29,7 +29,7 @@ export function useRoleAutoAssign() {
       if (list.length === 0)
         return <span className="text-muted-foreground">{t('roleRule.manualOnly')}</span>
       return (
-        <ul className="space-y-0.5" data-testid="auto-assign">
+        <ul className="max-w-64 min-w-40 space-y-0.5 whitespace-normal" data-testid="auto-assign">
           {list.map((r) => (
             <li key={r.id}>
               {r.conditionLabel}
