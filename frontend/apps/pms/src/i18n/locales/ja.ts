@@ -568,6 +568,11 @@ const ja = {
       tax: '消費税額',
     },
   },
+  aiReport: {
+    monthly: 'AI 月次経営レポート',
+    receivables: 'AI 売掛金レポート',
+    staffing: 'AI 人員レポート',
+  },
   receivable: {
     title: '売掛金残高',
     description:

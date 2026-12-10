@@ -3,7 +3,7 @@ import { DownloadIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { cn, requirePermission } from '@sorark/raku/core'
 import { Amount, DataTable, PageContainer, type DataTableColumnDef } from '@sorark/raku/pro'
-import { useSubmitJob } from '@sorark/raku/system'
+import { AiReportButton, useSubmitJob } from '@sorark/raku/system'
 import { Button } from '@sorark/raku/ui/button'
 import { Card, CardContent } from '@sorark/raku/ui/card'
 import { Skeleton } from '@sorark/raku/ui/skeleton'
@@ -116,10 +116,17 @@ function ReceivablesPage() {
       title={t('receivable.title')}
       description={data ? t('receivable.description', { date: data.asOf }) : undefined}
       extra={
-        <Button variant="outline" disabled={exportCsv.isPending} onClick={() => exportCsv.mutate()}>
-          <DownloadIcon />
-          {t('receivable.export')}
-        </Button>
+        <>
+          <AiReportButton report="pms.receivables">{t('aiReport.receivables')}</AiReportButton>
+          <Button
+            variant="outline"
+            disabled={exportCsv.isPending}
+            onClick={() => exportCsv.mutate()}
+          >
+            <DownloadIcon />
+            {t('receivable.export')}
+          </Button>
+        </>
       }
     >
       {!data ? (

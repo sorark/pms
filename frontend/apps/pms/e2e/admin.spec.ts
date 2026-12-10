@@ -928,3 +928,22 @@ test('AI 填入：粘贴文字后读取并填入社员表单（保存前可以�
   await expect(page.getByLabel('姓名', { exact: true })).toHaveValue('中村 大地')
   await expect(page.getByLabel('入职日')).toContainText('2027-04-01')
 })
+
+test('AI 报告：売掛金画面生成报告草稿（后台任务），完成后下载 Markdown', async ({ page }) => {
+  await login(page, 'keiri', 'viewer123')
+  await page.goto('/receivables')
+  await page.getByRole('button', { name: 'AI 売掛金报告' }).click()
+  await expect(page.getByText('「AI 报告草稿」已开始在后台处理')).toBeVisible()
+  const done = page.getByRole('listitem').filter({ hasText: '「AI 报告草稿」已完成' })
+  await expect(done).toBeVisible({ timeout: 10_000 })
+  const download = page.waitForEvent('download')
+  await done.getByRole('button', { name: '下载' }).click()
+  const file = await download
+  expect(file.suggestedFilename()).toMatch(/^receivables-report-\d{4}-\d{2}-\d{2}\.md$/)
+  const md = Buffer.concat(await (await file.createReadStream()).toArray()).toString('utf8')
+  expect(md).toContain('# 売掛金报告')
+
+  // 経理也有社员参照权限：社员一览有人员报告
+  await page.goto('/employees')
+  await expect(page.getByRole('button', { name: 'AI 人员报告' })).toBeVisible()
+})

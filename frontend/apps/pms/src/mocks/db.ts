@@ -21,6 +21,7 @@ import type {
   ProfileChange,
   ProfileSnapshot,
 } from '@/types/employee'
+import { aiReports } from '@/mocks/ai-reports'
 import { MESSAGES } from '@/mocks/messages'
 import { candidates, matches, sourceLabel, type StoredRule } from '@/mocks/rule-match'
 import type { Position } from '@/types/position'
@@ -71,6 +72,8 @@ export const system = createSystemMocks({
   // 粘贴填表、自然语言筛选：同样只在 mock 模式下演示（按「项目名：值」/ 选项名称读取，不是真正的 AI）
   aiFormFill: labelValueFormFill,
   aiSearch: optionLabelSearch,
+  // 报告草稿：mock 数据的简单汇总（不是真正的 AI）
+  aiReports,
   permissionGroups: [
     {
       code: 'employee',
