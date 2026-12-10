@@ -30,6 +30,15 @@
 			<groupId>com.sorark</groupId>
 			<artifactId>raku-system</artifactId>
 		</dependency>
+		<dependency>
+			<groupId>com.sorark</groupId>
+			<artifactId>raku-ai</artifactId>
+		</dependency>
+		<!-- AI 使用的模型：Claude（API Key 方式用；命令行方式 raku.ai.cli 不需要，但框架要求有 ChatModel 的 starter）。换厂商时替换 -->
+		<dependency>
+			<groupId>org.springframework.ai</groupId>
+			<artifactId>spring-ai-starter-model-anthropic</artifactId>
+		</dependency>
 
 		<dependency>
 			<groupId>org.apache.pdfbox</groupId>

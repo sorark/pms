@@ -852,6 +852,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/ai/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["search"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ai/reports/{type}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["report"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ai/form-fill": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["formFill"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ai/chat": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["chat"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ai/actions/{action}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["execute"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/system/users/options": {
         parameters: {
             query?: never;
@@ -1404,6 +1484,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["inboxCount"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ai/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["settings"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2669,6 +2765,77 @@ export interface components {
             actedAt?: string | null;
             comment?: string | null;
         };
+        FieldOption: {
+            value: string;
+            label?: string;
+        };
+        FormField: {
+            name: string;
+            label?: string;
+            /** @enum {string} */
+            kind: "text" | "number" | "amount" | "date" | "boolean" | "select";
+            description?: string;
+            options?: components["schemas"]["FieldOption"][];
+        };
+        FormFillRequest: {
+            fields: components["schemas"]["FormField"][];
+            text?: string;
+            context?: string;
+        };
+        FormFillResponse: {
+            values: {
+                [key: string]: unknown;
+            };
+        };
+        ChatMessage: {
+            /** @enum {string} */
+            role: "user" | "assistant";
+            content: string;
+        };
+        ChatRequest: {
+            messages: components["schemas"]["ChatMessage"][];
+            screens?: components["schemas"]["ChatScreen"][];
+        };
+        ChatScreen: {
+            title: string;
+            path: string;
+        };
+        AiChange: {
+            label: string;
+            before?: string | null;
+            after: string;
+        };
+        ChatChart: {
+            title: string;
+            unit?: string | null;
+            categories: string[];
+            series: components["schemas"]["ChatSeries"][];
+        };
+        ChatProposal: {
+            action: string;
+            title: string;
+            changes: components["schemas"]["AiChange"][];
+            params: {
+                [key: string]: unknown;
+            };
+        };
+        ChatResponse: {
+            content: string;
+            names: {
+                [key: string]: string;
+            };
+            proposals: components["schemas"]["ChatProposal"][];
+            charts: {
+                [key: string]: components["schemas"]["ChatChart"];
+            };
+        };
+        ChatSeries: {
+            name: string;
+            values: (string | null)[];
+        };
+        ActionResult: {
+            message: string;
+        };
         PageResultUserResponse: {
             list: components["schemas"]["UserResponse"][];
             /** Format: int64 */
@@ -3000,6 +3167,12 @@ export interface components {
         InboxCount: {
             /** Format: int64 */
             count: number;
+        };
+        AiSettings: {
+            formFill: boolean;
+            chat: boolean;
+            search: boolean;
+            report: boolean;
         };
     };
     responses: never;
@@ -5143,6 +5316,138 @@ export interface operations {
             };
         };
     };
+    search: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FormFillRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["FormFillResponse"];
+                };
+            };
+        };
+    };
+    report: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                type: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    [key: string]: unknown;
+                };
+            };
+        };
+        responses: {
+            /** @description Accepted */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["JobResponse"];
+                };
+            };
+        };
+    };
+    formFill: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "multipart/form-data": {
+                    request: components["schemas"]["FormFillRequest"];
+                    /** Format: binary */
+                    file?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["FormFillResponse"];
+                };
+            };
+        };
+    };
+    chat: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChatRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ChatResponse"];
+                };
+            };
+        };
+    };
+    execute: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                action: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    [key: string]: unknown;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ActionResult"];
+                };
+            };
+        };
+    };
     options: {
         parameters: {
             query?: {
@@ -5949,6 +6254,26 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["InboxCount"];
+                };
+            };
+        };
+    };
+    settings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AiSettings"];
                 };
             };
         };

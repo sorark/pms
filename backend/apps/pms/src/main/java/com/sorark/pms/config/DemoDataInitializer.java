@@ -42,6 +42,7 @@ import com.sorark.pms.position.PositionRepository;
 import com.sorark.pms.rolerule.RoleRule;
 import com.sorark.pms.rolerule.RoleRuleRepository;
 import com.sorark.pms.rolerule.RuleConditions;
+import com.sorark.raku.ai.AiPermissions;
 import com.sorark.raku.system.permission.SystemPermissions;
 import com.sorark.raku.system.role.Role;
 import com.sorark.raku.system.role.RoleRepository;
@@ -396,7 +397,8 @@ public class DemoDataInitializer implements ApplicationRunner {
                 "staff",
                 "一般社員",
                 "正社員・契約社員の共通権限（権限ルールで付与）",
-                Set.of(PmsPermissions.PARTNER_VIEW, PmsPermissions.ORDER_VIEW)));
+                // 全员可以使用 AI 助手（AI 能查询的内容仍由各业务权限决定）
+                Set.of(PmsPermissions.PARTNER_VIEW, PmsPermissions.ORDER_VIEW, AiPermissions.USE)));
         var deptHead = roles.save(new Role("dept_head", "部門長", "部長以上（権限ルールで付与）", Set.of(PmsPermissions.EMPLOYEE_VIEW)));
         var hr = roles.save(new Role(
                 "hr",
