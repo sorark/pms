@@ -32,6 +32,30 @@ class AiLookup {
         return find("dept", "code", code, "department code");
     }
 
+    UUID position(String code) {
+        return find("job_position", "code", code, "position code");
+    }
+
+    /** ID 对应的名称（显示用，修改提案的「修改前」）。没有（null / 已删除）时为 null */
+    String name(String table, UUID id) {
+        if (id == null) return null;
+        return jdbc.sql("select name from " + table + " where id = :id")
+                .param("id", id)
+                .query(String.class)
+                .optional()
+                .orElse(null);
+    }
+
+    /** ID 对应的编码（把提案的参数规范化为编码）。没有时为 null */
+    String code(String table, UUID id) {
+        if (id == null) return null;
+        return jdbc.sql("select code from " + table + " where id = :id")
+                .param("id", id)
+                .query(String.class)
+                .optional()
+                .orElse(null);
+    }
+
     /** 受注番号（J2026-0001 形式）。空白为 null */
     UUID order(String number) {
         return find("sales_order", "number", number, "order number");
