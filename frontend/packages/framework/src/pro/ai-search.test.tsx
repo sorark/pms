@@ -4,11 +4,13 @@ import userEvent from '@testing-library/user-event'
 import { setupServer } from 'msw/node'
 import type { AiFormFillRequest } from '../core/ai'
 import { useAuthStore } from '../core/stores/auth'
-import { createSystemMocks, optionLabelSearch } from '../mocks'
+import { createSystemMocks, optionLabelSearch, type MockSearchResult } from '../mocks'
 import { aiSearchFieldsOf } from './ai-search-fields'
 import { SearchForm, type SearchField } from './search-form'
 
-const aiSearch = vi.fn((req: AiFormFillRequest) => optionLabelSearch(req))
+const aiSearch = vi.fn((req: AiFormFillRequest): Record<string, unknown> | MockSearchResult =>
+  optionLabelSearch(req),
+)
 const system = createSystemMocks({
   roles: [
     { code: 'ai-user', name: 'AI', permissions: ['system:ai:use'] },
@@ -129,5 +131,57 @@ describe('SearchForm aiSearch', () => {
     expect(
       screen.queryByRole('textbox', { name: '用一句话描述要找的数据' }),
     ).not.toBeInTheDocument()
+  })
+
+  it('项目表达不了的条件写成条件式，显示为可删除的标签；没能转换的部分提示用户', async () => {
+    login('ai')
+    aiSearch.mockImplementationOnce(() => ({
+      values: { status: 'active' },
+      expression: { label: '入社1年以上', value: "hire_date <= current_date - interval '1 year'" },
+      unmatched: '去年来过的',
+    }))
+    const onSearch = vi.fn()
+    const expression = { description: 'SQL on employees', name: 'aiWhere', labelName: 'aiLabel' }
+    const { rerender } = render(
+      <QueryClientProvider client={new QueryClient()}>
+        <SearchForm
+          fields={fields}
+          values={{}}
+          onSearch={onSearch}
+          aiSearch={{ placeholder: '例：人事部の正社員', expression }}
+        />
+      </QueryClientProvider>,
+    )
+    const input = await screen.findByPlaceholderText('例：人事部の正社員')
+    await userEvent.type(input, '入社1年以上の在籍者{Enter}')
+    await waitFor(() => expect(onSearch).toHaveBeenCalled())
+    expect(aiSearch.mock.calls[0][0].expression).toBe('SQL on employees')
+    const applied = onSearch.mock.calls[0][0]
+    expect(applied).toMatchObject({
+      status: 'active',
+      aiWhere: "hire_date <= current_date - interval '1 year'",
+      aiLabel: '入社1年以上',
+    })
+    expect(await screen.findByRole('status')).toHaveTextContent('AI 条件：入社1年以上')
+    expect(screen.getByRole('status')).toHaveTextContent('「去年来过的」无法作为筛选条件')
+
+    // URL 中有条件式时显示标签，点 × 删除条件式（其他条件不变）
+    rerender(
+      <QueryClientProvider client={new QueryClient()}>
+        <SearchForm
+          fields={fields}
+          values={applied}
+          onSearch={onSearch}
+          aiSearch={{ expression }}
+        />
+      </QueryClientProvider>,
+    )
+    expect(screen.getByTestId('ai-expression')).toHaveTextContent('AI 条件：入社1年以上')
+    await userEvent.click(screen.getByRole('button', { name: '删除 AI 条件' }))
+    expect(onSearch).toHaveBeenLastCalledWith({
+      ...applied,
+      aiWhere: undefined,
+      aiLabel: undefined,
+    })
   })
 })

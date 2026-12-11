@@ -1,5 +1,5 @@
 import { QueryClientContext } from '@tanstack/react-query'
-import { RotateCcwIcon, SearchIcon, SlidersHorizontalIcon } from 'lucide-react'
+import { RotateCcwIcon, SearchIcon, SlidersHorizontalIcon, SparklesIcon, XIcon } from 'lucide-react'
 import { useContext, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '../ui/button'
@@ -11,7 +11,7 @@ import { DatePicker } from './date-picker'
 import { OptionSelect } from './option-select'
 import { OptionCombobox } from './option-combobox'
 import type { Option, RemoteOptions } from './schema-form/types'
-import { AiSearchBar } from './ai-search'
+import { AiSearchBar, type AiSearchExpression } from './ai-search'
 
 export interface SearchField {
   name: string
@@ -42,9 +42,11 @@ interface SearchFormProps {
   className?: string
   /**
    * 「AI 筛选」：用一句话（如「停用的重点客户」）设定筛选条件并查询（后台未启用 AI 或没有权限
-   * system:ai:use 时不显示）。context 为列表的说明（如「客户」）
+   * system:ai:use 时不显示）。context 为列表的说明（如「客户」），placeholder 为输入框的提示（各画面的例句）。
+   * expression：检索项目表达不了的条件由 AI 写成业务系统的条件式，设定后在检索栏下显示为可删除的标签
+   * （条件式与说明文字作为筛选值 name / labelName 传给 onSearch，由业务系统的一览接口检查并执行）
    */
-  aiSearch?: boolean | { context?: string }
+  aiSearch?: boolean | { context?: string; placeholder?: string; expression?: AiSearchExpression }
 }
 
 /**
@@ -92,8 +94,15 @@ export function SearchForm({
     search(draft)
   }
 
+  const aiOptions = typeof aiSearch === 'object' ? aiSearch : undefined
+  const expression = aiOptions?.expression
+
   const reset = () => {
-    const empty = Object.fromEntries(fields.map((f) => [f.name, undefined]))
+    const empty: Values = Object.fromEntries(fields.map((f) => [f.name, undefined]))
+    if (expression) {
+      empty[expression.name] = undefined
+      empty[expression.labelName] = undefined
+    }
     setDraft(empty)
     setSheetOpen(false)
     if (onReset) onReset()
@@ -103,13 +112,47 @@ export function SearchForm({
   const ai = aiSearch ? (
     <AiSearchBar
       fields={fields}
-      context={typeof aiSearch === 'object' ? aiSearch.context : undefined}
+      context={aiOptions?.context}
+      placeholder={aiOptions?.placeholder}
+      expression={expression}
       onApply={(v) => {
         setDraft(v)
         search(v)
       }}
     />
   ) : null
+
+  // 条件式的标签：URL 中有条件式时显示（AI 未启用时也显示，可以删除）
+  const expressionValue = expression ? values[expression.name] : undefined
+  const chip =
+    expression && expressionValue ? (
+      <div className="flex flex-wrap items-center gap-2 text-sm" data-testid="ai-expression">
+        <span
+          className="inline-flex max-w-full items-center gap-1.5 rounded-full border bg-muted py-0.5 pr-1 pl-2.5"
+          title={expressionValue}
+        >
+          <SparklesIcon className="size-3.5 shrink-0 text-primary" />
+          <span className="truncate">
+            {t('ai.search.condition', {
+              label: t('ai.search.expression'),
+              value: values[expression.labelName] || expressionValue,
+            })}
+          </span>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            className="size-6 rounded-full"
+            aria-label={t('ai.search.removeExpression')}
+            onClick={() =>
+              search({ ...values, [expression.name]: undefined, [expression.labelName]: undefined })
+            }
+          >
+            <XIcon />
+          </Button>
+        </span>
+      </div>
+    ) : null
 
   const renderField = (f: SearchField) => (
     <label
@@ -209,6 +252,7 @@ export function SearchForm({
             </Button>
           )}
         </form>
+        {chip && <div className="mt-2">{chip}</div>}
         <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
           <SheetContent
             side="bottom"
@@ -239,19 +283,20 @@ export function SearchForm({
       onSubmit={submit}
       className={cn(
         'flex flex-wrap items-end gap-3',
-        !ai && 'rounded-lg border bg-card p-4',
-        !ai && className,
+        !ai && !chip && 'rounded-lg border bg-card p-4',
+        !ai && !chip && className,
       )}
     >
       {fields.map(renderField)}
       {buttons}
     </form>
   )
-  if (!ai) return form
+  if (!ai && !chip) return form
   return (
     <div className={cn('grid gap-3 rounded-lg border bg-card p-4', className)}>
       {ai}
       {form}
+      {chip}
     </div>
   )
 }

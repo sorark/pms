@@ -66,6 +66,7 @@ const ja = {
     selected: '{{count}} 件選択中',
     keyword: 'キーワード',
     keywordPlaceholder: '名称 / メール',
+    aiSearchPlaceholder: '例：停止中の重要顧客',
     fields: {
       name: '名称',
       email: 'メールアドレス',

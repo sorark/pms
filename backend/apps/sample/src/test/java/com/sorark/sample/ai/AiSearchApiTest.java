@@ -76,6 +76,36 @@ class AiSearchApiTest extends ApiTestSupport {
     }
 
     @Test
+    void expressionIsReturnedOnlyWhenRequestedAndUnmatchedPartsAreReported() throws Exception {
+        model.reply = """
+                {"values":[{"name":"level","value":"key"}],
+                 "expression":"credit_limit >= 1000000","expressionLabel":"信用额度 100 万以上",
+                 "unmatched":"去年来过的"}""";
+        // 请求中有条件式的写法：返回条件式；没能转换的部分也返回
+        mvc.perform(post("/api/ai/search")
+                        .header("Authorization", adminToken())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(
+                                "{\"fields\":%s,\"text\":\"q\",\"expression\":\"SQL on customers\"}".formatted(FIELDS)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.values.level").value("key"))
+                .andExpect(jsonPath("$.expression.value").value("credit_limit >= 1000000"))
+                .andExpect(jsonPath("$.expression.label").value("信用额度 100 万以上"))
+                .andExpect(jsonPath("$.unmatched").value("去年来过的"));
+        assertThat(model.lastPrompt().getInstructions().get(1).getText())
+                .startsWith("<expression>\nSQL on customers\n</expression>");
+        assertThat(((StructuredOutputChatOptions) model.lastPrompt().getOptions()).getOutputSchema())
+                .contains("expressionLabel")
+                .contains("unmatched");
+
+        // 没有条件式的写法：即使 AI 写了也不返回
+        search(adminToken(), "q")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.expression").doesNotExist())
+                .andExpect(jsonPath("$.unmatched").value("去年来过的"));
+    }
+
+    @Test
     void settingsIncludeSearch() throws Exception {
         mvc.perform(get("/api/ai/settings").header("Authorization", adminToken()))
                 .andExpect(jsonPath("$.search").value(true));

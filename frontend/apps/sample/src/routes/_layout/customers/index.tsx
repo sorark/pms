@@ -403,7 +403,7 @@ function CustomersPage() {
           { name: 'status', label: f('status'), type: 'select', options: mapToOptions(statusMap) },
         ]}
         values={{ keyword, level, status }}
-        aiSearch={{ context: t('customer.title') }}
+        aiSearch={{ context: t('customer.title'), placeholder: t('customer.aiSearchPlaceholder') }}
         onSearch={(v) => setSearch({ ...(v as Partial<CustomerSearch>), page: undefined })}
       />
 

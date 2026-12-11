@@ -69,6 +69,7 @@ const zhCN = {
     selected: '已选择 {{count}} 项',
     keyword: '关键字',
     keywordPlaceholder: '名称 / 邮箱',
+    aiSearchPlaceholder: '例：停用的重点客户',
     fields: {
       name: '名称',
       email: '邮箱',
