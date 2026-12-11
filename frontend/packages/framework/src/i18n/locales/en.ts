@@ -119,6 +119,8 @@ const en = {
       example2: 'Where are the requests I submitted now?',
       example3: 'Which screens can I use?',
       unknownName: '(unknown)',
+      /** 回答时执行的查询（SQL 等） */
+      queries: 'Queries run ({{count}})',
     },
   },
   job: {

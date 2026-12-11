@@ -49,6 +49,7 @@ export {
   type AiChatProposal,
   type AiChatChart,
   type AiChatSeries,
+  type AiChatQuery,
   type AiChange,
   type AiActionResult,
 } from './ai'

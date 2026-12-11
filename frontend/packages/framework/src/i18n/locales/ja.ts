@@ -119,6 +119,8 @@ const ja = {
       example2: '私が出した申請は今どこまで進んでいますか？',
       example3: '使える画面を教えてください',
       unknownName: '（不明）',
+      /** 回答时执行的查询（SQL 等） */
+      queries: '実行したクエリ（{{count}}）',
     },
   },
   job: {

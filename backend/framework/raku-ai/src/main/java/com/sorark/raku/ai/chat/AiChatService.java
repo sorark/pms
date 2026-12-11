@@ -7,12 +7,14 @@ import com.sorark.raku.ai.action.AiProposal;
 import com.sorark.raku.ai.chat.AiChatDtos.ChatChart;
 import com.sorark.raku.ai.chat.AiChatDtos.ChatMessage;
 import com.sorark.raku.ai.chat.AiChatDtos.ChatProposal;
+import com.sorark.raku.ai.chat.AiChatDtos.ChatQuery;
 import com.sorark.raku.ai.chat.AiChatDtos.ChatRequest;
 import com.sorark.raku.ai.chat.AiChatDtos.ChatResponse;
 import com.sorark.raku.ai.chat.AiChatDtos.ChatRole;
 import com.sorark.raku.ai.chat.AiChatDtos.ChatScreen;
 import com.sorark.raku.ai.chat.AiChatDtos.ChatSeries;
 import com.sorark.raku.ai.tool.AiChart;
+import com.sorark.raku.ai.tool.AiQuery;
 import com.sorark.raku.ai.tool.AiTool;
 import com.sorark.raku.ai.tool.AiToolResultWriter;
 import com.sorark.raku.core.error.ApiException;
@@ -148,7 +150,8 @@ public class AiChatService {
 
         var names = new LinkedHashMap<String, String>();
         var charts = new LinkedHashMap<String, AiChart>();
-        var writer = new AiToolResultWriter(jsonMapper, nameKey, names, charts);
+        var queries = new ArrayList<AiQuery>();
+        var writer = new AiToolResultWriter(jsonMapper, nameKey, names, charts, queries);
         var calls = new AtomicInteger();
         var usedTools = new ArrayList<String>();
         var proposals = new ArrayList<ChatProposal>();
@@ -188,7 +191,12 @@ public class AiChatService {
             var chart = charts.get(c.group(1));
             if (chart != null) shownCharts.put(c.group(1), chartOf(chart));
         }
-        return new ChatResponse(content, shown, List.copyOf(proposals), shownCharts);
+        return new ChatResponse(
+                content,
+                shown,
+                List.copyOf(proposals),
+                shownCharts,
+                queries.stream().map(q -> new ChatQuery(q.title(), q.query())).toList());
     }
 
     private static ChatChart chartOf(AiChart chart) {
