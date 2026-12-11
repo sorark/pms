@@ -2,8 +2,14 @@ import { seeded } from '@sorark/raku/mocks'
 import type { Dept } from '@/types/dept'
 import type { Employee } from '@/types/employee'
 import type { ContractType, Order, OrderUnit } from '@/types/order'
-import type { Partner } from '@/types/partner'
-import type { Margin, Purchase, PurchaseLine, PurchaseStatus } from '@/types/purchase'
+import type { Partner, PartnerContact } from '@/types/partner'
+import {
+  paymentWarning,
+  type Margin,
+  type Purchase,
+  type PurchaseLine,
+  type PurchaseStatus,
+} from '@/types/purchase'
 import { lineAmount, sumAmounts } from './order-data'
 
 /** 発注番号（与后台相同：H{年}-連番。年は業務時区の今年） */
@@ -66,6 +72,7 @@ export function seedPurchases(
   employees: Employee[],
   partners: Partner[],
   orders: Order[],
+  contacts: PartnerContact[],
 ): Purchase[] {
   const dept = (code: string) => {
     const d = depts.find((x) => x.code === code)!
@@ -75,9 +82,20 @@ export function seedPurchases(
     const e = employees.find((x) => x.code === code)!
     return { id: e.id, ref: { code: e.code, name: e.name } }
   }
+  // 宛先は主担当、支払条件は発注先の設定（与后台 DemoDataInitializer.createPurchase 相同）
   const partner = (name: string) => {
     const p = partners.find((x) => x.name === name)!
-    return { partnerId: p.id, partner: { code: p.code, name: p.name } }
+    const contact = contacts.find((c) => c.partnerId === p.id && c.primary)
+    return {
+      partnerId: p.id,
+      partner: { code: p.code, name: p.name },
+      contactId: contact?.id ?? null,
+      contactName: contact?.name ?? null,
+      closingDay: p.closingDay ?? null,
+      paymentMonth: p.paymentMonth ?? null,
+      paymentDay: p.paymentDay ?? null,
+      paymentWarning: paymentWarning(p.closingDay, p.paymentMonth, p.paymentDay),
+    }
   }
   const first = orders[0]
   const dispatch = orders.find((o) => o.contractType === 'dispatch')!
@@ -136,6 +154,11 @@ export function seedPurchases(
     contractType,
     status,
     orderDate,
+    // 承認済みの演示データは承認を経ずに発注済みにしたもの（申請者なし）
+    orderedAt: orderDate ? `${orderDate}T01:00:00Z` : null,
+    orderedByName: null,
+    approval: null,
+    deliveredOn: null,
     startDate,
     endDate,
     ...dept(deptCode),

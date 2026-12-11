@@ -23,11 +23,11 @@ export const newPurchaseLine = (): PurchaseLineInput => ({
 export function toPurchaseFormValues(o: Purchase): PurchaseFormInput {
   return {
     partnerId: o.partnerId,
+    contactId: o.contactId ?? '',
     salesOrderId: o.salesOrderId ?? '',
     title: o.title,
     contractType: o.contractType,
     status: o.status,
-    orderDate: o.orderDate ?? '',
     startDate: o.startDate,
     endDate: o.endDate,
     deptId: o.deptId,
@@ -51,6 +51,9 @@ export function toPurchaseFormValues(o: Purchase): PurchaseFormInput {
       note: l.note ?? '',
     })),
     files: o.files,
+    closingDay: o.closingDay?.toString() ?? '',
+    paymentMonth: o.paymentMonth?.toString() ?? '',
+    paymentDay: o.paymentDay?.toString() ?? '',
     note: o.note ?? '',
     version: o.version,
   }
@@ -61,11 +64,11 @@ export const emptyPurchaseFormValues = (
   defaults: { partnerId?: string; currency?: string } = {},
 ): PurchaseFormInput => ({
   partnerId: defaults.partnerId ?? '',
+  contactId: '',
   salesOrderId: '',
   title: '',
   contractType: 'quasi_mandate',
   status: 'draft',
-  orderDate: '',
   startDate: '',
   endDate: '',
   deptId: '',
@@ -73,6 +76,10 @@ export const emptyPurchaseFormValues = (
   currency: defaults.currency ?? '',
   lines: [newPurchaseLine()],
   files: [],
+  // 発注先を選ぶと発注先の支払条件・主担当を入れる（空のまま保存しても后台が発注先の支払条件を使う）
+  closingDay: '',
+  paymentMonth: '',
+  paymentDay: '',
   note: '',
 })
 

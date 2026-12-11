@@ -3,6 +3,7 @@ import { toast } from 'sonner'
 import { createCrudHooks, http, isOptimisticLockError, type PageResult } from '@sorark/raku/core'
 import { tr } from '@sorark/raku/i18n'
 import { useInvalidateApprovals, type ApprovalRequest } from '@sorark/raku/system'
+import { openPdf } from './pdf'
 import type {
   Invoice,
   InvoiceCancelValues,
@@ -38,27 +39,9 @@ export const invoicesApi = {
   pdf: (id: string) => http.blob(`/invoices/${id}/pdf`),
 }
 
-/**
- * PDF を新しいタブで開く。接口需要登录凭证，不能用普通链接：先同步打开空白页（避免被拦截），
- * 取得后再跳转到 blob URL；浏览器仍然拦截时改为下载。
- */
-export async function openInvoicePdf(id: string, filename: string) {
-  const tab = window.open('', '_blank')
-  try {
-    const url = URL.createObjectURL(await invoicesApi.pdf(id))
-    if (tab) tab.location.href = url
-    else {
-      const a = document.createElement('a')
-      a.href = url
-      a.download = filename
-      a.click()
-    }
-    setTimeout(() => URL.revokeObjectURL(url), 60_000)
-  } catch (e) {
-    tab?.close()
-    throw e
-  }
-}
+/** 請求書 PDF を新しいタブで開く */
+export const openInvoicePdf = (id: string, filename: string) =>
+  openPdf(() => invoicesApi.pdf(id), filename)
 
 export const invoiceHooks = createCrudHooks('invoices', invoicesApi)
 

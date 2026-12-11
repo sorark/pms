@@ -20,8 +20,8 @@ import { Button } from '@sorark/raku/ui/button'
 import { Card, CardContent, CardDescription, CardHeader } from '@sorark/raku/ui/card'
 import { Skeleton } from '@sorark/raku/ui/skeleton'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@sorark/raku/ui/tabs'
+import { Deliveries } from '@/components/delivery/deliveries'
 import { CancelInvoice } from '@/components/invoice/cancel-invoice'
-import { InvoiceDeliveries } from '@/components/invoice/invoice-deliveries'
 import { InvoiceNotFound } from '@/components/invoice/invoice-not-found'
 import { InvoiceStatusTag } from '@/components/invoice/invoice-status'
 import { InvoicePdfButton } from '@/components/invoice/invoice-pdf-button'
@@ -69,7 +69,19 @@ function InvoiceDetailPage() {
     <div className="space-y-4">
       <BasicInfo invoice={i} />
       <Lines invoice={i} />
-      {i.status !== 'draft' && <InvoiceDeliveries invoice={i} />}
+      {i.status !== 'draft' && (
+        <Deliveries
+          target={{
+            resource: 'invoices',
+            id: i.id,
+            number: i.number,
+            sendable: i.status === 'issued',
+            permission: 'invoice:issue',
+          }}
+          description={t('invoice.delivery.description')}
+          testId="invoice-deliveries"
+        />
+      )}
       {i.status !== 'draft' && <Payments invoice={i} />}
       <Other invoice={i} />
     </div>

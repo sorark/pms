@@ -5,10 +5,13 @@ import {
   purchaseFromOrder,
   toPurchaseFormValues,
 } from '@/components/purchase/form-values'
+import { approvalsApi } from '@sorark/raku/system'
 import { ordersApi } from '@/services/orders'
 import { purchaseOrdersApi } from '@/services/purchase-orders'
 import {
+  paymentWarning,
   purchaseFormSchema,
+  selectableStatuses,
   type PurchaseFormInput,
   type PurchaseLineInput,
 } from '@/types/purchase'
@@ -35,8 +38,7 @@ const line = (patch: Partial<PurchaseLineInput> = {}): PurchaseLineInput => ({
 const input = (patch: Partial<PurchaseFormInput> = {}): PurchaseFormInput => ({
   ...emptyPurchaseFormValues({ partnerId: 'pt-2' }),
   title: 'テスト発注',
-  status: 'ordered',
-  orderDate: '2026-03-01',
+  status: 'draft',
   startDate: '2026-04-01',
   endDate: '2026-09-30',
   deptId: 'd-SS1',
@@ -53,17 +55,70 @@ function issues(values: PurchaseFormInput) {
 }
 
 describe('発注フォーム', () => {
-  it('発注日・受注明細の検査は該当する項目・行に表示', () => {
+  it('支払条件・受注明細の検査は該当する項目・行に表示', () => {
     const errors = issues(
-      input({ orderDate: '', lines: [line({ salesLineId: 'ol-1', unit: 'hour' })] }),
+      input({ closingDay: '31', lines: [line({ salesLineId: 'ol-1', unit: 'hour' })] }),
     )
-    expect(Object.keys(errors)).toEqual(['orderDate', 'lines.0.salesLineId'])
+    expect(Object.keys(errors)).toEqual(['paymentMonth', 'lines.0.salesLineId'])
     // 人月以外は精算なしで送る
     const v = purchaseFormSchema.parse(
       input({ lines: [line({ unit: 'lot', settlement: 'range' })] }),
     )
     expect(v.lines[0].settlement).toBe('none')
     expect(v.salesOrderId).toBeNull()
+  })
+})
+
+describe('支払条件の警告・選べる状態（与后台相同）', () => {
+  it('締日から支払日まで 1 か月を超えると警告', () => {
+    expect(paymentWarning(31, 1, 31)).toBeNull()
+    expect(paymentWarning(20, 1, 20)).toBeNull()
+    expect(paymentWarning(20, 1, 25)).toBe('over_60')
+    expect(paymentWarning(31, 2, 10)).toBe('over_60')
+    expect(paymentWarning(31, 1, null)).toBe('missing')
+  })
+  it('発注済みにするのは承認', () => {
+    expect(selectableStatuses()).toEqual(['draft'])
+    expect(selectableStatuses('draft')).toEqual(['draft', 'cancelled'])
+    expect(selectableStatuses('ordered')).toContain('completed')
+  })
+})
+
+describe('発注の承認（MSW）', () => {
+  it('申請 → 承認で発注済み、注文書の内容を変えると下書きに戻る', async () => {
+    loginAs('bucho')
+    const created = await purchaseOrdersApi.create(purchaseFormSchema.parse(input()))
+    // 支払条件は発注先から、宛先は指定なし
+    expect(created).toMatchObject({ status: 'draft', closingDay: 31, paymentWarning: null })
+    await expect(
+      purchaseOrdersApi.create(purchaseFormSchema.parse(input({ status: 'ordered' }))),
+    ).rejects.toMatchObject({ status: 400 })
+
+    const request = await purchaseOrdersApi.submit(created.id, created.version)
+    await expect(
+      purchaseOrdersApi.update(created.id, purchaseFormSchema.parse(toPurchaseFormValues(created))),
+    ).rejects.toMatchObject({ status: 409 })
+
+    loginAs('admin')
+    const detail = await approvalsApi.detail(request.id)
+    await approvalsApi.act(request.id, 'approve', { version: detail.request.version })
+    loginAs('bucho')
+    const ordered = await purchaseOrdersApi.detail(created.id)
+    expect(ordered).toMatchObject({ status: 'ordered', approval: null })
+    expect(ordered.orderDate).toBeTruthy()
+
+    // 備考だけなら発注済みのまま、金額を変えると下書きに戻る
+    const noted = await purchaseOrdersApi.update(
+      created.id,
+      purchaseFormSchema.parse({ ...toPurchaseFormValues(ordered), note: '受領' }),
+    )
+    expect(noted.status).toBe('ordered')
+    const edit = toPurchaseFormValues(noted)
+    const changed = await purchaseOrdersApi.update(
+      created.id,
+      purchaseFormSchema.parse({ ...edit, lines: [{ ...edit.lines[0], unitPrice: '650000' }] }),
+    )
+    expect(changed).toMatchObject({ status: 'draft', orderDate: null })
   })
 })
 

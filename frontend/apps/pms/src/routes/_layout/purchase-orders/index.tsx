@@ -14,11 +14,13 @@ import {
   mapToOptions,
   PageContainer,
   SearchForm,
+  StatusTag,
   UpdatedInfo,
   type DataTableColumnDef,
 } from '@sorark/raku/pro'
 import { Button } from '@sorark/raku/ui/button'
 import { useAiCondition } from '@/components/ai-condition'
+import { DeliveryState } from '@/components/delivery/deliveries'
 import { useOrderLabels } from '@/components/order/use-order-labels'
 import { usePurchaseLabels } from '@/components/purchase/use-purchase-labels'
 import { employeeRemoteOptions } from '@/services/employees'
@@ -28,7 +30,7 @@ import { purchaseHooks } from '@/services/purchase-orders'
 import { deptOptions } from '@/types/dept'
 import { CONTRACT_TYPES } from '@/types/order'
 import { partnerLabel } from '@/types/partner'
-import { PURCHASE_STATUSES, type Purchase } from '@/types/purchase'
+import { APPROVED_PURCHASE, PURCHASE_STATUSES, type Purchase } from '@/types/purchase'
 
 /** URL 上的查询参数：刷新/分享链接可还原列表状态 */
 const searchSchema = z.object({
@@ -156,7 +158,33 @@ function PurchaseOrdersPage() {
       meta: { title: f.status },
       header: f.status,
       enableSorting: false,
-      cell: ({ row }) => <EnumTag value={row.original.status} map={statusMap} />,
+      cell: ({ row }) => {
+        const o = row.original
+        return (
+          <span className="inline-flex flex-wrap items-center gap-1">
+            <EnumTag value={o.status} map={statusMap} />
+            {o.approval && (
+              <StatusTag color={o.approval.status === 'returned' ? 'error' : 'warning'}>
+                {t(`purchase.approvalStates.${o.approval.status as 'pending' | 'returned'}`)}
+              </StatusTag>
+            )}
+            {o.paymentWarning === 'over_60' && (
+              <StatusTag color="warning">{t('purchase.over60Tag')}</StatusTag>
+            )}
+          </span>
+        )
+      },
+    },
+    {
+      id: 'delivery',
+      meta: { title: f.deliveryStatus, mobile: 'hidden' },
+      header: f.deliveryStatus,
+      cell: ({ row }) => (
+        <DeliveryState
+          sendable={APPROVED_PURCHASE.includes(row.original.status)}
+          deliveredOn={row.original.deliveredOn}
+        />
+      ),
     },
     {
       accessorKey: 'updatedAt',
@@ -173,18 +201,22 @@ function PurchaseOrdersPage() {
       header: t('common.actions'),
       enableHiding: false,
       meta: { width: 100, mobile: 'actions', permission: 'purchase:edit' },
+      // 承認待ち・取消は変更できない、申請中は削除できない（取り下げてから）
       cell: ({ row }) => (
         <div className="flex gap-1">
-          <Button asChild variant="ghost" size="icon-sm">
-            <Link
-              to="/purchase-orders/$id/edit"
-              params={{ id: row.original.id }}
-              aria-label={t('common.edit')}
-            >
-              <PencilIcon />
-            </Link>
-          </Button>
+          {row.original.status !== 'cancelled' && row.original.approval?.status !== 'pending' && (
+            <Button asChild variant="ghost" size="icon-sm">
+              <Link
+                to="/purchase-orders/$id/edit"
+                params={{ id: row.original.id }}
+                aria-label={t('common.edit')}
+              >
+                <PencilIcon />
+              </Link>
+            </Button>
+          )}
           <ConfirmButton
+            disabled={!!row.original.approval}
             variant="ghost"
             size="icon-sm"
             aria-label={t('common.delete')}
