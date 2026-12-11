@@ -113,8 +113,8 @@ export interface MockAiReport {
 /** mock 的 AI 回答：只有文字时可以直接返回字符串 */
 export type MockChatAnswer =
   | string
-  | (Omit<AiChatResponse, 'names' | 'proposals' | 'charts'> &
-      Partial<Pick<AiChatResponse, 'names' | 'proposals' | 'charts'>>)
+  | (Omit<AiChatResponse, 'names' | 'proposals' | 'charts' | 'queries'> &
+      Partial<Pick<AiChatResponse, 'names' | 'proposals' | 'charts' | 'queries'>>)
 type MockActionResult = string | Response
 
 export type {
@@ -814,7 +814,7 @@ export function createSystemMocks(options: SystemMockOptions = {}) {
       await delay(600)
       const result = await options.aiChat(body, langOf(request))
       const answer = typeof result === 'string' ? { content: result } : result
-      return HttpResponse.json({ names: {}, proposals: [], charts: {}, ...answer })
+      return HttpResponse.json({ names: {}, proposals: [], charts: {}, queries: [], ...answer })
     }),
     http.post(`${API}/ai/reports/:type`, async ({ params, request }) => {
       if (!options.aiReports) return mockError(request, 'aiUnavailable', 503)

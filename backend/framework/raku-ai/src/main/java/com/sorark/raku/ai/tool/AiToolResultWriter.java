@@ -4,8 +4,11 @@ import java.lang.reflect.RecordComponent;
 import java.nio.charset.StandardCharsets;
 import java.security.InvalidKeyException;
 import java.security.NoSuchAlgorithmException;
+import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.HexFormat;
+import java.util.List;
 import java.util.Map;
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
@@ -23,27 +26,44 @@ public class AiToolResultWriter {
     private final byte[] key;
     private final Map<String, String> names;
     private final Map<String, AiChart> charts;
+    private final List<AiQuery> queries;
 
     public AiToolResultWriter(JsonMapper jsonMapper, byte[] key, Map<String, String> names) {
         this(jsonMapper, key, names, new java.util.LinkedHashMap<>());
+    }
+
+    public AiToolResultWriter(
+            JsonMapper jsonMapper, byte[] key, Map<String, String> names, Map<String, AiChart> charts) {
+        this(jsonMapper, key, names, charts, new ArrayList<>());
     }
 
     /**
      * @param key 生成代号的密钥（同一密钥下同一姓名的代号相同；不同服务器 / 重启后代号会变）
      * @param names 记录「代号 → 姓名」
      * @param charts 记录结果中的图表「图表 ID → 图表」
+     * @param queries 记录结果中的查询（{@link AiQuery}，不发给 AI）
      */
     public AiToolResultWriter(
-            JsonMapper jsonMapper, byte[] key, Map<String, String> names, Map<String, AiChart> charts) {
+            JsonMapper jsonMapper,
+            byte[] key,
+            Map<String, String> names,
+            Map<String, AiChart> charts,
+            List<AiQuery> queries) {
         this.jsonMapper = jsonMapper;
         this.key = key.clone();
         this.names = names;
         this.charts = charts;
+        this.queries = queries;
     }
 
     public JsonNode write(Object value) {
         if (value == null) return JsonNodeFactory.instance.nullNode();
         if (value instanceof AiChart chart) return writeChart(chart);
+        if (value instanceof AiMaskedText text) return JsonNodeFactory.instance.stringNode(mask(text));
+        if (value instanceof AiQuery query) {
+            queries.add(query);
+            return JsonNodeFactory.instance.stringNode("(shown to the user below your answer)");
+        }
         if (value instanceof Record record) return writeRecord(record);
         if (value instanceof Collection<?> list) {
             var array = JsonNodeFactory.instance.arrayNode();
@@ -105,6 +125,17 @@ public class AiToolResultWriter {
             return array;
         }
         return f.stringNode(token(v.toString()));
+    }
+
+    /** 文字中的姓名换成代号（长的姓名先换，避免只换掉其中一部分） */
+    private String mask(AiMaskedText text) {
+        var result = text.text();
+        if (result == null) return null;
+        var sorted = new ArrayList<>(text.names());
+        sorted.sort(Comparator.comparingInt(String::length).reversed());
+        for (var name : sorted)
+            if (name != null && !name.isBlank() && result.contains(name)) result = result.replace(name, token(name));
+        return result;
     }
 
     /** 姓名 → 代号（HMAC，不可逆） */

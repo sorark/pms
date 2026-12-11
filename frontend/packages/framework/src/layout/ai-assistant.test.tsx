@@ -171,6 +171,33 @@ describe('AiAssistant', () => {
     expect(router.state.location.search).toEqual({ keyword: 'a b' })
   })
 
+  it('回答时执行的查询折叠显示在回答下方', async () => {
+    login('ai', ['system:ai:use', 'customer:view'])
+    aiChat.mockImplementationOnce(
+      () =>
+        ({
+          content: '共 3 件',
+          names: {},
+          queries: [
+            {
+              title: '停止的客户数',
+              query: "select count(*) from customers where status = 'stopped'",
+            },
+          ],
+        }) as never,
+    )
+    setup()
+    await userEvent.click(await screen.findByRole('button', { name: 'AI 助手' }))
+    await userEvent.type(
+      screen.getByRole('textbox', { name: /输入问题/ }),
+      '停止的客户有几件{Enter}',
+    )
+    const queries = await screen.findByTestId('ai-queries')
+    expect(within(queries).getByText('执行的查询（1）')).toBeInTheDocument()
+    expect(within(queries).getByText('停止的客户数')).toBeInTheDocument()
+    expect(within(queries).getByText(/select count\(\*\) from customers/)).toBeInTheDocument()
+  })
+
   it('图表按后台的数字显示，回答中没有引用的图表不显示', async () => {
     login('ai', ['system:ai:use', 'customer:view'])
     aiChat.mockImplementationOnce(

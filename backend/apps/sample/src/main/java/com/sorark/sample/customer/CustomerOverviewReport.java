@@ -45,10 +45,10 @@ public class CustomerOverviewReport implements AiReport<CustomerOverviewReport.P
     @Override
     public Object data(Params p) {
         return new Data(List.of(
-                (AiChart) stats.call(new CustomerStatsTool.Params("level", "count", null, null)),
-                (AiChart) stats.call(new CustomerStatsTool.Params("status", "count", null, null)),
-                (AiChart) stats.call(new CustomerStatsTool.Params("level", "creditLimit", null, null)),
-                (AiChart) stats.call(new CustomerStatsTool.Params("month", "count", null, null))));
+                stats.chart(new CustomerStatsTool.Params("level", "count", null, null)),
+                stats.chart(new CustomerStatsTool.Params("status", "count", null, null)),
+                stats.chart(new CustomerStatsTool.Params("level", "creditLimit", null, null)),
+                stats.chart(new CustomerStatsTool.Params("month", "count", null, null))));
     }
 
     @Override

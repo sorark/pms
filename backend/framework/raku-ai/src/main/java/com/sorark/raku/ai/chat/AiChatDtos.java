@@ -89,7 +89,20 @@ public final class AiChatDtos {
      * @param names 回答中代号对应的姓名（只用于画面显示）
      * @param proposals 本次回答中 AI 提出的修改（用户确认后才执行）
      * @param charts 回答中 [[chart:ID]] 对应的图表
+     * @param queries 回答时工具执行的查询（如 SQL），供用户确认数字的来源
      */
     public record ChatResponse(
-            String content, Map<String, String> names, List<ChatProposal> proposals, Map<String, ChatChart> charts) {}
+            String content,
+            Map<String, String> names,
+            List<ChatProposal> proposals,
+            Map<String, ChatChart> charts,
+            List<ChatQuery> queries) {}
+
+    /**
+     * 工具执行的查询。
+     *
+     * @param title 查询的目的
+     * @param query 执行的查询（SQL 等）
+     */
+    public record ChatQuery(String title, String query) {}
 }

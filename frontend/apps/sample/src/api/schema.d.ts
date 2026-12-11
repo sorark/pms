@@ -1278,6 +1278,10 @@ export interface components {
                 [key: string]: unknown;
             };
         };
+        ChatQuery: {
+            title: string;
+            query: string;
+        };
         ChatResponse: {
             content: string;
             names: {
@@ -1287,6 +1291,7 @@ export interface components {
             charts: {
                 [key: string]: components["schemas"]["ChatChart"];
             };
+            queries: components["schemas"]["ChatQuery"][];
         };
         ChatSeries: {
             name: string;

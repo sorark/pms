@@ -3,6 +3,7 @@ package com.sorark.sample.customer;
 import com.fasterxml.jackson.annotation.JsonPropertyDescription;
 import com.sorark.raku.ai.tool.AiChart;
 import com.sorark.raku.ai.tool.AiChart.Series;
+import com.sorark.raku.ai.tool.AiQuery;
 import com.sorark.raku.ai.tool.AiTool;
 import com.sorark.raku.core.money.Currencies;
 import com.sorark.raku.system.RakuSystemProperties;
@@ -74,6 +75,15 @@ public class CustomerStatsTool implements AiTool<CustomerStatsTool.Params> {
 
     @Override
     public Object call(Params p) {
+        return stats(p);
+    }
+
+    /** 统计图表（报告草稿也用） */
+    public AiChart chart(Params p) {
+        return stats(p).chart();
+    }
+
+    private Result stats(Params p) {
         var groupBy = p.groupBy() == null ? "level" : p.groupBy().strip().toLowerCase(Locale.ROOT);
         var metric = p.metric() == null ? "count" : p.metric().strip();
         var key = switch (groupBy) {
@@ -127,8 +137,12 @@ public class CustomerStatsTool implements AiTool<CustomerStatsTool.Params> {
         var unit = metric.equals("count")
                 ? msg("customer.stats.unit")
                 : currencies.defaultCurrency().getCurrencyCode();
-        return AiChart.of(title, unit, categories, List.of(new Series(metricLabel, values)));
+        // 执行的 SQL 显示在回答下方（不发给 AI），用户可以确认数字的来源
+        return new Result(
+                AiChart.of(title, unit, categories, List.of(new Series(metricLabel, values))), new AiQuery(title, sql));
     }
+
+    public record Result(AiChart chart, AiQuery query) {}
 
     private String msg(String key) {
         return messages.getMessage(key, null, key, LocaleContextHolder.getLocale());

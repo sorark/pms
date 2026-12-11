@@ -7,6 +7,7 @@ import {
   aiApi,
   useAiSettings,
   type AiChatChart,
+  type AiChatQuery,
   type AiChatMessage,
   type AiChatProposal,
   type AiChatScreen,
@@ -54,6 +55,8 @@ function AiAssistantPanel() {
   const [proposals, setProposals] = useState<Record<number, AiChatProposal[]>>({})
   // 回答（消息的位置）→ 该回答中的图表
   const [charts, setCharts] = useState<Record<number, Record<string, AiChatChart>>>({})
+  // 回答（消息的位置）→ 回答时执行的查询
+  const [queries, setQueries] = useState<Record<number, AiChatQuery[]>>({})
   const [input, setInput] = useState('')
   const [error, setError] = useState<string | null>(null)
   const bottom = useRef<HTMLDivElement>(null)
@@ -81,6 +84,7 @@ function AiAssistantPanel() {
           setProposals((prev) => ({ ...prev, [history.length]: res.proposals }))
         if (res.charts && Object.keys(res.charts).length)
           setCharts((prev) => ({ ...prev, [history.length]: res.charts }))
+        if (res.queries?.length) setQueries((prev) => ({ ...prev, [history.length]: res.queries }))
       },
       onError: (e) => {
         // 失败的问题放回输入框，可以修改后重新发送
@@ -96,6 +100,7 @@ function AiAssistantPanel() {
     setNames({})
     setProposals({})
     setCharts({})
+    setQueries({})
     setError(null)
     chat.reset()
   }
@@ -201,6 +206,7 @@ function AiAssistantPanel() {
                         ),
                       )}
                 </div>
+                {queries[i] && <AiQueries queries={queries[i]} />}
                 {proposals[i]?.map((p, j) => (
                   <AiProposalCard key={j} proposal={p} />
                 ))}
@@ -249,5 +255,27 @@ function AiAssistantPanel() {
         </SheetContent>
       </Sheet>
     </>
+  )
+}
+
+/** 回答时执行的查询（折叠显示）：用户可以确认数字是怎样查出来的 */
+function AiQueries({ queries }: { queries: AiChatQuery[] }) {
+  const { t } = useTranslation()
+  return (
+    <details className="max-w-[90%] text-xs text-muted-foreground" data-testid="ai-queries">
+      <summary className="cursor-pointer select-none">
+        {t('ai.chat.queries', { count: queries.length })}
+      </summary>
+      <div className="mt-1 space-y-2">
+        {queries.map((q, i) => (
+          <div key={i}>
+            <p className="font-medium">{q.title}</p>
+            <pre className="mt-0.5 overflow-x-auto rounded-md bg-muted p-2 font-mono whitespace-pre-wrap">
+              {q.query}
+            </pre>
+          </div>
+        ))}
+      </div>
+    </details>
   )
 }

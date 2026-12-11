@@ -94,6 +94,16 @@ export interface AiChatResponse {
   proposals: AiChatProposal[]
   /** 回答中 [[chart:ID]] 对应的图表 */
   charts: Record<string, AiChatChart>
+  /** 回答时工具执行的查询（如 SQL），供用户确认数字的来源 */
+  queries: AiChatQuery[]
+}
+
+/** 工具执行的查询 */
+export interface AiChatQuery {
+  /** 查询的目的 */
+  title: string
+  /** 执行的查询（SQL 等） */
+  query: string
 }
 
 export interface AiActionResult {

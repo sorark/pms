@@ -77,6 +77,12 @@ class AiAnalysisApiTest extends ApiTestSupport {
         assertThat(model.toolResults.get(1).getValue())
                 .contains("\"chartId\":\"C2\"")
                 .contains("已停止");
+        // 执行的 SQL 显示在回答下方，不发给 AI
+        assertThat((List<String>) JsonPath.read(response, "$.queries[*].query"))
+                .hasSize(2)
+                .allMatch(q -> q.startsWith("select level as k") || q.startsWith("select status as k"));
+        assertThat((String) JsonPath.read(response, "$.queries[0].title")).isEqualTo("客户数 / 按等级");
+        assertThat(model.toolResults.get(0).getValue()).doesNotContain("from customer");
     }
 
     @Test
