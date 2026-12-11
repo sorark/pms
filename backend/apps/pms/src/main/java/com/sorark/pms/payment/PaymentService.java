@@ -1,5 +1,6 @@
 package com.sorark.pms.payment;
 
+import com.sorark.pms.ai.AiConditionFilter;
 import com.sorark.pms.invoice.Invoice;
 import com.sorark.pms.invoice.InvoiceRepository;
 import com.sorark.pms.invoice.InvoiceStatus;
@@ -69,6 +70,8 @@ public class PaymentService {
     private final RakuSystemProperties system;
     private final Clock clock;
 
+    private final AiConditionFilter aiConditions;
+
     public PaymentService(
             PaymentRepository repository,
             InvoiceRepository invoices,
@@ -77,7 +80,8 @@ public class PaymentService {
             UserNames userNames,
             JdbcClient jdbc,
             RakuSystemProperties system,
-            Clock clock) {
+            Clock clock,
+            AiConditionFilter aiConditions) {
         this.repository = repository;
         this.invoices = invoices;
         this.partners = partners;
@@ -86,6 +90,7 @@ public class PaymentService {
         this.jdbc = jdbc;
         this.system = system;
         this.clock = clock;
+        this.aiConditions = aiConditions;
     }
 
     public PageResult<PaymentResponse> list(PaymentQuery q) {
@@ -379,6 +384,12 @@ public class PaymentService {
                         .having(cb.greaterThanOrEqualTo(cb.sum(a.<BigDecimal>get("amount")), p.get("amount")));
                 return cb.not(root.get("id").in(sub));
             });
+        if (q.aiWhere() != null && !q.aiWhere().isBlank()) {
+            // AI 条件：以用户的权限只读执行，换成 ID
+            var ids = aiConditions.ids("payments", q.aiWhere());
+            specs.add((root, query, cb) ->
+                    ids.isEmpty() ? cb.disjunction() : root.get("id").in(ids));
+        }
         return Specification.allOf(specs);
     }
 }

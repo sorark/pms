@@ -96,6 +96,7 @@ const ja = {
     tabs: { basic: '基本情報' },
     keyword: 'キーワード',
     keywordPlaceholder: 'コード、氏名、カナ、ローマ字、メール',
+    aiSearchPlaceholder: '例：入社1年以上の正社員',
     retireBeforeHire: '退職日は入社日以降の日付を入力してください',
     sections: {
       basic: '基本情報',
@@ -220,6 +221,7 @@ const ja = {
     backToList: '取引先一覧に戻る',
     keyword: 'キーワード',
     keywordPlaceholder: 'コード、名称、カナ、略称、英語名、法人番号、自社担当',
+    aiSearchPlaceholder: '例：今年受注がある顧客',
     typeRequired: '顧客・協力会社のいずれかを選択してください',
     paymentTermsIncomplete: '締日・支払月・支払日はすべて入力してください',
     sections: {
@@ -308,6 +310,7 @@ const ja = {
     backToList: '受注一覧に戻る',
     keyword: 'キーワード',
     keywordPlaceholder: '受注番号、件名、先方注文番号、顧客コード・名称、営業担当',
+    aiSearchPlaceholder: '例：来月終了する準委任の受注',
     periodFrom: '期間（開始）',
     periodTo: '期間（終了）',
     linesRequired: '明細を 1 行以上入力してください',
@@ -401,6 +404,7 @@ const ja = {
     backToList: '請求一覧に戻る',
     keyword: 'キーワード',
     keywordPlaceholder: '請求番号、件名、顧客コード・名称、受注番号',
+    aiSearchPlaceholder: '例：支払期限を過ぎた未入金の請求書',
     draftNumber: '（確定時に採番）',
     requestIssue: '確定を申請',
     requestIssueConfirm:
@@ -603,6 +607,7 @@ const ja = {
     backToList: '入金一覧に戻る',
     keyword: 'キーワード',
     keywordPlaceholder: '顧客コード・名称、備考',
+    aiSearchPlaceholder: '例：先月の未消込の入金',
     unallocated: '消込状況',
     unallocatedOnly: '未消込額あり',
     allocationsMax: '消込は {{count}} 行までです',

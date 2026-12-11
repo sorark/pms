@@ -1,5 +1,6 @@
 package com.sorark.pms.partner;
 
+import com.sorark.pms.ai.AiConditionFilter;
 import com.sorark.pms.employee.Employee;
 import com.sorark.pms.employee.EmployeeRepository;
 import com.sorark.pms.invoice.InvoiceRepository;
@@ -54,6 +55,8 @@ public class PartnerService {
     private final UserNames userNames;
     private final JdbcClient jdbc;
 
+    private final AiConditionFilter aiConditions;
+
     public PartnerService(
             PartnerRepository repository,
             PartnerContactRepository contacts,
@@ -63,7 +66,8 @@ public class PartnerService {
             InvoiceRepository invoices,
             PaymentRepository payments,
             UserNames userNames,
-            JdbcClient jdbc) {
+            JdbcClient jdbc,
+            AiConditionFilter aiConditions) {
         this.repository = repository;
         this.contacts = contacts;
         this.bankAccounts = bankAccounts;
@@ -73,6 +77,7 @@ public class PartnerService {
         this.payments = payments;
         this.userNames = userNames;
         this.jdbc = jdbc;
+        this.aiConditions = aiConditions;
     }
 
     public PageResult<PartnerResponse> list(PartnerQuery q) {
@@ -92,7 +97,7 @@ public class PartnerService {
             return repository.findAllById(ids).stream()
                     .map(PartnerService::option)
                     .toList();
-        var q = new PartnerQuery(1, 50, keyword, type, PartnerStatus.ACTIVE.value(), null, null);
+        var q = new PartnerQuery(1, 50, keyword, type, PartnerStatus.ACTIVE.value(), null, null, null);
         return repository
                 .findAll(spec(q), Pageables.of(1, 50, "nameKana.asc", SORTABLE))
                 .map(PartnerService::option)
@@ -312,6 +317,12 @@ public class PartnerService {
             specs.add((root, query, cb) -> cb.equal(root.get("status"), status));
         }
         if (q.ownerId() != null) specs.add((root, query, cb) -> cb.equal(root.get("ownerId"), q.ownerId()));
+        if (q.aiWhere() != null && !q.aiWhere().isBlank()) {
+            // AI 条件：以用户的权限只读执行，换成 ID
+            var ids = aiConditions.ids("partners", q.aiWhere());
+            specs.add((root, query, cb) ->
+                    ids.isEmpty() ? cb.disjunction() : root.get("id").in(ids));
+        }
         return Specification.allOf(specs);
     }
 }

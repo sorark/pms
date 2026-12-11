@@ -88,6 +88,7 @@ public class PartnerAiTool implements AiTool<PartnerAiTool.Params> {
                 AiLookup.blank(p.type()),
                 AiLookup.blank(p.status()),
                 lookup.employee(p.ownerCode()),
+                null,
                 sort));
         var rows = page.list().stream()
                 .map(r -> new Row(

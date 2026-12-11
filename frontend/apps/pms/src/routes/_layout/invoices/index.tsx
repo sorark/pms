@@ -4,6 +4,7 @@ import type { SortingState } from '@tanstack/react-table'
 import { FilePlus2Icon, PlusIcon } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useAiCondition } from '@/components/ai-condition'
 import { z } from 'zod'
 import { requirePermission } from '@sorark/raku/core'
 import {
@@ -39,6 +40,9 @@ const searchSchema = z.object({
   partnerId: z.string().optional().catch(undefined),
   status: z.enum(INVOICE_STATUSES).optional().catch(undefined),
   payment: z.enum(PAYMENT_FILTERS).optional().catch(undefined),
+  /** AI 条件（AI 筛选生成的 SQL 条件式与其说明） */
+  aiWhere: z.string().optional().catch(undefined),
+  aiLabel: z.string().optional().catch(undefined),
   sort: z.string().optional().catch(undefined),
 })
 type InvoiceSearch = z.infer<typeof searchSchema>
@@ -65,7 +69,8 @@ function InvoicesPage() {
   const { t } = useTranslation()
   const search = Route.useSearch()
   const navigate = Route.useNavigate()
-  const { page = 1, pageSize = 10, sort, ...filters } = search
+  const { page = 1, pageSize = 10, sort, aiLabel, ...filters } = search
+  const aiCondition = useAiCondition('invoices')
   const [choosing, setChoosing] = useState(false)
 
   const { data, isFetching } = invoiceHooks.useList({ page, pageSize, sort, ...filters })
@@ -182,7 +187,11 @@ function InvoicesPage() {
       }
     >
       <SearchForm
-        aiSearch={{ context: t('invoice.title') }}
+        aiSearch={{
+          context: t('invoice.title'),
+          placeholder: t('invoice.aiSearchPlaceholder'),
+          expression: aiCondition,
+        }}
         fields={[
           {
             name: 'keyword',
@@ -204,7 +213,7 @@ function InvoicesPage() {
           },
           { name: 'partnerId', label: f.partner, type: 'combobox', remote: customerRemoteOptions },
         ]}
-        values={filters}
+        values={{ ...filters, aiLabel }}
         onSearch={(v) => setSearch({ ...(v as Partial<InvoiceSearch>), page: undefined })}
       />
 

@@ -143,6 +143,15 @@ export const handlers = [
   // 登录、用户、角色等（框架）
   ...system.handlers,
 
+  // AI 条件的写法（mock 没有数据库，一览不按 AI 条件过滤）
+  http.get(`${API}/ai-conditions/:view`, ({ request, params }) => {
+    const denied = system.authorize(request)
+    if (denied) return denied
+    return HttpResponse.json({
+      description: `SQL boolean expression on the view ${String(params.view)}`,
+    })
+  }),
+
   // ---------- 部署 ----------
   http.get(`${API}/depts`, ({ request }) => {
     const denied = system.authorize(request)

@@ -134,6 +134,7 @@ public class OrderAiTool implements AiTool<OrderAiTool.Params> {
                 lookup.employee(p.ownerCode()),
                 p.from(),
                 p.to(),
+                null,
                 sort));
         return new Result(
                 page.total(), page.list().stream().map(OrderAiTool::row).toList(), List.of());

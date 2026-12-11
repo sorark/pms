@@ -2,6 +2,7 @@ import { createFileRoute, Link } from '@tanstack/react-router'
 import type { SortingState } from '@tanstack/react-table'
 import { PencilIcon, PlusIcon, Trash2Icon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import { useAiCondition } from '@/components/ai-condition'
 import { z } from 'zod'
 import { requirePermission } from '@sorark/raku/core'
 import {
@@ -39,6 +40,9 @@ const searchSchema = z.object({
   ownerId: z.string().optional().catch(undefined),
   from: z.string().optional().catch(undefined),
   to: z.string().optional().catch(undefined),
+  /** AI 条件（AI 筛选生成的 SQL 条件式与其说明） */
+  aiWhere: z.string().optional().catch(undefined),
+  aiLabel: z.string().optional().catch(undefined),
   sort: z.string().optional().catch(undefined),
 })
 type OrderSearch = z.infer<typeof searchSchema>
@@ -68,7 +72,8 @@ function OrdersPage() {
   const { t } = useTranslation()
   const search = Route.useSearch()
   const navigate = Route.useNavigate()
-  const { page = 1, pageSize = 10, sort, ...filters } = search
+  const { page = 1, pageSize = 10, sort, aiLabel, ...filters } = search
+  const aiCondition = useAiCondition('orders')
 
   const { data, isFetching } = orderHooks.useList({ page, pageSize, sort, ...filters })
   const remove = orderHooks.useRemove()
@@ -193,7 +198,11 @@ function OrdersPage() {
       }
     >
       <SearchForm
-        aiSearch={{ context: `${t('order.title')}. ${AI_SEARCH_HINT}` }}
+        aiSearch={{
+          context: `${t('order.title')}. ${AI_SEARCH_HINT}`,
+          placeholder: t('order.aiSearchPlaceholder'),
+          expression: aiCondition,
+        }}
         fields={[
           {
             name: 'keyword',
@@ -213,7 +222,7 @@ function OrdersPage() {
           { name: 'from', label: t('order.periodFrom'), type: 'date' },
           { name: 'to', label: t('order.periodTo'), type: 'date' },
         ]}
-        values={filters}
+        values={{ ...filters, aiLabel }}
         onSearch={(v) => setSearch({ ...(v as Partial<OrderSearch>), page: undefined })}
       />
 

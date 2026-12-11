@@ -99,6 +99,7 @@ const en = {
     tabs: { basic: 'Basic info' },
     keyword: 'Keyword',
     keywordPlaceholder: 'Code, name, kana, romaji, email',
+    aiSearchPlaceholder: 'e.g. regular employees who joined over a year ago',
     retireBeforeHire: 'The leaving date cannot be earlier than the joining date',
     sections: {
       basic: 'Basic information',
@@ -231,6 +232,7 @@ const en = {
     backToList: 'Back to business partners',
     keyword: 'Keyword',
     keywordPlaceholder: 'Code, name, kana, English name, corp. no., account manager',
+    aiSearchPlaceholder: 'e.g. customers with orders this year',
     typeRequired: 'Select customer, supplier or both',
     paymentTermsIncomplete: 'Enter the closing day, payment month and payment day together',
     sections: {
@@ -320,6 +322,7 @@ const en = {
     backToList: 'Back to orders',
     keyword: 'Keyword',
     keywordPlaceholder: 'Order no., title, customer PO no., customer code or name, sales person',
+    aiSearchPlaceholder: 'e.g. quasi-mandate orders ending next month',
     periodFrom: 'Period from',
     periodTo: 'Period to',
     linesRequired: 'Add at least one line item',
@@ -418,6 +421,7 @@ const en = {
     backToList: 'Back to invoices',
     keyword: 'Keyword',
     keywordPlaceholder: 'Invoice number, title, customer code or name, order number',
+    aiSearchPlaceholder: 'e.g. unpaid invoices past their due date',
     draftNumber: '(assigned on issue)',
     requestIssue: 'Request issue',
     requestIssueConfirm:
@@ -625,6 +629,7 @@ const en = {
     backToList: 'Back to payments',
     keyword: 'Keyword',
     keywordPlaceholder: 'Customer code or name, note',
+    aiSearchPlaceholder: 'e.g. unallocated payments from last month',
     unallocated: 'Matching',
     unallocatedOnly: 'Has unmatched amount',
     allocationsMax: 'Up to {{count}} matched invoices',

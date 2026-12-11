@@ -1508,6 +1508,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/ai-conditions/{view}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["description"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2781,11 +2797,18 @@ export interface components {
             fields: components["schemas"]["FormField"][];
             text?: string;
             context?: string;
+            expression?: string;
         };
         FormFillResponse: {
             values: {
                 [key: string]: unknown;
             };
+            expression?: components["schemas"]["SearchExpression"] | null;
+            unmatched?: string | null;
+        };
+        SearchExpression: {
+            label: string;
+            value: string;
         };
         ChatMessage: {
             /** @enum {string} */
@@ -3178,6 +3201,9 @@ export interface components {
             chat: boolean;
             search: boolean;
             report: boolean;
+        };
+        AiConditionDescription: {
+            description: string;
         };
     };
     responses: never;
@@ -4447,6 +4473,7 @@ export interface operations {
                 from?: string;
                 to?: string;
                 unallocated?: boolean;
+                aiWhere?: string;
                 sort?: string;
             };
             header?: never;
@@ -4499,6 +4526,7 @@ export interface operations {
                 type?: string;
                 status?: string;
                 ownerId?: string;
+                aiWhere?: string;
                 sort?: string;
             };
             header?: never;
@@ -4603,6 +4631,7 @@ export interface operations {
                 ownerId?: string;
                 from?: string;
                 to?: string;
+                aiWhere?: string;
                 sort?: string;
             };
             header?: never;
@@ -4765,6 +4794,7 @@ export interface operations {
                 orderId?: string;
                 status?: string;
                 payment?: string;
+                aiWhere?: string;
                 sort?: string;
             };
             header?: never;
@@ -5016,6 +5046,7 @@ export interface operations {
                 positionId?: string;
                 status?: string;
                 partnerId?: string;
+                aiWhere?: string;
                 sort?: string;
             };
             header?: never;
@@ -6279,6 +6310,28 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["AiSettings"];
+                };
+            };
+        };
+    };
+    description: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                view: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AiConditionDescription"];
                 };
             };
         };

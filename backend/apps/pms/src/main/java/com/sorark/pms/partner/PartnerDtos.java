@@ -217,7 +217,15 @@ public final class PartnerDtos {
      * @param sort 形如 code.asc / nameKana.asc / updatedAt.desc，默认 code.asc
      */
     public record PartnerQuery(
-            Integer page, Integer pageSize, String keyword, String type, String status, UUID ownerId, String sort) {}
+            Integer page,
+            Integer pageSize,
+            String keyword,
+            String type,
+            String status,
+            UUID ownerId,
+            /** AI 条件：ai 视图上的 SQL 条件式（AI 筛选生成；需要 AI 的使用权限，以用户的权限只读执行） */
+            String aiWhere,
+            String sort) {}
 
     /** 選択用の取引先（所属会社の下拉框など）：コード・名称のみ */
     public record PartnerOption(UUID id, String code, String name) {}

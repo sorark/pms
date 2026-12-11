@@ -168,10 +168,10 @@ public class SqlQueryTool implements AiTool<SqlQueryTool.Params> {
     @Override
     public Object call(Params p) {
         var sql = validate(p.sql());
-        var role = "pms_ai_r" + roleBits(SecurityContextHolder.getContext().getAuthentication());
+        var role = currentRole();
         var names = personNames();
         long started = System.nanoTime();
-        var raw = run(sql, role, names);
+        var raw = run(sql, role, names, MAX_ROWS + 1);
         log.info(
                 "AI SQL: role={}, rows={}, ms={}, sql={}",
                 role,
@@ -216,14 +216,28 @@ public class SqlQueryTool implements AiTool<SqlQueryTool.Params> {
         return bits;
     }
 
-    private record RawResult(List<String> columns, List<List<Object>> rows) {}
+    /** 当前用户对应的数据库角色 */
+    static String currentRole() {
+        return "pms_ai_r" + roleBits(SecurityContextHolder.getContext().getAuthentication());
+    }
 
-    private RawResult run(String sql, String role, Set<String> names) {
+    /** 当前用户能否读该视图 */
+    static boolean permitted(String view) {
+        var access = VIEWS.get(view);
+        return access != null
+                && AiActionService.permitted(
+                        access.permission(), SecurityContextHolder.getContext().getAuthentication());
+    }
+
+    record RawResult(List<String> columns, List<List<Object>> rows) {}
+
+    /** 以 role 的权限只读执行（最多 maxRows 行）；SQL 的错误为 IllegalArgumentException（姓名换成 [name]） */
+    RawResult run(String sql, String role, Set<String> names, int maxRows) {
         try {
             return tx.execute(status -> {
                 // 不论成功与否都回滚：查询中对会话设置的任何修改都不会留到连接池中
                 status.setRollbackOnly();
-                return jdbc.execute((ConnectionCallback<RawResult>) con -> query(con, sql, role));
+                return jdbc.execute((ConnectionCallback<RawResult>) con -> query(con, sql, role, maxRows));
             });
         } catch (DataAccessException e) {
             var cause = e.getMostSpecificCause();
@@ -234,7 +248,7 @@ public class SqlQueryTool implements AiTool<SqlQueryTool.Params> {
         }
     }
 
-    private RawResult query(Connection con, String sql, String role) throws SQLException {
+    private RawResult query(Connection con, String sql, String role, int maxRows) throws SQLException {
         try (var st = con.createStatement()) {
             st.execute("set transaction read only");
             st.execute("set local statement_timeout = " + TIMEOUT_MS);
@@ -246,7 +260,7 @@ public class SqlQueryTool implements AiTool<SqlQueryTool.Params> {
             ps.execute();
         }
         try (var st = con.createStatement()) {
-            st.setMaxRows(MAX_ROWS + 1);
+            st.setMaxRows(maxRows);
             try (var rs = st.executeQuery(sql)) {
                 var meta = rs.getMetaData();
                 var columns = new ArrayList<String>();
@@ -333,13 +347,13 @@ public class SqlQueryTool implements AiTool<SqlQueryTool.Params> {
     }
 
     /** 社员姓名（含已删除的社员）：结果中出现时换成代号 */
-    private Set<String> personNames() {
+    Set<String> personNames() {
         return new HashSet<>(jdbc.queryForList(
                 "select distinct name from employee where name is not null and length(name) > 1", String.class));
     }
 
     /** 视图的说明（视图名 → 文字），来自数据库的 comment；启动后第一次使用时读取 */
-    private Map<String, String> catalog() {
+    Map<String, String> catalog() {
         var c = catalog;
         if (c != null) return c;
         var result = new LinkedHashMap<String, StringBuilder>();

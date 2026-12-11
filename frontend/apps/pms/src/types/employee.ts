@@ -179,6 +179,8 @@ export const _accountContractCheck: [
 ] = [true]
 
 export interface EmployeeQuery extends Partial<PageParams> {
+  /** AI 条件：ai 视图上的 SQL 条件式（AI 筛选生成，后台以用户的权限只读执行） */
+  aiWhere?: string
   /** 社員コード、氏名、カナ、ローマ字、メール */
   keyword?: string
   type?: EmployeeType
