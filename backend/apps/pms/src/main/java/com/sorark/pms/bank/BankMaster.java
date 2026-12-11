@@ -61,18 +61,39 @@ public class BankMaster {
      * 口座登録時の確認：コードがマスタにない場合は 400（項目 bankCode / branchCode）。名称はマスタのものを使う
      */
     public BankNames names(String bankCode, String branchCode) {
+        return names(bankCode, branchCode, "");
+    }
+
+    /** fieldPrefix：入れ子の項目のとき（payer. など）エラーの項目名に付ける */
+    public BankNames names(String bankCode, String branchCode, String fieldPrefix) {
         var bank = jdbc.sql("select name from bank where code = :code")
                 .param("code", bankCode)
                 .query(String.class)
                 .optional()
-                .orElseThrow(() -> ApiException.badRequest("error.bankNotFound").withField("bankCode"));
+                .orElseThrow(() -> ApiException.badRequest("error.bankNotFound").withField(fieldPrefix + "bankCode"));
         var branch = jdbc.sql("select name from bank_branch where bank_code = :bank and code = :code")
                 .param("bank", bankCode)
                 .param("code", branchCode)
                 .query(String.class)
                 .optional()
                 .orElseThrow(
-                        () -> ApiException.badRequest("error.branchNotFound").withField("branchCode"));
+                        () -> ApiException.badRequest("error.branchNotFound").withField(fieldPrefix + "branchCode"));
+        return new BankNames(bank, branch);
+    }
+
+    /** 金融機関名・支店名のカナ（全銀データ用）。マスタにないものは空 */
+    public BankNames kana(String bankCode, String branchCode) {
+        var bank = jdbc.sql("select kana from bank where code = :code")
+                .param("code", bankCode)
+                .query(String.class)
+                .optional()
+                .orElse("");
+        var branch = jdbc.sql("select kana from bank_branch where bank_code = :bank and code = :code")
+                .param("bank", bankCode)
+                .param("code", branchCode)
+                .query(String.class)
+                .optional()
+                .orElse("");
         return new BankNames(bank, branch);
     }
 

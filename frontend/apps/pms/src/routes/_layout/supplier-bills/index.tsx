@@ -23,7 +23,11 @@ import { supplierRemoteOptions } from '@/services/partners'
 import { supplierBillHooks } from '@/services/supplier-bills'
 import { MONTH_PATTERN } from '@/types/invoice'
 import { partnerLabel } from '@/types/partner'
-import { SUPPLIER_BILL_STATUSES, type SupplierBill } from '@/types/supplier-bill'
+import {
+  BILL_PAYMENT_FILTERS,
+  SUPPLIER_BILL_STATUSES,
+  type SupplierBill,
+} from '@/types/supplier-bill'
 
 /** URL 上的查询参数：刷新/分享链接可还原列表状态 */
 const searchSchema = z.object({
@@ -33,6 +37,7 @@ const searchSchema = z.object({
   month: z.string().regex(MONTH_PATTERN).optional().catch(undefined),
   partnerId: z.string().optional().catch(undefined),
   status: z.enum(SUPPLIER_BILL_STATUSES).optional().catch(undefined),
+  paymentStatus: z.enum(BILL_PAYMENT_FILTERS).optional().catch(undefined),
   sort: z.string().optional().catch(undefined),
 })
 type SupplierBillSearch = z.infer<typeof searchSchema>
@@ -58,7 +63,7 @@ function SupplierBillsPage() {
   const navigate = Route.useNavigate()
   const { page = 1, pageSize = 10, sort, ...filters } = search
   const { data, isFetching } = supplierBillHooks.useList({ page, pageSize, sort, ...filters })
-  const { f, statusMap } = useSupplierBillLabels()
+  const { f, statusMap, paymentStatusMap } = useSupplierBillLabels()
 
   const setSearch = (patch: Partial<SupplierBillSearch>) =>
     navigate({ search: (prev) => ({ ...prev, ...patch }), replace: true })
@@ -108,6 +113,17 @@ function SupplierBillsPage() {
       cell: ({ row }) => <EnumTag value={row.original.status} map={statusMap} />,
     },
     {
+      id: 'paymentStatus',
+      meta: { title: f.paymentStatus },
+      header: f.paymentStatus,
+      cell: ({ row }) =>
+        row.original.paymentStatus ? (
+          <EnumTag value={row.original.paymentStatus} map={paymentStatusMap} />
+        ) : (
+          '-'
+        ),
+    },
+    {
       id: 'dept',
       meta: { title: f.dept, mobile: 'hidden' },
       header: f.dept,
@@ -154,6 +170,15 @@ function SupplierBillsPage() {
             options: monthOptions(filters.month),
           },
           { name: 'status', label: f.status, type: 'select', options: mapToOptions(statusMap) },
+          {
+            name: 'paymentStatus',
+            label: f.paymentStatus,
+            type: 'select',
+            options: [
+              { value: 'open', label: t('supplierBill.paymentOpen') },
+              ...mapToOptions(paymentStatusMap),
+            ],
+          },
           { name: 'partnerId', label: f.partner, type: 'combobox', remote: supplierRemoteOptions },
         ]}
         values={filters}

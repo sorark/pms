@@ -3,10 +3,13 @@ package com.sorark.pms.company;
 import com.sorark.pms.employee.BankAccountType;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
 import java.util.Locale;
@@ -49,6 +52,55 @@ public final class CompanyDtos {
         }
     }
 
+    /**
+     * 振込元（全銀 総合振込データの依頼人）。金融機関・支店はマスタにあるコードのみ（名称はマスタのものを保存）。
+     *
+     * @param clientCode 委託者コード（銀行が付与する 10 桁）
+     * @param clientName 依頼人名（カナ。口座名義と同じ文字、平仮名・半角カナ・小文字は変換）
+     * @param accountNumber 1〜7 桁（保存时前面补 0 为 7 桁）
+     */
+    public record PayerAccountDto(
+            @NotBlank(message = "{validation.required}")
+            @Pattern(regexp = "\\d{10}", message = "{validation.clientCode}")
+            String clientCode,
+
+            @NotBlank(message = "{validation.required}") @Size(max = 40, message = "{validation.size}")
+            String clientName,
+
+            @NotBlank(message = "{validation.required}") @Pattern(regexp = "\\d{4}", message = "{validation.bankCode}")
+            String bankCode,
+
+            @NotBlank(message = "{validation.required}") @Size(max = 50, message = "{validation.size}")
+            String bankName,
+
+            @NotBlank(message = "{validation.required}")
+            @Pattern(regexp = "\\d{3}", message = "{validation.branchCode}")
+            String branchCode,
+
+            @NotBlank(message = "{validation.required}") @Size(max = 50, message = "{validation.size}")
+            String branchName,
+
+            @NotNull(message = "{validation.required}") BankAccountType accountType,
+
+            @NotBlank(message = "{validation.required}")
+            @Pattern(regexp = "\\d{1,7}", message = "{validation.accountNumber}")
+            String accountNumber) {
+
+        static PayerAccountDto of(PayerAccount a) {
+            return a == null
+                    ? null
+                    : new PayerAccountDto(
+                            a.clientCode(),
+                            a.clientName(),
+                            a.bankCode(),
+                            a.bankName(),
+                            a.branchCode(),
+                            a.branchName(),
+                            a.accountType(),
+                            a.accountNumber());
+        }
+    }
+
     /** 未登録のときは name が空、version が null */
     public record CompanyResponse(
             String name,
@@ -57,6 +109,10 @@ public final class CompanyDtos {
             @Schema(nullable = true) String address,
             @Schema(nullable = true) String phone,
             List<CompanyBankAccountDto> bankAccounts,
+            /** 振込元（全銀 総合振込データ）。未設定は null */
+            @Schema(nullable = true) PayerAccountDto payer,
+            /** 先方負担の取引先に振り込むとき差し引く振込手数料の既定額（既定の通貨） */
+            @Schema(nullable = true) BigDecimal transferFee,
             /** 請求書送付メールのテンプレート（空は既定の文面） */
             @Schema(nullable = true) String mailSubject,
             @Schema(nullable = true) String mailBody,
@@ -88,6 +144,15 @@ public final class CompanyDtos {
             @NotNull(message = "{validation.required}") @Size(max = 5, message = "{validation.size}")
             List<@Valid @NotNull CompanyBankAccountDto> bankAccounts,
 
+            /** 振込元（全銀 総合振込データ）。空は未設定 */
+            @Schema(nullable = true) @Valid PayerAccountDto payer,
+
+            /** 先方負担の取引先に振り込むとき差し引く振込手数料の既定額（既定の通貨）。空は 0 */
+            @Schema(nullable = true)
+            @DecimalMin(value = "0", message = "{validation.range}")
+            @Digits(integer = 13, fraction = 2, message = "{validation.amount}")
+            BigDecimal transferFee,
+
             /** 請求書送付メールの件名テンプレート（空は既定の文面） */
             @Schema(nullable = true) @Size(max = 200, message = "{validation.size}")
             String mailSubject,
@@ -110,6 +175,8 @@ public final class CompanyDtos {
                     blank(address),
                     blank(phone),
                     bankAccounts,
+                    payer,
+                    transferFee,
                     blank(mailSubject),
                     mailBody == null || mailBody.isBlank() ? null : mailBody.strip(),
                     version);

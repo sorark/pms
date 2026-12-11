@@ -26,11 +26,15 @@ export type SupplierBillStatus = (typeof SUPPLIER_BILL_STATUSES)[number]
 /** 消費税の端数処理（先方の請求書に合わせる） */
 export const TAX_ROUNDINGS = ['down', 'half_up', 'up'] as const
 export type TaxRounding = (typeof TAX_ROUNDINGS)[number]
+/** 支払状況の絞り込み（open は残高あり = 未払・一部支払） */
+export const BILL_PAYMENT_FILTERS = ['open', 'unpaid', 'partial', 'paid'] as const
+export type BillPaymentFilter = (typeof BILL_PAYMENT_FILTERS)[number]
 
 /** 仕入・仕入明細・登録候補（与后台 SupplierBillResponse / SupplierBillLineResponse / SupplierBillCandidate 一致） */
 export type SupplierBill = Schemas['SupplierBillResponse']
 export type SupplierBillLine = Schemas['SupplierBillLineResponse']
 export type SupplierBillCandidate = Schemas['SupplierBillCandidate']
+export type SupplierBillPayment = Schemas['BillPayment']
 
 /** 仕入明細の 1 行。规则与后台 SupplierBillLineRequest 一致（要員・精算条件は発注明細から后台で写す） */
 export const supplierBillLineSchema = z.object({
@@ -125,6 +129,10 @@ export interface SupplierBillQuery extends Partial<PageParams> {
   purchaseOrderId?: string
   deptId?: string
   status?: SupplierBillStatus
+  /** 支払状況 unpaid / partial / paid、open は残高あり（いずれも確定した仕入のみ） */
+  paymentStatus?: BillPaymentFilter
+  /** 支払予定日（以前）yyyy-MM-dd */
+  dueTo?: string
   /** 排序 field.asc | field.desc，默认対象月の降順 */
   sort?: string
 }

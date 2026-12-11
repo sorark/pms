@@ -20,6 +20,7 @@ import { partnerHandlers } from '@/mocks/partner-handlers'
 import { orderHandlers } from '@/mocks/order-handlers'
 import { purchaseHandlers } from '@/mocks/purchase-handlers'
 import { supplierBillHandlers } from '@/mocks/supplier-bill-handlers'
+import { supplierPaymentHandlers } from '@/mocks/supplier-payment-handlers'
 import { deliveryHandlers } from '@/mocks/delivery-handlers'
 import { invoiceHandlers } from '@/mocks/invoice-handlers'
 import { paymentHandlers } from '@/mocks/payment-handlers'
@@ -323,6 +324,7 @@ export const handlers = [
   ...orderHandlers,
   ...purchaseHandlers,
   ...supplierBillHandlers,
+  ...supplierPaymentHandlers,
   ...deliveryHandlers,
   ...receivableHandlers,
   ...invoiceHandlers,

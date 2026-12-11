@@ -40,8 +40,9 @@ public class SupplierBillController {
         this.service = service;
     }
 
+    /** 支払予定（買掛金画面）は経理（payable:view）も見る */
     @GetMapping
-    @PreAuthorize("hasAuthority('purchase:view')")
+    @PreAuthorize("hasAnyAuthority('purchase:view', 'payable:view')")
     public PageResult<SupplierBillResponse> list(@ParameterObject SupplierBillQuery query) {
         return service.list(query);
     }
@@ -54,7 +55,7 @@ public class SupplierBillController {
     }
 
     @GetMapping("/{id}")
-    @PreAuthorize("hasAuthority('purchase:view')")
+    @PreAuthorize("hasAnyAuthority('purchase:view', 'payable:view')")
     public SupplierBillResponse get(@PathVariable UUID id) {
         return service.get(id);
     }

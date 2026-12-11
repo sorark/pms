@@ -3,7 +3,7 @@ import { emptyFormValues, fromOrderLine, toFormValues } from '@/components/invoi
 import { companyApi } from '@/services/company'
 import { invoicesApi } from '@/services/invoices'
 import { ordersApi } from '@/services/orders'
-import { companyFormSchema } from '@/types/company'
+import { companyFormSchema, companyFormValues } from '@/types/company'
 import { invoiceFormSchema, type Invoice, type InvoiceFormInput } from '@/types/invoice'
 
 /** mock 的 token 为 mock-token-<用户 ID>，权限由 mock 按角色（权限规则）计算 */
@@ -229,13 +229,15 @@ describe('自社情報', () => {
     const company = await companyApi.get()
     expect(company.name).toBe('株式会社ソラーク')
     await expect(
-      companyApi.save(companyFormSchema.parse({ ...company, ...noTemplate, bankAccounts: [] })),
+      companyApi.save(
+        companyFormSchema.parse({ ...companyFormValues(company), ...noTemplate, bankAccounts: [] }),
+      ),
     ).rejects.toMatchObject({ status: 403 })
 
     loginAs('keiri')
     const saved = await companyApi.save(
       companyFormSchema.parse({
-        ...company,
+        ...companyFormValues(company),
         ...noTemplate,
         invoiceNumber: 't9999999999999',
         postalCode: '1000005',

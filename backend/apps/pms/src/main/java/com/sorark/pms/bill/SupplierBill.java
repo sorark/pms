@@ -1,5 +1,6 @@
 package com.sorark.pms.bill;
 
+import com.sorark.raku.system.audit.AuditIgnore;
 import com.sorark.raku.system.audit.AuditableEntity;
 import com.sorark.raku.system.audit.Audited;
 import jakarta.persistence.CollectionTable;
@@ -23,6 +24,7 @@ import java.util.Currency;
 import java.util.List;
 import java.util.UUID;
 import org.hibernate.annotations.BatchSize;
+import org.hibernate.annotations.OptimisticLock;
 import org.hibernate.annotations.SoftDelete;
 import org.hibernate.annotations.SoftDeleteType;
 
@@ -100,6 +102,12 @@ public class SupplierBill extends AuditableEntity {
 
     private Instant confirmedAt;
 
+    /** 支払済み額（消込額 + 先方負担の手数料の合計）。支払の登録・変更で再計算し、仕入の編集とは競合させない */
+    @AuditIgnore
+    @OptimisticLock(excluded = true)
+    @Column(nullable = false, precision = 15, scale = 2)
+    private BigDecimal paidAmount = BigDecimal.ZERO.setScale(2);
+
     private UUID confirmedBy;
 
     @ElementCollection
@@ -162,6 +170,20 @@ public class SupplierBill extends AuditableEntity {
         this.status = SupplierBillStatus.CONFIRMED;
         this.confirmedAt = at;
         this.confirmedBy = by;
+    }
+
+    /** 支払済み額を設定する（SupplierPaymentService が消込から計算した値） */
+    public void applyPaid(BigDecimal paid) {
+        this.paidAmount = same(this.paidAmount, paid);
+    }
+
+    public BigDecimal getPaidAmount() {
+        return paidAmount;
+    }
+
+    /** 残高（合計 − 支払済み額） */
+    public BigDecimal balance() {
+        return total.subtract(paidAmount);
     }
 
     /** 確定を取り消して下書きに戻す */

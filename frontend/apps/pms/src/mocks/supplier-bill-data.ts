@@ -150,6 +150,7 @@ export function billOf(
   },
   newId: () => string,
 ): Omit<SupplierBill, keyof ReturnType<typeof seeded> | 'id' | 'version' | 'files'> {
+  const computed = computeBill(p, d, newId)
   return {
     number: supplierBillNumber(no),
     purchaseOrderId: p.id,
@@ -165,7 +166,12 @@ export function billOf(
     dueDate: d.dueDate ?? billDueDate(p, partner, month),
     status: 'draft',
     currency: p.currency,
-    ...computeBill(p, d, newId),
+    ...computed,
+    // 支払状況は响应时に支払から計算する（withPayments）
+    paidAmount: '0',
+    balance: computed.total,
+    paymentStatus: null,
+    payments: [],
     note: d.note ?? null,
     confirmedAt: null,
     confirmedByName: null,

@@ -191,7 +191,15 @@ function BasicInfo({ partner: p }: { partner: Partner }) {
     {
       title: t('partner.sections.terms'),
       items: [
-        { label: f.paymentTerms, value: termsLabel(p) ?? '-', span: 2 },
+        { label: f.paymentTerms, value: termsLabel(p) ?? '-', span: p.supplier ? 1 : 2 },
+        ...(p.supplier
+          ? [
+              {
+                label: f.transferFeeBearer,
+                value: t(`partner.feeBearers.${p.transferFeeBearer}`),
+              },
+            ]
+          : []),
         { label: f.owner, value: p.owner ? `${p.owner.code} ${p.owner.name}` : '-' },
         { label: f.status, value: <EnumTag value={p.status} map={statusMap} /> },
       ],
@@ -247,6 +255,8 @@ function History({ partner }: { partner: Partner }) {
       if ((field === 'closingDay' || field === 'paymentDay') && typeof value === 'number')
         return dayLabel(value)
       if (field === 'paymentMonth' && typeof value === 'number') return monthLabel(value)
+      if (field === 'transferFeeBearer' && typeof value === 'string')
+        return t(`partner.feeBearers.${value.toLowerCase() as 'ours' | 'theirs'}`)
       if (typeof value === 'boolean') return t(value ? 'common.yes' : 'common.no')
       return undefined
     },

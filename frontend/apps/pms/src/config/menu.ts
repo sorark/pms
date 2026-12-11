@@ -1,6 +1,7 @@
 import {
   BadgeIcon,
   BanknoteIcon,
+  ArrowRightLeftIcon,
   ChartColumnStackedIcon,
   BriefcaseBusinessIcon,
   BuildingIcon,
@@ -15,6 +16,7 @@ import {
   SettingsIcon,
   StampIcon,
   UsersIcon,
+  WalletIcon,
 } from 'lucide-react'
 import type { MenuItem } from '@sorark/raku/layout'
 import {
@@ -58,6 +60,18 @@ export const menu: MenuItem<MenuKey>[] = [
         to: '/supplier-bills',
         icon: InboxIcon,
         permission: 'purchase:view',
+      },
+      {
+        title: 'menu.payables',
+        to: '/payables',
+        icon: WalletIcon,
+        permission: 'payable:view',
+      },
+      {
+        title: 'menu.supplierPayments',
+        to: '/supplier-payments',
+        icon: ArrowRightLeftIcon,
+        permission: 'payable:view',
       },
       {
         title: 'menu.invoices',

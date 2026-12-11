@@ -1,8 +1,8 @@
 import { z } from 'zod'
-import type { AssertEqual } from '@sorark/raku/core'
+import { optionalAmountSchema, type AssertEqual } from '@sorark/raku/core'
 import { tr, zodMsg } from '@sorark/raku/i18n'
 import type { Schemas } from '@/api'
-import { BANK_ACCOUNT_TYPES } from './bank-account'
+import { BANK_ACCOUNT_TYPES, toAccountHolder } from './bank-account'
 import { nameSchema } from './dept'
 import { optionalPattern, optionalText } from './employee'
 
@@ -29,35 +29,106 @@ const companyBankAccountSchema = z.object({
   accountHolder: nameSchema(40),
 })
 
-/** 規則与后台 CompanyRequest 一致 */
-export const companyFormSchema = z.object({
-  name: nameSchema(200),
-  /** 小文字の t も可、提交时大写 */
-  invoiceNumber: z
-    .string()
-    .trim()
-    .overwrite((v) => v.normalize('NFKC').toUpperCase())
-    .refine((v) => !v || /^T\d{13}$/.test(v), zodMsg('rules.invoiceNumber'))
-    .transform((v) => v || null)
-    .optional(),
-  /** 1234567 也可以，提交为 123-4567 */
-  postalCode: z
-    .string()
-    .trim()
-    .overwrite((v) => v.normalize('NFKC'))
-    .refine((v) => !v || /^\d{3}-?\d{4}$/.test(v), zodMsg('rules.postalCode'))
-    .transform((v) => (v ? `${v.slice(0, 3)}-${v.slice(-4)}` : null))
-    .optional(),
-  address: optionalText(300),
-  phone: optionalPattern(/^[0-9+() -]+$/, 'rules.phone', 20),
-  bankAccounts: z
-    .array(companyBankAccountSchema)
-    .max(MAX_COMPANY_ACCOUNTS, zodMsg('company.accountsMax', { count: MAX_COMPANY_ACCOUNTS })),
-  /** 請求書送付メールのテンプレート（空は既定の文面） */
-  mailSubject: optionalText(200),
-  mailBody: optionalText(4000),
-  version: z.number().nullable().optional(),
-})
+/** 振込元の項目（画面では平らに並べ、提交時に payer にまとめる） */
+const PAYER_KEYS = [
+  'clientCode',
+  'clientName',
+  'bankCode',
+  'branchCode',
+  'payerAccountNumber',
+] as const
+
+/** 規則与后台 CompanyRequest 一致。振込元（全銀データ）は全項目入力するか、すべて空 */
+export const companyFormSchema = z
+  .object({
+    name: nameSchema(200),
+    /** 小文字の t も可、提交时大写 */
+    invoiceNumber: z
+      .string()
+      .trim()
+      .overwrite((v) => v.normalize('NFKC').toUpperCase())
+      .refine((v) => !v || /^T\d{13}$/.test(v), zodMsg('rules.invoiceNumber'))
+      .transform((v) => v || null)
+      .optional(),
+    /** 1234567 也可以，提交为 123-4567 */
+    postalCode: z
+      .string()
+      .trim()
+      .overwrite((v) => v.normalize('NFKC'))
+      .refine((v) => !v || /^\d{3}-?\d{4}$/.test(v), zodMsg('rules.postalCode'))
+      .transform((v) => (v ? `${v.slice(0, 3)}-${v.slice(-4)}` : null))
+      .optional(),
+    address: optionalText(300),
+    phone: optionalPattern(/^[0-9+() -]+$/, 'rules.phone', 20),
+    bankAccounts: z
+      .array(companyBankAccountSchema)
+      .max(MAX_COMPANY_ACCOUNTS, zodMsg('company.accountsMax', { count: MAX_COMPANY_ACCOUNTS })),
+    /** 請求書送付メールのテンプレート（空は既定の文面） */
+    mailSubject: optionalText(200),
+    mailBody: optionalText(4000),
+    /** 振込元：委託者コード（10 桁）・依頼人名（カナ）・振込元口座。金融機関・支店はマスタから選ぶ */
+    clientCode: z
+      .string()
+      .trim()
+      .overwrite((v) => v.normalize('NFKC'))
+      .refine((v) => !v || /^\d{10}$/.test(v), zodMsg('company.payer.rules.clientCode')),
+    clientName: z
+      .string()
+      .trim()
+      .overwrite(toAccountHolder)
+      .max(40, zodMsg('validation.maxLength', { count: 40 }))
+      .refine(
+        (v) => !v || /^[ァ-ーA-Z0-9 ().,/-]+$/.test(v),
+        zodMsg('bankAccount.rules.accountHolder'),
+      ),
+    bankCode: z.string(),
+    bankName: z.string(),
+    branchCode: z.string(),
+    branchName: z.string(),
+    payerAccountType: z.enum(BANK_ACCOUNT_TYPES),
+    payerAccountNumber: z
+      .string()
+      .trim()
+      .overwrite((v) => v.normalize('NFKC'))
+      .refine((v) => !v || /^\d{1,7}$/.test(v), zodMsg('bankAccount.rules.accountNumber')),
+    /** 先方負担の取引先に振り込むとき差し引く振込手数料（既定の通貨） */
+    transferFee: optionalAmountSchema(),
+    version: z.number().nullable().optional(),
+  })
+  .superRefine((v, ctx) => {
+    const filled = PAYER_KEYS.filter((k) => v[k])
+    if (filled.length === 0 || filled.length === PAYER_KEYS.length) return
+    for (const k of PAYER_KEYS)
+      if (!v[k])
+        ctx.addIssue({ code: 'custom', path: [k], message: tr('company.payer.incomplete') })
+  })
+  .transform(
+    ({
+      clientCode,
+      clientName,
+      bankCode,
+      bankName,
+      branchCode,
+      branchName,
+      payerAccountType,
+      payerAccountNumber,
+      ...rest
+    }): Schemas['CompanyRequest'] => ({
+      ...rest,
+      payer: clientCode
+        ? {
+            clientCode,
+            clientName,
+            bankCode,
+            bankName,
+            branchCode,
+            branchName,
+            accountType: payerAccountType,
+            accountNumber: payerAccountNumber,
+          }
+        : null,
+    }),
+  )
 /** テンプレートの差し込み項目（请求书邮件发送时替换） */
 export const MAIL_PLACEHOLDERS = [
   '取引先',
@@ -91,4 +162,27 @@ export type CompanyFormValues = z.output<typeof companyFormSchema>
 export const _companyContract: [
   AssertEqual<CompanyFormValues, Schemas['CompanyRequest']>,
   AssertEqual<CompanyFormValues['bankAccounts'][number], Schemas['CompanyBankAccountDto']>,
-] = [true, true]
+  AssertEqual<NonNullable<CompanyFormValues['payer']>, Schemas['PayerAccountDto']>,
+] = [true, true, true]
+
+/** 自社情報の画面表示値（表单输入值） */
+export const companyFormValues = (c: Company): CompanyFormInput => ({
+  name: c.name,
+  invoiceNumber: c.invoiceNumber ?? '',
+  postalCode: c.postalCode ?? '',
+  address: c.address ?? '',
+  phone: c.phone ?? '',
+  bankAccounts: c.bankAccounts,
+  mailSubject: c.mailSubject ?? '',
+  mailBody: c.mailBody ?? '',
+  clientCode: c.payer?.clientCode ?? '',
+  clientName: c.payer?.clientName ?? '',
+  bankCode: c.payer?.bankCode ?? '',
+  bankName: c.payer?.bankName ?? '',
+  branchCode: c.payer?.branchCode ?? '',
+  branchName: c.payer?.branchName ?? '',
+  payerAccountType: c.payer?.accountType ?? 'ordinary',
+  payerAccountNumber: c.payer?.accountNumber ?? '',
+  transferFee: c.transferFee ?? '',
+  version: c.version,
+})

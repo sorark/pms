@@ -296,12 +296,10 @@ export const invoiceHandlers = [
       return (x > y ? 1 : x < y ? -1 : a.id.localeCompare(b.id)) * (dir === 'desc' ? -1 : 1)
     })
     return HttpResponse.json({
-      list: list
-        .slice((page - 1) * pageSize, page * pageSize)
-        .map((i) => ({
-          ...i,
-          deliveredOn: i.status === 'draft' ? null : deliveredOn('invoices', i.id),
-        })),
+      list: list.slice((page - 1) * pageSize, page * pageSize).map((i) => ({
+        ...i,
+        deliveredOn: i.status === 'draft' ? null : deliveredOn('invoices', i.id),
+      })),
       total: list.length,
       page,
       pageSize,
@@ -510,6 +508,15 @@ export const invoiceHandlers = [
         ...a,
         accountNumber: a.accountNumber.padStart(7, '0'),
       })),
+      payer: data.payer
+        ? {
+            ...data.payer,
+            clientName: data.payer.clientName,
+            accountNumber: data.payer.accountNumber.padStart(7, '0'),
+          }
+        : null,
+      transferFee:
+        data.transferFee && Number(data.transferFee) > 0 ? String(Number(data.transferFee)) : null,
       mailSubject: data.mailSubject ?? null,
       mailBody: data.mailBody ?? null,
       version: (before.version ?? -1) + 1,

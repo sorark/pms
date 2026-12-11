@@ -1,4 +1,5 @@
 import { seedSupplierBills } from './supplier-bill-data'
+import { seedSupplierPayments } from './supplier-payment-data'
 import {
   createSystemMocks,
   labelValueFormFill,
@@ -124,6 +125,7 @@ export const system = createSystemMocks({
       code: 'payable',
       label: { 'zh-CN': '仕入・支付', ja: '仕入・支払', en: 'Supplier bills / payments' },
       permissions: [
+        { code: 'payable:view', label: view },
         {
           code: 'payable:edit',
           label: {
@@ -212,6 +214,7 @@ export const system = createSystemMocks({
         'payment:edit',
         'company:edit',
         'purchase:view',
+        'payable:view',
         'payable:edit',
       ],
     },
@@ -810,6 +813,7 @@ function seed() {
     orders,
     purchases,
     supplierBills,
+    supplierPayments: seedSupplierPayments(supplierBills),
     invoices,
     payments,
     company: seedCompany(),
@@ -852,6 +856,7 @@ function seedPartners(employees: Employee[]) {
     closingDay: null,
     paymentMonth: null,
     paymentDay: null,
+    transferFeeBearer: 'ours' as const,
     note: null,
     version: 0,
     ...seeded(),
@@ -962,6 +967,7 @@ function seedPartners(employees: Employee[]) {
       closingDay: 31,
       paymentMonth: 2,
       paymentDay: 10,
+      transferFeeBearer: 'theirs',
       ...owner('E0004'),
       status: 'active',
       note: 'BP（井上さん）の所属会社',

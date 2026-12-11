@@ -149,6 +149,7 @@ public class UpdatePartnerAction implements AiAction<UpdatePartnerAction.Params>
                         p.closingDay(),
                         p.paymentMonth(),
                         p.paymentDay(),
+                        c.transferFeeBearer(),
                         ownerId,
                         status,
                         ActionSupport.blank(p.note()) ? null : p.note().strip(),

@@ -1,9 +1,11 @@
 package com.sorark.pms.bill;
 
 import com.sorark.pms.invoice.InvoiceDtos.TaxSummary;
+import com.sorark.pms.invoice.PaymentStatus;
 import com.sorark.pms.invoice.TaxCategory;
 import com.sorark.pms.order.OrderDtos.CodeName;
 import com.sorark.pms.order.OrderUnit;
+import com.sorark.pms.payment.PaymentMethod;
 import com.sorark.raku.system.file.FileDtos.FileResponse;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.Valid;
@@ -77,6 +79,14 @@ public final class SupplierBillDtos {
             /** 合計（税込） */
             BigDecimal total,
             List<TaxSummary> taxes,
+            /** 支払済み額（消込額 + 先方負担の手数料） */
+            BigDecimal paidAmount,
+            /** 残高（合計 − 支払済み額） */
+            BigDecimal balance,
+            /** 支払状況（確定した仕入のみ。下書きは null） */
+            @Schema(nullable = true) PaymentStatus paymentStatus,
+            /** この仕入への支払（支払日順） */
+            List<BillPayment> payments,
             List<SupplierBillLineResponse> lines,
             List<FileResponse> files,
             @Schema(nullable = true) String note,
@@ -87,6 +97,15 @@ public final class SupplierBillDtos {
             @Schema(nullable = true) String createdByName,
             Instant updatedAt,
             @Schema(nullable = true) String updatedByName) {}
+
+    /**
+     * 仕入への支払（消込）。
+     *
+     * @param amount 振り込んだ額（消込額）
+     * @param fee 先方負担で差し引いた振込手数料
+     */
+    public record BillPayment(
+            UUID paymentId, LocalDate paymentDate, PaymentMethod method, BigDecimal amount, BigDecimal fee) {}
 
     /**
      * 仕入明細の新建 / 编辑。规则与前端 supplierBillLineSchema 一致。id は既存の明細を編集するとき。
@@ -222,6 +241,10 @@ public final class SupplierBillDtos {
             UUID purchaseOrderId,
             UUID deptId,
             String status,
+            /** 支払状況 unpaid / partial / paid、open は残高あり（未払・一部支払）。いずれも確定した仕入のみ */
+            String paymentStatus,
+            /** 支払予定日（以前） */
+            LocalDate dueTo,
             String sort) {}
 
     private static String blank(String s) {

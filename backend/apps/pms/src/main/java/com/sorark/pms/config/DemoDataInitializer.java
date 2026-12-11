@@ -8,6 +8,7 @@ import com.sorark.pms.bill.SupplierBillService;
 import com.sorark.pms.bill.TaxRounding;
 import com.sorark.pms.company.CompanyDtos.CompanyBankAccountDto;
 import com.sorark.pms.company.CompanyDtos.CompanyRequest;
+import com.sorark.pms.company.CompanyDtos.PayerAccountDto;
 import com.sorark.pms.company.CompanyService;
 import com.sorark.pms.dept.Dept;
 import com.sorark.pms.dept.DeptRepository;
@@ -41,6 +42,9 @@ import com.sorark.pms.partner.PartnerDtos.ContactRequest;
 import com.sorark.pms.partner.PartnerDtos.PartnerRequest;
 import com.sorark.pms.partner.PartnerService;
 import com.sorark.pms.partner.PartnerStatus;
+import com.sorark.pms.partner.TransferFeeBearer;
+import com.sorark.pms.payable.SupplierPaymentDtos.SupplierPaymentBatchRequest;
+import com.sorark.pms.payable.SupplierPaymentService;
 import com.sorark.pms.payment.PaymentDtos.AllocationRequest;
 import com.sorark.pms.payment.PaymentDtos.PaymentRequest;
 import com.sorark.pms.payment.PaymentMethod;
@@ -335,6 +339,7 @@ public class DemoDataInitializer implements ApplicationRunner {
     private final PurchaseService purchases;
     private final PartnerContactRepository contacts;
     private final SupplierBillService bills;
+    private final SupplierPaymentService supplierPayments;
     private final String viewerPassword;
 
     public DemoDataInitializer(
@@ -355,6 +360,7 @@ public class DemoDataInitializer implements ApplicationRunner {
             PurchaseService purchases,
             PartnerContactRepository contacts,
             SupplierBillService bills,
+            SupplierPaymentService supplierPayments,
             @Value("${app.demo-data.viewer-password}") String viewerPassword) {
         this.depts = depts;
         this.positions = positions;
@@ -373,6 +379,7 @@ public class DemoDataInitializer implements ApplicationRunner {
         this.purchases = purchases;
         this.contacts = contacts;
         this.bills = bills;
+        this.supplierPayments = supplierPayments;
         this.viewerPassword = viewerPassword;
     }
 
@@ -438,7 +445,7 @@ public class DemoDataInitializer implements ApplicationRunner {
         var accounting = roles.save(new Role(
                 "accounting",
                 "経理担当",
-                "社員・取引先の振込口座の参照・変更、変更申請の承認、請求書の確定申請の承認・取消、入金・消込、仕入の確定、自社情報（財務経理部に権限ルールで付与）",
+                "社員・取引先の振込口座の参照・変更、変更申請の承認、請求書の確定申請の承認・取消、入金・消込、仕入の確定・支払・全銀データ、自社情報（財務経理部に権限ルールで付与）",
                 Set.of(
                         PmsPermissions.EMPLOYEE_VIEW,
                         PmsPermissions.EMPLOYEE_BANK,
@@ -449,6 +456,7 @@ public class DemoDataInitializer implements ApplicationRunner {
                         PmsPermissions.PAYMENT_EDIT,
                         PmsPermissions.COMPANY_EDIT,
                         PmsPermissions.PURCHASE_VIEW,
+                        PmsPermissions.PAYABLE_VIEW,
                         PmsPermissions.PAYABLE_EDIT)));
         var sysops = roles.save(new Role(
                 "sysops",
@@ -578,6 +586,7 @@ public class DemoDataInitializer implements ApplicationRunner {
                 31,
                 1,
                 31,
+                null,
                 employeeIds.get("E0003"),
                 PartnerStatus.ACTIVE,
                 "基幹システム保守の継続案件あり",
@@ -627,6 +636,7 @@ public class DemoDataInitializer implements ApplicationRunner {
                 31,
                 1,
                 31,
+                null,
                 employeeIds.get("E0004"),
                 PartnerStatus.ACTIVE,
                 "BP（山本さん、松本さん）の所属会社",
@@ -675,6 +685,7 @@ public class DemoDataInitializer implements ApplicationRunner {
                 20,
                 1,
                 10,
+                null,
                 employeeIds.get("E0003"),
                 PartnerStatus.ACTIVE,
                 null,
@@ -693,6 +704,7 @@ public class DemoDataInitializer implements ApplicationRunner {
                 null,
                 "大阪府大阪市北区梅田3-1-1",
                 "06-1111-2222",
+                null,
                 null,
                 null,
                 null,
@@ -721,6 +733,7 @@ public class DemoDataInitializer implements ApplicationRunner {
                 31,
                 2,
                 10,
+                TransferFeeBearer.THEIRS,
                 employeeIds.get("E0004"),
                 PartnerStatus.ACTIVE,
                 "BP（井上さん）の所属会社",
@@ -899,15 +912,17 @@ public class DemoDataInitializer implements ApplicationRunner {
                 List.of(purchaseLine("設計・開発一式", null, OrderUnit.LOT, "1800000", "1", null, null)),
                 "見積依頼中");
 
-        // 仕入：10 月分は確定（買掛金）、11 月分は事業部が登録した下書き
-        createBill(pg, "2026-10", "2026-10-31", "168", null, true);
+        // 仕入：10 月分は確定（買掛金）、11 月分は事業部が登録した下書き。
+        // 10 月分の PG は支払予定日（11/30）に振込済み、オペレーターは未払い（支払予定日を過ぎている）
+        var pgOctober = createBill(pg, "2026-10", "2026-10-31", "168", null, true);
         createBill(operator, "2026-10", "2026-10-31", null, "152", true);
+        supplierPayments.batch(new SupplierPaymentBatchRequest(LocalDate.of(2026, 11, 30), List.of(pgOctober)));
         createBill(pg, "2026-11", "2026-11-30", "185.5", null, false);
         createBill(operator, "2026-11", "2026-11-30", null, "160", false);
     }
 
     /** 発注から仕入を作成し、稼働時間（上下割）または数量（時間単位）を入れて保存、必要なら確定する */
-    private void createBill(
+    private UUID createBill(
             UUID purchaseOrderId, String month, String billDate, String workHours, String hours, boolean confirm) {
         var draft = bills.generate(new SupplierBillGenerateRequest(purchaseOrderId, month));
         var lines = draft.lines().stream()
@@ -937,6 +952,7 @@ public class DemoDataInitializer implements ApplicationRunner {
                         null,
                         draft.version()));
         if (confirm) bills.confirm(saved.id(), saved.version());
+        return saved.id();
     }
 
     /** 下書きで登録し、発注済みのものは承認したことにする（発注日は指定の日） */
@@ -1054,6 +1070,9 @@ public class DemoDataInitializer implements ApplicationRunner {
                 "東京都千代田区丸の内 1-1-1 丸の内ビル 10F",
                 "03-1234-5678",
                 List.of(new CompanyBankAccountDto("みずほ銀行", "丸の内支店", BankAccountType.ORDINARY, "1234567", "カ）ソラーク")),
+                // 振込元（全銀 総合振込データ）：みずほ銀行 丸の内中央支店
+                new PayerAccountDto("1234567890", "カ）ソラーク", "0001", "", "004", "", BankAccountType.ORDINARY, "1234567"),
+                new BigDecimal("660"),
                 null,
                 null,
                 null));

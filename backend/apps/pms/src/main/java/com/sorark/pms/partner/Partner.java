@@ -89,6 +89,11 @@ public class Partner extends AuditableEntity {
     /** 支払日（31 = 末日） */
     private Integer paymentDay;
 
+    /** 振込手数料の負担（支払時） */
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 10)
+    private TransferFeeBearer transferFeeBearer = TransferFeeBearer.OURS;
+
     /** 自社担当（社員） */
     private UUID ownerId;
 
@@ -126,6 +131,7 @@ public class Partner extends AuditableEntity {
         this.closingDay = r.closingDay();
         this.paymentMonth = r.paymentMonth();
         this.paymentDay = r.paymentDay();
+        this.transferFeeBearer = r.transferFeeBearer() == null ? TransferFeeBearer.OURS : r.transferFeeBearer();
         this.ownerId = r.ownerId();
         this.status = r.status();
         this.note = r.note();
@@ -217,6 +223,10 @@ public class Partner extends AuditableEntity {
 
     public UUID getOwnerId() {
         return ownerId;
+    }
+
+    public TransferFeeBearer getTransferFeeBearer() {
+        return transferFeeBearer;
     }
 
     public PartnerStatus getStatus() {

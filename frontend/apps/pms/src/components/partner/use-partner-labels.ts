@@ -5,6 +5,7 @@ import {
   PARTNER_STATUSES,
   PARTNER_TYPES,
   PAYMENT_MONTHS,
+  TRANSFER_FEE_BEARERS,
   type Partner,
   type PartnerStatus,
   type PartnerType,
@@ -33,6 +34,7 @@ const FIELD_KEYS = [
   'paymentMonth',
   'paymentDay',
   'paymentTerms',
+  'transferFeeBearer',
   'owner',
   'status',
   'note',
@@ -80,8 +82,14 @@ export function usePartnerLabels() {
         })
       : null
 
+  const feeBearerOptions: Option[] = TRANSFER_FEE_BEARERS.map((k) => ({
+    value: k,
+    label: t(`partner.feeBearers.${k}`),
+  }))
+
   return {
     f,
+    feeBearerOptions,
     statusMap,
     typeMap,
     typesOf,
