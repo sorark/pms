@@ -137,6 +137,11 @@ export const system = createSystemMocks({
       ],
     },
     {
+      code: 'profit',
+      label: { 'zh-CN': '月度粗利', ja: '月次粗利', en: 'Gross profit' },
+      permissions: [{ code: 'profit:view', label: view }],
+    },
+    {
       code: 'invoice',
       label: { 'zh-CN': '请求管理', ja: '請求管理', en: 'Invoices' },
       permissions: [
@@ -184,8 +189,8 @@ export const system = createSystemMocks({
     {
       code: 'dept_head',
       name: '部門長',
-      description: '部長以上（権限ルールで付与）',
-      permissions: ['employee:view', 'purchase:view', 'purchase:approve'],
+      description: '部長以上（発注の承認・月度粗利。権限ルールで付与）',
+      permissions: ['employee:view', 'purchase:view', 'purchase:approve', 'profit:view'],
     },
     {
       code: 'hr',
@@ -203,7 +208,7 @@ export const system = createSystemMocks({
       code: 'accounting',
       name: '経理担当',
       description:
-        '社員・取引先の振込口座の参照・変更、変更申請の承認、請求書の確定申請の承認・取消、入金・消込、仕入の確定、自社情報（財務経理部に権限ルールで付与）',
+        '社員・取引先の振込口座の参照・変更、変更申請の承認、請求書の確定申請の承認・取消、入金・消込、仕入の確定・支払・全銀データ、月度粗利、自社情報（財務経理部に権限ルールで付与）',
       permissions: [
         'employee:view',
         'employee:bank',
@@ -216,6 +221,7 @@ export const system = createSystemMocks({
         'purchase:view',
         'payable:view',
         'payable:edit',
+        'profit:view',
       ],
     },
     {
@@ -257,7 +263,7 @@ export const system = createSystemMocks({
       code: 'executive',
       name: '経営層',
       description: '取締役以上（権限ルールで付与）',
-      permissions: ['employee:view'],
+      permissions: ['employee:view', 'profit:view'],
     },
     {
       code: 'viewer',

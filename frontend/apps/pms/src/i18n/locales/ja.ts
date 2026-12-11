@@ -23,6 +23,7 @@ const ja = {
     invoices: '請求',
     payments: '入金',
     receivables: '売掛金',
+    profits: '月次粗利',
     company: '自社情報',
   },
   rules: {
@@ -667,6 +668,29 @@ const ja = {
       hint: '同じ支払日の振込の支払を選ぶと、総合振込データ（Shift_JIS）を作成します。ネットバンキングにアップロードしてください',
       done: '{{count}} 件の全銀データを作成しました',
     },
+  },
+  profit: {
+    title: '月次粗利',
+    description:
+      '{{from}}〜{{to}}：売上 = 確定した請求書の税抜金額、原価 = 確定した仕入の税抜金額（対象月で集計）',
+    export: 'CSV 出力',
+    from: '開始月',
+    to: '終了月',
+    groupBy: '集計単位',
+    groups: { dept: '部署別', order: '受注別' },
+    fields: {
+      sales: '売上',
+      cost: '原価',
+      profit: '粗利',
+      rate: '粗利率',
+      dept: '部署',
+      order: '受注',
+      month: '月',
+    },
+    none: { dept: '（部署なし）', order: '（受注なし）' },
+    total: '期間合計',
+    empty: 'この期間の売上・原価はありません',
+    trend: { title: '推移', description: '売上・原価（棒）と粗利（線）' },
   },
   invoice: {
     title: '請求管理',

@@ -262,6 +262,16 @@ export const MESSAGES = {
     ja: '選択した金融機関にこの支店はありません',
     en: 'This branch does not exist at the selected financial institution',
   },
+  profitRange: {
+    'zh-CN': '开始月不能晚于结束月',
+    ja: '開始月は終了月以前にしてください',
+    en: 'The start month must be on or before the end month',
+  },
+  profitRangeMax: {
+    'zh-CN': '期间最多 36 个月',
+    ja: '期間は最大 36 か月です',
+    en: 'The period can be at most 36 months',
+  },
   badRequest: { 'zh-CN': '请求参数不正确', ja: 'リクエストが正しくありません', en: 'Bad request' },
   partnerNotFound: {
     'zh-CN': '取引先不存在',

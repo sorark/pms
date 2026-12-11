@@ -430,8 +430,12 @@ public class DemoDataInitializer implements ApplicationRunner {
         var deptHead = roles.save(new Role(
                 "dept_head",
                 "部門長",
-                "部長以上（権限ルールで付与）",
-                Set.of(PmsPermissions.EMPLOYEE_VIEW, PmsPermissions.PURCHASE_VIEW, PmsPermissions.PURCHASE_APPROVE)));
+                "部長以上（発注の承認・月度粗利。権限ルールで付与）",
+                Set.of(
+                        PmsPermissions.EMPLOYEE_VIEW,
+                        PmsPermissions.PURCHASE_VIEW,
+                        PmsPermissions.PURCHASE_APPROVE,
+                        PmsPermissions.PROFIT_VIEW)));
         var hr = roles.save(new Role(
                 "hr",
                 "人事担当",
@@ -445,7 +449,7 @@ public class DemoDataInitializer implements ApplicationRunner {
         var accounting = roles.save(new Role(
                 "accounting",
                 "経理担当",
-                "社員・取引先の振込口座の参照・変更、変更申請の承認、請求書の確定申請の承認・取消、入金・消込、仕入の確定・支払・全銀データ、自社情報（財務経理部に権限ルールで付与）",
+                "社員・取引先の振込口座の参照・変更、変更申請の承認、請求書の確定申請の承認・取消、入金・消込、仕入の確定・支払・全銀データ、月度粗利、自社情報（財務経理部に権限ルールで付与）",
                 Set.of(
                         PmsPermissions.EMPLOYEE_VIEW,
                         PmsPermissions.EMPLOYEE_BANK,
@@ -457,7 +461,8 @@ public class DemoDataInitializer implements ApplicationRunner {
                         PmsPermissions.COMPANY_EDIT,
                         PmsPermissions.PURCHASE_VIEW,
                         PmsPermissions.PAYABLE_VIEW,
-                        PmsPermissions.PAYABLE_EDIT)));
+                        PmsPermissions.PAYABLE_EDIT,
+                        PmsPermissions.PROFIT_VIEW)));
         var sysops = roles.save(new Role(
                 "sysops",
                 "システム運用担当",
@@ -471,8 +476,11 @@ public class DemoDataInitializer implements ApplicationRunner {
                         SystemPermissions.JOB_VIEW,
                         SystemPermissions.JOB_EDIT,
                         SystemPermissions.APPROVAL_VIEW)));
-        var executive =
-                roles.save(new Role("executive", "経営層", "取締役以上（権限ルールで付与）", Set.of(PmsPermissions.EMPLOYEE_VIEW)));
+        var executive = roles.save(new Role(
+                "executive",
+                "経営層",
+                "取締役以上（権限ルールで付与）",
+                Set.of(PmsPermissions.EMPLOYEE_VIEW, PmsPermissions.PROFIT_VIEW)));
         var viewer = roles.save(new Role("viewer", "閲覧者", "社員を閲覧のみ（手動で付与）", Set.of(PmsPermissions.EMPLOYEE_VIEW)));
 
         rule(null, false, null, false, EnumSet.of(EmployeeType.REGULAR, EmployeeType.CONTRACT), staff, "全正社員・契約社員");

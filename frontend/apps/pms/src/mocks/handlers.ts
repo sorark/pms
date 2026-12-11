@@ -24,6 +24,7 @@ import { supplierPaymentHandlers } from '@/mocks/supplier-payment-handlers'
 import { deliveryHandlers } from '@/mocks/delivery-handlers'
 import { invoiceHandlers } from '@/mocks/invoice-handlers'
 import { paymentHandlers } from '@/mocks/payment-handlers'
+import { profitHandlers } from '@/mocks/profit-handlers'
 import { receivableHandlers } from '@/mocks/receivable-handlers'
 
 const API = '*/api'
@@ -327,6 +328,7 @@ export const handlers = [
   ...supplierPaymentHandlers,
   ...deliveryHandlers,
   ...receivableHandlers,
+  ...profitHandlers,
   ...invoiceHandlers,
   ...paymentHandlers,
 

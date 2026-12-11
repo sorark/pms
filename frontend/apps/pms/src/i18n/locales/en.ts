@@ -23,6 +23,7 @@ const en = {
     invoices: 'Invoices',
     payments: 'Payments',
     receivables: 'Receivables',
+    profits: 'Gross profit',
     company: 'Company info',
   },
   rules: {
@@ -691,6 +692,29 @@ const en = {
       hint: 'Select bank transfers with the same payment date to create a bulk transfer file (Shift_JIS) for internet banking',
       done: 'Created a Zengin file for {{count}} payments',
     },
+  },
+  profit: {
+    title: 'Monthly gross profit',
+    description:
+      '{{from}} to {{to}}: sales = issued invoices excluding tax, cost = confirmed supplier bills excluding tax (by billing month)',
+    export: 'Export CSV',
+    from: 'From',
+    to: 'To',
+    groupBy: 'Group by',
+    groups: { dept: 'By department', order: 'By sales order' },
+    fields: {
+      sales: 'Sales',
+      cost: 'Cost',
+      profit: 'Gross profit',
+      rate: 'Margin',
+      dept: 'Department',
+      order: 'Sales order',
+      month: 'Month',
+    },
+    none: { dept: '(No department)', order: '(No sales order)' },
+    total: 'Period total',
+    empty: 'No sales or cost in this period',
+    trend: { title: 'Trend', description: 'Sales and cost (bars) and gross profit (line)' },
   },
   invoice: {
     title: 'Invoices',
