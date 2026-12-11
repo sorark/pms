@@ -11,15 +11,13 @@ import com.sorark.pms.invoice.InvoiceDtos.TaxSummary;
 import com.sorark.pms.order.OrderUnit;
 import com.sorark.pms.pdf.PdfDocument;
 import com.sorark.pms.pdf.PdfFonts;
-import com.sorark.raku.core.money.Money;
+import com.sorark.pms.pdf.PdfTable;
+import com.sorark.pms.pdf.PdfTable.Cell;
 import java.math.BigDecimal;
 import java.text.NumberFormat;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
-import java.util.ArrayList;
 import java.util.Currency;
-import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import org.springframework.stereotype.Component;
 
@@ -31,12 +29,10 @@ import org.springframework.stereotype.Component;
 class InvoicePdfRenderer {
 
     private static final float MARGIN = 15 * MM;
-    private static final float BASE = 10f;
-    private static final float SMALL = 8f;
-    private static final float PAD = 1.6f * MM;
-    private static final float HEAD_GRAY = 0.93f;
+    private static final float BASE = PdfTable.BASE;
+    private static final float SMALL = PdfTable.SMALL;
     /** 日付の表記（2026年10月31日）。メール本文でも使う */
-    static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("yyyy年M月d日");
+    static final DateTimeFormatter DATE = PdfTable.DATE;
 
     private static final Map<OrderUnit, String> UNITS =
             Map.of(OrderUnit.MONTH, "人月", OrderUnit.HOUR, "時間", OrderUnit.LOT, "式");
@@ -62,12 +58,7 @@ class InvoicePdfRenderer {
 
     /** 金額の表記（￥1,622,500。小数位は通貨による）。メール本文でも使う */
     static NumberFormat moneyFormat(Currency currency) {
-        var f = NumberFormat.getCurrencyInstance(Locale.JAPAN);
-        f.setCurrency(currency);
-        var digits = Money.digits(currency);
-        f.setMinimumFractionDigits(digits);
-        f.setMaximumFractionDigits(digits);
-        return f;
+        return PdfTable.moneyFormat(currency);
     }
 
     /** PDF のファイル名：請求書_S2026-0001_株式会社〇〇.pdf（下書きは件名） */
@@ -84,12 +75,14 @@ class InvoicePdfRenderer {
         private final InvoiceResponse i;
         private final CompanyResponse company;
         private final NumberFormat money;
+        private final PdfTable table;
 
         Page(PdfDocument pdf, InvoiceResponse invoice, CompanyResponse company) {
             this.pdf = pdf;
             this.i = invoice;
             this.company = company;
             this.money = moneyFormat(invoice.currency());
+            this.table = new PdfTable(pdf);
         }
 
         void draw(boolean draft) {
@@ -106,10 +99,7 @@ class InvoicePdfRenderer {
         // ------------------------------------------------------------ 上部
 
         private void banner(String text) {
-            var h = BASE + 2 * PAD;
-            pdf.box(pdf.left(), pdf.y() - h, pdf.width(), h, 0.8f);
-            pdf.textCenter(text, pdf.left() + pdf.width() / 2, pdf.y() - PAD - BASE * 0.85f, true, BASE);
-            pdf.down(h + 4 * MM);
+            table.banner(text);
         }
 
         private void title() {
@@ -293,113 +283,36 @@ class InvoicePdfRenderer {
         }
 
         private void note() {
-            if (i.note() == null || i.note().isBlank()) return;
-            var lines = pdf.wrap(i.note(), false, BASE, pdf.width());
-            pdf.ensure(BASE * 1.6f + BASE * 1.5f * Math.min(lines.size(), 3));
-            pdf.text("備考", pdf.left(), pdf.y() - BASE, true, BASE);
-            pdf.down(BASE * 1.6f);
-            for (var line : lines) {
-                pdf.ensure(BASE * 1.5f);
-                pdf.text(line, pdf.left(), pdf.y() - BASE, false, BASE);
-                pdf.down(BASE * 1.5f);
-            }
+            table.paragraph("備考", i.note());
         }
 
-        // ------------------------------------------------------------ 表
-
-        private record Cell(String text, String sub, boolean alignRight, boolean bold, boolean head) {
-            static Cell left(String text, String sub) {
-                return new Cell(text, sub, false, false, false);
-            }
-
-            static Cell right(String text) {
-                return new Cell(text, null, true, false, false);
-            }
-
-            static Cell rightBold(String text) {
-                return new Cell(text, null, true, true, false);
-            }
-
-            static Cell head(String text) {
-                return new Cell(text, null, false, false, true);
-            }
-        }
+        // ------------------------------------------------------------ 表（共通）
 
         private static float rowHeight(int textLines) {
-            return textLines * BASE * 1.4f + 2 * PAD;
+            return PdfTable.rowHeight(textLines);
         }
 
         private void headerRow(String[] labels, float[] cols) {
-            headerRow(labels, cols, pdf.left(), pdf.width());
+            table.headerRow(labels, cols);
         }
 
         private void headerRow(String[] labels, float[] cols, float x0, float width) {
-            var cells = new Cell[labels.length];
-            for (int n = 0; n < labels.length; n++) cells[n] = new Cell(labels[n], null, false, false, true);
-            row(cells, cols, x0, width, true);
+            table.headerRow(labels, cols, x0, width);
         }
 
         private void row(Cell[] cells, float[] cols) {
-            row(cells, cols, pdf.left(), pdf.width());
+            table.row(cells, cols);
         }
 
         private void row(Cell[] cells, float[] cols, float x0, float width) {
-            row(cells, cols, x0, width, false);
+            table.row(cells, cols, x0, width);
         }
 
-        /** 1 行：セルごとに折り返し、最も高いセルに揃える。ページに収まらなければ改ページ（見出しは onNewPage で再描画） */
-        private void row(Cell[] cells, float[] cols, float x0, float width, boolean centered) {
-            var wrapped = new ArrayList<List<String>>();
-            var subs = new ArrayList<List<String>>();
-            var height = 0f;
-            for (int n = 0; n < cells.length; n++) {
-                var inner = width * cols[n] - 2 * PAD;
-                var c = cells[n];
-                var main = pdf.wrap(c.text(), c.bold(), BASE, inner);
-                if (main.isEmpty()) main = List.of("");
-                var sub = c.sub() == null || c.sub().isBlank()
-                        ? List.<String>of()
-                        : pdf.wrap(c.sub(), false, SMALL, inner);
-                wrapped.add(main);
-                subs.add(sub);
-                height = Math.max(height, main.size() * BASE * 1.4f + sub.size() * SMALL * 1.4f + 2 * PAD);
-            }
-            pdf.ensure(height);
-            var top = pdf.y();
-            var x = x0;
-            for (int n = 0; n < cells.length; n++) {
-                var w = width * cols[n];
-                var c = cells[n];
-                if (c.head()) pdf.fill(x, top - height, w, height, HEAD_GRAY);
-                var y = top - PAD;
-                for (var line : wrapped.get(n)) {
-                    y -= BASE * 1.4f;
-                    var baseline = y + BASE * 0.3f;
-                    if (centered) pdf.textCenter(line, x + w / 2, baseline, c.bold(), BASE);
-                    else if (c.alignRight()) pdf.textRight(line, x + w - PAD, baseline, c.bold(), BASE);
-                    else pdf.text(line, x + PAD, baseline, c.bold(), BASE);
-                }
-                for (var line : subs.get(n)) {
-                    y -= SMALL * 1.4f;
-                    pdf.text(line, x + PAD, y + SMALL * 0.3f, false, SMALL);
-                }
-                pdf.box(x, top - height, w, height, 0.5f);
-                x += w;
-            }
-            pdf.down(height);
+        private float textLines(String s, float x, float top, float w, float size, boolean bold) {
+            return table.textLines(s, x, top, w, size, bold);
         }
 
         // ------------------------------------------------------------ 書式
-
-        /** 折り返して描き、次の行の上端を返す */
-        private float textLines(String s, float x, float top, float w, float size, boolean bold) {
-            var y = top;
-            for (var line : pdf.wrap(s, bold, size, w)) {
-                y -= size * 1.5f;
-                pdf.text(line, x, y + size * 0.3f, bold, size);
-            }
-            return y;
-        }
 
         private String amount(BigDecimal v) {
             return v == null ? "" : money.format(v);

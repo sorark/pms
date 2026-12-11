@@ -4,12 +4,15 @@ import com.sorark.pms.order.ContractType;
 import com.sorark.pms.order.OrderDtos.CodeName;
 import com.sorark.pms.order.OrderUnit;
 import com.sorark.pms.order.Settlement;
+import com.sorark.raku.system.approval.ApprovalStatus;
 import com.sorark.raku.system.file.FileDtos.FileResponse;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Digits;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
@@ -61,6 +64,9 @@ public final class PurchaseDtos {
             String number,
             UUID partnerId,
             @Schema(nullable = true) CodeName partner,
+            /** 注文書の宛先（先方担当者） */
+            @Schema(nullable = true) UUID contactId,
+            @Schema(nullable = true) String contactName,
             @Schema(nullable = true) UUID salesOrderId,
             /** 対応する受注（code は受注番号、name は件名） */
             @Schema(nullable = true) CodeName salesOrder,
@@ -80,6 +86,19 @@ public final class PurchaseDtos {
             List<PurchaseLineResponse> lines,
             /** 添付（参照できるファイルのみ） */
             List<FileResponse> files,
+            /** 支払条件：締日・支払月（0 当月 / 1 翌月 …）・支払日（31 は月末） */
+            @Schema(nullable = true) Integer closingDay,
+            @Schema(nullable = true) Integer paymentMonth,
+            @Schema(nullable = true) Integer paymentDay,
+            /** 支払条件の警告（下請法・フリーランス法の 60 日）。問題なければ null */
+            @Schema(nullable = true) PaymentTermsWarning paymentWarning,
+            /** 進行中の承認申請（申請中・差し戻し） */
+            @Schema(nullable = true) PurchaseApproval approval,
+            /** 承認されて発注済みになった時刻・申請者 */
+            @Schema(nullable = true) Instant orderedAt,
+            @Schema(nullable = true) String orderedByName,
+            /** 最後の送付日（発注済み以降） */
+            @Schema(nullable = true) LocalDate deliveredOn,
             @Schema(nullable = true) String note,
             long version,
             Instant createdAt,
@@ -190,6 +209,8 @@ public final class PurchaseDtos {
      */
     public record PurchaseRequest(
             @NotNull(message = "{validation.required}") UUID partnerId,
+            /** 注文書の宛先（発注先の先方担当者） */
+            @Schema(nullable = true) UUID contactId,
             /** 対応する受注（なければ空） */
             @Schema(nullable = true) UUID salesOrderId,
 
@@ -197,8 +218,8 @@ public final class PurchaseDtos {
             String title,
 
             @NotNull(message = "{validation.required}") ContractType contractType,
+            /** 新建は下書きのみ。発注済みにするのは承認（下書き → 申請 → 承認） */
             @NotNull(message = "{validation.required}") PurchaseStatus status,
-            @Schema(nullable = true) LocalDate orderDate,
             @NotNull(message = "{validation.required}") LocalDate startDate,
             @NotNull(message = "{validation.required}") LocalDate endDate,
             @NotNull(message = "{validation.required}") UUID deptId,
@@ -214,6 +235,22 @@ public final class PurchaseDtos {
             @Schema(nullable = true) @Size(max = 20, message = "{validation.size}")
             List<@NotNull UUID> files,
 
+            /** 支払条件（三つとも入力か三つとも空。新建で空のときは発注先の設定） */
+            @Schema(nullable = true)
+            @Min(value = 1, message = "{validation.range}")
+            @Max(value = 31, message = "{validation.range}")
+            Integer closingDay,
+
+            @Schema(nullable = true)
+            @Min(value = 0, message = "{validation.range}")
+            @Max(value = 3, message = "{validation.range}")
+            Integer paymentMonth,
+
+            @Schema(nullable = true)
+            @Min(value = 1, message = "{validation.range}")
+            @Max(value = 31, message = "{validation.range}")
+            Integer paymentDay,
+
             @Schema(nullable = true) @Size(max = 1000, message = "{validation.size}")
             String note,
 
@@ -223,11 +260,11 @@ public final class PurchaseDtos {
         PurchaseRequest normalized() {
             return new PurchaseRequest(
                     partnerId,
+                    contactId,
                     salesOrderId,
                     title.trim(),
                     contractType,
                     status,
-                    orderDate,
                     startDate,
                     endDate,
                     deptId,
@@ -235,10 +272,27 @@ public final class PurchaseDtos {
                     currency,
                     lines.stream().map(PurchaseLineRequest::normalized).toList(),
                     files == null ? List.of() : files.stream().distinct().toList(),
+                    closingDay,
+                    paymentMonth,
+                    paymentDay,
                     blank(note),
                     version);
         }
     }
+
+    /** 進行中の承認申請 */
+    public record PurchaseApproval(UUID id, ApprovalStatus status) {}
+
+    /** 発注の承認申請：発注と読み取り時の版本号 */
+    public record PurchaseSubmitRequest(
+            @NotNull(message = "{validation.required}") Long version) {}
+
+    /** 差し戻し後の再申請：申請の版本号（発注は修正後の最新の内容で申請する） */
+    public record PurchaseResubmitRequest(
+            @NotNull(message = "{validation.required}") Long version) {}
+
+    /** 承認申請の内容：承認時に申請時の版本号から変わっていたら発注済みにしない */
+    public record PurchasePayload(UUID purchaseId, long purchaseVersion) {}
 
     /**
      * 列表查询参数。

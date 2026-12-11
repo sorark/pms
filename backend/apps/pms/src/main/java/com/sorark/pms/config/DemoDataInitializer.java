@@ -30,6 +30,8 @@ import com.sorark.pms.order.OrderUnit;
 import com.sorark.pms.order.Settlement;
 import com.sorark.pms.partner.PartnerBankAccount;
 import com.sorark.pms.partner.PartnerBankAccountRepository;
+import com.sorark.pms.partner.PartnerContact;
+import com.sorark.pms.partner.PartnerContactRepository;
 import com.sorark.pms.partner.PartnerDtos.ContactRequest;
 import com.sorark.pms.partner.PartnerDtos.PartnerRequest;
 import com.sorark.pms.partner.PartnerService;
@@ -326,6 +328,7 @@ public class DemoDataInitializer implements ApplicationRunner {
     private final CompanyService company;
     private final PaymentService payments;
     private final PurchaseService purchases;
+    private final PartnerContactRepository contacts;
     private final String viewerPassword;
 
     public DemoDataInitializer(
@@ -344,6 +347,7 @@ public class DemoDataInitializer implements ApplicationRunner {
             CompanyService company,
             PaymentService payments,
             PurchaseService purchases,
+            PartnerContactRepository contacts,
             @Value("${app.demo-data.viewer-password}") String viewerPassword) {
         this.depts = depts;
         this.positions = positions;
@@ -360,6 +364,7 @@ public class DemoDataInitializer implements ApplicationRunner {
         this.company = company;
         this.payments = payments;
         this.purchases = purchases;
+        this.contacts = contacts;
         this.viewerPassword = viewerPassword;
     }
 
@@ -831,7 +836,7 @@ public class DemoDataInitializer implements ApplicationRunner {
             OrderResponse dispatch) {
         var tech = partnerIds.get("株式会社テックパートナーズ");
         var works = partnerIds.get("有限会社システムワークス");
-        purchases.create(purchase(
+        createPurchase(
                 tech,
                 first.id(),
                 "基幹システム保守・開発支援（PG 要員）",
@@ -850,8 +855,8 @@ public class DemoDataInitializer implements ApplicationRunner {
                         "12",
                         range("3700", "4300"),
                         first.lines().get(1).id())),
-                "注文請書受領済み"));
-        purchases.create(purchase(
+                "注文請書受領済み");
+        createPurchase(
                 tech,
                 dispatch.id(),
                 "データ入力支援（オペレーター）",
@@ -870,8 +875,8 @@ public class DemoDataInitializer implements ApplicationRunner {
                         "960",
                         null,
                         dispatch.lines().getFirst().id())),
-                null));
-        purchases.create(purchase(
+                null);
+        createPurchase(
                 works,
                 null,
                 "社内ナレッジ検索ツールの開発",
@@ -883,10 +888,11 @@ public class DemoDataInitializer implements ApplicationRunner {
                 dept.get("AI"),
                 employeeIds.get("E0009"),
                 List.of(purchaseLine("設計・開発一式", null, OrderUnit.LOT, "1800000", "1", null, null)),
-                "見積依頼中"));
+                "見積依頼中");
     }
 
-    private static PurchaseRequest purchase(
+    /** 下書きで登録し、発注済みのものは承認したことにする（発注日は指定の日） */
+    private void createPurchase(
             UUID partnerId,
             UUID salesOrderId,
             String title,
@@ -899,19 +905,66 @@ public class DemoDataInitializer implements ApplicationRunner {
             UUID ownerId,
             List<PurchaseLineRequest> lines,
             String note) {
+        var r = purchase(
+                partnerId, salesOrderId, title, contractType, status, start, end, deptId, ownerId, lines, note);
+        // 注文書の宛先は発注先の主担当
+        var contactId = contacts.findAllByPartnerId(r.partnerId()).stream()
+                .filter(PartnerContact::isPrimary)
+                .map(PartnerContact::getId)
+                .findFirst()
+                .orElse(null);
+        var draft = new PurchaseRequest(
+                r.partnerId(),
+                contactId,
+                r.salesOrderId(),
+                r.title(),
+                r.contractType(),
+                PurchaseStatus.DRAFT,
+                r.startDate(),
+                r.endDate(),
+                r.deptId(),
+                r.ownerId(),
+                r.currency(),
+                r.lines(),
+                r.files(),
+                r.closingDay(),
+                r.paymentMonth(),
+                r.paymentDay(),
+                r.note(),
+                r.version());
+        var created = purchases.create(draft);
+        if (r.status() != PurchaseStatus.DRAFT)
+            purchases.approveDirectly(created.id(), LocalDate.parse(orderDate), null);
+    }
+
+    private static PurchaseRequest purchase(
+            UUID partnerId,
+            UUID salesOrderId,
+            String title,
+            ContractType contractType,
+            PurchaseStatus status,
+            String start,
+            String end,
+            UUID deptId,
+            UUID ownerId,
+            List<PurchaseLineRequest> lines,
+            String note) {
         return new PurchaseRequest(
                 partnerId,
+                null,
                 salesOrderId,
                 title,
                 contractType,
                 status,
-                orderDate == null ? null : LocalDate.parse(orderDate),
                 LocalDate.parse(start),
                 LocalDate.parse(end),
                 deptId,
                 ownerId,
                 null,
                 lines,
+                null,
+                null,
+                null,
                 null,
                 note,
                 null);

@@ -1,6 +1,7 @@
 package com.sorark.pms.purchase;
 
 import com.sorark.pms.order.ContractType;
+import com.sorark.raku.system.audit.AuditIgnore;
 import com.sorark.raku.system.audit.AuditableEntity;
 import com.sorark.raku.system.audit.Audited;
 import jakarta.persistence.CollectionTable;
@@ -17,6 +18,7 @@ import jakarta.persistence.OrderColumn;
 import jakarta.persistence.Table;
 import jakarta.persistence.Version;
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Currency;
@@ -36,6 +38,7 @@ public class PurchaseOrder extends AuditableEntity {
     /** 発注の内容（明細・添付以外）。Service で検査・計算した値 */
     public record Header(
             UUID partnerId,
+            UUID contactId,
             UUID salesOrderId,
             String title,
             ContractType contractType,
@@ -47,7 +50,33 @@ public class PurchaseOrder extends AuditableEntity {
             UUID ownerId,
             Currency currency,
             BigDecimal amount,
-            String note) {}
+            Integer closingDay,
+            Integer paymentMonth,
+            Integer paymentDay,
+            String note) {
+
+        /** 注文書に載る内容（発注先・件名・期間・通貨・金額・支払条件）。部署・担当者・状態・備考は含まない */
+        Header essential() {
+            return new Header(
+                    partnerId,
+                    contactId,
+                    salesOrderId,
+                    title,
+                    contractType,
+                    null,
+                    null,
+                    startDate,
+                    endDate,
+                    null,
+                    null,
+                    currency,
+                    amount == null ? null : amount.stripTrailingZeros(),
+                    closingDay,
+                    paymentMonth,
+                    paymentDay,
+                    null);
+        }
+    }
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
@@ -61,6 +90,8 @@ public class PurchaseOrder extends AuditableEntity {
 
     @Column(nullable = false)
     private UUID partnerId;
+
+    private UUID contactId;
 
     private UUID salesOrderId;
 
@@ -95,8 +126,25 @@ public class PurchaseOrder extends AuditableEntity {
     @Column(nullable = false, precision = 15, scale = 2)
     private BigDecimal amount;
 
+    private Integer closingDay;
+
+    private Integer paymentMonth;
+
+    private Integer paymentDay;
+
     @Column(length = 1000)
     private String note;
+
+    /** 承認されて発注済みになった時刻と申請者（注文書の発行者） */
+    @AuditIgnore
+    private Instant orderedAt;
+
+    @AuditIgnore
+    private UUID orderedBy;
+
+    /** 承認時に作った注文書 PDF（送付した原本） */
+    @AuditIgnore
+    private UUID pdfFileId;
 
     @ElementCollection
     @CollectionTable(name = "purchase_order_line", joinColumns = @JoinColumn(name = "order_id"))
@@ -120,6 +168,7 @@ public class PurchaseOrder extends AuditableEntity {
 
     public void update(Header h, List<PurchaseOrderLine> lines, List<UUID> fileIds) {
         this.partnerId = h.partnerId();
+        this.contactId = h.contactId();
         this.salesOrderId = h.salesOrderId();
         this.title = h.title();
         this.contractType = h.contractType();
@@ -132,6 +181,9 @@ public class PurchaseOrder extends AuditableEntity {
         this.currency = h.currency();
         // 小数位の違い（1000 と 1000.00）だけでは変更にしない
         if (this.amount == null || this.amount.compareTo(h.amount()) != 0) this.amount = h.amount();
+        this.closingDay = h.closingDay();
+        this.paymentMonth = h.paymentMonth();
+        this.paymentDay = h.paymentDay();
         this.note = h.note();
         // 変わらない集合は置き換えない（変更なしの保存で修改历史・更新信息を増やさない）
         if (!this.lines.equals(lines)) {
@@ -142,6 +194,68 @@ public class PurchaseOrder extends AuditableEntity {
             this.fileIds.clear();
             this.fileIds.addAll(fileIds);
         }
+    }
+
+    /** 現在の内容（明細・添付以外） */
+    public Header header() {
+        return new Header(
+                partnerId,
+                contactId,
+                salesOrderId,
+                title,
+                contractType,
+                status,
+                orderDate,
+                startDate,
+                endDate,
+                deptId,
+                ownerId,
+                currency,
+                amount,
+                closingDay,
+                paymentMonth,
+                paymentDay,
+                note);
+    }
+
+    /** 承認：発注済みにし、発注日（承認日）と申請者を記録する */
+    void approve(LocalDate on, Instant at, UUID applicant) {
+        this.status = PurchaseStatus.ORDERED;
+        this.orderDate = on;
+        this.orderedAt = at;
+        this.orderedBy = applicant;
+    }
+
+    void attachPdf(UUID fileId) {
+        this.pdfFileId = fileId;
+    }
+
+    public UUID getContactId() {
+        return contactId;
+    }
+
+    public Integer getClosingDay() {
+        return closingDay;
+    }
+
+    public Integer getPaymentMonth() {
+        return paymentMonth;
+    }
+
+    public Integer getPaymentDay() {
+        return paymentDay;
+    }
+
+    public Instant getOrderedAt() {
+        return orderedAt;
+    }
+
+    public UUID getOrderedBy() {
+        return orderedBy;
+    }
+
+    public UUID getPdfFileId() {
+        return pdfFileId;
     }
 
     public UUID getId() {

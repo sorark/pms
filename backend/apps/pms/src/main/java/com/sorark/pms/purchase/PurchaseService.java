@@ -1,6 +1,7 @@
 package com.sorark.pms.purchase;
 
 import com.sorark.pms.ai.AiConditionFilter;
+import com.sorark.pms.company.CompanyService;
 import com.sorark.pms.dept.DeptRepository;
 import com.sorark.pms.employee.Employee;
 import com.sorark.pms.employee.EmployeeRepository;
@@ -12,11 +13,15 @@ import com.sorark.pms.order.SalesOrderLine;
 import com.sorark.pms.order.SalesOrderRepository;
 import com.sorark.pms.order.Settlement;
 import com.sorark.pms.partner.Partner;
+import com.sorark.pms.partner.PartnerContact;
+import com.sorark.pms.partner.PartnerContactRepository;
 import com.sorark.pms.partner.PartnerRepository;
 import com.sorark.pms.purchase.PurchaseDtos.MarginLine;
 import com.sorark.pms.purchase.PurchaseDtos.MarginResponse;
+import com.sorark.pms.purchase.PurchaseDtos.PurchaseApproval;
 import com.sorark.pms.purchase.PurchaseDtos.PurchaseLineRequest;
 import com.sorark.pms.purchase.PurchaseDtos.PurchaseLineResponse;
+import com.sorark.pms.purchase.PurchaseDtos.PurchasePayload;
 import com.sorark.pms.purchase.PurchaseDtos.PurchaseQuery;
 import com.sorark.pms.purchase.PurchaseDtos.PurchaseRequest;
 import com.sorark.pms.purchase.PurchaseDtos.PurchaseResponse;
@@ -28,6 +33,9 @@ import com.sorark.raku.core.error.OptimisticLock;
 import com.sorark.raku.core.money.Currencies;
 import com.sorark.raku.core.money.Money;
 import com.sorark.raku.system.RakuSystemProperties;
+import com.sorark.raku.system.approval.ApprovalDtos.ApprovalResponse;
+import com.sorark.raku.system.approval.ApprovalService;
+import com.sorark.raku.system.approval.ApprovalStatus;
 import com.sorark.raku.system.file.FileDtos.FileResponse;
 import com.sorark.raku.system.file.FileService;
 import com.sorark.raku.system.user.UserNames;
@@ -49,6 +57,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -57,7 +66,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * 発注（第 1 阶段：承認なし）。番号は登録日の年ごとの連番、金額（税抜）は明細の単価 × 数量を通貨の小数位で切り捨てて合計する。
+ * 発注。下書きを登録し、承認（purchase:approve）されると発注済みになって注文書 PDF を保存する。
+ * 発注済み・完了の発注で注文書に載る内容（発注先・件名・期間・金額・明細・支払条件など）を変えると下書きに戻り、再承認が必要。
+ *
+ * <p>番号は登録日の年ごとの連番、金額（税抜）は明細の単価 × 数量を通貨の小数位で切り捨てて合計する。
  *
  * <p>参照先（発注先・受注・部署・社員・ファイル・受注明細）は、新しく指定した値だけ検査する（後から取引停止・退職になっても他の項目は保存できるように）。
  * 粗利は受注明細との対応から計算する（受注単価 − 発注単価、受注金額 − 発注金額）。
@@ -69,8 +81,8 @@ public class PurchaseService {
     private static final Set<String> SORTABLE =
             Set.of("number", "orderDate", "startDate", "endDate", "amount", "createdAt", "updatedAt");
 
-    /** 発注日が必須の状態 */
-    private static final Set<PurchaseStatus> ORDERED = Set.of(PurchaseStatus.ORDERED, PurchaseStatus.COMPLETED);
+    /** 承認済み（発注済み・完了）の状態 */
+    private static final Set<PurchaseStatus> APPROVED = Set.of(PurchaseStatus.ORDERED, PurchaseStatus.COMPLETED);
 
     /** 明細金額の端数処理（業務規則：切り捨て、受注と同じ） */
     private static final RoundingMode LINE_ROUNDING = RoundingMode.DOWN;
@@ -92,7 +104,13 @@ public class PurchaseService {
     private final RakuSystemProperties system;
     private final Clock clock;
     private final AiConditionFilter aiConditions;
+    private final PartnerContactRepository contacts;
+    private final PurchaseDeliveryRepository deliveries;
+    private final PurchasePdfRenderer pdfRenderer;
+    private final CompanyService company;
+    private final ApprovalService approvals;
 
+    /** ApprovalService は承認申請の handler（→ PurchaseService）を持つので、循環しないよう遅延取得する */
     public PurchaseService(
             PurchaseOrderRepository repository,
             SalesOrderRepository salesOrders,
@@ -105,7 +123,12 @@ public class PurchaseService {
             JdbcClient jdbc,
             RakuSystemProperties system,
             Clock clock,
-            AiConditionFilter aiConditions) {
+            AiConditionFilter aiConditions,
+            PartnerContactRepository contacts,
+            PurchaseDeliveryRepository deliveries,
+            PurchasePdfRenderer pdfRenderer,
+            CompanyService company,
+            @Lazy ApprovalService approvals) {
         this.repository = repository;
         this.salesOrders = salesOrders;
         this.partners = partners;
@@ -118,6 +141,11 @@ public class PurchaseService {
         this.system = system;
         this.clock = clock;
         this.aiConditions = aiConditions;
+        this.contacts = contacts;
+        this.deliveries = deliveries;
+        this.pdfRenderer = pdfRenderer;
+        this.company = company;
+        this.approvals = approvals;
     }
 
     public PageResult<PurchaseResponse> list(PurchaseQuery q) {
@@ -134,24 +162,51 @@ public class PurchaseService {
 
     @Transactional
     public PurchaseResponse create(PurchaseRequest request) {
-        var r = request.normalized();
+        var r = withPartnerTerms(request.normalized());
+        // 発注済みにするのは承認（下書き → 申請 → 承認）
+        if (r.status() != PurchaseStatus.DRAFT)
+            throw ApiException.badRequest("error.purchaseNeedsApproval").withField("status");
         var currency = currencies.resolve(r.currency());
         validate(r, currency, null);
         var lines = lines(r, currency, List.of());
-        var order = repository.save(new PurchaseOrder(nextNumber(), header(r, currency, lines), lines, r.files()));
+        var order = repository.save(
+                new PurchaseOrder(nextNumber(), header(r, currency, lines, r.status(), null), lines, r.files()));
         repository.flush();
         return responses(List.of(order)).apply(order);
     }
 
+    /**
+     * 更新。取消した発注・承認中の発注は変更できない。下書きは下書きか取消にだけでき、発注済み・完了で注文書に載る内容を変えると下書きに戻る
+     * （備考・添付・部署・担当者・状態（発注済み ⇄ 完了・取消）の変更は承認不要）。
+     */
     @Transactional
     public PurchaseResponse update(UUID id, PurchaseRequest request) {
         var r = request.normalized();
         var order = find(id);
         OptimisticLock.check(r.version(), order.getVersion());
+        if (order.getStatus() == PurchaseStatus.CANCELLED) throw ApiException.conflict("error.purchaseCancelled");
+        var approval = activeApproval(id);
+        if (approval != null && approval.status() == ApprovalStatus.PENDING)
+            throw ApiException.conflict("error.purchaseInApproval");
         var currency = currencies.resolve(r.currency());
         validate(r, currency, order);
         var lines = lines(r, currency, order.getLines());
-        order.update(header(r, currency, lines), lines, r.files());
+
+        var status = r.status();
+        var orderDate = order.getOrderDate();
+        if (order.getStatus() == PurchaseStatus.DRAFT) {
+            if (status != PurchaseStatus.DRAFT && status != PurchaseStatus.CANCELLED)
+                throw ApiException.badRequest("error.purchaseNeedsApproval").withField("status");
+        } else if (status != PurchaseStatus.CANCELLED) {
+            var next = header(r, currency, lines, status, orderDate);
+            var changed = !next.essential().equals(order.header().essential())
+                    || !content(lines).equals(content(order.getLines()));
+            if (changed || status == PurchaseStatus.DRAFT) {
+                status = PurchaseStatus.DRAFT;
+                orderDate = null;
+            }
+        }
+        order.update(header(r, currency, lines, status, orderDate), lines, r.files());
         repository.flush(); // 让返回的 version 是更新后的值
         return responses(List.of(order)).apply(order);
     }
@@ -160,7 +215,193 @@ public class PurchaseService {
     public void delete(UUID id, long version) {
         var order = find(id);
         OptimisticLock.check(version, order.getVersion());
+        // 進行中の承認申請があれば、取下げてから削除する
+        if (activeApproval(id) != null) throw ApiException.conflict("error.purchaseInApproval");
         repository.delete(order);
+    }
+
+    /** 注文書に載る明細の内容（明細 ID は含まない） */
+    private static List<PurchaseOrderLine> content(List<PurchaseOrderLine> lines) {
+        return lines.stream()
+                .map(l -> new PurchaseOrderLine(
+                        null,
+                        l.item(),
+                        l.employeeId(),
+                        l.unit(),
+                        l.unitPrice(),
+                        l.quantity(),
+                        l.amount(),
+                        l.startDate(),
+                        l.endDate(),
+                        l.settlement(),
+                        l.lowerHours(),
+                        l.upperHours(),
+                        l.excessRate(),
+                        l.deductionRate(),
+                        l.salesLineId(),
+                        l.note()))
+                .toList();
+    }
+
+    /** 新建で支払条件が空のときは発注先の設定を使う */
+    private PurchaseRequest withPartnerTerms(PurchaseRequest r) {
+        if (r.closingDay() != null || r.paymentMonth() != null || r.paymentDay() != null) return r;
+        var partner = partners.findById(r.partnerId()).orElse(null);
+        if (partner == null) return r; // validate で 400
+        return new PurchaseRequest(
+                r.partnerId(),
+                r.contactId(),
+                r.salesOrderId(),
+                r.title(),
+                r.contractType(),
+                r.status(),
+                r.startDate(),
+                r.endDate(),
+                r.deptId(),
+                r.ownerId(),
+                r.currency(),
+                r.lines(),
+                r.files(),
+                partner.getClosingDay(),
+                partner.getPaymentMonth(),
+                partner.getPaymentDay(),
+                r.note(),
+                r.version());
+    }
+
+    // ---------------------------------------------------------------- 承認
+
+    /** 承認申請（発注済みにするのは purchase:approve を持つ人の承認） */
+    @Transactional
+    public ApprovalResponse submit(UUID id, long version) {
+        find(id);
+        return approvals.submit(PurchaseOrderApproval.TYPE, new PurchasePayload(id, version));
+    }
+
+    /** 差し戻し後の再申請：修正後の最新の発注で申請し直す */
+    @Transactional
+    public ApprovalResponse resubmit(UUID approvalId, long version) {
+        var current = approvals.payload(approvalId, PurchasePayload.class);
+        var order = find(current.purchaseId());
+        return approvals.resubmit(approvalId, version, new PurchasePayload(order.getId(), order.getVersion()));
+    }
+
+    /** 申請・再申請時の検査：申請時の版本号で、下書き、発注先が協力会社であること */
+    void checkSubmittable(PurchasePayload p) {
+        var order = find(p.purchaseId());
+        OptimisticLock.check(p.purchaseVersion(), order.getVersion());
+        if (order.getStatus() != PurchaseStatus.DRAFT) throw ApiException.conflict("error.purchaseNotDraft");
+        var partner = partners.findById(order.getPartnerId()).orElse(null);
+        if (partner == null || !partner.isSupplier()) throw ApiException.badRequest("error.partnerNotSupplier");
+    }
+
+    /** 申請一覧の概要：発注番号 発注先 件名 */
+    String summary(PurchasePayload p) {
+        var order = find(p.purchaseId());
+        var partner =
+                partners.findById(order.getPartnerId()).map(Partner::getName).orElse("");
+        return order.getNumber() + " " + partner + " " + order.getTitle();
+    }
+
+    /** 承認されたとき：申請後に発注が変更・削除されていたら発注済みにしない。発注日は承認日、注文書 PDF を保存する */
+    void approved(PurchasePayload p, UUID applicant) {
+        var order = repository
+                .findById(p.purchaseId())
+                .orElseThrow(() -> ApiException.conflict("error.approvalTargetChanged"));
+        if (order.getVersion() != p.purchaseVersion() || order.getStatus() != PurchaseStatus.DRAFT)
+            throw ApiException.conflict("error.approvalTargetChanged");
+        approve(order, today(), applicant);
+    }
+
+    /** 承認を経ずに発注済みにする（演示数据用、発注日を指定） */
+    @Transactional
+    public PurchaseResponse approveDirectly(UUID id, LocalDate orderDate, UUID applicant) {
+        var order = find(id);
+        if (order.getStatus() != PurchaseStatus.DRAFT) throw ApiException.conflict("error.purchaseNotDraft");
+        approve(order, orderDate, applicant);
+        return responses(List.of(order)).apply(order);
+    }
+
+    private void approve(PurchaseOrder order, LocalDate orderDate, UUID applicant) {
+        order.approve(orderDate, clock.instant(), applicant);
+        repository.flush();
+        storePdf(order);
+    }
+
+    private PurchaseApproval activeApproval(UUID id) {
+        var key = PurchaseOrderApproval.subjectKey(id);
+        var ref = approvals.active(PurchaseOrderApproval.TYPE, List.of(key)).get(key);
+        return ref == null ? null : new PurchaseApproval(ref.id(), ref.status());
+    }
+
+    // ---------------------------------------------------------------- 注文書 PDF
+
+    /** PDF（ファイル名と内容） */
+    public record Pdf(String filename, byte[] content) {}
+
+    /** 承認済み（発注済み・完了・取消）は承認時に保存した原本、下書きはその場で作るプレビュー（透かし入り） */
+    @Transactional
+    public Pdf pdf(UUID id) {
+        var order = find(id);
+        if (order.getStatus() == PurchaseStatus.DRAFT || order.getOrderedAt() == null) {
+            var response = responses(List.of(order)).apply(order);
+            return new Pdf(
+                    PurchasePdfRenderer.filename(response),
+                    pdfRenderer.render(response, addressee(order), company.get(), true));
+        }
+        var stored = storedPdf(order);
+        var file = files.findAll(List.of(stored.fileId())).stream()
+                .findFirst()
+                .orElseThrow(() -> ApiException.notFound("error.fileNotFound"));
+        try (var in = files.openContent(file)) {
+            return new Pdf(stored.filename(), in.readAllBytes());
+        } catch (java.io.IOException e) {
+            throw ApiException.notFound("error.fileNotFound");
+        }
+    }
+
+    /** 保存した PDF の文件 ID と（メール添付用の）ファイル名 */
+    record StoredPdf(UUID fileId, String filename) {}
+
+    @Transactional
+    StoredPdf storedPdf(UUID id) {
+        return storedPdf(find(id));
+    }
+
+    private StoredPdf storedPdf(PurchaseOrder order) {
+        if (order.getPdfFileId() == null) storePdf(order);
+        var response = responses(List.of(order)).apply(order);
+        return new StoredPdf(order.getPdfFileId(), PurchasePdfRenderer.filename(response));
+    }
+
+    /** 承認した内容（宛名・自社情報はこの時点のもの）で PDF を作り、文件模块に保存して発注に記録する */
+    private void storePdf(PurchaseOrder order) {
+        var response = responses(List.of(order)).apply(order);
+        var bytes = pdfRenderer.render(response, addressee(order), company.get(), false);
+        var saved = files.store(
+                PurchasePdfRenderer.filename(response),
+                new java.io.ByteArrayInputStream(bytes),
+                bytes.length,
+                order.getOrderedBy());
+        order.attachPdf(saved.id());
+        repository.flush();
+    }
+
+    /** 注文書の宛名：発注先と先方担当者（現在の登録内容） */
+    private PurchasePdfRenderer.Addressee addressee(PurchaseOrder order) {
+        var partner = partners.findById(order.getPartnerId()).orElse(null);
+        var contact = order.getContactId() == null
+                ? null
+                : contacts.findById(order.getContactId()).orElse(null);
+        return new PurchasePdfRenderer.Addressee(
+                partner == null ? "" : partner.getName(),
+                partner == null ? null : partner.getPostalCode(),
+                partner == null ? null : partner.getAddress(),
+                contact == null ? null : contact.getName());
+    }
+
+    private LocalDate today() {
+        return LocalDate.now(clock.withZone(system.zone()));
     }
 
     /** 受注の粗利：受注金額 − 取消以外の発注の金額（受注明細ごとの内訳つき） */
@@ -232,8 +473,21 @@ public class PurchaseService {
             throw ApiException.badRequest("error.employeeNotFound").withField("ownerId");
         if (r.endDate().isBefore(r.startDate()))
             throw ApiException.badRequest("error.orderEndBeforeStart").withField("endDate");
-        if (ORDERED.contains(r.status()) && r.orderDate() == null)
-            throw ApiException.badRequest("error.purchaseDateRequired").withField("orderDate");
+        var partnerChanged = current == null || !r.partnerId().equals(current.getPartnerId());
+        if (r.contactId() != null
+                && (partnerChanged || !r.contactId().equals(current.getContactId()))
+                && contacts.findById(r.contactId())
+                        .filter(c -> c.getPartnerId().equals(r.partnerId()))
+                        .isEmpty())
+            throw ApiException.badRequest("error.contactNotFound").withField("contactId");
+        var terms = new Integer[] {r.closingDay(), r.paymentMonth(), r.paymentDay()};
+        var termFields = new String[] {"closingDay", "paymentMonth", "paymentDay"};
+        var given = java.util.Arrays.stream(terms).filter(Objects::nonNull).count();
+        if (given > 0 && given < 3)
+            for (int i = 0; i < terms.length; i++)
+                if (terms[i] == null)
+                    throw ApiException.badRequest("error.paymentTermsIncomplete")
+                            .withField(termFields[i]);
 
         // 受注：新しく指定したときは存在を確認。通貨は受注と同じ
         SalesOrder sales = null;
@@ -345,23 +599,32 @@ public class PurchaseService {
         return result;
     }
 
-    private static PurchaseOrder.Header header(PurchaseRequest r, Currency currency, List<PurchaseOrderLine> lines) {
+    private static PurchaseOrder.Header header(
+            PurchaseRequest r,
+            Currency currency,
+            List<PurchaseOrderLine> lines,
+            PurchaseStatus status,
+            LocalDate orderDate) {
         var total = lines.stream().map(PurchaseOrderLine::amount).reduce(BigDecimal.ZERO, BigDecimal::add);
         if (total.compareTo(MAX_AMOUNT) >= 0)
             throw ApiException.badRequest("error.orderAmountTooLarge").withField("lines");
         return new PurchaseOrder.Header(
                 r.partnerId(),
+                r.contactId(),
                 r.salesOrderId(),
                 r.title(),
                 r.contractType(),
-                r.status(),
-                r.orderDate(),
+                status,
+                orderDate,
                 r.startDate(),
                 r.endDate(),
                 r.deptId(),
                 r.ownerId(),
                 currency,
                 total,
+                r.closingDay(),
+                r.paymentMonth(),
+                r.paymentDay(),
                 r.note());
     }
 
@@ -431,6 +694,25 @@ public class PurchaseService {
                         .stream()
                         .collect(Collectors.toMap(FileResponse::id, f -> f));
         var names = userNames.of(orders);
+        var contactMap = contacts
+                .findAllById(ids(orders, o -> {
+                    var list = new ArrayList<UUID>();
+                    list.add(o.getContactId());
+                    return list;
+                }))
+                .stream()
+                .collect(Collectors.toMap(PartnerContact::getId, PartnerContact::getName));
+        var approvalMap = approvals.active(
+                PurchaseOrderApproval.TYPE,
+                orders.stream()
+                        .map(o -> PurchaseOrderApproval.subjectKey(o.getId()))
+                        .toList());
+        var deliveredMap = deliveredOn(orders.stream().map(PurchaseOrder::getId).toList());
+        var orderedByNames = userNames.ofIds(ids(orders, o -> {
+            var list = new ArrayList<UUID>();
+            list.add(o.getOrderedBy());
+            return list;
+        }));
         return o -> {
             var currency = o.getCurrency();
             var related = o.getSalesOrderId() == null
@@ -471,11 +753,14 @@ public class PurchaseService {
                                 l.note());
                     })
                     .toList();
+            var approval = approvalMap.get(PurchaseOrderApproval.subjectKey(o.getId()));
             return new PurchaseResponse(
                     o.getId(),
                     o.getNumber(),
                     o.getPartnerId(),
                     partnerMap.get(o.getPartnerId()),
+                    o.getContactId(),
+                    o.getContactId() == null ? null : contactMap.get(o.getContactId()),
                     o.getSalesOrderId(),
                     o.getSalesOrderId() == null ? null : salesMap.get(o.getSalesOrderId()),
                     o.getTitle(),
@@ -495,6 +780,14 @@ public class PurchaseService {
                             .map(fileMap::get)
                             .filter(Objects::nonNull)
                             .toList(),
+                    o.getClosingDay(),
+                    o.getPaymentMonth(),
+                    o.getPaymentDay(),
+                    PaymentTermsWarning.of(o.getClosingDay(), o.getPaymentMonth(), o.getPaymentDay()),
+                    approval == null ? null : new PurchaseApproval(approval.id(), approval.status()),
+                    o.getOrderedAt(),
+                    orderedByNames.name(o.getOrderedBy()),
+                    deliveredMap.get(o.getId()),
                     o.getNote(),
                     o.getVersion(),
                     o.getCreatedAt(),
@@ -502,6 +795,20 @@ public class PurchaseService {
                     o.getUpdatedAt(),
                     names.name(o.getUpdatedBy()));
         };
+    }
+
+    private record Delivered(UUID purchaseOrderId, LocalDate deliveredOn) {}
+
+    /** 発注ごとの最後の送付日。送信に失敗・取消したメールは数えない（送信中は数える） */
+    private Map<UUID, LocalDate> deliveredOn(Collection<UUID> ids) {
+        if (ids.isEmpty()) return Map.of();
+        return jdbc.sql("""
+                        select d.purchase_order_id, max(d.delivered_on) as delivered_on
+                        from purchase_order_delivery d left join sys.job j on j.id = d.job_id
+                        where d.purchase_order_id in (:ids)
+                          and (j.status is null or j.status not in ('FAILED', 'CANCELLED'))
+                        group by d.purchase_order_id""").param("ids", ids).query(Delivered.class).list().stream()
+                .collect(Collectors.toMap(Delivered::purchaseOrderId, Delivered::deliveredOn));
     }
 
     /** 数量・時間は末尾の 0 を付けない（1.00 → 1、160.0 → 160、0.50 → 0.5） */
