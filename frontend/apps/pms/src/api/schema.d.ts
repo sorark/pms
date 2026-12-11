@@ -628,6 +628,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/profits/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["export_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/positions": {
         parameters: {
             query?: never;
@@ -1380,6 +1396,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/profits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["summary_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/payments/open-invoices": {
         parameters: {
             query?: never;
@@ -1403,7 +1435,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["summary_1"];
+        get: operations["summary_2"];
         put?: never;
         post?: never;
         delete?: never;
@@ -4020,6 +4052,56 @@ export interface components {
             grossProfitRate?: string | null;
             lines: components["schemas"]["MarginLine"][];
         };
+        ProfitAmounts: {
+            /**
+             * Format: decimal
+             * @example 12345.67
+             */
+            sales: string;
+            /**
+             * Format: decimal
+             * @example 12345.67
+             */
+            cost: string;
+            /**
+             * Format: decimal
+             * @example 12345.67
+             */
+            profit: string;
+            /**
+             * Format: decimal
+             * @example 12345.67
+             */
+            rate?: string | null;
+        };
+        ProfitMonth: {
+            month: string;
+            /** @example JPY */
+            currency: string;
+            amounts: components["schemas"]["ProfitAmounts"];
+        };
+        ProfitRow: {
+            /** Format: uuid */
+            id?: string | null;
+            code?: string | null;
+            name?: string | null;
+            /** @example JPY */
+            currency: string;
+            amounts: components["schemas"]["ProfitAmounts"];
+        };
+        ProfitSummary: {
+            from: string;
+            to: string;
+            groupBy: string;
+            months: components["schemas"]["ProfitMonth"][];
+            rows: components["schemas"]["ProfitRow"][];
+            totals: components["schemas"]["ProfitTotal"][];
+        };
+        ProfitTotal: {
+            /** @example JPY */
+            currency: string;
+            amounts: components["schemas"]["ProfitAmounts"];
+        };
         PageResultPaymentResponse: {
             list: components["schemas"]["PaymentResponse"][];
             /** Format: int64 */
@@ -6088,6 +6170,31 @@ export interface operations {
             };
         };
     };
+    export_1: {
+        parameters: {
+            query?: {
+                from?: string;
+                to?: string;
+                groupBy?: string;
+                deptId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Accepted */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["JobResponse"];
+                };
+            };
+        };
+    };
     list_6: {
         parameters: {
             query?: never;
@@ -7469,6 +7576,31 @@ export interface operations {
             };
         };
     };
+    summary_1: {
+        parameters: {
+            query?: {
+                from?: string;
+                to?: string;
+                groupBy?: string;
+                deptId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ProfitSummary"];
+                };
+            };
+        };
+    };
     openInvoices: {
         parameters: {
             query: {
@@ -7492,7 +7624,7 @@ export interface operations {
             };
         };
     };
-    summary_1: {
+    summary_2: {
         parameters: {
             query?: never;
             header?: never;

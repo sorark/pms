@@ -27,6 +27,7 @@ const zhCN = {
     invoices: '请求',
     payments: '入金',
     receivables: '売掛金',
+    profits: '月度粗利',
     company: '自社情報',
   },
   /** 本系统的业务校验文案（与后台 messages 一致） */
@@ -657,6 +658,29 @@ const zhCN = {
       hint: '选择同一支付日的振込支付，生成综合振込数据（Shift_JIS）上传到网银',
       done: '已生成 {{count}} 件的全银数据',
     },
+  },
+  profit: {
+    title: '月度粗利',
+    description:
+      '{{from}}〜{{to}}：売上 = 已确定请求书的税抜金额，原価 = 已确定仕入的税抜金额（按对象月）',
+    export: '导出 CSV',
+    from: '开始月',
+    to: '结束月',
+    groupBy: '集计单位',
+    groups: { dept: '部门别', order: '受注别' },
+    fields: {
+      sales: '売上',
+      cost: '原価',
+      profit: '粗利',
+      rate: '粗利率',
+      dept: '部门',
+      order: '受注',
+      month: '月',
+    },
+    none: { dept: '（未设部门）', order: '（无受注）' },
+    total: '期间合计',
+    empty: '该期间没有売上和原価',
+    trend: { title: '推移', description: '売上・原価（柱）与粗利（线）' },
   },
   invoice: {
     title: '请求管理',

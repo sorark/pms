@@ -1071,6 +1071,47 @@ test('買掛金・支払：経理担当が支払予定の仕入をまとめて�
   await expect(card.getByRole('row')).toHaveCount(2)
 })
 
+test('月度粗利：部門長が期間を指定 → 部署別の粗利・推移 → 部署から受注別へ絞り込み、CSV 出力、一般社員には表示されない', async ({
+  page,
+}) => {
+  await login(page, 'bucho', 'viewer123')
+  await nav(page).getByRole('button', { name: '业务管理' }).click()
+  await nav(page).getByRole('link', { name: '月度粗利' }).click()
+  await expect(page.getByRole('heading', { name: '月度粗利' })).toBeVisible()
+
+  await page.getByLabel('开始月').click()
+  await page.getByRole('option', { name: '2026-09' }).click()
+  await page.getByLabel('结束月').click()
+  await page.getByRole('option', { name: '2026-12' }).click()
+  await page.getByRole('button', { name: '查询' }).click()
+  await expect(page.getByText(/^2026-09〜2026-12：/)).toBeVisible()
+
+  // 10 月：売上 1,475,000 − 原価 1,147,200 = 327,800（22.2%）
+  const totals = page.getByTestId('profit-totals')
+  await expect(totals).toContainText('1,475,000')
+  await expect(totals).toContainText('1,147,200')
+  await expect(totals).toContainText('327,800')
+  await expect(totals).toContainText('22.2%')
+  await expect(page.getByTestId('profit-trend')).toBeVisible()
+  await expect(page.getByRole('row', { name: /デジタルサービス事業部/ })).toContainText('-')
+
+  // 部署をクリックすると、その部署の受注別
+  await page.getByRole('button', { name: /第一開発部/ }).click()
+  await expect(page.getByRole('heading', { name: '受注别' })).toBeVisible()
+  const order = page.getByRole('row', { name: /J2026-0001/ })
+  await expect(order).toContainText('875,000')
+  await expect(order).toContainText('59.3%')
+  await expect(page.getByRole('row', { name: /J2026-0005/ })).toHaveCount(0)
+
+  await page.getByRole('button', { name: '导出 CSV' }).click()
+  await expect(page.getByText(/导出月度粗利/).first()).toBeVisible()
+
+  // 一般社員のメニューには出ない
+  await switchUser(page, 'member')
+  await nav(page).getByRole('button', { name: '业务管理' }).click()
+  await expect(nav(page).getByRole('link', { name: '月度粗利' })).toHaveCount(0)
+})
+
 test('AI 助手：全员可用，询问画面并点击回答中的链接打开该画面', async ({ page }) => {
   // 一般社員（受注・取引先のみ参照）也能使用；能查到什么由后台的业务权限决定
   await login(page, 'member', 'viewer123')

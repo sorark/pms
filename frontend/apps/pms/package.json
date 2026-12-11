@@ -26,6 +26,7 @@
     "react-dom": "catalog:",
     "react-hook-form": "catalog:",
     "react-i18next": "catalog:",
+    "recharts": "catalog:",
     "sonner": "catalog:",
     "zod": "catalog:"
   },

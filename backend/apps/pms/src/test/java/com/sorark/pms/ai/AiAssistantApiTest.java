@@ -87,7 +87,8 @@ class AiAssistantApiTest extends ApiTestSupport {
                         "search_invoices",
                         "invoice_statistics",
                         "search_payments",
-                        "receivable_summary");
+                        "receivable_summary",
+                        "profit_statistics");
 
         // 経理：社員・请求书・入金・売掛金
         chat(login("keiri", "viewer123"), "hi").andExpect(status().isOk());
@@ -98,7 +99,8 @@ class AiAssistantApiTest extends ApiTestSupport {
                         "search_invoices",
                         "invoice_statistics",
                         "search_payments",
-                        "receivable_summary");
+                        "receivable_summary",
+                        "profit_statistics");
 
         // 管理员：全部
         chat(adminToken(), "hi").andExpect(status().isOk());
@@ -208,6 +210,12 @@ class AiAssistantApiTest extends ApiTestSupport {
         assertThat(call(admin, "invoice_statistics", "{\"groupBy\":\"month\"}")).contains("2026-10");
         assertThat(call(admin, "headcount_statistics", "{\"groupBy\":\"dept\"}"))
                 .contains("C1");
+        // 月度粗利：売上・原価・粗利の 3 系列（10 月の粗利 327,800）
+        assertThat(call(admin, "profit_statistics", "{\"from\":\"2026-09-01\",\"to\":\"2026-12-01\"}"))
+                .contains("C1")
+                .contains("327800");
+        assertThat(call(admin, "profit_statistics", "{\"groupBy\":\"dept\",\"deptCode\":\"NOPE\"}"))
+                .contains("NOPE");
         // 不合法的分组：告诉 AI 可选的值
         assertThat(call(admin, "order_statistics", "{\"groupBy\":\"nope\"}")).contains("groupBy must be");
     }

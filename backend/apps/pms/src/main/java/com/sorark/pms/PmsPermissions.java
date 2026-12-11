@@ -36,6 +36,9 @@ public class PmsPermissions implements PermissionProvider {
     /** 仕入の確定・下書きに戻す、支払の登録・全銀データ（経理。全銀データは partner:bank も必要） */
     public static final String PAYABLE_EDIT = "payable:edit";
 
+    /** 月度粗利の参照（売上・原価・粗利。部署・受注をまたぐ経営情報） */
+    public static final String PROFIT_VIEW = "profit:view";
+
     public static final String INVOICE_VIEW = "invoice:view";
     /** 請求書（下書き）の作成・編集・削除 */
     public static final String INVOICE_EDIT = "invoice:edit";
@@ -84,6 +87,7 @@ public class PmsPermissions implements PermissionProvider {
                         item(INVOICE_EDIT, "permission.edit"),
                         item(INVOICE_ISSUE, "permission.invoiceIssue"),
                         item(PAYMENT_EDIT, "permission.payment")),
+                PermissionGroup.of("profit", "permission.profit", item(PROFIT_VIEW, "permission.view")),
                 PermissionGroup.of("company", "permission.company", item(COMPANY_EDIT, "permission.edit")),
                 // 部署、役職的一览登录即可查看（社員画面的选项也要用），只控制维护
                 PermissionGroup.of("dept", "permission.dept", item(DEPT_EDIT, "permission.edit")),
