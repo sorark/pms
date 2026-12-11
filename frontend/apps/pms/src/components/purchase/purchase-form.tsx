@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useWatch, type Control, type FieldValues } from 'react-hook-form'
+import { useWatch, type FieldValues, type UseFormReturn } from 'react-hook-form'
 import { currencyOptions, useMoneySettings, type FileInfo } from '@sorark/raku/core'
 import { useLocale } from '@sorark/raku/i18n'
 import {
@@ -13,18 +13,22 @@ import {
 import { Button } from '@sorark/raku/ui/button'
 import { Card, CardContent } from '@sorark/raku/ui/card'
 import { useOrderLabels } from '@/components/order/use-order-labels'
+import { usePartnerLabels } from '@/components/partner/use-partner-labels'
 import { employeeRemoteOptions } from '@/services/employees'
 import { orderHooks } from '@/services/orders'
 import { useDepts } from '@/services/organization'
-import { supplierRemoteOptions } from '@/services/partners'
+import { partnerHooks, supplierRemoteOptions, useContacts } from '@/services/partners'
 import { salesOrderRemoteOptions } from '@/services/purchase-orders'
 import { deptOptions } from '@/types/dept'
 import { MAX_LINES, type Order } from '@/types/order'
 import {
+  paymentWarning,
   purchaseFormSchema,
+  selectableStatuses,
   type PurchaseFormInput,
   type PurchaseFormValues,
   type PurchaseLineInput,
+  type PurchaseStatus,
 } from '@/types/purchase'
 import { newPurchaseLine } from './form-values'
 import { usePurchaseLabels } from './use-purchase-labels'
@@ -104,8 +108,24 @@ function useLineFields(
   ]
 }
 
-function useFormFields(salesOrder?: Order): FieldConfig<PurchaseFormInput>[] {
+/** 表单中正在看的值：発注先（担当者の選択肢）・受注（受注明細の選択肢）・支払条件（60 日の警告） */
+interface Watched {
+  partnerId: string
+  salesOrderId: string
+  terms: [string, string, string]
+}
+
+function useFormFields(
+  watched: Watched,
+  salesOrder: Order | undefined,
+  currentStatus: PurchaseStatus | undefined,
+): FieldConfig<PurchaseFormInput>[] {
   const { t } = useTranslation()
+  const { dayOptions, monthOptions } = usePartnerLabels()
+  const { data: contacts = [] } = useContacts(watched.partnerId)
+  const [closing, month, day] = watched.terms.map((v) => (v ? Number(v) : null))
+  const warning = paymentWarning(closing, month, day)
+  const statuses = selectableStatuses(currentStatus)
   const { lang } = useLocale()
   const money = useMoneySettings()
   const { data: depts = [] } = useDepts()
@@ -117,6 +137,7 @@ function useFormFields(salesOrder?: Order): FieldConfig<PurchaseFormInput>[] {
   const period = t('order.sections.period')
   const lines = t('order.sections.lines')
   const other = t('order.sections.other')
+  const terms = t('purchase.sections.terms')
   return [
     {
       section: basic,
@@ -124,6 +145,18 @@ function useFormFields(salesOrder?: Order): FieldConfig<PurchaseFormInput>[] {
       label: f.partner,
       type: 'combobox',
       remote: supplierRemoteOptions,
+    },
+    {
+      section: basic,
+      name: 'contactId',
+      label: f.contact,
+      type: 'select',
+      emptyLabel: '-',
+      options: contacts.map((c) => ({
+        value: c.id,
+        label: c.department ? `${c.name}（${c.department}）` : c.name,
+      })),
+      description: t('purchase.hints.contact'),
     },
     {
       section: basic,
@@ -152,9 +185,13 @@ function useFormFields(salesOrder?: Order): FieldConfig<PurchaseFormInput>[] {
       name: 'status',
       label: f.status,
       type: 'select',
-      options: mapToOptions(statusMap),
+      options: mapToOptions(statusMap).filter((o) => statuses.includes(o.value as PurchaseStatus)),
+      description:
+        currentStatus === 'ordered' || currentStatus === 'completed'
+          ? t('purchase.hints.statusApproved')
+          : t('purchase.hints.statusDraft'),
+      hidden: () => currentStatus == null,
     },
-    { section: basic, name: 'orderDate', label: f.orderDate, type: 'date' },
     { section: period, name: 'startDate', label: f.startDate, type: 'date' },
     { section: period, name: 'endDate', label: f.endDate, type: 'date' },
     {
@@ -196,6 +233,32 @@ function useFormFields(salesOrder?: Order): FieldConfig<PurchaseFormInput>[] {
       description: t('purchase.hints.lines'),
     },
     {
+      section: terms,
+      name: 'closingDay',
+      label: f.closingDay,
+      type: 'select',
+      emptyLabel: '-',
+      options: dayOptions,
+      description: t('purchase.hints.terms'),
+    },
+    {
+      section: terms,
+      name: 'paymentMonth',
+      label: f.paymentMonth,
+      type: 'select',
+      emptyLabel: '-',
+      options: monthOptions,
+    },
+    {
+      section: terms,
+      name: 'paymentDay',
+      label: f.paymentDay,
+      type: 'select',
+      emptyLabel: '-',
+      options: dayOptions,
+      description: warning ? t(`purchase.paymentWarnings.${warning}`) : undefined,
+    },
+    {
       section: other,
       name: 'files',
       label: f.files,
@@ -212,33 +275,86 @@ function useFormFields(salesOrder?: Order): FieldConfig<PurchaseFormInput>[] {
   ]
 }
 
-/** 表单中选择的受注（明細の「対応する受注明細」の選択肢に使う） */
-function WatchSalesOrder({
-  control,
+/**
+ * 表单の値を見る：選んだ発注先・受注・支払条件を親に伝える。新建で発注先を選んだときは、
+ * 支払条件が空なら発注先の設定を、宛先が空なら主担当を入れる。発注先を変えたら他社の担当者は外す
+ */
+function Watch({
+  form,
+  creating,
   onChange,
 }: {
-  control: Control<PurchaseFormInput, unknown, PurchaseFormValues>
-  onChange: (id: string) => void
+  form: UseFormReturn<PurchaseFormInput, unknown, PurchaseFormValues>
+  creating: boolean
+  onChange: (w: Watched) => void
 }) {
-  const id = useWatch({ control, name: 'salesOrderId' }) ?? ''
-  useEffect(() => onChange(id), [id, onChange])
+  const { control, getValues, setValue } = form
+  const [partnerId = '', salesOrderId = '', closingDay, paymentMonth, paymentDay, contactId] =
+    useWatch({
+      control,
+      name: ['partnerId', 'salesOrderId', 'closingDay', 'paymentMonth', 'paymentDay', 'contactId'],
+    })
+  const { data: partner } = partnerHooks.useDetail(creating && partnerId ? partnerId : undefined)
+  const { data: contacts } = useContacts(partnerId)
+  useEffect(
+    () =>
+      onChange({
+        partnerId,
+        salesOrderId,
+        terms: [closingDay ?? '', paymentMonth ?? '', paymentDay ?? ''],
+      }),
+    [partnerId, salesOrderId, closingDay, paymentMonth, paymentDay, onChange],
+  )
+  useEffect(() => {
+    if (!partner || partner.id !== partnerId) return
+    const v = getValues()
+    if (!v.closingDay && !v.paymentMonth && !v.paymentDay && partner.closingDay != null) {
+      const opts = { shouldDirty: true }
+      setValue('closingDay', String(partner.closingDay), opts)
+      setValue('paymentMonth', String(partner.paymentMonth ?? ''), opts)
+      setValue('paymentDay', String(partner.paymentDay ?? ''), opts)
+    }
+  }, [partner, partnerId, getValues, setValue])
+  useEffect(() => {
+    if (!contacts) return
+    if (contactId && !contacts.some((c) => c.id === contactId))
+      setValue('contactId', '', { shouldDirty: true })
+    else if (!contactId && creating) {
+      const primary = contacts.find((c) => c.primary)
+      if (primary) setValue('contactId', primary.id, { shouldDirty: true })
+    }
+  }, [contacts, contactId, creating, setValue])
   return null
 }
 
-/** 発注的新建 / 编辑表单（独立页面中使用） */
+/** 発注的新建 / 编辑表单（独立页面中使用）。currentStatus は編集中の発注の状態（新建は undefined） */
 export function PurchaseForm({
   defaultValues,
+  currentStatus,
   onSubmit,
   onCancel,
 }: {
   defaultValues: PurchaseFormInput
+  currentStatus?: PurchaseStatus
   onSubmit: (values: PurchaseFormValues) => Promise<unknown>
   onCancel: () => void
 }) {
   const { t } = useTranslation()
-  const [salesOrderId, setSalesOrderId] = useState(defaultValues.salesOrderId ?? '')
-  const { data: salesOrder } = orderHooks.useDetail(salesOrderId || undefined)
-  const fields = useFormFields(salesOrderId ? salesOrder : undefined)
+  const [watched, setWatched] = useState<Watched>({
+    partnerId: defaultValues.partnerId ?? '',
+    salesOrderId: defaultValues.salesOrderId ?? '',
+    terms: [
+      defaultValues.closingDay ?? '',
+      defaultValues.paymentMonth ?? '',
+      defaultValues.paymentDay ?? '',
+    ],
+  })
+  const { data: salesOrder } = orderHooks.useDetail(watched.salesOrderId || undefined)
+  const fields = useFormFields(
+    watched,
+    watched.salesOrderId ? salesOrder : undefined,
+    currentStatus,
+  )
   return (
     <Card className="max-w-6xl pb-0">
       <CardContent>
@@ -253,7 +369,7 @@ export function PurchaseForm({
           confirmLeave
           footer={(form) => (
             <div className="sticky bottom-0 z-10 -mx-6 grid grid-cols-2 gap-2 rounded-b-xl border-t bg-card px-6 py-3 sm:flex sm:justify-end">
-              <WatchSalesOrder control={form.control} onChange={setSalesOrderId} />
+              <Watch form={form} creating={currentStatus == null} onChange={setWatched} />
               <Button type="button" variant="outline" onClick={onCancel}>
                 {t('common.cancel')}
               </Button>

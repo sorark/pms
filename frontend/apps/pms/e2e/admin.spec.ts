@@ -690,7 +690,7 @@ test('受注：事業部長が明細付きで登録（番号は自動採番、�
   await expect(page.getByRole('link', { name: '编辑' })).toHaveCount(0)
 })
 
-test('発注：事業部長が受注詳細から発注を作成（明細は受注明細と対応、粗利を表示）、一般社員には表示されない', async ({
+test('発注：事業部長が受注詳細から発注を作成（明細は受注明細と対応、粗利を表示）→ 承認申請 → 承認で発注済み・送付記録、一般社員には表示されない', async ({
   page,
 }) => {
   await login(page, 'bucho', 'viewer123')
@@ -733,6 +733,36 @@ test('発注：事業部長が受注詳細から発注を作成（明細は受�
   await expect(lines).toContainText('7,800,000')
   await expect(lines.getByTestId('line-margin')).toContainText('150,000')
   await expect(lines.getByTestId('line-margin')).toContainText('18.8%')
+
+  // 支払条件は発注先の設定（月末締め翌月末払い）、宛先は主担当
+  await expect(page.getByText('竹内 美穂')).toBeVisible()
+
+  // 承認申請：承認待ちの間は変更できない
+  await page.getByRole('button', { name: '申请承认' }).click()
+  await page.getByRole('button', { name: '确定' }).click()
+  await expect(page.getByText('已提交承认申请')).toBeVisible()
+  await expect(page.getByRole('link', { name: '承认中' })).toBeVisible()
+  await expect(page.getByRole('link', { name: '编辑' })).toHaveCount(0)
+
+  // 管理员が承認 → 発注済み、注文書の送付ができる
+  await switchUser(page, 'admin', 'admin123')
+  await nav(page).getByRole('button', { name: '申请与承认' }).click()
+  await nav(page)
+    .getByRole('link', { name: /待我承认/ })
+    .click()
+  await page.getByRole('link', { name: /基幹システム保守・開発支援/ }).click()
+  await expect(page.getByTestId('purchase-approval-detail')).toContainText('7,800,000')
+  await page.getByRole('main').getByRole('button', { name: '承认', exact: true }).click()
+  await page.getByRole('dialog', { name: '承认' }).getByRole('button', { name: '承认' }).click()
+  await expect(page.getByText('已承认').first()).toBeVisible()
+  await page.getByRole('link', { name: '打开发注' }).click()
+  await expect(page.getByText('已发注').first()).toBeVisible()
+  const deliveries = page.getByTestId('purchase-deliveries')
+  await deliveries.getByRole('button', { name: '记录送付' }).click()
+  const record = page.getByRole('dialog', { name: /记录送付/ })
+  await record.getByLabel('邮寄').check()
+  await record.getByRole('button', { name: '确定' }).click()
+  await expect(deliveries.getByRole('row', { name: /邮寄/ })).toBeVisible()
 
   // 受注に戻ると粗利が更新されている：18,000,000 − (7,200,000 + 7,800,000)
   await page

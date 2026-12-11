@@ -68,6 +68,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/purchase-orders/approvals/{approvalId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["resubmit"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/positions/{id}": {
         parameters: {
             query?: never;
@@ -436,6 +452,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/purchase-orders/{id}/mail": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["mail"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/purchase-orders/{id}/deliveries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["deliveries"];
+        put?: never;
+        post: operations["recordDelivery"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/purchase-orders/{id}/approval": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["submit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/positions": {
         parameters: {
             query?: never;
@@ -621,7 +685,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["mail"];
+        post: operations["mail_1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -635,9 +699,9 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["deliveries"];
+        get: operations["deliveries_1"];
         put?: never;
-        post: operations["recordDelivery"];
+        post: operations["recordDelivery_1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1092,6 +1156,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/purchase-orders/{id}/pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["pdf"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/purchase-orders/{id}/mail-draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["mailDraft"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/purchase-orders/margin": {
         parameters: {
             query?: never;
@@ -1259,7 +1355,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["pdf"];
+        get: operations["pdf_1"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1275,7 +1371,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["mailDraft"];
+        get: operations["mailDraft_1"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1732,14 +1828,14 @@ export interface components {
             /** Format: uuid */
             partnerId: string;
             /** Format: uuid */
+            contactId?: string | null;
+            /** Format: uuid */
             salesOrderId?: string | null;
             title: string;
             /** @enum {string} */
             contractType: "quasi_mandate" | "contract_work" | "dispatch" | "other";
             /** @enum {string} */
             status: "draft" | "ordered" | "completed" | "cancelled";
-            /** Format: date */
-            orderDate?: string | null;
             /** Format: date */
             startDate: string;
             /** Format: date */
@@ -1752,6 +1848,12 @@ export interface components {
             currency?: string | null;
             lines: components["schemas"]["PurchaseLineRequest"][];
             files?: string[] | null;
+            /** Format: int32 */
+            closingDay?: number | null;
+            /** Format: int32 */
+            paymentMonth?: number | null;
+            /** Format: int32 */
+            paymentDay?: number | null;
             note?: string | null;
             /** Format: int64 */
             version?: number | null;
@@ -1771,6 +1873,12 @@ export interface components {
             uploadedBy?: string | null;
             /** Format: date-time */
             createdAt: string;
+        };
+        PurchaseApproval: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            status: "pending" | "returned" | "approved" | "rejected" | "withdrawn";
         };
         PurchaseLineResponse: {
             /** Format: uuid */
@@ -1845,6 +1953,9 @@ export interface components {
             partnerId: string;
             partner?: components["schemas"]["CodeName"] | null;
             /** Format: uuid */
+            contactId?: string | null;
+            contactName?: string | null;
+            /** Format: uuid */
             salesOrderId?: string | null;
             salesOrder?: components["schemas"]["CodeName"] | null;
             title: string;
@@ -1873,6 +1984,20 @@ export interface components {
             amount: string;
             lines: components["schemas"]["PurchaseLineResponse"][];
             files: components["schemas"]["FileResponse"][];
+            /** Format: int32 */
+            closingDay?: number | null;
+            /** Format: int32 */
+            paymentMonth?: number | null;
+            /** Format: int32 */
+            paymentDay?: number | null;
+            /** @enum {string|null} */
+            paymentWarning?: "missing" | "over_60" | null;
+            approval?: components["schemas"]["PurchaseApproval"] | null;
+            /** Format: date-time */
+            orderedAt?: string | null;
+            orderedByName?: string | null;
+            /** Format: date */
+            deliveredOn?: string | null;
             note?: string | null;
             /** Format: int64 */
             version: number;
@@ -1892,6 +2017,35 @@ export interface components {
              * @example 12345.67
              */
             unitPrice: string;
+        };
+        PurchaseResubmitRequest: {
+            /** Format: int64 */
+            version: number;
+        };
+        ApprovalResponse: {
+            /** Format: uuid */
+            id: string;
+            type: string;
+            typeName: string;
+            summary: string;
+            /** @enum {string} */
+            status: "pending" | "returned" | "approved" | "rejected" | "withdrawn";
+            /** Format: int32 */
+            round: number;
+            /** Format: int32 */
+            currentStep?: number | null;
+            stepName?: string | null;
+            /** Format: uuid */
+            applicantId: string;
+            applicantName?: string | null;
+            /** Format: date-time */
+            submittedAt: string;
+            /** Format: date-time */
+            completedAt?: string | null;
+            /** Format: date-time */
+            updatedAt: string;
+            /** Format: int64 */
+            version: number;
         };
         PositionRequest: {
             code: string;
@@ -2340,31 +2494,6 @@ export interface components {
             /** Format: date */
             birthDate?: string | null;
             reason?: string | null;
-        };
-        ApprovalResponse: {
-            /** Format: uuid */
-            id: string;
-            type: string;
-            typeName: string;
-            summary: string;
-            /** @enum {string} */
-            status: "pending" | "returned" | "approved" | "rejected" | "withdrawn";
-            /** Format: int32 */
-            round: number;
-            /** Format: int32 */
-            currentStep?: number | null;
-            stepName?: string | null;
-            /** Format: uuid */
-            applicantId: string;
-            applicantName?: string | null;
-            /** Format: date-time */
-            submittedAt: string;
-            /** Format: date-time */
-            completedAt?: string | null;
-            /** Format: date-time */
-            updatedAt: string;
-            /** Format: int64 */
-            version: number;
         };
         MyContactRequest: {
             phone?: string | null;
@@ -2929,6 +3058,10 @@ export interface components {
             createdAt: string;
             createdByName?: string | null;
         };
+        PurchaseSubmitRequest: {
+            /** Format: int64 */
+            version: number;
+        };
         InvoiceCancelRequest: {
             /** Format: int64 */
             version: number;
@@ -3247,6 +3380,13 @@ export interface components {
             /** Format: int32 */
             pageSize: number;
         };
+        MailDraft: {
+            to: string[];
+            cc: string[];
+            subject: string;
+            text: string;
+            attachmentName: string;
+        };
         MarginLine: {
             /** Format: uuid */
             salesLineId: string;
@@ -3403,13 +3543,6 @@ export interface components {
             page: number;
             /** Format: int32 */
             pageSize: number;
-        };
-        MailDraft: {
-            to: string[];
-            cc: string[];
-            subject: string;
-            text: string;
-            attachmentName: string;
         };
         OrderBillingResponse: {
             /** @example JPY */
@@ -3776,6 +3909,32 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    resubmit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                approvalId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PurchaseResubmitRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApprovalResponse"];
+                };
             };
         };
     };
@@ -4854,6 +5013,106 @@ export interface operations {
             };
         };
     };
+    mail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InvoiceMailRequest"];
+            };
+        };
+        responses: {
+            /** @description Accepted */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["JobResponse"];
+                };
+            };
+        };
+    };
+    deliveries: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["InvoiceDeliveryResponse"][];
+                };
+            };
+        };
+    };
+    recordDelivery: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeliveryRecordRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["InvoiceDeliveryResponse"];
+                };
+            };
+        };
+    };
+    submit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PurchaseSubmitRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApprovalResponse"];
+                };
+            };
+        };
+    };
     list_4: {
         parameters: {
             query?: never;
@@ -5273,7 +5532,7 @@ export interface operations {
             };
         };
     };
-    mail: {
+    mail_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -5299,7 +5558,7 @@ export interface operations {
             };
         };
     };
-    deliveries: {
+    deliveries_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -5321,7 +5580,7 @@ export interface operations {
             };
         };
     };
-    recordDelivery: {
+    recordDelivery_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -6102,6 +6361,50 @@ export interface operations {
             };
         };
     };
+    pdf: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                };
+            };
+        };
+    };
+    mailDraft: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MailDraft"];
+                };
+            };
+        };
+    };
     margin: {
         parameters: {
             query: {
@@ -6324,7 +6627,7 @@ export interface operations {
             };
         };
     };
-    pdf: {
+    pdf_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -6346,7 +6649,7 @@ export interface operations {
             };
         };
     };
-    mailDraft: {
+    mailDraft_1: {
         parameters: {
             query?: never;
             header?: never;

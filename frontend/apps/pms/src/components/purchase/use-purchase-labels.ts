@@ -15,6 +15,7 @@ export const rateText = (rate?: string | null) => (rate == null ? '-' : `${rate}
 const FIELD_KEYS = [
   'number',
   'partner',
+  'contact',
   'salesOrder',
   'title',
   'contractType',
@@ -29,6 +30,13 @@ const FIELD_KEYS = [
   'amount',
   'lines',
   'files',
+  'paymentTerms',
+  'closingDay',
+  'paymentMonth',
+  'paymentDay',
+  'approval',
+  'orderedBy',
+  'deliveryStatus',
   'note',
 ] as const
 

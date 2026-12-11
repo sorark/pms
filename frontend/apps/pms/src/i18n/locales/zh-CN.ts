@@ -407,8 +407,30 @@ const zhCN = {
     keywordPlaceholder: '发注番号、件名、发注先、担当者、受注番号',
     /** AI 筛选的输入例 */
     aiSearchPlaceholder: '例：粗利率不到 15% 的明细所在的发注',
-    orderDateRequired: '状态为「已发注」「完了」时请输入发注日',
     salesLineWithoutOrder: '选择受注明细时请指定受注',
+    submit: '申请承认',
+    submitConfirm: '提交发注「{{name}}」的承认申请？承认后成为「已发注」，承认中不能修改。',
+    submitted: '已提交承认申请',
+    over60Tag: '支付超 60 日',
+    approvalStates: { pending: '承认中', returned: '申请已退回' },
+    orderedBy: '申请人 {{name}}',
+    orderDateOnApproval: '（承认日）',
+    pdfButton: '注文书',
+    paymentWarnings: {
+      missing: '未设定支付条件，注文书上不能写明支付期日。',
+      over_60:
+        '支付日距締日超过 1 个月（下请法・自由职业者法要求在收货后 60 日内支付）。仍可保存，请确认是否适用。',
+    },
+    sections: { terms: '支付条件' },
+    approval: {
+      open: '打开发注',
+      changed: '申请后发注已被修改。再申请时按修改后的内容申请。',
+      notDraft: '这个发注已不是草稿（已承认、已取消或已删除）。',
+      resubmitDescription:
+        '请先在发注画面修改内容（承认人的意见见下方记录），然后按修改后的内容再申请。',
+      edit: '修改发注',
+    },
+    delivery: { description: '把承认时生成的注文书 PDF 用邮件发送，或记录邮寄・面交' },
     fields: {
       number: '发注番号',
       partner: '发注先',
@@ -426,6 +448,14 @@ const zhCN = {
       amount: '发注金额（税抜）',
       lines: '明细',
       files: '附件',
+      contact: '先方担当者',
+      paymentTerms: '支付条件',
+      closingDay: '締日',
+      paymentMonth: '支付月',
+      paymentDay: '支付日',
+      approval: '承认',
+      orderedBy: '申请人',
+      deliveryStatus: '送付状况',
       note: '备注',
     },
     line: {
@@ -440,6 +470,12 @@ const zhCN = {
       cancelled: '取消',
     },
     hints: {
+      contact: '注文书的收件人。新建时默认为发注先的主担当',
+      statusDraft: '草稿需「申请承认」，承认后成为已发注。这里只能选草稿或取消',
+      statusApproved:
+        '修改发注先・件名・期间・金额・明细・支付条件等注文书内容后，会退回草稿，需要再承认',
+      terms:
+        '新建时默认为发注先的设定。支付日距締日超过 1 个月时会警告（下请法・自由职业者法的 60 日）',
       number: '保存时自动编号（H年-连号）',
       lines: '金额在保存时计算（单价 × 数量，尾数舍去）。选择对应的受注明细后显示粗利',
       lineDates: '不填时同发注期间',

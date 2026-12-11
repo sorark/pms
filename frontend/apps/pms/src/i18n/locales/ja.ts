@@ -406,8 +406,33 @@ const ja = {
     keywordPlaceholder: '発注番号、件名、発注先、担当者、受注番号',
     /** AI 筛选的输入例 */
     aiSearchPlaceholder: '例：粗利率 15% 未満の明細がある発注',
-    orderDateRequired: '状態が「発注済み」「完了」のときは発注日を入力してください',
     salesLineWithoutOrder: '受注明細を選ぶときは受注を指定してください',
+    submit: '承認申請',
+    submitConfirm:
+      '発注「{{name}}」の承認を申請しますか？承認されると「発注済み」になり、承認中は変更できません。',
+    submitted: '承認を申請しました',
+    over60Tag: '支払 60 日超',
+    approvalStates: { pending: '承認待ち', returned: '差し戻し' },
+    orderedBy: '申請者 {{name}}',
+    orderDateOnApproval: '（承認日）',
+    pdfButton: '注文書',
+    paymentWarnings: {
+      missing: '支払条件が未設定のため、注文書に支払期日を記載できません。',
+      over_60:
+        '締日から支払日まで 1 か月を超えています（下請法・フリーランス法では受領後 60 日以内の支払が必要）。保存はできますが、適用対象か確認してください。',
+    },
+    sections: { terms: '支払条件' },
+    approval: {
+      open: '発注を開く',
+      changed: '申請後に発注が変更されています。再申請すると変更後の内容で申請します。',
+      notDraft: 'この発注は下書きではなくなりました（承認済み・取消・削除）。',
+      resubmitDescription:
+        '発注の画面で内容を修正してから（承認者のコメントは下の履歴を参照）、修正後の内容で再申請してください。',
+      edit: '発注を修正',
+    },
+    delivery: {
+      description: '承認時に作成した注文書 PDF をメールで送る、または郵送・手渡しを記録します',
+    },
     fields: {
       number: '発注番号',
       partner: '発注先',
@@ -425,6 +450,14 @@ const ja = {
       amount: '発注金額（税抜）',
       lines: '明細',
       files: '添付',
+      contact: '先方担当者',
+      paymentTerms: '支払条件',
+      closingDay: '締日',
+      paymentMonth: '支払月',
+      paymentDay: '支払日',
+      approval: '承認',
+      orderedBy: '申請者',
+      deliveryStatus: '送付状況',
       note: '備考',
     },
     line: {
@@ -439,6 +472,13 @@ const ja = {
       cancelled: '取消',
     },
     hints: {
+      contact: '注文書の宛先。新規作成時は発注先の主担当',
+      statusDraft:
+        '下書きは「承認申請」で承認されると発注済みになります。ここでは下書きか取消のみ選べます',
+      statusApproved:
+        '発注先・件名・期間・金額・明細・支払条件など注文書の内容を変えると下書きに戻り、再承認が必要です',
+      terms:
+        '新規作成時は発注先の設定。締日から支払日まで 1 か月を超えると警告します（下請法・フリーランス法の 60 日）',
       number: '保存時に自動採番します（H年-連番）',
       lines:
         '金額は保存時に計算します（単価 × 数量、端数切り捨て）。対応する受注明細を選ぶと粗利を表示します',

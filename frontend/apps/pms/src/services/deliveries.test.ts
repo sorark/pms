@@ -1,6 +1,6 @@
 import { useAuthStore } from '@sorark/raku/core'
 import { companyApi } from '@/services/company'
-import { invoiceDeliveriesApi } from '@/services/invoice-deliveries'
+import { invoiceDeliveriesApi } from '@/services/deliveries'
 import { invoicesApi } from '@/services/invoices'
 import { companyFormSchema } from '@/types/company'
 import { invoiceMailSchema } from '@/types/invoice-delivery'

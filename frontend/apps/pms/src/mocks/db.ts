@@ -30,6 +30,8 @@ import { applyPayments, seedCompany, seedInvoices, seedPayments } from '@/mocks/
 import { ISSUE_TYPE, issueError, issued, type IssuePayload } from '@/mocks/invoice-issue'
 import { seedOrders } from '@/mocks/order-data'
 import { seedPurchases } from '@/mocks/purchase-data'
+import { approvePurchase } from '@/mocks/purchase-handlers'
+import { PURCHASE_APPROVAL_TYPE, type PurchasePayload } from '@/types/purchase'
 
 const view = { 'zh-CN': '查看', ja: '閲覧', en: 'View' }
 const hrStep = { 'zh-CN': '人事负责人', ja: '人事担当', en: 'HR' }
@@ -309,6 +311,20 @@ export const system = createSystemMocks({
             ...system.touched(request),
           })
       },
+    },
+    // 発注の承認（与后台 PurchaseOrderApproval 一致）：発注承認者が承認すると発注済み
+    {
+      type: PURCHASE_APPROVAL_TYPE,
+      name: { 'zh-CN': '发注', ja: '発注', en: 'Purchase order' },
+      viewPermission: 'purchase:view',
+      route: () => [
+        {
+          name: { 'zh-CN': '发注承认人', ja: '発注承認者', en: 'Purchase approver' },
+          permission: 'purchase:approve',
+        },
+      ],
+      onApproved: (payload, request, { applicantId }) =>
+        approvePurchase(payload as unknown as PurchasePayload, request, applicantId),
     },
     // 請求書の確定申請（与后台 InvoiceIssueApproval 一致）：経理担当が承認すると確定
     {
@@ -760,7 +776,7 @@ function seed() {
   )
   const { partners, contacts, partnerBankAccounts } = seedPartners(employees)
   const orders = seedOrders(depts, employees, partners)
-  const purchases = seedPurchases(depts, employees, partners, orders)
+  const purchases = seedPurchases(depts, employees, partners, orders, contacts)
   const employeeName = (id: string) => employees.find((e) => e.id === id)?.name ?? null
   const seededInvoices = seedInvoices({ partners, contacts, orders }, employeeName)
   const payments = seedPayments(seededInvoices)
@@ -779,13 +795,16 @@ function seed() {
     invoices,
     payments,
     company: seedCompany(),
-    /** 請求書の送付記録（新しいものが先頭） */
+    /** 請求書・注文書の送付記録（新しいものが先頭） */
     deliveries: [] as MockDelivery[],
   }
 }
 
 /** 送付記録。メールは送信後しばらく「送信中」、その後「送信済み」とする（mock では SMTP に送らない） */
-export type MockDelivery = InvoiceDelivery & { invoiceId: string }
+export type MockDelivery = InvoiceDelivery & {
+  resource: 'invoices' | 'purchase-orders'
+  targetId: string
+}
 
 /** BP の所属会社（取引先）：名称 → ID */
 const PARTNER_IDS: Record<string, { id: string; code: string }> = {

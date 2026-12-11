@@ -23,12 +23,44 @@ export type Purchase = Schemas['PurchaseResponse']
 export type PurchaseLine = Schemas['PurchaseLineResponse']
 export type Margin = Schemas['MarginResponse']
 
-/** 発注日が必須の状態（后台 PurchaseService.ORDERED） */
-export const NEEDS_PURCHASE_DATE: readonly PurchaseStatus[] = ['ordered', 'completed']
+/** 承認済み（発注済み・完了）：注文書を送付できる（后台 PurchaseService.APPROVED） */
+export const APPROVED_PURCHASE: readonly PurchaseStatus[] = ['ordered', 'completed']
 
-const optionalDate = z
+/**
+ * 保存時に選べる状態（后台 PurchaseService.update と同じ規則）：新建は下書きのみ、下書きは下書きか取消、
+ * 承認済みは発注済み・完了・下書き（差し戻し）・取消。発注済みにするのは承認
+ */
+export const selectableStatuses = (current?: PurchaseStatus): PurchaseStatus[] =>
+  current == null
+    ? ['draft']
+    : current === 'draft'
+      ? ['draft', 'cancelled']
+      : current === 'cancelled'
+        ? ['cancelled']
+        : ['ordered', 'completed', 'draft', 'cancelled']
+
+/** 支払条件の警告（下請法・フリーランス法の 60 日）。与后台 PaymentTermsWarning.of 相同 */
+export type PaymentWarning = NonNullable<Purchase['paymentWarning']>
+export function paymentWarning(
+  closingDay?: number | null,
+  paymentMonth?: number | null,
+  paymentDay?: number | null,
+): PaymentWarning | null {
+  if (closingDay == null || paymentMonth == null || paymentDay == null) return 'missing'
+  // 31 日がある月（2027-01）を基準にする。締日・支払日の 31 は月末
+  const day = (monthOffset: number, d: number) => {
+    const last = new Date(Date.UTC(2027, monthOffset + 1, 0)).getUTCDate()
+    return Date.UTC(2027, monthOffset, Math.min(d, last))
+  }
+  const payment = day(paymentMonth, paymentDay)
+  const limit = closingDay >= 28 ? day(1, 31) : day(1, closingDay)
+  return payment > limit ? 'over_60' : null
+}
+
+/** 支払条件の選択（空は null） */
+const optionalNumber = z
   .string()
-  .transform((v) => v || null)
+  .transform((v) => (v ? Number(v) : null))
   .optional()
 const requiredDate = z.string().min(1, zodMsg('validation.required'))
 const requiredId = (field: Parameters<typeof tr>[0]) =>
@@ -46,6 +78,7 @@ export const purchaseLineSchema = orderLineObject
 export const purchaseFormSchema = z
   .object({
     partnerId: requiredId('purchase.fields.partner'),
+    contactId: optionalId,
     salesOrderId: optionalId,
     title: nameSchema(200),
     contractType: z.enum(
@@ -56,7 +89,6 @@ export const purchaseFormSchema = z
       PURCHASE_STATUSES,
       zodMsg('validation.select', () => ({ label: tr('purchase.fields.status') })),
     ),
-    orderDate: optionalDate,
     startDate: requiredDate,
     endDate: requiredDate,
     deptId: requiredId('purchase.fields.dept'),
@@ -75,6 +107,9 @@ export const purchaseFormSchema = z
       .max(20, zodMsg('order.filesMax', { count: 20 }))
       .transform((files): string[] | null => files.map((f) => f.id))
       .optional(),
+    closingDay: optionalNumber,
+    paymentMonth: optionalNumber,
+    paymentDay: optionalNumber,
     note: optionalText(1000),
     version: z.number().nullable().optional(),
   })
@@ -83,8 +118,11 @@ export const purchaseFormSchema = z
       ctx.addIssue({ code: 'custom', path, message: tr(key) })
     if (v.startDate && v.endDate && v.endDate < v.startDate)
       issue(['endDate'], 'order.endBeforeStart')
-    if (NEEDS_PURCHASE_DATE.includes(v.status) && !v.orderDate)
-      issue(['orderDate'], 'purchase.orderDateRequired')
+    // 支払条件は 3 項目とも入力するかすべて空：未入力の項目の下に表示
+    const terms = ['closingDay', 'paymentMonth', 'paymentDay'] as const
+    const missing = terms.filter((k) => v[k] == null)
+    if (missing.length > 0 && missing.length < terms.length)
+      issue([missing[0]], 'partner.paymentTermsIncomplete')
     // 受注明細は受注を指定したときだけ選べる
     v.lines.forEach((l, i) => {
       if (l.salesLineId && !v.salesOrderId)
@@ -122,3 +160,11 @@ export interface PurchaseQuery extends Partial<PageParams> {
   to?: string
   sort?: string
 }
+
+/** 承認申請（後台 PurchaseOrderApproval）の申請内容 */
+export interface PurchasePayload {
+  purchaseId: string
+  /** 申請時の発注の版本号 */
+  purchaseVersion: number
+}
+export const PURCHASE_APPROVAL_TYPE = 'purchase.order'

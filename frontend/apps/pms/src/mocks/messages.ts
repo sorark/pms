@@ -130,10 +130,30 @@ export const MESSAGES = {
     ja: '発注が存在しません',
     en: 'Purchase order not found',
   },
-  purchaseDateRequired: {
-    'zh-CN': '状态为「已发注」「完了」时请输入发注日',
-    ja: '状態が「発注済み」「完了」のときは発注日を入力してください',
-    en: 'Enter the order date when the status is Ordered or Completed',
+  purchaseNeedsApproval: {
+    'zh-CN': '发注需要承认后才成为「已发注」。请保存为草稿并提交承认申请',
+    ja: '発注済みにするには承認が必要です。下書きで保存して承認申請してください',
+    en: 'A purchase order becomes Ordered when it is approved. Save it as a draft and submit it for approval',
+  },
+  purchaseInApproval: {
+    'zh-CN': '该发注正在承认申请中，等待承认期间不能修改（删除需先撤回申请）',
+    ja: '承認申請中の発注です。承認待ちの間は変更できません（削除は申請を取り下げてから）',
+    en: 'This purchase order has an approval request in progress. It cannot be changed while awaiting approval, or deleted until the request is withdrawn',
+  },
+  purchaseCancelled: {
+    'zh-CN': '已取消的发注不能修改',
+    ja: '取消した発注は変更できません',
+    en: 'Cancelled purchase orders cannot be changed',
+  },
+  purchaseNotDraft: {
+    'zh-CN': '只有草稿状态的发注可以提交承认申请',
+    ja: '承認申請できるのは下書きの発注だけです',
+    en: 'Only draft purchase orders can be submitted for approval',
+  },
+  purchaseNotDeliverable: {
+    'zh-CN': '只有已承认（已发注・完成）的发注可以送付',
+    ja: '送付できるのは承認済み（発注済み・完了）の発注だけです',
+    en: 'Only approved (ordered or completed) purchase orders can be sent',
   },
   salesLineNotFound: {
     'zh-CN': '请从受注的明细中选择',

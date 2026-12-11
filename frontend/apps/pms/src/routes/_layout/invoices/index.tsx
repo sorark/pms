@@ -20,8 +20,8 @@ import {
   type DataTableColumnDef,
 } from '@sorark/raku/pro'
 import { Button } from '@sorark/raku/ui/button'
+import { DeliveryState } from '@/components/delivery/deliveries'
 import { monthOptions } from '@/components/invoice/form-values'
-import { DeliveryState } from '@/components/invoice/invoice-deliveries'
 import { InvoiceStatusTag } from '@/components/invoice/invoice-status'
 import { PaymentState } from '@/components/invoice/payment-state'
 import { useInvoiceLabels } from '@/components/invoice/use-invoice-labels'
@@ -129,7 +129,12 @@ function InvoicesPage() {
       id: 'delivery',
       meta: { title: f.deliveryStatus },
       header: f.deliveryStatus,
-      cell: ({ row }) => <DeliveryState invoice={row.original} />,
+      cell: ({ row }) => (
+        <DeliveryState
+          sendable={row.original.status === 'issued'}
+          deliveredOn={row.original.deliveredOn}
+        />
+      ),
     },
     {
       id: 'payment',

@@ -32,6 +32,7 @@ function PurchaseEditPage() {
     >
       <PurchaseForm
         defaultValues={toPurchaseFormValues(purchase)}
+        currentStatus={purchase.status}
         onSubmit={async (values) => {
           await update.mutateAsync({ id, data: values })
           await toDetail()

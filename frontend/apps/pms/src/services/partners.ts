@@ -38,7 +38,11 @@ export const contactsApi = {
 const contactsKey = (partnerId: string) => ['partners', partnerId, 'contacts'] as const
 
 export const useContacts = (partnerId: string) =>
-  useQuery({ queryKey: contactsKey(partnerId), queryFn: () => contactsApi.list(partnerId) })
+  useQuery({
+    queryKey: contactsKey(partnerId),
+    queryFn: () => contactsApi.list(partnerId),
+    enabled: !!partnerId,
+  })
 
 /** 担当者の追加・変更・削除。主担当が変わると他の担当者も変わるので一覧を読み直す */
 export function useContactWrites(partnerId: string) {

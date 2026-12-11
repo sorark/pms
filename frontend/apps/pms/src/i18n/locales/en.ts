@@ -423,8 +423,35 @@ const en = {
     keywordPlaceholder: 'Number, title, supplier, person in charge, sales order number',
     /** AI 筛选的输入例 */
     aiSearchPlaceholder: 'e.g. purchase orders with a line margin under 15%',
-    orderDateRequired: 'Enter the order date when the status is Ordered or Completed',
     salesLineWithoutOrder: 'Select the sales order before selecting its lines',
+    submit: 'Request approval',
+    submitConfirm:
+      'Request approval for purchase order "{{name}}"? It becomes Ordered when approved and cannot be changed while awaiting approval.',
+    submitted: 'Approval requested',
+    over60Tag: 'Pays after 60 days',
+    approvalStates: { pending: 'Awaiting approval', returned: 'Returned' },
+    orderedBy: 'requested by {{name}}',
+    orderDateOnApproval: '(approval date)',
+    pdfButton: 'Order sheet',
+    paymentWarnings: {
+      missing: 'Payment terms are not set, so the order sheet cannot state a payment date.',
+      over_60:
+        'Payment is more than one month after the closing day (the Subcontract Act and Freelance Act require payment within 60 days of receipt). You can still save; check whether the law applies.',
+    },
+    sections: { terms: 'Payment terms' },
+    approval: {
+      open: 'Open purchase order',
+      changed:
+        'The purchase order was changed after the request. Resubmitting uses the changed content.',
+      notDraft: 'This purchase order is no longer a draft (approved, cancelled or deleted).',
+      resubmitDescription:
+        "Fix the purchase order first (see the approver's comments below), then resubmit with the changed content.",
+      edit: 'Edit purchase order',
+    },
+    delivery: {
+      description:
+        'Email the order sheet PDF created on approval, or record postal or hand delivery',
+    },
     fields: {
       number: 'PO number',
       partner: 'Supplier',
@@ -442,6 +469,14 @@ const en = {
       amount: 'Amount (excl. tax)',
       lines: 'Lines',
       files: 'Attachments',
+      contact: 'Contact',
+      paymentTerms: 'Payment terms',
+      closingDay: 'Closing day',
+      paymentMonth: 'Payment month',
+      paymentDay: 'Payment day',
+      approval: 'Approval',
+      orderedBy: 'Requested by',
+      deliveryStatus: 'Delivery',
       note: 'Note',
     },
     line: {
@@ -456,6 +491,13 @@ const en = {
       cancelled: 'Cancelled',
     },
     hints: {
+      contact: "Addressee of the order sheet. New orders default to the supplier's primary contact",
+      statusDraft:
+        'Drafts become Ordered when approved via "Request approval". Here you can only choose Draft or Cancelled',
+      statusApproved:
+        'Changing order sheet content (supplier, title, period, amount, lines, payment terms) returns it to Draft and needs approval again',
+      terms:
+        "New orders default to the supplier's terms. A warning is shown when payment is more than one month after the closing day (60-day rule)",
       number: 'Numbered automatically when saved (H year - sequence)',
       lines:
         'Amounts are calculated when saved (unit price × quantity, rounded down). Select the sales order line to see the margin',

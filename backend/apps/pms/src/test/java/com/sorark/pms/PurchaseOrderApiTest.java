@@ -53,8 +53,8 @@ class PurchaseOrderApiTest extends ApiTestSupport {
 
     private static String purchase(Refs r, String lines, String extra) {
         return """
-                {"partnerId":"%s","title":"テスト発注","contractType":"quasi_mandate","status":"ordered",
-                 "orderDate":"2026-03-01","startDate":"2026-04-01","endDate":"2026-09-30",
+                {"partnerId":"%s","title":"テスト発注","contractType":"quasi_mandate","status":"draft",
+                 "startDate":"2026-04-01","endDate":"2026-09-30",
                  "deptId":"%s","ownerId":"%s","lines":%s%s}""".formatted(r.supplier(), r.dept(), r.owner(), lines, extra);
     }
 
@@ -80,7 +80,16 @@ class PurchaseOrderApiTest extends ApiTestSupport {
                 // 受注単価 700,000 − 発注単価 600,000
                 .andExpect(jsonPath("$.list[2].lines[0].salesLine.unitPrice").value("700000"))
                 .andExpect(jsonPath("$.list[2].lines[0].margin").value("100000"))
-                .andExpect(jsonPath("$.list[2].lines[0].marginRate").value("14.3"));
+                .andExpect(jsonPath("$.list[2].lines[0].marginRate").value("14.3"))
+                // 演示データは承認済み（発注日は指定の日）、宛先は主担当、支払条件は発注先から
+                .andExpect(jsonPath("$.list[2].status").value("ordered"))
+                .andExpect(jsonPath("$.list[2].orderDate").value("2026-03-20"))
+                .andExpect(jsonPath("$.list[2].contactName").value("竹内 美穂"))
+                .andExpect(jsonPath("$.list[2].closingDay").value(31))
+                .andExpect(jsonPath("$.list[2].paymentMonth").value(1))
+                .andExpect(jsonPath("$.list[2].paymentWarning").doesNotExist())
+                .andExpect(jsonPath("$.list[2].orderedAt").exists())
+                .andExpect(jsonPath("$.list[0].orderDate").doesNotExist());
 
         // 発注先・受注番号・担当者・状態で絞り込み
         mvc.perform(get("/api/purchase-orders").param("keyword", "テック").header(HttpHeaders.AUTHORIZATION, bucho))
@@ -196,9 +205,9 @@ class PurchaseOrderApiTest extends ApiTestSupport {
                 purchase(
                         r,
                         "[" + line("SE", ",\"id\":\"" + se + "\"") + "]",
-                        ",\"version\":0,\"status\":\"completed\"")));
+                        ",\"version\":0,\"status\":\"cancelled\"")));
         assertThat(JsonPath.<String>read(updated, "$.lines[0].id")).isEqualTo(se);
-        assertThat(JsonPath.<String>read(updated, "$.status")).isEqualTo("completed");
+        assertThat(JsonPath.<String>read(updated, "$.status")).isEqualTo("cancelled");
         assertThat(JsonPath.<Object>read(updated, "$.salesOrderId")).isNull();
         assertThat(JsonPath.<Integer>read(updated, "$.version")).isEqualTo(1);
 
@@ -236,10 +245,25 @@ class PurchaseOrderApiTest extends ApiTestSupport {
                         purchase(r, one, ",\"partnerId\":\"" + r.customer() + "\"")))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.fieldErrors.partnerId").exists());
-        // 発注済みは発注日が必須
-        mvc.perform(json(post("/api/purchase-orders"), bucho, purchase(r, one, ",\"orderDate\":null")))
+        // 新建は下書きのみ（発注済みにするのは承認）
+        mvc.perform(json(post("/api/purchase-orders"), bucho, purchase(r, one, ",\"status\":\"ordered\"")))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.fieldErrors.orderDate").exists());
+                .andExpect(jsonPath("$.fieldErrors.status").exists())
+                .andExpect(jsonPath("$.code").value("error.purchaseNeedsApproval"));
+        // 支払条件は三つとも入力か三つとも空
+        mvc.perform(json(post("/api/purchase-orders"), bucho, purchase(r, one, ",\"closingDay\":31")))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.fieldErrors.paymentMonth").exists());
+        // 他の取引先の担当者は宛先にできない
+        var contacts =
+                body(get("/api/partners/" + r.customer() + "/contacts").header(HttpHeaders.AUTHORIZATION, bucho));
+        String otherContact = JsonPath.<List<String>>read(contacts, "$[*].id").getFirst();
+        mvc.perform(json(
+                        post("/api/purchase-orders"),
+                        bucho,
+                        purchase(r, one, ",\"contactId\":\"" + otherContact + "\"")))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.fieldErrors.contactId").exists());
         // 受注にない明細
         mvc.perform(json(
                         post("/api/purchase-orders"),

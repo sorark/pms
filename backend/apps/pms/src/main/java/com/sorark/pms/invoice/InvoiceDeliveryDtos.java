@@ -46,7 +46,7 @@ public final class InvoiceDeliveryDtos {
             @NotBlank(message = "{validation.required}") @Size(max = 4000, message = "{validation.size}")
             String text) {
 
-        InvoiceMailRequest normalized() {
+        public InvoiceMailRequest normalized() {
             return new InvoiceMailRequest(
                     to.stream().map(String::trim).distinct().toList(),
                     cc == null

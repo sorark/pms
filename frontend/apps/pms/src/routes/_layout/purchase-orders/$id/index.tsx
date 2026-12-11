@@ -1,11 +1,17 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
-import { DownloadIcon, FileIcon, PencilIcon, Trash2Icon } from 'lucide-react'
+import {
+  DownloadIcon,
+  FileClockIcon,
+  FileIcon,
+  PencilIcon,
+  StampIcon,
+  Trash2Icon,
+} from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { z } from 'zod'
 import { filesApi, formatFileSize, requirePermission, useAccess } from '@sorark/raku/core'
 import {
-  Access,
   Amount,
   ConfirmButton,
   DataTable,
@@ -22,13 +28,22 @@ import { Button } from '@sorark/raku/ui/button'
 import { Card, CardContent, CardDescription, CardHeader } from '@sorark/raku/ui/card'
 import { Skeleton } from '@sorark/raku/ui/skeleton'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@sorark/raku/ui/tabs'
+import { Deliveries } from '@/components/delivery/deliveries'
 import { useOrderLabels } from '@/components/order/use-order-labels'
+import { usePartnerLabels } from '@/components/partner/use-partner-labels'
+import { PaymentWarningAlert } from '@/components/purchase/payment-warning'
+import { PurchasePdfButton } from '@/components/purchase/purchase-approval'
 import { PurchaseNotFound } from '@/components/purchase/purchase-not-found'
 import { rateText, usePurchaseLabels } from '@/components/purchase/use-purchase-labels'
-import { purchaseHooks } from '@/services/purchase-orders'
+import { purchaseHooks, usePurchaseActions } from '@/services/purchase-orders'
 import type { ContractType } from '@/types/order'
 import { partnerLabel } from '@/types/partner'
-import type { Purchase, PurchaseLine, PurchaseStatus } from '@/types/purchase'
+import {
+  APPROVED_PURCHASE,
+  type Purchase,
+  type PurchaseLine,
+  type PurchaseStatus,
+} from '@/types/purchase'
 
 const TABS = ['basic', 'history'] as const
 
@@ -49,6 +64,7 @@ function PurchaseDetailPage() {
   const navigate = Route.useNavigate()
   const { data: purchase, isPending } = purchaseHooks.useDetail(id)
   const remove = purchaseHooks.useRemove()
+  const { submit } = usePurchaseActions()
   const can = useAccess()
   const canViewHistory = can(SYSTEM_PERMISSIONS.auditView)
   const activeTab = tab === 'history' && !canViewHistory ? 'basic' : tab
@@ -57,10 +73,28 @@ function PurchaseDetailPage() {
     return isPending ? <Skeleton className="h-96" /> : <PurchaseNotFound />
   }
   const p = purchase
+  const approval = p.approval
+  const draft = p.status === 'draft'
+  const approved = APPROVED_PURCHASE.includes(p.status)
+  const canEdit = can('purchase:edit')
   const basic = (
     <div className="space-y-4">
+      <PaymentWarningAlert warning={p.paymentWarning} />
       <BasicInfo purchase={p} />
       <Lines purchase={p} />
+      {p.status !== 'draft' && p.orderedAt && (
+        <Deliveries
+          target={{
+            resource: 'purchase-orders',
+            id: p.id,
+            number: p.number,
+            sendable: approved,
+            permission: 'purchase:edit',
+          }}
+          description={t('purchase.delivery.description')}
+          testId="purchase-deliveries"
+        />
+      )}
       <Other purchase={p} />
     </div>
   )
@@ -71,26 +105,49 @@ function PurchaseDetailPage() {
       back="/purchase-orders"
       description={`${p.number} · ${partnerLabel(p.partner)}`}
       extra={
-        <Access permission="purchase:edit">
-          <ConfirmButton
-            variant="outline"
-            danger
-            title={t('purchase.deleteConfirm', { name: p.title })}
-            onConfirm={async () => {
-              await remove.mutateAsync(p)
-              await navigate({ to: '/purchase-orders' })
-            }}
-          >
-            <Trash2Icon className="text-destructive" />
-            {t('common.delete')}
-          </ConfirmButton>
-          <Button asChild>
-            <Link to="/purchase-orders/$id/edit" params={{ id }}>
-              <PencilIcon />
-              {t('common.edit')}
-            </Link>
-          </Button>
-        </Access>
+        <>
+          <PurchasePdfButton purchase={p} />
+          {canEdit && !approval && (
+            <ConfirmButton
+              variant="outline"
+              danger
+              title={t('purchase.deleteConfirm', { name: p.title })}
+              onConfirm={async () => {
+                await remove.mutateAsync(p)
+                await navigate({ to: '/purchase-orders' })
+              }}
+            >
+              <Trash2Icon className="text-destructive" />
+              {t('common.delete')}
+            </ConfirmButton>
+          )}
+          {/* 承認待ち・取消は変更できない。差し戻されたら修正して申請画面から再申請 */}
+          {canEdit && p.status !== 'cancelled' && approval?.status !== 'pending' && (
+            <Button asChild variant="outline">
+              <Link to="/purchase-orders/$id/edit" params={{ id }}>
+                <PencilIcon />
+                {t('common.edit')}
+              </Link>
+            </Button>
+          )}
+          {draft && approval && (
+            <Button asChild variant={approval.status === 'returned' ? 'default' : 'outline'}>
+              <Link to="/approvals/$id" params={{ id: approval.id }}>
+                <FileClockIcon />
+                {t(`purchase.approvalStates.${approval.status as 'pending' | 'returned'}`)}
+              </Link>
+            </Button>
+          )}
+          {draft && !approval && canEdit && (
+            <ConfirmButton
+              title={t('purchase.submitConfirm', { name: p.title })}
+              onConfirm={() => submit.mutateAsync(p)}
+            >
+              <StampIcon />
+              {t('purchase.submit')}
+            </ConfirmButton>
+          )}
+        </>
       }
     >
       {canViewHistory ? (
@@ -147,6 +204,7 @@ function BasicInfo({ purchase: p }: { purchase: Purchase }) {
   const { t } = useTranslation()
   const { typeMap, periodLabel } = useOrderLabels()
   const { f, statusMap } = usePurchaseLabels()
+  const { termsLabel } = usePartnerLabels()
   const basic: DescriptionItem[] = [
     { label: f.number, value: p.number },
     { label: f.status, value: <EnumTag value={p.status} map={statusMap} /> },
@@ -180,7 +238,19 @@ function BasicInfo({ purchase: p }: { purchase: Purchase }) {
           '-'
         ),
     },
-    { label: f.orderDate, value: p.orderDate ?? '-' },
+    {
+      label: f.contact,
+      value: p.contactName ?? '-',
+    },
+    {
+      label: f.orderDate,
+      value: p.orderDate
+        ? p.orderedByName
+          ? `${p.orderDate}（${t('purchase.orderedBy', { name: p.orderedByName })}）`
+          : p.orderDate
+        : t('purchase.orderDateOnApproval'),
+    },
+    { label: f.paymentTerms, value: termsLabel(p) ?? '-' },
   ]
   const period: DescriptionItem[] = [
     { label: f.period, value: periodLabel(p.startDate, p.endDate), span: 2 },
@@ -373,6 +443,7 @@ function History({ purchase }: { purchase: Purchase }) {
     fields: {
       ...f,
       partnerId: f.partner,
+      contactId: f.contact,
       salesOrderId: f.salesOrder,
       deptId: f.dept,
       ownerId: f.owner,
