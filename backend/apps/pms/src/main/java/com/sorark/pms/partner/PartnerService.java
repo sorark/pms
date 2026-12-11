@@ -13,6 +13,7 @@ import com.sorark.pms.partner.PartnerDtos.PartnerQuery;
 import com.sorark.pms.partner.PartnerDtos.PartnerRequest;
 import com.sorark.pms.partner.PartnerDtos.PartnerResponse;
 import com.sorark.pms.payment.PaymentRepository;
+import com.sorark.pms.purchase.PurchaseOrderRepository;
 import com.sorark.raku.core.api.PageResult;
 import com.sorark.raku.core.api.Pageables;
 import com.sorark.raku.core.error.ApiException;
@@ -56,6 +57,7 @@ public class PartnerService {
     private final JdbcClient jdbc;
 
     private final AiConditionFilter aiConditions;
+    private final PurchaseOrderRepository purchases;
 
     public PartnerService(
             PartnerRepository repository,
@@ -67,7 +69,8 @@ public class PartnerService {
             PaymentRepository payments,
             UserNames userNames,
             JdbcClient jdbc,
-            AiConditionFilter aiConditions) {
+            AiConditionFilter aiConditions,
+            PurchaseOrderRepository purchases) {
         this.repository = repository;
         this.contacts = contacts;
         this.bankAccounts = bankAccounts;
@@ -78,6 +81,7 @@ public class PartnerService {
         this.userNames = userNames;
         this.jdbc = jdbc;
         this.aiConditions = aiConditions;
+        this.purchases = purchases;
     }
 
     public PageResult<PartnerResponse> list(PartnerQuery q) {
@@ -158,6 +162,7 @@ public class PartnerService {
         if (orders.existsByPartnerId(id)) throw ApiException.conflict("error.partnerHasOrders");
         if (invoices.existsByPartnerId(id)) throw ApiException.conflict("error.partnerHasInvoices");
         if (payments.existsByPartnerId(id)) throw ApiException.conflict("error.partnerHasPayments");
+        if (purchases.existsByPartnerId(id)) throw ApiException.conflict("error.partnerHasPurchases");
         contacts.deleteAll(contacts.findAllByPartnerId(id));
         bankAccounts.deleteByPartner(id);
         repository.delete(partner);
@@ -237,6 +242,9 @@ public class PartnerService {
         // 社員の所属会社になっている取引先は協力会社の区分を外せない
         if (id != null && !r.supplier() && employees.existsByPartnerId(id))
             throw ApiException.conflict("error.partnerSupplierInUse").withField("supplier");
+        // 発注先になっている取引先は協力会社の区分を外せない
+        if (id != null && !r.supplier() && purchases.existsByPartnerId(id))
+            throw ApiException.conflict("error.partnerSupplierHasPurchases").withField("supplier");
         // 受注の顧客になっている取引先は顧客の区分を外せない
         if (id != null && !r.customer() && orders.existsByPartnerId(id))
             throw ApiException.conflict("error.partnerCustomerInUse").withField("customer");

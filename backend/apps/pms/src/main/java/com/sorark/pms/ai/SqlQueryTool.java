@@ -70,13 +70,16 @@ public class SqlQueryTool implements AiTool<SqlQueryTool.Params> {
             Map.entry("invoices", new ViewAccess(PmsPermissions.INVOICE_VIEW, 8)),
             Map.entry("invoice_lines", new ViewAccess(PmsPermissions.INVOICE_VIEW, 8)),
             Map.entry("payments", new ViewAccess(PmsPermissions.INVOICE_VIEW, 8)),
-            Map.entry("payment_allocations", new ViewAccess(PmsPermissions.INVOICE_VIEW, 8)));
+            Map.entry("payment_allocations", new ViewAccess(PmsPermissions.INVOICE_VIEW, 8)),
+            Map.entry("purchase_orders", new ViewAccess(PmsPermissions.PURCHASE_VIEW, 16)),
+            Map.entry("purchase_order_lines", new ViewAccess(PmsPermissions.PURCHASE_VIEW, 16)));
 
     private static final List<String> PERMISSION_BITS = List.of(
             PmsPermissions.PARTNER_VIEW,
             PmsPermissions.EMPLOYEE_VIEW,
             PmsPermissions.ORDER_VIEW,
-            PmsPermissions.INVOICE_VIEW);
+            PmsPermissions.INVOICE_VIEW,
+            PmsPermissions.PURCHASE_VIEW);
 
     private static final Pattern START = Pattern.compile("^\\(*\\s*(select|with)\\b", Pattern.CASE_INSENSITIVE);
 

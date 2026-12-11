@@ -13,6 +13,7 @@ import com.sorark.pms.order.OrderDtos.OrderRequest;
 import com.sorark.pms.order.OrderDtos.OrderResponse;
 import com.sorark.pms.partner.Partner;
 import com.sorark.pms.partner.PartnerRepository;
+import com.sorark.pms.purchase.PurchaseOrderRepository;
 import com.sorark.raku.core.api.PageResult;
 import com.sorark.raku.core.api.Pageables;
 import com.sorark.raku.core.error.ApiException;
@@ -82,6 +83,7 @@ public class OrderService {
     private final Clock clock;
 
     private final AiConditionFilter aiConditions;
+    private final PurchaseOrderRepository purchases;
 
     public OrderService(
             SalesOrderRepository repository,
@@ -95,7 +97,8 @@ public class OrderService {
             JdbcClient jdbc,
             RakuSystemProperties system,
             Clock clock,
-            AiConditionFilter aiConditions) {
+            AiConditionFilter aiConditions,
+            PurchaseOrderRepository purchases) {
         this.repository = repository;
         this.invoices = invoices;
         this.partners = partners;
@@ -108,6 +111,7 @@ public class OrderService {
         this.system = system;
         this.clock = clock;
         this.aiConditions = aiConditions;
+        this.purchases = purchases;
     }
 
     public PageResult<OrderResponse> list(OrderQuery q) {
@@ -151,6 +155,7 @@ public class OrderService {
         var order = find(id);
         OptimisticLock.check(version, order.getVersion());
         if (invoices.existsByOrderId(id)) throw ApiException.conflict("error.orderHasInvoices");
+        if (purchases.existsBySalesOrderId(id)) throw ApiException.conflict("error.orderHasPurchases");
         repository.delete(order);
     }
 

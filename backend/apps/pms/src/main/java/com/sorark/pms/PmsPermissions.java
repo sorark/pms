@@ -26,6 +26,11 @@ public class PmsPermissions implements PermissionProvider {
     public static final String ORDER_VIEW = "order:view";
     public static final String ORDER_EDIT = "order:edit";
 
+    public static final String PURCHASE_VIEW = "purchase:view";
+    public static final String PURCHASE_EDIT = "purchase:edit";
+    /** 発注の承認（第 2 阶段で使用） */
+    public static final String PURCHASE_APPROVE = "purchase:approve";
+
     public static final String INVOICE_VIEW = "invoice:view";
     /** 請求書（下書き）の作成・編集・削除 */
     public static final String INVOICE_EDIT = "invoice:edit";
@@ -56,6 +61,12 @@ public class PmsPermissions implements PermissionProvider {
                         "permission.order",
                         item(ORDER_VIEW, "permission.view"),
                         item(ORDER_EDIT, "permission.edit")),
+                PermissionGroup.of(
+                        "purchase",
+                        "permission.purchase",
+                        item(PURCHASE_VIEW, "permission.view"),
+                        item(PURCHASE_EDIT, "permission.edit"),
+                        item(PURCHASE_APPROVE, "permission.approve")),
                 PermissionGroup.of(
                         "invoice",
                         "permission.invoice",
