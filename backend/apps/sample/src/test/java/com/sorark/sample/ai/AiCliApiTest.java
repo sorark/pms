@@ -110,7 +110,7 @@ class AiCliApiTest {
                 token,
                 "{\"text\":\"vip customers\",\"fields\":[{\"name\":\"level\",\"kind\":\"text\"}]}");
         assertThat(reply.status().value()).isEqualTo(200);
-        assertThat(reply.body()).isEqualTo("{\"values\":{}}");
+        assertThat(reply.body()).isEqualTo("{\"values\":{},\"expression\":null,\"unmatched\":null}");
     }
 
     @Test
