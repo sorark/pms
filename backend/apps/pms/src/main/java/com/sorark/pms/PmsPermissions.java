@@ -31,7 +31,9 @@ public class PmsPermissions implements PermissionProvider {
     /** 発注の承認（第 2 阶段で使用） */
     public static final String PURCHASE_APPROVE = "purchase:approve";
 
-    /** 仕入の確定・下書きに戻す、支払の登録（経理） */
+    /** 買掛金・支払の参照 */
+    public static final String PAYABLE_VIEW = "payable:view";
+    /** 仕入の確定・下書きに戻す、支払の登録・全銀データ（経理。全銀データは partner:bank も必要） */
     public static final String PAYABLE_EDIT = "payable:edit";
 
     public static final String INVOICE_VIEW = "invoice:view";
@@ -70,7 +72,11 @@ public class PmsPermissions implements PermissionProvider {
                         item(PURCHASE_VIEW, "permission.view"),
                         item(PURCHASE_EDIT, "permission.edit"),
                         item(PURCHASE_APPROVE, "permission.approve")),
-                PermissionGroup.of("payable", "permission.payable", item(PAYABLE_EDIT, "permission.payableEdit")),
+                PermissionGroup.of(
+                        "payable",
+                        "permission.payable",
+                        item(PAYABLE_VIEW, "permission.view"),
+                        item(PAYABLE_EDIT, "permission.payableEdit")),
                 PermissionGroup.of(
                         "invoice",
                         "permission.invoice",

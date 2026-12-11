@@ -139,6 +139,7 @@ public class CreatePartnerAction implements AiAction<CreatePartnerAction.Params>
                 p.closingDay(),
                 p.paymentMonth(),
                 p.paymentDay(),
+                null,
                 support.lookup.employee(p.ownerCode()),
                 PartnerStatus.ACTIVE,
                 blankToNull(p.note()),

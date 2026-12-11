@@ -9,7 +9,7 @@ import { usePartnerLabels } from './use-partner-labels'
 
 function useFormFields(): FieldConfig<PartnerFormInput>[] {
   const { t } = useTranslation()
-  const { f, statusMap, dayOptions, monthOptions } = usePartnerLabels()
+  const { f, statusMap, dayOptions, monthOptions, feeBearerOptions } = usePartnerLabels()
   const basic = t('partner.sections.basic')
   const contact = t('partner.sections.contact')
   const terms = t('partner.sections.terms')
@@ -79,6 +79,16 @@ function useFormFields(): FieldConfig<PartnerFormInput>[] {
       type: 'select',
       emptyLabel: '-',
       options: dayOptions,
+    },
+    {
+      section: terms,
+      name: 'transferFeeBearer',
+      label: f.transferFeeBearer,
+      type: 'select',
+      options: feeBearerOptions,
+      description: t('partner.hints.transferFeeBearer'),
+      // 支払先（協力会社）のときだけ
+      hidden: (v) => !v.supplier,
     },
     {
       section: terms,

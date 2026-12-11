@@ -9,6 +9,9 @@ export const PARTNER_STATUSES = ['active', 'stopped'] as const
 export const PARTNER_TYPES = ['customer', 'supplier'] as const
 export type PartnerStatus = (typeof PARTNER_STATUSES)[number]
 export type PartnerType = (typeof PARTNER_TYPES)[number]
+/** 振込手数料の負担：当方負担 / 先方負担（差し引いて振り込む） */
+export const TRANSFER_FEE_BEARERS = ['ours', 'theirs'] as const
+export type TransferFeeBearer = (typeof TRANSFER_FEE_BEARERS)[number]
 
 /** 取引先・先方担当者（与后台 PartnerResponse / ContactResponse 一致） */
 export type Partner = Schemas['PartnerResponse']
@@ -98,6 +101,8 @@ export const partnerFormSchema = z
     closingDay: optionalNumber,
     paymentMonth: optionalNumber,
     paymentDay: optionalNumber,
+    /** 省略は当方負担 */
+    transferFeeBearer: z.enum(TRANSFER_FEE_BEARERS).nullable().optional(),
     ownerId: optionalId,
     status: z.enum(
       PARTNER_STATUSES,
@@ -154,9 +159,10 @@ export type ContactFormValues = z.output<typeof contactFormSchema>
 // 编译期检查：枚举、表单与后台契约一致
 export const _partnerContract: [
   AssertEqual<PartnerStatus, Partner['status']>,
+  AssertEqual<TransferFeeBearer, Partner['transferFeeBearer']>,
   AssertEqual<PartnerFormValues, Schemas['PartnerRequest']>,
   AssertEqual<ContactFormValues, Schemas['ContactRequest']>,
-] = [true, true, true]
+] = [true, true, true, true]
 
 export interface PartnerQuery extends Partial<PageParams> {
   /** AI 条件：ai 视图上的 SQL 条件式（AI 筛选生成，后台以用户的权限只读执行） */

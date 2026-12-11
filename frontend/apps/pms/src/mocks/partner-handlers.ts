@@ -94,6 +94,7 @@ function toPartner(d: PartnerFormValues) {
     closingDay: d.closingDay ?? null,
     paymentMonth: d.paymentMonth ?? null,
     paymentDay: d.paymentDay ?? null,
+    transferFeeBearer: d.transferFeeBearer ?? 'ours',
     ownerId: owner?.id ?? null,
     owner: owner ? { code: owner.code, name: owner.name } : null,
     status: d.status,

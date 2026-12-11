@@ -30,7 +30,14 @@ const FIELD_KEYS = [
   'note',
   'confirmedAt',
   'reopenReason',
+  'paymentStatus',
+  'paidAmount',
+  'balance',
 ] as const
+
+const PAYMENT_STATUSES = ['unpaid', 'partial', 'paid'] as const
+export type BillPaymentStatus = (typeof PAYMENT_STATUSES)[number]
+const PAYMENT_COLORS = { unpaid: 'error', partial: 'warning', paid: 'success' } as const
 
 /** 仕入画面共用的显示：字段名、状態・端数処理の標籤（明細の項目名・精算の表示は請求書と共通の useInvoiceLabels） */
 export function useSupplierBillLabels() {
@@ -45,7 +52,13 @@ export function useSupplierBillLabels() {
       { label: t(`supplierBill.statuses.${k}`), color: STATUS_COLORS[k] },
     ]),
   ) as StatusMap<SupplierBillStatus>
+  const paymentStatusMap = Object.fromEntries(
+    PAYMENT_STATUSES.map((k) => [
+      k,
+      { label: t(`supplierBill.paymentStatuses.${k}`), color: PAYMENT_COLORS[k] },
+    ]),
+  ) as StatusMap<BillPaymentStatus>
   const roundingLabel = (r: TaxRounding) => t(`supplierBill.taxRoundings.${r}`)
   const roundingOptions = TAX_ROUNDINGS.map((r) => ({ value: r, label: roundingLabel(r) }))
-  return { f, statusMap, roundingLabel, roundingOptions }
+  return { f, statusMap, paymentStatusMap, roundingLabel, roundingOptions }
 }

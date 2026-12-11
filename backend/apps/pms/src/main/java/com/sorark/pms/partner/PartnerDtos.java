@@ -43,6 +43,8 @@ public final class PartnerDtos {
             @Schema(nullable = true) Integer closingDay,
             @Schema(nullable = true) Integer paymentMonth,
             @Schema(nullable = true) Integer paymentDay,
+            /** 振込手数料の負担 */
+            TransferFeeBearer transferFeeBearer,
             @Schema(nullable = true) UUID ownerId,
             @Schema(nullable = true) OwnerInfo owner,
             PartnerStatus status,
@@ -75,6 +77,7 @@ public final class PartnerDtos {
                     p.getClosingDay(),
                     p.getPaymentMonth(),
                     p.getPaymentDay(),
+                    p.getTransferFeeBearer(),
                     p.getOwnerId(),
                     owner,
                     p.getStatus(),
@@ -168,6 +171,9 @@ public final class PartnerDtos {
             @Max(value = 31, message = "{validation.range}")
             Integer paymentDay,
 
+            /** 振込手数料の負担（省略は当方負担） */
+            @Schema(nullable = true) TransferFeeBearer transferFeeBearer,
+
             @Schema(nullable = true) UUID ownerId,
             @NotNull(message = "{validation.required}") PartnerStatus status,
 
@@ -201,6 +207,7 @@ public final class PartnerDtos {
                     closingDay,
                     paymentMonth,
                     paymentDay,
+                    transferFeeBearer == null ? TransferFeeBearer.OURS : transferFeeBearer,
                     ownerId,
                     status,
                     blank(note),

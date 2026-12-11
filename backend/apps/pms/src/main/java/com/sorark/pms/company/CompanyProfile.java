@@ -5,12 +5,14 @@ import com.sorark.raku.system.audit.Audited;
 import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;
 import jakarta.persistence.ElementCollection;
+import jakarta.persistence.Embedded;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.OrderColumn;
 import jakarta.persistence.Table;
 import jakarta.persistence.Version;
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -50,6 +52,14 @@ public class CompanyProfile extends AuditableEntity {
     @Column(length = 4000)
     private String mailBody;
 
+    /** 振込元（全銀 総合振込データ）。未設定は null */
+    @Embedded
+    private PayerAccount payer;
+
+    /** 先方負担の取引先に振り込むとき差し引く振込手数料の既定額（既定の通貨）。未設定は null */
+    @Column(precision = 15, scale = 2)
+    private BigDecimal transferFee;
+
     @ElementCollection
     @CollectionTable(name = "company_bank_account", joinColumns = @JoinColumn(name = "company_id"))
     @OrderColumn(name = "sort_order")
@@ -85,6 +95,15 @@ public class CompanyProfile extends AuditableEntity {
             this.bankAccounts.clear();
             this.bankAccounts.addAll(bankAccounts);
         }
+    }
+
+    /** 振込元と振込手数料の既定額 */
+    public void updatePayment(PayerAccount payer, BigDecimal transferFee) {
+        this.payer = payer;
+        this.transferFee =
+                this.transferFee != null && transferFee != null && this.transferFee.compareTo(transferFee) == 0
+                        ? this.transferFee
+                        : transferFee;
     }
 
     public void updateMailTemplate(String mailSubject, String mailBody) {
@@ -126,6 +145,14 @@ public class CompanyProfile extends AuditableEntity {
 
     public String getMailBody() {
         return mailBody;
+    }
+
+    public PayerAccount getPayer() {
+        return payer;
+    }
+
+    public BigDecimal getTransferFee() {
+        return transferFee;
     }
 
     public List<CompanyBankAccount> getBankAccounts() {

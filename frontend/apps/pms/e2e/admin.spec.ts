@@ -1029,6 +1029,48 @@ test('売掛金残高：一部入金にすると残高が取引先別・年齢�
   await expect(page.getByText('共 1 条')).toBeVisible()
 })
 
+test('買掛金・支払：経理担当が支払予定の仕入をまとめて支払登録 → 仕入は支払済み → 全銀データをダウンロード', async ({
+  page,
+}) => {
+  await login(page, 'keiri', 'viewer123')
+  await nav(page).getByRole('button', { name: '业务管理' }).click()
+  await nav(page).getByRole('link', { name: '買掛金' }).click()
+  await expect(page.getByRole('heading', { name: '買掛金', exact: true })).toBeVisible()
+  await expect(page.getByTestId('payable-totals')).toContainText('601,920')
+
+  // 演示数据：10 月分のうち 1 件が未払（支払予定日を過ぎている）
+  const schedule = page.getByRole('region', { name: '支付预定' })
+  const bill = schedule.getByRole('row', { name: /B\d{4}-\d{4}/ })
+  await expect(bill).toHaveCount(1)
+  await expect(bill).toContainText('已过预定日')
+  const billNumber = (await bill.getByRole('link').textContent())!
+  await bill.getByRole('checkbox').click()
+  await page.getByRole('button', { name: '登记支付（1 件）' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: '登记' }).click()
+  await expect(page.getByText('已登记 1 件支付')).toBeVisible()
+  await expect(schedule.getByText('没有支付预定')).toBeVisible()
+
+  // 登録した支払（今日の日付）を選んで全銀データを作成
+  await page.getByRole('button', { name: '查看支付' }).click()
+  await expect(page.getByRole('heading', { name: '支付管理' })).toBeVisible()
+  await expect(page.getByText('共 1 条')).toBeVisible()
+  await page.getByRole('row').nth(1).getByRole('checkbox').click()
+  const download = page.waitForEvent('download')
+  await page.getByRole('button', { name: '全银数据（1 件）' }).click()
+  expect((await download).suggestedFilename()).toMatch(/^zengin-\d{8}\.txt$/)
+
+  // 仕入詳細：支払済み・支払の一覧
+  await nav(page).getByRole('link', { name: '仕入' }).click()
+  await page
+    .getByRole('row', { name: new RegExp(billNumber) })
+    .getByRole('link')
+    .first()
+    .click()
+  const card = page.getByTestId('supplier-bill-payments')
+  await expect(card).toContainText('已付清')
+  await expect(card.getByRole('row')).toHaveCount(2)
+})
+
 test('AI 助手：全员可用，询问画面并点击回答中的链接打开该画面', async ({ page }) => {
   // 一般社員（受注・取引先のみ参照）也能使用；能查到什么由后台的业务权限决定
   await login(page, 'member', 'viewer123')

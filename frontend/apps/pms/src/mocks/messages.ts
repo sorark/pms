@@ -471,4 +471,89 @@ export const MESSAGES = {
     ja: '仕入を登録した発注は削除できません。取消にしてください',
     en: 'Purchase orders with supplier bills cannot be deleted. Cancel it instead',
   },
+  supplierBillPaid: {
+    'zh-CN': '已登记支付的仕入不能退回下書き，请先删除支付',
+    ja: '支払を登録した仕入は下書きに戻せません。先に支払を削除してください',
+    en: 'Supplier bills with payments cannot be returned to draft. Delete the payments first',
+  },
+  supplierPaymentNotFound: {
+    'zh-CN': '支付不存在',
+    ja: '支払が存在しません',
+    en: 'Payment not found',
+  },
+  supplierPaymentBillNotOpen: {
+    'zh-CN': '请选择该仕入先已确定且有余额的仕入',
+    ja: 'この仕入先の確定した残高のある仕入を選択してください',
+    en: 'Select a confirmed supplier bill of this supplier with a balance',
+  },
+  supplierPaymentBillClosed: {
+    'zh-CN': '仕入 {0} 未确定或已全部支付',
+    ja: '仕入 {0} は確定していないか、支払済みです',
+    en: 'Supplier bill {0} is not confirmed or is already paid',
+  },
+  supplierPaymentBillDuplicated: {
+    'zh-CN': '同一仕入被选择了多次',
+    ja: '同じ仕入が複数の行で選択されています',
+    en: 'The same supplier bill is selected more than once',
+  },
+  supplierPaymentCurrency: {
+    'zh-CN': '币种必须与仕入相同',
+    ja: '通貨は仕入と同じにしてください',
+    en: 'The currency must be the same as the supplier bill',
+  },
+  supplierPaymentOverBalance: {
+    'zh-CN': '消込额与手续费合计超过了余额（{0}）',
+    ja: '消込額と手数料の合計が残高（{0}）を超えています',
+    en: 'The amount plus the fee exceeds the balance ({0})',
+  },
+  supplierPaymentZero: {
+    'zh-CN': '支付额必须大于 0',
+    ja: '支払額は 0 より大きくしてください',
+    en: 'The payment amount must be greater than 0',
+  },
+  zenginEmpty: {
+    'zh-CN': '请选择要输出的支付',
+    ja: '出力する支払を選択してください',
+    en: 'Select the payments to export',
+  },
+  zenginTooMany: {
+    'zh-CN': '一次最多输出 1000 件支付',
+    ja: '一度に出力できる支払は 1000 件までです',
+    en: 'Up to 1000 payments can be exported at a time',
+  },
+  zenginPayerMissing: {
+    'zh-CN': '尚未设定振込元（委托者代码・振込元口座），请在自社情报中设定',
+    ja: '振込元（委託者コード・振込元口座）が設定されていません。自社情報で設定してください',
+    en: 'The remitter (client code and debit account) is not set. Set it in the company profile',
+  },
+  zenginNotTransfer: {
+    'zh-CN': '只能输出支付方法为振込的支付',
+    ja: '出力できるのは支払方法が振込の支払だけです',
+    en: 'Only bank transfer payments can be exported',
+  },
+  zenginCurrency: {
+    'zh-CN': '全银数据只能输出日元的支付',
+    ja: '全銀データに出力できるのは円建ての支払だけです',
+    en: 'Only JPY payments can be exported to Zengin data',
+  },
+  zenginDateMixed: {
+    'zh-CN': '支付日不同的支付不能放在同一个文件中（取组日只能有一个）',
+    ja: '支払日の異なる支払は同じファイルにできません（取組日は一つです）',
+    en: 'Payments with different payment dates cannot be in the same file',
+  },
+  zenginAmount: {
+    'zh-CN': '一笔振込金额不能超过 9,999,999,999',
+    ja: '一件の振込金額は 9,999,999,999 までです',
+    en: 'A single transfer cannot exceed 9,999,999,999',
+  },
+  zenginAccountMissing: {
+    'zh-CN': '「{0}」尚未登记振込口座',
+    ja: '「{0}」の振込口座が登録されていません',
+    en: 'No bank account is registered for "{0}"',
+  },
+  zenginCharacters: {
+    'zh-CN': '「{0}」的名义中含有全银数据不能使用的文字',
+    ja: '「{0}」の名義に全銀データで使えない文字が含まれています',
+    en: 'The account name of "{0}" contains characters that cannot be used in Zengin data',
+  },
 }

@@ -116,7 +116,7 @@ public final class BankAccountDtos {
                     version);
         }
 
-        static String holder(String v) {
+        public static String holder(String v) {
             var s = Normalizer.normalize(v.trim(), Normalizer.Form.NFKC);
             var sb = new StringBuilder(s.length());
             for (var c : s.toCharArray()) {

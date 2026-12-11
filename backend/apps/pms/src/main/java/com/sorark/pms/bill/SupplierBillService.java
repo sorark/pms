@@ -1,5 +1,6 @@
 package com.sorark.pms.bill;
 
+import com.sorark.pms.bill.SupplierBillDtos.BillPayment;
 import com.sorark.pms.bill.SupplierBillDtos.SupplierBillCandidate;
 import com.sorark.pms.bill.SupplierBillDtos.SupplierBillGenerateRequest;
 import com.sorark.pms.bill.SupplierBillDtos.SupplierBillLineRequest;
@@ -12,12 +13,14 @@ import com.sorark.pms.dept.DeptRepository;
 import com.sorark.pms.employee.Employee;
 import com.sorark.pms.employee.EmployeeRepository;
 import com.sorark.pms.invoice.InvoiceDtos.TaxSummary;
+import com.sorark.pms.invoice.PaymentStatus;
 import com.sorark.pms.invoice.TaxCategory;
 import com.sorark.pms.order.OrderDtos.CodeName;
 import com.sorark.pms.order.OrderUnit;
 import com.sorark.pms.order.Settlement;
 import com.sorark.pms.partner.Partner;
 import com.sorark.pms.partner.PartnerRepository;
+import com.sorark.pms.payment.PaymentMethod;
 import com.sorark.pms.purchase.PurchaseOrder;
 import com.sorark.pms.purchase.PurchaseOrderLine;
 import com.sorark.pms.purchase.PurchaseOrderRepository;
@@ -317,6 +320,8 @@ public class SupplierBillService {
         OptimisticLock.check(request.version(), bill.getVersion());
         if (bill.getStatus() != SupplierBillStatus.CONFIRMED)
             throw ApiException.conflict("error.supplierBillNotConfirmed");
+        // 支払を登録した仕入は戻せない（支払を削除してから）
+        if (bill.getPaidAmount().signum() > 0) throw ApiException.conflict("error.supplierBillPaid");
         bill.reopen();
         repository.flush();
         var actor = currentUserId();
@@ -555,6 +560,7 @@ public class SupplierBillService {
                                 SecurityContextHolder.getContext().getAuthentication())
                         .stream()
                         .collect(Collectors.toMap(FileResponse::id, f -> f));
+        var paymentMap = payments(ids(bills, b -> List.of(b.getId())));
         var names = userNames.of(bills);
         var confirmedByNames = userNames.ofIds(ids(bills, b -> {
             var list = new ArrayList<UUID>();
@@ -606,6 +612,19 @@ public class SupplierBillService {
                     Money.scaled(b.getTax(), currency),
                     Money.scaled(b.getTotal(), currency),
                     taxes(b.getLines(), currency, b.getTaxRounding()),
+                    Money.scaled(b.getPaidAmount(), currency),
+                    Money.scaled(b.balance(), currency),
+                    b.getStatus() == SupplierBillStatus.CONFIRMED
+                            ? PaymentStatus.of(b.getPaidAmount(), b.getTotal())
+                            : null,
+                    paymentMap.getOrDefault(b.getId(), List.of()).stream()
+                            .map(p -> new BillPayment(
+                                    p.paymentId(),
+                                    p.paymentDate(),
+                                    p.method(),
+                                    Money.scaled(p.amount(), currency),
+                                    Money.scaled(p.fee(), currency)))
+                            .toList(),
                     lines,
                     b.getFileIds().stream()
                             .map(fileMap::get)
@@ -620,6 +639,32 @@ public class SupplierBillService {
                     b.getUpdatedAt(),
                     names.name(b.getUpdatedBy()));
         };
+    }
+
+    /** 仕入ごとの支払（削除済みの支払・消込は除く、支払日順） */
+    private Map<UUID, List<BillPayment>> payments(Set<UUID> billIds) {
+        if (billIds.isEmpty()) return Map.of();
+        return jdbc
+                .sql("""
+                        select a.bill_id, p.id, p.payment_date, p.method, a.amount, a.fee
+                        from supplier_payment_allocation a join supplier_payment p on p.id = a.payment_id
+                        where a.bill_id in (:ids) and a.deleted_at is null and p.deleted_at is null
+                        order by p.payment_date, p.created_at""")
+                .param("ids", billIds)
+                .query((rs, n) -> Map.entry(
+                        rs.getObject("bill_id", UUID.class),
+                        new BillPayment(
+                                rs.getObject("id", UUID.class),
+                                rs.getObject("payment_date", LocalDate.class),
+                                PaymentMethod.valueOf(rs.getString("method")),
+                                rs.getBigDecimal("amount"),
+                                rs.getBigDecimal("fee"))))
+                .list()
+                .stream()
+                .collect(Collectors.groupingBy(
+                        Map.Entry::getKey,
+                        java.util.LinkedHashMap::new,
+                        Collectors.mapping(Map.Entry::getValue, Collectors.toList())));
     }
 
     /** 数量・時間は末尾の 0 を付けない（1.00 → 1、160.0 → 160、0.50 → 0.5） */
@@ -697,6 +742,23 @@ public class SupplierBillService {
             }
             specs.add((root, query, cb) -> cb.equal(root.get("status"), status));
         }
+        if (q.paymentStatus() != null && !q.paymentStatus().isBlank()) {
+            var ps = q.paymentStatus().trim().toLowerCase(Locale.ROOT);
+            if (!Set.of("unpaid", "partial", "paid", "open").contains(ps))
+                throw ApiException.badRequest("error.badRequest");
+            specs.add((root, query, cb) -> {
+                var confirmed = cb.equal(root.get("status"), SupplierBillStatus.CONFIRMED);
+                var paid = root.<BigDecimal>get("paidAmount");
+                var total = root.<BigDecimal>get("total");
+                return switch (ps) {
+                    case "unpaid" -> cb.and(confirmed, cb.lessThanOrEqualTo(paid, BigDecimal.ZERO), cb.gt(total, 0));
+                    case "partial" -> cb.and(confirmed, cb.gt(paid, 0), cb.lessThan(paid, total));
+                    case "paid" -> cb.and(confirmed, cb.greaterThanOrEqualTo(paid, total));
+                    default -> cb.and(confirmed, cb.lessThan(paid, total));
+                };
+            });
+        }
+        if (q.dueTo() != null) specs.add((root, query, cb) -> cb.lessThanOrEqualTo(root.get("dueDate"), q.dueTo()));
         return Specification.allOf(specs);
     }
 }

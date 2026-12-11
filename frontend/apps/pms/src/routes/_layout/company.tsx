@@ -1,37 +1,26 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 import { requirePermission } from '@sorark/raku/core'
-import { PageContainer, SchemaForm, UpdatedInfo } from '@sorark/raku/pro'
+import { useMoneySettings } from '@sorark/raku/core'
+import { OptionLabel, PageContainer, SchemaForm, UpdatedInfo } from '@sorark/raku/pro'
 import { Button } from '@sorark/raku/ui/button'
 import { Card, CardContent } from '@sorark/raku/ui/card'
 import { Skeleton } from '@sorark/raku/ui/skeleton'
+import { BankSelect, BranchSelect } from '@/components/bank-account/bank-select'
 import { useCompany, useSaveCompany } from '@/services/company'
-import { BANK_ACCOUNT_TYPES } from '@/types/bank-account'
+import { BANK_ACCOUNT_TYPES, toAccountHolder } from '@/types/bank-account'
 import {
   companyFormSchema,
+  companyFormValues,
   DEFAULT_MAIL_BODY,
   DEFAULT_MAIL_SUBJECT,
   MAIL_PLACEHOLDERS,
   MAX_COMPANY_ACCOUNTS,
-  type Company,
-  type CompanyFormInput,
 } from '@/types/company'
 
 export const Route = createFileRoute('/_layout/company')({
   beforeLoad: requirePermission('company:edit'),
   component: CompanyPage,
-})
-
-const toFormValues = (c: Company): CompanyFormInput => ({
-  name: c.name,
-  invoiceNumber: c.invoiceNumber ?? '',
-  postalCode: c.postalCode ?? '',
-  address: c.address ?? '',
-  phone: c.phone ?? '',
-  bankAccounts: c.bankAccounts,
-  mailSubject: c.mailSubject ?? '',
-  mailBody: c.mailBody ?? '',
-  version: c.version,
 })
 
 /** 自社情報：請求書に記載する発行者と振込先 */
@@ -42,6 +31,8 @@ function CompanyPage() {
   const basic = t('invoice.sections.basic')
   const bank = t('company.fields.bankAccounts')
   const mail = t('company.mail.section')
+  const payer = t('company.payer.section')
+  const money = useMoneySettings()
   const placeholders = MAIL_PLACEHOLDERS.map((p) => `{${p}}`).join(' ')
 
   return (
@@ -69,7 +60,7 @@ function CompanyPage() {
               schema={companyFormSchema}
               columns={2}
               className="space-y-6"
-              defaultValues={toFormValues(company)}
+              defaultValues={companyFormValues(company)}
               onSubmit={(values) => save.mutateAsync(values)}
               confirmLeave
               fields={[
@@ -128,6 +119,59 @@ function CompanyPage() {
                     },
                     { name: 'accountHolder', label: t('company.bank.accountHolder') },
                   ],
+                },
+                {
+                  section: payer,
+                  name: 'clientCode',
+                  label: t('company.payer.clientCode'),
+                  placeholder: '1234567890',
+                  description: t('company.payer.description'),
+                },
+                {
+                  section: payer,
+                  name: 'clientName',
+                  label: t('company.payer.clientName'),
+                  placeholder: 'カ)ソラーク',
+                  description: t('bankAccount.hints.accountHolder'),
+                  normalize: toAccountHolder,
+                },
+                {
+                  section: payer,
+                  name: 'bankCode',
+                  label: t('bankAccount.fields.bank'),
+                  render: (field) => <BankSelect field={field} />,
+                  preview: (_, v) => <OptionLabel code={v.bankCode} label={v.bankName} />,
+                },
+                {
+                  section: payer,
+                  name: 'branchCode',
+                  label: t('bankAccount.fields.branch'),
+                  render: (field) => <BranchSelect field={field} />,
+                  preview: (_, v) => <OptionLabel code={v.branchCode} label={v.branchName} />,
+                },
+                {
+                  section: payer,
+                  name: 'payerAccountType',
+                  label: t('bankAccount.fields.accountType'),
+                  type: 'radio',
+                  options: BANK_ACCOUNT_TYPES.map((v) => ({
+                    value: v,
+                    label: t(`bankAccount.types.${v}`),
+                  })),
+                },
+                {
+                  section: payer,
+                  name: 'payerAccountNumber',
+                  label: t('bankAccount.fields.accountNumber'),
+                  placeholder: '1234567',
+                },
+                {
+                  section: payer,
+                  name: 'transferFee',
+                  label: t('company.payer.transferFee'),
+                  type: 'amount',
+                  currency: () => money.defaultCurrency,
+                  description: t('company.payer.transferFeeHint'),
                 },
                 {
                   section: mail,

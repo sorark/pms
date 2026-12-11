@@ -2,7 +2,7 @@ import { useAuthStore } from '@sorark/raku/core'
 import { companyApi } from '@/services/company'
 import { invoiceDeliveriesApi } from '@/services/deliveries'
 import { invoicesApi } from '@/services/invoices'
-import { companyFormSchema } from '@/types/company'
+import { companyFormSchema, companyFormValues } from '@/types/company'
 import { invoiceMailSchema } from '@/types/invoice-delivery'
 
 function loginAs(username: string) {
@@ -53,7 +53,7 @@ describe('請求書の送付', () => {
     const company = await companyApi.get()
     await companyApi.save(
       companyFormSchema.parse({
-        ...company,
+        ...companyFormValues(company),
         mailSubject: '{請求番号} のご請求',
         mailBody: '{取引先} 御中',
       }),

@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
-import { CheckCheckIcon, PencilIcon, Trash2Icon } from 'lucide-react'
+import { CheckCheckIcon, PencilIcon, PlusIcon, Trash2Icon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { z } from 'zod'
 import { formatDateTime, requirePermission, useAccess } from '@sorark/raku/core'
@@ -34,6 +34,7 @@ import { partnerLabel } from '@/types/partner'
 import type {
   SupplierBill,
   SupplierBillLine,
+  SupplierBillPayment,
   SupplierBillStatus,
   TaxRounding,
 } from '@/types/supplier-bill'
@@ -72,6 +73,7 @@ function SupplierBillDetailPage() {
     <div className="space-y-4">
       <BasicInfo bill={b} />
       <Lines bill={b} />
+      {!draft && <Payments bill={b} />}
       <Other bill={b} />
     </div>
   )
@@ -361,6 +363,85 @@ function Lines({ bill: b }: { bill: SupplierBill }) {
             <Amount value={b.total} currency={b.currency} />
           </dd>
         </dl>
+      </div>
+    </SectionCard>
+  )
+}
+
+/** 支払：確定した仕入の支払状況と支払の一覧（支払の編集は経理） */
+function Payments({ bill: b }: { bill: SupplierBill }) {
+  const { t } = useTranslation()
+  const { f, paymentStatusMap } = useSupplierBillLabels()
+  const can = useAccess()
+  const editable = can('payable:edit')
+  const p = (k: 'paymentDate' | 'method' | 'amount' | 'fee') => t(`supplierPayment.fields.${k}`)
+  const columns: DataTableColumnDef<SupplierBillPayment>[] = [
+    {
+      accessorKey: 'paymentDate',
+      header: p('paymentDate'),
+      meta: { title: p('paymentDate'), mobile: 'title' },
+      cell: ({ row }) =>
+        editable ? (
+          <Link
+            to="/supplier-payments/$id"
+            params={{ id: row.original.paymentId }}
+            className="font-medium text-primary hover:underline"
+          >
+            {row.original.paymentDate}
+          </Link>
+        ) : (
+          row.original.paymentDate
+        ),
+    },
+    {
+      accessorKey: 'method',
+      header: p('method'),
+      meta: { title: p('method') },
+      cell: ({ row }) => t(`payment.methods.${row.original.method}`),
+    },
+    {
+      accessorKey: 'amount',
+      header: p('amount'),
+      meta: { title: p('amount'), align: 'right' },
+      cell: ({ row }) => <Amount value={row.original.amount} currency={b.currency} />,
+    },
+    {
+      accessorKey: 'fee',
+      header: p('fee'),
+      meta: { title: p('fee'), align: 'right' },
+      cell: ({ row }) => <Amount value={row.original.fee} currency={b.currency} />,
+    },
+  ]
+  const items: DescriptionItem[] = [
+    {
+      label: f.paymentStatus,
+      value: b.paymentStatus ? <EnumTag value={b.paymentStatus} map={paymentStatusMap} /> : '-',
+    },
+    { label: f.paidAmount, value: <Amount value={b.paidAmount} currency={b.currency} /> },
+    { label: f.balance, value: <Amount value={b.balance} currency={b.currency} /> },
+  ]
+  return (
+    <SectionCard
+      title={t('supplierBill.paymentsCard.title')}
+      description={t('supplierBill.paymentsCard.description')}
+      testId="supplier-bill-payments"
+    >
+      <div className="space-y-4">
+        <Descriptions items={items} columns={2} />
+        <DataTable
+          columns={columns}
+          data={b.payments}
+          mobileLayout="table"
+          emptyText={t('supplierBill.paymentsCard.empty')}
+        />
+        {editable && b.paymentStatus !== 'paid' && (
+          <Button asChild variant="outline" size="sm">
+            <Link to="/supplier-payments/new" search={{ partnerId: b.partnerId }}>
+              <PlusIcon />
+              {t('supplierBill.paymentsCard.register')}
+            </Link>
+          </Button>
+        )}
       </div>
     </SectionCard>
   )

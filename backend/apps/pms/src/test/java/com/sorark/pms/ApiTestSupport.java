@@ -91,6 +91,14 @@ public abstract class ApiTestSupport {
                 "select id from purchase_order where sales_order_id in (select id from sales_order where partner_id = :id)";
         // 発注の仕入
         var bills = "select id from supplier_bill where purchase_order_id in (" + purchases + ")";
+        // 仕入への支払
+        var payments = "select payment_id from supplier_payment_allocation where bill_id in (" + bills + ")";
+        jdbc.sql("delete from supplier_payment_allocation where payment_id in (" + payments + ")")
+                .param("id", id)
+                .update();
+        jdbc.sql("delete from supplier_payment p where not exists"
+                        + " (select 1 from supplier_payment_allocation a where a.payment_id = p.id)")
+                .update();
         for (var table : List.of("supplier_bill_line", "supplier_bill_file"))
             jdbc.sql("delete from " + table + " where bill_id in (" + bills + ")")
                     .param("id", id)

@@ -3,6 +3,7 @@ import { checkAmountScale, checkVersion, mockError, versionParam } from '@sorark
 import { db, system } from '@/mocks/db'
 import { fill } from '@/mocks/invoice-issue'
 import { MESSAGES } from '@/mocks/messages'
+import { withPayments } from '@/mocks/supplier-payment-data'
 import {
   billablePurchaseLines,
   billOf,
@@ -82,7 +83,12 @@ async function checkLines(request: Request, p: Purchase, d: SupplierBillFormValu
   return null
 }
 
-const present = (b: SupplierBill): SupplierBill => b
+/** 响应：支払状況は支払から計算する */
+const present = (b: SupplierBill): SupplierBill => withPayments(b, db.supplierPayments)
+
+/** 仕入の参照：事業部（purchase:view）か経理（payable:view） */
+const authorizeView = (request: Request) =>
+  system.authorize(request, 'purchase:view') && system.authorize(request, 'payable:view')
 
 /** 仕入（与后台 SupplierBillController 相同的接口与检查） */
 export const supplierBillHandlers = [
@@ -111,7 +117,7 @@ export const supplierBillHandlers = [
     return HttpResponse.json(list)
   }),
   http.get(`${API}/supplier-bills`, async ({ request }) => {
-    const denied = system.authorize(request, 'purchase:view')
+    const denied = authorizeView(request)
     if (denied) return denied
     await delay(200)
     const url = new URL(request.url)
@@ -128,7 +134,11 @@ export const supplierBillHandlers = [
       'purchaseOrderId',
       'deptId',
     ].map(q)
-    let list = db.supplierBills.filter((b) => {
+    const paymentStatus = q('paymentStatus')
+    if (paymentStatus && !['open', 'unpaid', 'partial', 'paid'].includes(paymentStatus))
+      return mockError(request, MESSAGES.badRequest, 400)
+    const dueTo = q('dueTo')
+    let list = db.supplierBills.map(present).filter((b) => {
       const partner = db.partners.find((p) => p.id === b.partnerId)
       const order = db.purchases.find((p) => p.id === b.purchaseOrderId)
       return (
@@ -149,7 +159,12 @@ export const supplierBillHandlers = [
         (!partnerId || b.partnerId === partnerId) &&
         (!purchaseOrderId || b.purchaseOrderId === purchaseOrderId) &&
         (!deptId || order?.deptId === deptId) &&
-        (!status || b.status === status)
+        (!status || b.status === status) &&
+        (!paymentStatus ||
+          (paymentStatus === 'open'
+            ? b.paymentStatus === 'unpaid' || b.paymentStatus === 'partial'
+            : b.paymentStatus === paymentStatus)) &&
+        (!dueTo || b.dueDate <= dueTo)
       )
     })
     const [key, dir] = (q('sort') ?? 'billingMonth.desc').split('.') as [keyof SupplierBill, string]
@@ -160,14 +175,14 @@ export const supplierBillHandlers = [
       return (x > y ? 1 : x < y ? -1 : a.id.localeCompare(b.id)) * (dir === 'desc' ? -1 : 1)
     })
     return HttpResponse.json({
-      list: list.slice((page - 1) * pageSize, page * pageSize).map(present),
+      list: list.slice((page - 1) * pageSize, page * pageSize),
       total: list.length,
       page,
       pageSize,
     })
   }),
   http.get(`${API}/supplier-bills/:id`, ({ params, request }) => {
-    const denied = system.authorize(request, 'purchase:view')
+    const denied = authorizeView(request)
     if (denied) return denied
     const bill = findBill(params.id)
     return bill
@@ -313,6 +328,8 @@ export const supplierBillHandlers = [
     if (conflict) return conflict
     if (before.status !== 'confirmed')
       return mockError(request, MESSAGES.supplierBillNotConfirmed, 409)
+    if (present(before).paidAmount !== '0')
+      return mockError(request, MESSAGES.supplierBillPaid, 409)
     const bill: SupplierBill = {
       ...before,
       status: 'draft',
