@@ -159,6 +159,8 @@ export const _partnerContract: [
 ] = [true, true, true]
 
 export interface PartnerQuery extends Partial<PageParams> {
+  /** AI 条件：ai 视图上的 SQL 条件式（AI 筛选生成，后台以用户的权限只读执行） */
+  aiWhere?: string
   /** コード、名称、カナ、略称、英語名、法人番号 */
   keyword?: string
   type?: PartnerType

@@ -147,6 +147,8 @@ export const _invoiceContract: [
 ] = [true, true, true, true, true, true]
 
 export interface InvoiceQuery extends Partial<PageParams> {
+  /** AI 条件：ai 视图上的 SQL 条件式（AI 筛选生成，后台以用户的权限只读执行） */
+  aiWhere?: string
   /** 請求番号、件名、顧客名、受注番号 */
   keyword?: string
   /** 対象月 yyyy-MM */

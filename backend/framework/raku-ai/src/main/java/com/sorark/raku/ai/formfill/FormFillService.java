@@ -5,6 +5,7 @@ import com.sorark.raku.ai.formfill.FormFillDtos.FieldKind;
 import com.sorark.raku.ai.formfill.FormFillDtos.FormField;
 import com.sorark.raku.ai.formfill.FormFillDtos.FormFillRequest;
 import com.sorark.raku.ai.formfill.FormFillDtos.FormFillResponse;
+import com.sorark.raku.ai.formfill.FormFillDtos.SearchExpression;
 import com.sorark.raku.core.error.ApiException;
 import com.sorark.raku.system.RakuSystemProperties;
 import java.io.IOException;
@@ -90,6 +91,12 @@ public class FormFillService {
               - select: exactly one of the listed option values (not the label). Leave the field out \
             when no option clearly matches.
             - Set each field at most once.
+            - When an <expression> section is given, write the conditions that no field can express as one \
+            expression following that section (expression), with a short label in the user's language that \
+            describes it (expressionLabel), e.g. "入社1年以上". Prefer fields whenever a field can express a \
+            condition, and do not repeat field conditions in the expression. Otherwise leave both empty.
+            - unmatched: the parts of the request you could not express with the fields or the expression, \
+            quoted briefly in the user's language. Empty when everything was expressed.
             """;
 
     private static final Pattern DECIMAL = Pattern.compile("-?\\d+(\\.\\d+)?");
@@ -137,14 +144,29 @@ public class FormFillService {
             throw new ApiException(HttpStatus.BAD_REQUEST, "error.aiTextTooLong", MAX_SEARCH_LENGTH);
         if (request.fields().size() > limits.maxFields())
             throw new ApiException(HttpStatus.BAD_REQUEST, "error.aiTooManyFields", limits.maxFields());
-        var user = new UserMessage(userPrompt(request.context(), request.fields(), text, "request"));
-        return run(model, SEARCH_PROMPT, user, request.fields(), "search");
+        var expression = request.expression() == null || request.expression().isBlank()
+                ? null
+                : request.expression().strip();
+        var prompt = userPrompt(request.context(), request.fields(), text, "request");
+        if (expression != null) prompt = "<expression>\n" + expression + "\n</expression>\n" + prompt;
+        return run(model, SEARCH_PROMPT, new UserMessage(prompt), request.fields(), "search", true, expression != null);
     }
 
     private FormFillResponse run(
             ChatModel model, String systemPrompt, UserMessage user, List<FormField> fields, String purpose) {
+        return run(model, systemPrompt, user, fields, purpose, false, false);
+    }
+
+    private FormFillResponse run(
+            ChatModel model,
+            String systemPrompt,
+            UserMessage user,
+            List<FormField> fields,
+            String purpose,
+            boolean search,
+            boolean withExpression) {
         List<Message> messages = List.of(new SystemMessage(systemPrompt), user);
-        var schema = outputSchema(fields);
+        var schema = outputSchema(fields, search);
         var call = options(model, schema, properties.formFill().model());
         // 模型不支持结构化输出时，在提示中说明回答的格式
         if (call.schema() == null)
@@ -163,7 +185,18 @@ public class FormFillService {
         }
         var values = parse(response, fields);
         logUsage(response, purpose, fields.size(), values.size());
-        return new FormFillResponse(values);
+        if (!search) return new FormFillResponse(values);
+        var root = readJson(response);
+        SearchExpression expression = null;
+        if (withExpression) {
+            // 条件式不能截断：太长的不使用
+            var value = text(root, "expression", Integer.MAX_VALUE);
+            if (value != null && value.length() <= 2000) {
+                var label = text(root, "expressionLabel", 100);
+                expression = new SearchExpression(label == null ? value : label, value);
+            }
+        }
+        return new FormFillResponse(values, expression, text(root, "unmatched", 200));
     }
 
     // ---------- 提示 ----------
@@ -248,8 +281,15 @@ public class FormFillService {
 
     // ---------- 结构化输出 ----------
 
-    /** {@code {"values": [{"name": 项目名之一, "value": 字符串}]}} */
     String outputSchema(List<FormField> fields) {
+        return outputSchema(fields, false);
+    }
+
+    /**
+     * {@code {"values": [{"name": 项目名之一, "value": 字符串}]}}；筛选时另有 {@code expression}、{@code expressionLabel}、
+     * {@code unmatched}（都是字符串，没有时为空字符串：可选项目在部分模型的结构化输出中不受支持）
+     */
+    String outputSchema(List<FormField> fields, boolean search) {
         var root = jsonMapper.createObjectNode();
         root.put("type", "object");
         var item = jsonMapper.createObjectNode();
@@ -265,7 +305,14 @@ public class FormFillService {
         var values = root.putObject("properties").putObject("values");
         values.put("type", "array");
         values.set("items", item);
-        root.putArray("required").add("values");
+        var required = root.putArray("required").add("values");
+        if (search) {
+            var props = (ObjectNode) root.get("properties");
+            for (var extra : List.of("expression", "expressionLabel", "unmatched")) {
+                props.putObject(extra).put("type", "string");
+                required.add(extra);
+            }
+        }
         root.put("additionalProperties", false);
         return jsonMapper.writeValueAsString(root);
     }
@@ -292,18 +339,30 @@ public class FormFillService {
 
     // ---------- 结果 ----------
 
-    Map<String, Object> parse(ChatResponse response, List<FormField> fields) {
+    private JsonNode readJson(ChatResponse response) {
         var result = response == null ? null : response.getResult();
         var content = result == null ? null : result.getOutput().getText();
         if (content == null) throw new ApiException(HttpStatus.BAD_GATEWAY, "error.aiFailed");
-        JsonNode root;
         try {
-            root = jsonMapper.readTree(stripFence(content));
+            return jsonMapper.readTree(stripFence(content));
         } catch (JacksonException e) {
             // 回答中可能含有粘贴的个人信息，日志只记录长度
             log.warn("AI returned invalid JSON ({} chars)", content.length());
             throw new ApiException(HttpStatus.BAD_GATEWAY, "error.aiFailed");
         }
+    }
+
+    /** 字符串项目：空为 null，超过 max 字符时截断 */
+    private static String text(JsonNode root, String name, int max) {
+        var node = root.path(name);
+        if (!node.isString()) return null;
+        var s = node.asString().strip();
+        if (s.isEmpty()) return null;
+        return s.length() > max ? s.substring(0, max) : s;
+    }
+
+    Map<String, Object> parse(ChatResponse response, List<FormField> fields) {
+        var root = readJson(response);
         var byName = new LinkedHashMap<String, FormField>();
         fields.forEach(f -> byName.putIfAbsent(f.name(), f));
         var out = new LinkedHashMap<String, Object>();

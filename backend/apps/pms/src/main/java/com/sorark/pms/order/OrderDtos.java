@@ -227,6 +227,8 @@ public final class OrderDtos {
             UUID ownerId,
             LocalDate from,
             LocalDate to,
+            /** AI 条件：ai 视图上的 SQL 条件式（AI 筛选生成；需要 AI 的使用权限，以用户的权限只读执行） */
+            String aiWhere,
             String sort) {}
 
     private static String blank(String s) {

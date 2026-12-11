@@ -86,11 +86,13 @@ export interface SystemMockOptions {
   >
   /**
    * AI 筛选（与后台 /api/ai/search 对应）：返回读取到的条件（项目名 → 值）。设置后 SearchForm 显示「AI 筛选」。
-   * 没有真实的 AI，可用 optionLabelSearch（按选项名称读取）演示
+   * 没有真实的 AI，可用 optionLabelSearch（按选项名称读取）演示。
+   * 需要返回条件式（请求中有 expression 时）或没能转换的部分时，返回 MockSearchResult
    */
   aiSearch?: (
     request: AiFormFillRequest,
-  ) => Record<string, unknown> | Promise<Record<string, unknown>>
+  ) =>
+    Record<string, unknown> | MockSearchResult | Promise<Record<string, unknown> | MockSearchResult>
   /**
    * AI 报告草稿（与后台 AiReport 对应，POST /api/ai/reports/{type}）：报告种类 → 生成 Markdown。
    * 作为模拟的后台任务执行，结果为 .md 文件。设置后 AiReportButton 显示
@@ -116,6 +118,16 @@ export type MockChatAnswer =
   | (Omit<AiChatResponse, 'names' | 'proposals' | 'charts' | 'queries'> &
       Partial<Pick<AiChatResponse, 'names' | 'proposals' | 'charts' | 'queries'>>)
 type MockActionResult = string | Response
+
+/** AI 筛选的模拟结果：条件（项目名 → 值）、条件式、没能转换的部分 */
+export interface MockSearchResult {
+  values: Record<string, unknown>
+  expression?: { label: string; value: string }
+  unmatched?: string
+}
+
+const isSearchResult = (r: Record<string, unknown> | MockSearchResult): r is MockSearchResult =>
+  typeof r.values === 'object' && r.values !== null && !Array.isArray(r.values)
 
 export type {
   MockApprovalRef,
@@ -800,10 +812,16 @@ export function createSystemMocks(options: SystemMockOptions = {}) {
       const body = (await request.json()) as AiFormFillRequest
       if (!body.text?.trim()) return mockError(request, 'aiSearchEmpty', 400)
       await delay(400)
-      const result = await options.aiSearch(body)
+      const raw = await options.aiSearch(body)
+      const result = isSearchResult(raw) ? raw : { values: raw }
       const names = new Set(body.fields.map((f) => f.name))
-      const values = Object.fromEntries(Object.entries(result).filter(([k]) => names.has(k)))
-      return HttpResponse.json({ values })
+      const values = Object.fromEntries(Object.entries(result.values).filter(([k]) => names.has(k)))
+      return HttpResponse.json({
+        values,
+        // 与后台一致：请求中没有条件式的写法时不返回条件式
+        expression: body.expression ? (result.expression ?? null) : null,
+        unmatched: result.unmatched ?? null,
+      })
     }),
     http.post(`${API}/ai/chat`, async ({ request }) => {
       if (!options.aiChat) return mockError(request, 'aiUnavailable', 503)

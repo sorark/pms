@@ -65,6 +65,7 @@ const en = {
     selected: '{{count}} selected',
     keyword: 'Keyword',
     keywordPlaceholder: 'Name / email',
+    aiSearchPlaceholder: 'e.g. inactive key customers',
     fields: {
       name: 'Name',
       email: 'Email',

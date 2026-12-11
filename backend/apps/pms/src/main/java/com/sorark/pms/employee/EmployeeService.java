@@ -1,5 +1,6 @@
 package com.sorark.pms.employee;
 
+import com.sorark.pms.ai.AiConditionFilter;
 import com.sorark.pms.dept.DeptRepository;
 import com.sorark.pms.dept.DeptService;
 import com.sorark.pms.employee.EmployeeDtos.EmployeeAccountRequest;
@@ -57,6 +58,8 @@ public class EmployeeService {
     private final RakuSystemProperties system;
     private final Clock clock;
 
+    private final AiConditionFilter aiConditions;
+
     public EmployeeService(
             EmployeeRepository repository,
             DeptRepository depts,
@@ -67,7 +70,8 @@ public class EmployeeService {
             UserService userService,
             UserNames userNames,
             RakuSystemProperties system,
-            Clock clock) {
+            Clock clock,
+            AiConditionFilter aiConditions) {
         this.repository = repository;
         this.depts = depts;
         this.deptService = deptService;
@@ -78,6 +82,7 @@ public class EmployeeService {
         this.userNames = userNames;
         this.system = system;
         this.clock = clock;
+        this.aiConditions = aiConditions;
     }
 
     public PageResult<EmployeeResponse> list(EmployeeQuery q) {
@@ -101,7 +106,7 @@ public class EmployeeService {
     public List<EmployeeOption> options(String keyword, List<UUID> ids) {
         if (ids != null && !ids.isEmpty())
             return repository.findAllById(ids).stream().map(this::option).toList();
-        var q = new EmployeeQuery(1, 50, keyword, null, null, null, EmployeeStatus.ACTIVE.value(), null, null);
+        var q = new EmployeeQuery(1, 50, keyword, null, null, null, EmployeeStatus.ACTIVE.value(), null, null, null);
         return repository
                 .findAll(spec(q, today()), Pageables.of(1, 50, "code.asc", SORTABLE))
                 .map(this::option)
@@ -281,6 +286,12 @@ public class EmployeeService {
             specs.add((root, query, cb) -> status == EmployeeStatus.RETIRED
                     ? cb.lessThan(root.get("retireDate"), today)
                     : cb.or(cb.isNull(root.get("retireDate")), cb.greaterThanOrEqualTo(root.get("retireDate"), today)));
+        }
+        if (q.aiWhere() != null && !q.aiWhere().isBlank()) {
+            // AI 条件：以用户的权限只读执行，换成 ID
+            var ids = aiConditions.ids("employees", q.aiWhere());
+            specs.add((root, query, cb) ->
+                    ids.isEmpty() ? cb.disjunction() : root.get("id").in(ids));
         }
         return Specification.allOf(specs);
     }

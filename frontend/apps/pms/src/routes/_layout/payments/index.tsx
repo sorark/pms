@@ -2,6 +2,7 @@ import { createFileRoute, Link } from '@tanstack/react-router'
 import type { SortingState } from '@tanstack/react-table'
 import { PencilIcon, PlusIcon, Trash2Icon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import { useAiCondition } from '@/components/ai-condition'
 import { z } from 'zod'
 import { requirePermission } from '@sorark/raku/core'
 import {
@@ -34,6 +35,9 @@ const searchSchema = z.object({
     .union([z.boolean(), z.enum(['true', 'false']).transform((v) => v === 'true')])
     .optional()
     .catch(undefined),
+  /** AI 条件（AI 筛选生成的 SQL 条件式与其说明） */
+  aiWhere: z.string().optional().catch(undefined),
+  aiLabel: z.string().optional().catch(undefined),
   sort: z.string().optional().catch(undefined),
 })
 type PaymentSearch = z.infer<typeof searchSchema>
@@ -56,7 +60,8 @@ function PaymentsPage() {
   const { t } = useTranslation()
   const search = Route.useSearch()
   const navigate = Route.useNavigate()
-  const { page = 1, pageSize = 10, sort, ...filters } = search
+  const { page = 1, pageSize = 10, sort, aiLabel, ...filters } = search
+  const aiCondition = useAiCondition('payments')
 
   const { data, isFetching } = paymentHooks.useList({ page, pageSize, sort, ...filters })
   const remove = paymentHooks.useRemove()
@@ -207,7 +212,11 @@ function PaymentsPage() {
       }
     >
       <SearchForm
-        aiSearch={{ context: t('payment.title') }}
+        aiSearch={{
+          context: t('payment.title'),
+          placeholder: t('payment.aiSearchPlaceholder'),
+          expression: aiCondition,
+        }}
         fields={[
           {
             name: 'keyword',
@@ -229,7 +238,7 @@ function PaymentsPage() {
             options: [{ value: 'true', label: t('payment.unallocatedOnly') }],
           },
         ]}
-        values={{ ...filters, unallocated: filters.unallocated ? 'true' : undefined }}
+        values={{ ...filters, aiLabel, unallocated: filters.unallocated ? 'true' : undefined }}
         onSearch={(v) => {
           const { unallocated, ...rest } = v as Pick<
             PaymentSearch,

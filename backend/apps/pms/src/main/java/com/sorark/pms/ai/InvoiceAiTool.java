@@ -147,6 +147,7 @@ public class InvoiceAiTool implements AiTool<InvoiceAiTool.Params> {
                 lookup.order(p.orderNumber()),
                 AiLookup.blank(p.status()),
                 AiLookup.blank(p.payment()),
+                null,
                 sort));
         return new Result(
                 page.total(), page.list().stream().map(InvoiceAiTool::row).toList(), List.of(), List.of());

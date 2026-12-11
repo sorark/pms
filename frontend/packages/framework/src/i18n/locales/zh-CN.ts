@@ -92,10 +92,15 @@ const zhCN = {
     search: {
       condition: '{{label}}：{{value}}',
       label: '用一句话描述要找的数据',
-      placeholder: '用一句话描述要找的数据，如：停用的重点客户',
+      placeholder: '用一句话描述要找的数据',
       button: 'AI 筛选',
       applied: '已按以下条件筛选：{{conditions}}',
       nothing: '没有读取到筛选条件，请换一种说法',
+      /** 没能转换为条件的部分 */
+      unmatched: '「{{text}}」无法作为筛选条件，未使用',
+      /** 业务系统的条件式（显示为可删除的标签） */
+      expression: 'AI 条件',
+      removeExpression: '删除 AI 条件',
     },
     /** 报告草稿（AiReportButton） */
     report: {

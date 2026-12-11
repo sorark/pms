@@ -1,5 +1,6 @@
 package com.sorark.pms.invoice;
 
+import com.sorark.pms.ai.AiConditionFilter;
 import com.sorark.pms.company.CompanyService;
 import com.sorark.pms.employee.Employee;
 import com.sorark.pms.employee.EmployeeRepository;
@@ -125,6 +126,8 @@ public class InvoiceService {
     private final FileService files;
 
     /** ApprovalService は確定申請の handler（→ InvoiceService）を持つので、循環しないよう遅延取得する */
+    private final AiConditionFilter aiConditions;
+
     public InvoiceService(
             InvoiceRepository repository,
             PartnerRepository partners,
@@ -140,7 +143,8 @@ public class InvoiceService {
             NotificationService notifications,
             CompanyService company,
             InvoicePdfRenderer pdfRenderer,
-            FileService files) {
+            FileService files,
+            AiConditionFilter aiConditions) {
         this.repository = repository;
         this.partners = partners;
         this.contacts = contacts;
@@ -156,6 +160,7 @@ public class InvoiceService {
         this.company = company;
         this.pdfRenderer = pdfRenderer;
         this.files = files;
+        this.aiConditions = aiConditions;
     }
 
     public PageResult<InvoiceResponse> list(InvoiceQuery q) {
@@ -980,6 +985,12 @@ public class InvoiceService {
             specs.add((root, query, cb) -> cb.equal(root.get("status"), status));
         }
         if (q.payment() != null && !q.payment().isBlank()) specs.add(paymentSpec(q.payment()));
+        if (q.aiWhere() != null && !q.aiWhere().isBlank()) {
+            // AI 条件：以用户的权限只读执行，换成 ID
+            var ids = aiConditions.ids("invoices", q.aiWhere());
+            specs.add((root, query, cb) ->
+                    ids.isEmpty() ? cb.disjunction() : root.get("id").in(ids));
+        }
         return Specification.allOf(specs);
     }
 

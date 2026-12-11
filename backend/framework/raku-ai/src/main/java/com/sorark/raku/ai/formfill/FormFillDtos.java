@@ -68,16 +68,37 @@ public final class FormFillDtos {
      * @param fields 要填写的项目
      * @param text 粘贴的文字（可以只附加文件）
      * @param context 表单的说明，如「客户信息」，帮助 AI 理解内容
+     * @param expression 只用于自然语言筛选：业务系统定义的条件式的写法（可用的项目等）。项目表达不了的条件，
+     *     AI 按此写成条件式返回（{@link FormFillResponse#expression}）；条件式由业务系统的一览接口检查并执行
      */
     public record FormFillRequest(
             @NotEmpty @Valid List<FormField> fields,
             String text,
-            @Size(max = 500) String context) {}
+            @Size(max = 500) String context,
+            @Size(max = 8000) String expression) {}
+
+    /**
+     * 自然语言筛选中，项目表达不了的条件。
+     *
+     * @param label 条件的说明（用户的语言，显示在画面上）
+     * @param value 条件式（按请求的 expression 的写法）
+     */
+    public record SearchExpression(String label, String value) {}
 
     /**
      * @param values 读取到的值（项目名 → 值）。没有读取到的项目不包含在内
+     * @param expression 只用于自然语言筛选：项目表达不了的条件（请求中有 expression 时）
+     * @param unmatched 只用于自然语言筛选：没能转换为条件的部分（用户的语言），全部转换时为 null
      */
     public record FormFillResponse(
             @Schema(additionalPropertiesSchema = Object.class)
-            Map<String, Object> values) {}
+            Map<String, Object> values,
+
+            @Schema(nullable = true) SearchExpression expression,
+            @Schema(nullable = true) String unmatched) {
+
+        public FormFillResponse(Map<String, Object> values) {
+            this(values, null, null);
+        }
+    }
 }

@@ -1240,11 +1240,18 @@ export interface components {
             fields: components["schemas"]["FormField"][];
             text?: string;
             context?: string;
+            expression?: string;
         };
         FormFillResponse: {
             values: {
                 [key: string]: unknown;
             };
+            expression?: components["schemas"]["SearchExpression"] | null;
+            unmatched?: string | null;
+        };
+        SearchExpression: {
+            label: string;
+            value: string;
         };
         ChatMessage: {
             /** @enum {string} */

@@ -915,6 +915,21 @@ test('AI 筛选：用一句话设定受注的筛选条件并查询', async ({ pa
   await expect(page.getByRole('row').nth(1)).toContainText('データ入力支援')
 })
 
+test('AI 条件：URL 中的条件式显示为标签，可以删除（其他条件不变）；输入框为各画面的例句', async ({
+  page,
+}) => {
+  await login(page, 'hr', 'viewer123')
+  await page.goto(
+    `/employees?type=regular&aiWhere=${encodeURIComponent("hire_date <= current_date - interval '1 year'")}&aiLabel=${encodeURIComponent('入社 1 年以上')}`,
+  )
+  await expect(page.getByPlaceholder('例：入社 1 年以上的正社员')).toBeVisible()
+  await expect(page.getByTestId('ai-expression')).toContainText('AI 条件：入社 1 年以上')
+  await page.getByRole('button', { name: '删除 AI 条件' }).click()
+  await expect(page).not.toHaveURL(/aiWhere/)
+  await expect(page).toHaveURL(/type=regular/)
+  await expect(page.getByTestId('ai-expression')).toHaveCount(0)
+})
+
 test('AI 填入：粘贴文字后读取并填入社员表单（保存前可以确认和修改）', async ({ page }) => {
   await login(page, 'hr', 'viewer123')
   await page.goto('/employees/new')

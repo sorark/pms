@@ -1,5 +1,6 @@
 package com.sorark.pms.order;
 
+import com.sorark.pms.ai.AiConditionFilter;
 import com.sorark.pms.dept.DeptRepository;
 import com.sorark.pms.employee.Employee;
 import com.sorark.pms.employee.EmployeeRepository;
@@ -80,6 +81,8 @@ public class OrderService {
     private final RakuSystemProperties system;
     private final Clock clock;
 
+    private final AiConditionFilter aiConditions;
+
     public OrderService(
             SalesOrderRepository repository,
             InvoiceRepository invoices,
@@ -91,7 +94,8 @@ public class OrderService {
             UserNames userNames,
             JdbcClient jdbc,
             RakuSystemProperties system,
-            Clock clock) {
+            Clock clock,
+            AiConditionFilter aiConditions) {
         this.repository = repository;
         this.invoices = invoices;
         this.partners = partners;
@@ -103,6 +107,7 @@ public class OrderService {
         this.jdbc = jdbc;
         this.system = system;
         this.clock = clock;
+        this.aiConditions = aiConditions;
     }
 
     public PageResult<OrderResponse> list(OrderQuery q) {
@@ -456,6 +461,12 @@ public class OrderService {
         // 受注期間が指定範囲と重なる
         if (q.from() != null) specs.add((root, query, cb) -> cb.greaterThanOrEqualTo(root.get("endDate"), q.from()));
         if (q.to() != null) specs.add((root, query, cb) -> cb.lessThanOrEqualTo(root.get("startDate"), q.to()));
+        if (q.aiWhere() != null && !q.aiWhere().isBlank()) {
+            // AI 条件：以用户的权限只读执行，换成 ID
+            var ids = aiConditions.ids("orders", q.aiWhere());
+            specs.add((root, query, cb) ->
+                    ids.isEmpty() ? cb.disjunction() : root.get("id").in(ids));
+        }
         return Specification.allOf(specs);
     }
 

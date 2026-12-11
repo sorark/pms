@@ -78,6 +78,8 @@ export const _paymentContract: [
 ] = [true, true, true]
 
 export interface PaymentQuery extends Partial<PageParams> {
+  /** AI 条件：ai 视图上的 SQL 条件式（AI 筛选生成，后台以用户的权限只读执行） */
+  aiWhere?: string
   /** 顧客名・カナ・略称、備考 */
   keyword?: string
   partnerId?: string

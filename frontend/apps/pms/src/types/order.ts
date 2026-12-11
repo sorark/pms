@@ -175,6 +175,8 @@ export const _orderContract: [
 ] = [true, true, true, true, true, true]
 
 export interface OrderQuery extends Partial<PageParams> {
+  /** AI 条件：ai 视图上的 SQL 条件式（AI 筛选生成，后台以用户的权限只读执行） */
+  aiWhere?: string
   /** 受注番号、件名、先方注文番号、顧客名 */
   keyword?: string
   partnerId?: string

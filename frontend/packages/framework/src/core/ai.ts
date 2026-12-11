@@ -30,11 +30,20 @@ export interface AiFormFillRequest {
   text?: string
   /** 表单的说明（如「客户信息」），帮助 AI 理解内容 */
   context?: string
+  /**
+   * 只用于自然语言筛选：业务系统定义的条件式的写法（可用的项目等）。
+   * 项目表达不了的条件由 AI 按此写成条件式（由业务系统的一览接口检查并执行）
+   */
+  expression?: string
 }
 
 export interface AiFormFillResponse {
   /** 读取到的值（项目名 → 值）。没有读取到的项目不包含在内 */
   values: Record<string, unknown>
+  /** 只用于自然语言筛选：项目表达不了的条件（请求中有 expression 时） */
+  expression?: { label: string; value: string } | null
+  /** 只用于自然语言筛选：没能转换为条件的部分 */
+  unmatched?: string | null
 }
 
 export interface AiChatMessage {

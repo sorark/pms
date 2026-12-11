@@ -89,10 +89,13 @@ const ja = {
     search: {
       condition: '{{label}}：{{value}}',
       label: '探したいデータを一文で入力',
-      placeholder: '探したいデータを一文で入力（例：停止中の重要顧客）',
+      placeholder: '探したいデータを一文で入力',
       button: 'AI で絞り込み',
       applied: '次の条件で絞り込みました：{{conditions}}',
       nothing: '絞り込み条件を読み取れませんでした。言い方を変えてお試しください',
+      unmatched: '「{{text}}」は絞り込み条件にできないため反映していません',
+      expression: 'AI 条件',
+      removeExpression: 'AI 条件を削除',
     },
     report: {
       button: 'AI レポート',

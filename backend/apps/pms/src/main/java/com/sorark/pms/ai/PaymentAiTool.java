@@ -94,6 +94,7 @@ public class PaymentAiTool implements AiTool<PaymentAiTool.Params> {
                 p.from(),
                 p.to(),
                 p.unallocated(),
+                null,
                 sort));
         var rows = page.list().stream()
                 .map(x -> new Row(

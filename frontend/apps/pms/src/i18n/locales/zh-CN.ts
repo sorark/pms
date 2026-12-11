@@ -100,6 +100,8 @@ const zhCN = {
     tabs: { basic: '基本信息' },
     keyword: '关键字',
     keywordPlaceholder: '编码、姓名、片假名、罗马字、邮箱',
+    /** AI 筛选的输入例 */
+    aiSearchPlaceholder: '例：入社 1 年以上的正社员',
     retireBeforeHire: '离职日不能早于入职日',
     sections: {
       basic: '基本信息',
@@ -222,6 +224,8 @@ const zhCN = {
     backToList: '返回取引先一览',
     keyword: '关键字',
     keywordPlaceholder: '代码、名称、假名、略称、英文名、法人番号、自社担当',
+    /** AI 筛选的输入例 */
+    aiSearchPlaceholder: '例：今年有受注的顾客',
     typeRequired: '请至少选择顾客、协力会社中的一项',
     paymentTermsIncomplete: '締日、支付月、支付日请一起填写',
     sections: {
@@ -308,6 +312,8 @@ const zhCN = {
     backToList: '返回受注一览',
     keyword: '关键字',
     keywordPlaceholder: '受注番号、件名、先方注文番号、顾客代码・名称、营业担当',
+    /** AI 筛选的输入例 */
+    aiSearchPlaceholder: '例：下个月结束的准委任受注',
     periodFrom: '期间（起）',
     periodTo: '期间（止）',
     linesRequired: '请至少输入一行明细',
@@ -399,6 +405,8 @@ const zhCN = {
     backToList: '返回请求一览',
     keyword: '关键字',
     keywordPlaceholder: '请求番号、件名、顾客代码・名称、受注番号',
+    /** AI 筛选的输入例 */
+    aiSearchPlaceholder: '例：已过支付期限、未入金的请求书',
     draftNumber: '（确认时采番）',
     requestIssue: '申请确认',
     requestIssueConfirm: '向财务申请确认请求书「{{name}}」？承认后采番发行；承认中不能修改。',
@@ -599,6 +607,8 @@ const zhCN = {
     backToList: '返回入金一览',
     keyword: '关键字',
     keywordPlaceholder: '顾客代码・名称、备注',
+    /** AI 筛选的输入例 */
+    aiSearchPlaceholder: '例：上个月还没消込的入金',
     unallocated: '消込状况',
     unallocatedOnly: '有未消込额',
     allocationsMax: '消込最多 {{count}} 行',

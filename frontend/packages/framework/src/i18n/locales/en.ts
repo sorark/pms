@@ -89,10 +89,13 @@ const en = {
     search: {
       condition: '{{label}}: {{value}}',
       label: 'Describe the data you are looking for',
-      placeholder: 'Describe what you are looking for, e.g. inactive key customers',
+      placeholder: 'Describe the data you are looking for',
       button: 'AI filter',
       applied: 'Filtered by: {{conditions}}',
       nothing: 'No filter conditions found. Try rephrasing.',
+      unmatched: '"{{text}}" could not be used as a condition and was ignored',
+      expression: 'AI condition',
+      removeExpression: 'Remove AI condition',
     },
     report: {
       button: 'AI report',
