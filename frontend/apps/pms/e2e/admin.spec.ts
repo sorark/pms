@@ -781,6 +781,55 @@ test('発注：事業部長が受注詳細から発注を作成（明細は受�
   await expect(nav(page).getByRole('link', { name: '发注' })).toHaveCount(0)
 })
 
+test('仕入：事業部長が発注から登録 → 稼働時間を入力（精算・端数処理）→ 経理担当が確定、発注詳細にも表示', async ({
+  page,
+}) => {
+  await login(page, 'bucho', 'viewer123')
+  await nav(page).getByRole('button', { name: '业务管理' }).click()
+  await nav(page).getByRole('link', { name: '仕入' }).click()
+  await expect(page.getByRole('heading', { name: '仕入管理' })).toBeVisible()
+  await expect(page.getByText('共 4 条')).toBeVisible()
+
+  // 12 月はまだ仕入がない発注から登録すると、明細を引き継いだ下書きの編集画面へ
+  await page.getByRole('link', { name: '从发注登记' }).click()
+  await page.getByLabel('对象月').click()
+  await page.getByRole('option', { name: '2026-12' }).click()
+  const row = page.getByRole('row', { name: /基幹システム保守・開発支援/ })
+  await row.getByRole('button', { name: '登记' }).click()
+  await expect(page.getByRole('heading', { name: '编辑仕入（2026-12）' })).toBeVisible()
+  await page.getByRole('textbox', { name: '稼働時間' }).fill('130.25')
+  await page.getByLabel('消费税尾数处理').click()
+  await page.getByRole('option', { name: '进位' }).click()
+  await page.getByRole('button', { name: '保存' }).click()
+  // 控除 9.75h × 4,300 = 41,925 → 558,075、消費税 55,807.5 は切り上げ
+  const totals = page.getByTestId('supplier-bill-totals')
+  await expect(totals).toContainText('558,075')
+  await expect(totals).toContainText('613,883')
+  await expect(page.getByRole('button', { name: '确定' })).toHaveCount(0)
+
+  // 経理担当が確定すると変更できない
+  await switchUser(page, 'keiri')
+  await nav(page).getByRole('button', { name: '业务管理' }).click()
+  await nav(page).getByRole('link', { name: '仕入' }).click()
+  // 一覧は対象月の新しい順：先頭が 12 月分
+  await expect(page.getByText('共 5 条')).toBeVisible()
+  await page
+    .getByRole('link', { name: /基幹システム保守・開発支援/ })
+    .first()
+    .click()
+  await expect(page.getByRole('heading', { name: /2026-12/ })).toBeVisible()
+  await page.getByRole('button', { name: '确定' }).click()
+  await page.getByRole('alertdialog').getByRole('button', { name: '确定' }).click()
+  await expect(page.getByText('已确定仕入')).toBeVisible()
+  await expect(page.getByRole('link', { name: '编辑' })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: '退回草稿' })).toBeVisible()
+
+  // 発注詳細の「仕入」
+  await page.getByRole('link', { name: /H\d{4}-0001/ }).click()
+  const card = page.getByTestId('purchase-bills')
+  await expect(card.getByRole('row', { name: /^2026-12 B/ })).toContainText('已确定')
+})
+
 test('請求：事業部長が受注から下書きを作成 → 実績時間を入力 → 確定を申請 → 経理担当が承認（採番）、受注詳細にも表示、PDF を開ける', async ({
   page,
 }) => {

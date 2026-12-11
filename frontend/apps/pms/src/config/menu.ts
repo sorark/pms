@@ -11,6 +11,7 @@ import {
   FileSignatureIcon,
   PackageCheckIcon,
   IdCardIcon,
+  InboxIcon,
   SettingsIcon,
   StampIcon,
   UsersIcon,
@@ -50,6 +51,12 @@ export const menu: MenuItem<MenuKey>[] = [
         title: 'menu.purchaseOrders',
         to: '/purchase-orders',
         icon: PackageCheckIcon,
+        permission: 'purchase:view',
+      },
+      {
+        title: 'menu.supplierBills',
+        to: '/supplier-bills',
+        icon: InboxIcon,
         permission: 'purchase:view',
       },
       {

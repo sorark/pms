@@ -1,3 +1,4 @@
+import { seedSupplierBills } from './supplier-bill-data'
 import {
   createSystemMocks,
   labelValueFormFill,
@@ -120,6 +121,20 @@ export const system = createSystemMocks({
       ],
     },
     {
+      code: 'payable',
+      label: { 'zh-CN': '仕入・支付', ja: '仕入・支払', en: 'Supplier bills / payments' },
+      permissions: [
+        {
+          code: 'payable:edit',
+          label: {
+            'zh-CN': '仕入确定・支付登记',
+            ja: '仕入の確定・支払の登録',
+            en: 'Confirm supplier bills / record payments',
+          },
+        },
+      ],
+    },
+    {
       code: 'invoice',
       label: { 'zh-CN': '请求管理', ja: '請求管理', en: 'Invoices' },
       permissions: [
@@ -186,7 +201,7 @@ export const system = createSystemMocks({
       code: 'accounting',
       name: '経理担当',
       description:
-        '社員・取引先の振込口座の参照・変更、変更申請の承認、請求書の確定申請の承認・取消、入金・消込、自社情報（財務経理部に権限ルールで付与）',
+        '社員・取引先の振込口座の参照・変更、変更申請の承認、請求書の確定申請の承認・取消、入金・消込、仕入の確定、自社情報（財務経理部に権限ルールで付与）',
       permissions: [
         'employee:view',
         'employee:bank',
@@ -197,6 +212,7 @@ export const system = createSystemMocks({
         'payment:edit',
         'company:edit',
         'purchase:view',
+        'payable:edit',
       ],
     },
     {
@@ -777,6 +793,7 @@ function seed() {
   const { partners, contacts, partnerBankAccounts } = seedPartners(employees)
   const orders = seedOrders(depts, employees, partners)
   const purchases = seedPurchases(depts, employees, partners, orders, contacts)
+  const supplierBills = seedSupplierBills(purchases, partners)
   const employeeName = (id: string) => employees.find((e) => e.id === id)?.name ?? null
   const seededInvoices = seedInvoices({ partners, contacts, orders }, employeeName)
   const payments = seedPayments(seededInvoices)
@@ -792,6 +809,7 @@ function seed() {
     partnerBankAccounts,
     orders,
     purchases,
+    supplierBills,
     invoices,
     payments,
     company: seedCompany(),

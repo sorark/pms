@@ -406,4 +406,69 @@ export const MESSAGES = {
     ja: 'このユーザー名は既に使用されています',
     en: 'Username already exists',
   },
+  supplierBillNotFound: {
+    'zh-CN': '仕入不存在',
+    ja: '仕入が存在しません',
+    en: 'Supplier bill not found',
+  },
+  supplierBillNotDraft: {
+    'zh-CN': '只能修改或删除下書き状态的仕入',
+    ja: '変更・削除できるのは下書きの仕入だけです',
+    en: 'Only draft supplier bills can be changed or deleted',
+  },
+  supplierBillNotConfirmed: {
+    'zh-CN': '只有已确定的仕入才能退回下書き',
+    ja: '下書きに戻せるのは確定した仕入だけです',
+    en: 'Only confirmed supplier bills can be returned to draft',
+  },
+  supplierBillExists: {
+    'zh-CN': '该发注 {0} 的仕入已经登记',
+    ja: 'この発注の {0} の仕入はすでに登録されています',
+    en: 'A supplier bill for {0} is already registered for this purchase order',
+  },
+  supplierBillOrderStatus: {
+    'zh-CN': '只能为発注済み・完了的发注登记仕入',
+    ja: '仕入を登録できるのは発注済み・完了の発注だけです',
+    en: 'Supplier bills can only be registered for ordered or completed purchase orders',
+  },
+  supplierBillMonthOutside: {
+    'zh-CN': '对象月不在发注期间内',
+    ja: '対象月が発注期間外です',
+    en: 'The billing month is outside the purchase order period',
+  },
+  supplierBillFixed: {
+    'zh-CN': '发注和对象月不能修改，请另行登记仕入',
+    ja: '発注と対象月は変更できません。新しく仕入を登録してください',
+    en: 'The purchase order and billing month cannot be changed. Register a new supplier bill instead',
+  },
+  supplierBillNoLines: {
+    'zh-CN': '该月没有对应的发注明细',
+    ja: 'この月に該当する発注明細がありません',
+    en: 'The purchase order has no line items in this month',
+  },
+  supplierBillLineNotFound: {
+    'zh-CN': '请选择发注的明细',
+    ja: '発注の明細を選択してください',
+    en: 'Select a line item of the purchase order',
+  },
+  supplierBillLineDuplicated: {
+    'zh-CN': '同一发注明细被选择了多次',
+    ja: '同じ発注明細が複数の行で選択されています',
+    en: 'The same purchase order line item is selected more than once',
+  },
+  supplierBillQuantityZero: {
+    'zh-CN': '第 {0} 行的数量为 0，请输入数量后再确定',
+    ja: '{0} 行目の数量が 0 です。数量を入力してから確定してください',
+    en: 'Line {0} has a quantity of 0. Enter the quantity before confirming',
+  },
+  supplierBillHoursRequired: {
+    'zh-CN': '请输入第 {0} 行的稼働時間后再确定',
+    ja: '{0} 行目の稼働時間を入力してから確定してください',
+    en: 'Enter the working hours of line {0} before confirming',
+  },
+  purchaseHasBills: {
+    'zh-CN': '已登记仕入的发注不能删除，请改为取消',
+    ja: '仕入を登録した発注は削除できません。取消にしてください',
+    en: 'Purchase orders with supplier bills cannot be deleted. Cancel it instead',
+  },
 }
