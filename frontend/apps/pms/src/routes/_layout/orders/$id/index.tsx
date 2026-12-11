@@ -24,6 +24,7 @@ import { Skeleton } from '@sorark/raku/ui/skeleton'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@sorark/raku/ui/tabs'
 import { OrderInvoices } from '@/components/invoice/order-invoices'
 import { OrderNotFound } from '@/components/order/order-not-found'
+import { OrderPurchases } from '@/components/purchase/order-purchases'
 import { useOrderLabels } from '@/components/order/use-order-labels'
 import { orderHooks } from '@/services/orders'
 import type { ContractType, Order, OrderLine, OrderStatus } from '@/types/order'
@@ -62,6 +63,9 @@ function OrderDetailPage() {
       <Lines order={o} />
       <Access permission="invoice:view">
         <OrderInvoices order={o} />
+      </Access>
+      <Access permission="purchase:view">
+        <OrderPurchases order={o} />
       </Access>
       <Other order={o} />
     </div>

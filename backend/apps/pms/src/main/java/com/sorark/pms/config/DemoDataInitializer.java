@@ -23,6 +23,7 @@ import com.sorark.pms.invoice.InvoiceService;
 import com.sorark.pms.order.ContractType;
 import com.sorark.pms.order.OrderDtos.OrderLineRequest;
 import com.sorark.pms.order.OrderDtos.OrderRequest;
+import com.sorark.pms.order.OrderDtos.OrderResponse;
 import com.sorark.pms.order.OrderService;
 import com.sorark.pms.order.OrderStatus;
 import com.sorark.pms.order.OrderUnit;
@@ -39,6 +40,10 @@ import com.sorark.pms.payment.PaymentMethod;
 import com.sorark.pms.payment.PaymentService;
 import com.sorark.pms.position.Position;
 import com.sorark.pms.position.PositionRepository;
+import com.sorark.pms.purchase.PurchaseDtos.PurchaseLineRequest;
+import com.sorark.pms.purchase.PurchaseDtos.PurchaseRequest;
+import com.sorark.pms.purchase.PurchaseService;
+import com.sorark.pms.purchase.PurchaseStatus;
 import com.sorark.pms.rolerule.RoleRule;
 import com.sorark.pms.rolerule.RoleRuleRepository;
 import com.sorark.pms.rolerule.RuleConditions;
@@ -320,6 +325,7 @@ public class DemoDataInitializer implements ApplicationRunner {
     private final InvoiceService invoices;
     private final CompanyService company;
     private final PaymentService payments;
+    private final PurchaseService purchases;
     private final String viewerPassword;
 
     public DemoDataInitializer(
@@ -337,6 +343,7 @@ public class DemoDataInitializer implements ApplicationRunner {
             InvoiceService invoices,
             CompanyService company,
             PaymentService payments,
+            PurchaseService purchases,
             @Value("${app.demo-data.viewer-password}") String viewerPassword) {
         this.depts = depts;
         this.positions = positions;
@@ -352,6 +359,7 @@ public class DemoDataInitializer implements ApplicationRunner {
         this.invoices = invoices;
         this.company = company;
         this.payments = payments;
+        this.purchases = purchases;
         this.viewerPassword = viewerPassword;
     }
 
@@ -399,7 +407,11 @@ public class DemoDataInitializer implements ApplicationRunner {
                 "正社員・契約社員の共通権限（権限ルールで付与）",
                 // 全员可以使用 AI 助手（AI 能查询的内容仍由各业务权限决定）
                 Set.of(PmsPermissions.PARTNER_VIEW, PmsPermissions.ORDER_VIEW, AiPermissions.USE)));
-        var deptHead = roles.save(new Role("dept_head", "部門長", "部長以上（権限ルールで付与）", Set.of(PmsPermissions.EMPLOYEE_VIEW)));
+        var deptHead = roles.save(new Role(
+                "dept_head",
+                "部門長",
+                "部長以上（権限ルールで付与）",
+                Set.of(PmsPermissions.EMPLOYEE_VIEW, PmsPermissions.PURCHASE_VIEW, PmsPermissions.PURCHASE_APPROVE)));
         var hr = roles.save(new Role(
                 "hr",
                 "人事担当",
@@ -422,7 +434,8 @@ public class DemoDataInitializer implements ApplicationRunner {
                         PmsPermissions.INVOICE_EDIT,
                         PmsPermissions.INVOICE_ISSUE,
                         PmsPermissions.PAYMENT_EDIT,
-                        PmsPermissions.COMPANY_EDIT)));
+                        PmsPermissions.COMPANY_EDIT,
+                        PmsPermissions.PURCHASE_VIEW)));
         var sysops = roles.save(new Role(
                 "sysops",
                 "システム運用担当",
@@ -458,12 +471,14 @@ public class DemoDataInitializer implements ApplicationRunner {
         var orderEditor = roles.save(new Role(
                 "order_editor",
                 "受注管理",
-                "受注の登録・編集、請求書の作成（下書き）・確定申請（権限ルールで付与）",
+                "受注・発注の登録・編集、請求書の作成（下書き）・確定申請（権限ルールで付与）",
                 Set.of(
                         PmsPermissions.ORDER_VIEW,
                         PmsPermissions.ORDER_EDIT,
                         PmsPermissions.INVOICE_VIEW,
-                        PmsPermissions.INVOICE_EDIT)));
+                        PmsPermissions.INVOICE_EDIT,
+                        PmsPermissions.PURCHASE_VIEW,
+                        PmsPermissions.PURCHASE_EDIT)));
         rule(dept.get("BIZ"), true, position.get("P60"), true, null, orderEditor, null);
         rule(dept.get("BD"), true, null, false, null, orderEditor, null);
 
@@ -777,7 +792,7 @@ public class DemoDataInitializer implements ApplicationRunner {
                         line("要件定義", null, OrderUnit.LOT, "3000000", "1", null),
                         line("設計・開発・テスト", null, OrderUnit.LOT, "12000000", "1", null)),
                 "見積提出済み（6 月中に回答予定）"));
-        orders.create(order(
+        var dispatch = orders.create(order(
                 mirai,
                 "データ入力支援（派遣）",
                 ContractType.DISPATCH,
@@ -803,7 +818,129 @@ public class DemoDataInitializer implements ApplicationRunner {
                 null,
                 List.of(line("PoC 一式", null, OrderUnit.LOT, "2500000", "1", null)),
                 "他社に決定"));
+        demoPurchases(partnerIds, employeeIds, dept, first, dispatch);
         return first.id();
+    }
+
+    /** 演示用の発注：受注の BP 要員への発注（受注明細と対応、粗利あり）と、受注と関係しない下書き */
+    private void demoPurchases(
+            Map<String, UUID> partnerIds,
+            Map<String, UUID> employeeIds,
+            Map<String, UUID> dept,
+            OrderResponse first,
+            OrderResponse dispatch) {
+        var tech = partnerIds.get("株式会社テックパートナーズ");
+        var works = partnerIds.get("有限会社システムワークス");
+        purchases.create(purchase(
+                tech,
+                first.id(),
+                "基幹システム保守・開発支援（PG 要員）",
+                ContractType.QUASI_MANDATE,
+                PurchaseStatus.ORDERED,
+                "2026-03-20",
+                "2026-04-01",
+                "2027-03-31",
+                dept.get("SS1"),
+                employeeIds.get("E0003"),
+                List.of(purchaseLine(
+                        "PG（開発支援）",
+                        employeeIds.get("B0001"),
+                        OrderUnit.MONTH,
+                        "600000",
+                        "12",
+                        range("3700", "4300"),
+                        first.lines().get(1).id())),
+                "注文請書受領済み"));
+        purchases.create(purchase(
+                tech,
+                dispatch.id(),
+                "データ入力支援（オペレーター）",
+                ContractType.DISPATCH,
+                PurchaseStatus.ORDERED,
+                "2026-05-20",
+                "2026-06-01",
+                "2026-11-30",
+                dept.get("DS"),
+                employeeIds.get("E0011"),
+                List.of(purchaseLine(
+                        "データ入力オペレーター",
+                        employeeIds.get("B0002"),
+                        OrderUnit.HOUR,
+                        "3600",
+                        "960",
+                        null,
+                        dispatch.lines().getFirst().id())),
+                null));
+        purchases.create(purchase(
+                works,
+                null,
+                "社内ナレッジ検索ツールの開発",
+                ContractType.CONTRACT_WORK,
+                PurchaseStatus.DRAFT,
+                null,
+                "2027-01-01",
+                "2027-03-31",
+                dept.get("AI"),
+                employeeIds.get("E0009"),
+                List.of(purchaseLine("設計・開発一式", null, OrderUnit.LOT, "1800000", "1", null, null)),
+                "見積依頼中"));
+    }
+
+    private static PurchaseRequest purchase(
+            UUID partnerId,
+            UUID salesOrderId,
+            String title,
+            ContractType contractType,
+            PurchaseStatus status,
+            String orderDate,
+            String start,
+            String end,
+            UUID deptId,
+            UUID ownerId,
+            List<PurchaseLineRequest> lines,
+            String note) {
+        return new PurchaseRequest(
+                partnerId,
+                salesOrderId,
+                title,
+                contractType,
+                status,
+                orderDate == null ? null : LocalDate.parse(orderDate),
+                LocalDate.parse(start),
+                LocalDate.parse(end),
+                deptId,
+                ownerId,
+                null,
+                lines,
+                null,
+                note,
+                null);
+    }
+
+    private static PurchaseLineRequest purchaseLine(
+            String item,
+            UUID employeeId,
+            OrderUnit unit,
+            String unitPrice,
+            String quantity,
+            String[] range,
+            UUID salesLineId) {
+        return new PurchaseLineRequest(
+                null,
+                item,
+                employeeId,
+                unit,
+                new BigDecimal(unitPrice),
+                new BigDecimal(quantity),
+                null,
+                null,
+                range == null ? Settlement.NONE : Settlement.RANGE,
+                range == null ? null : new BigDecimal("140"),
+                range == null ? null : new BigDecimal("180"),
+                range == null ? null : new BigDecimal(range[0]),
+                range == null ? null : new BigDecimal(range[1]),
+                salesLineId,
+                null);
     }
 
     /** 自社情報（請求書の発行者） */

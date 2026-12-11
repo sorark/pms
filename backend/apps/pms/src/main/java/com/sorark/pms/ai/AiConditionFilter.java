@@ -32,7 +32,8 @@ public class AiConditionFilter {
     static final int MAX_LENGTH = 2000;
 
     /** 可以用 AI 条件的一览（视图名） */
-    static final List<String> TARGETS = List.of("employees", "partners", "orders", "invoices", "payments");
+    static final List<String> TARGETS =
+            List.of("employees", "partners", "orders", "invoices", "payments", "purchase_orders");
 
     private final SqlQueryTool sql;
 

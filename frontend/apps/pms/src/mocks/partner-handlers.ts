@@ -31,6 +31,8 @@ function validate(request: Request, d: PartnerFormValues, id?: string) {
   // 社員の所属会社になっている取引先は協力会社の区分を外せない
   if (id && !d.supplier && inUse(id))
     return mockError(request, MESSAGES.partnerSupplierInUse, 409, 'supplier')
+  if (id && !d.supplier && db.purchases.some((p) => p.partnerId === id))
+    return mockError(request, MESSAGES.partnerSupplierHasPurchases, 409, 'supplier')
   // 受注の顧客になっている取引先は顧客の区分を外せない
   if (id && !d.customer && hasOrders(id))
     return mockError(request, MESSAGES.partnerCustomerInUse, 409, 'customer')
@@ -298,6 +300,8 @@ export const partnerHandlers = [
       return mockError(request, MESSAGES.partnerHasInvoices, 409)
     if (db.payments.some((p) => p.partnerId === before.id))
       return mockError(request, MESSAGES.partnerHasPayments, 409)
+    if (db.purchases.some((p) => p.partnerId === before.id))
+      return mockError(request, MESSAGES.partnerHasPurchases, 409)
     db.partners = db.partners.filter((p) => p.id !== before.id)
     db.contacts = db.contacts.filter((c) => c.partnerId !== before.id)
     db.partnerBankAccounts = db.partnerBankAccounts.filter((a) => a.partnerId !== before.id)

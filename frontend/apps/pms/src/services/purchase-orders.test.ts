@@ -1,0 +1,123 @@
+import { useAuthStore, type ApiError } from '@sorark/raku/core'
+import {
+  emptyPurchaseFormValues,
+  newPurchaseLine,
+  purchaseFromOrder,
+  toPurchaseFormValues,
+} from '@/components/purchase/form-values'
+import { ordersApi } from '@/services/orders'
+import { purchaseOrdersApi } from '@/services/purchase-orders'
+import {
+  purchaseFormSchema,
+  type PurchaseFormInput,
+  type PurchaseLineInput,
+} from '@/types/purchase'
+
+function loginAs(username: string) {
+  useAuthStore.getState().setAuth(`mock-token-u-${username}`, {
+    id: `u-${username}`,
+    username,
+    name: username,
+    roles: [],
+    permissions: [],
+  })
+}
+
+const line = (patch: Partial<PurchaseLineInput> = {}): PurchaseLineInput => ({
+  ...newPurchaseLine(),
+  item: 'PG',
+  unitPrice: '600000',
+  quantity: '6',
+  ...patch,
+})
+
+/** 発注（テックパートナーズ・第一開発部・鈴木） */
+const input = (patch: Partial<PurchaseFormInput> = {}): PurchaseFormInput => ({
+  ...emptyPurchaseFormValues({ partnerId: 'pt-2' }),
+  title: 'テスト発注',
+  status: 'ordered',
+  orderDate: '2026-03-01',
+  startDate: '2026-04-01',
+  endDate: '2026-09-30',
+  deptId: 'd-SS1',
+  ownerId: 'e-E0003',
+  lines: [line()],
+  ...patch,
+})
+
+function issues(values: PurchaseFormInput) {
+  const result = purchaseFormSchema.safeParse(values)
+  return result.success
+    ? {}
+    : Object.fromEntries(result.error.issues.map((i) => [i.path.join('.'), i.message]))
+}
+
+describe('発注フォーム', () => {
+  it('発注日・受注明細の検査は該当する項目・行に表示', () => {
+    const errors = issues(
+      input({ orderDate: '', lines: [line({ salesLineId: 'ol-1', unit: 'hour' })] }),
+    )
+    expect(Object.keys(errors)).toEqual(['orderDate', 'lines.0.salesLineId'])
+    // 人月以外は精算なしで送る
+    const v = purchaseFormSchema.parse(
+      input({ lines: [line({ unit: 'lot', settlement: 'range' })] }),
+    )
+    expect(v.lines[0].settlement).toBe('none')
+    expect(v.salesOrderId).toBeNull()
+  })
+})
+
+describe('発注 API（MSW）', () => {
+  it('受注から作成すると明細が対応し、粗利が計算される', async () => {
+    loginAs('bucho')
+    const page = await purchaseOrdersApi.list({})
+    expect(page.total).toBe(3)
+    expect(page.list[2].lines[0].margin).toBe('100000')
+    expect(page.list[2].lines[0].marginRate).toBe('14.3')
+
+    const order = (await ordersApi.list({ keyword: 'データ入力' })).list[0]
+    const values = purchaseFromOrder(order)
+    expect(values.lines[0].salesLineId).toBe(order.lines[0].id)
+    expect(values.lines[0].unitPrice).toBe('')
+    const created = await purchaseOrdersApi.create(
+      purchaseFormSchema.parse({
+        ...values,
+        partnerId: 'pt-2',
+        status: 'draft',
+        lines: [{ ...values.lines[0], unitPrice: '4000' }],
+      }),
+    )
+    expect(created.number).toMatch(/^H\d{4}-0004$/)
+    expect(created.lines[0].margin).toBe('500')
+    // 受注 4,320,000 − 発注（3,456,000 + 3,840,000）
+    const margin = await purchaseOrdersApi.margin(order.id)
+    expect(margin.purchaseAmount).toBe('7296000')
+    expect(margin.grossProfit).toBe('-2976000')
+
+    // 受注を外すと受注明細は選べない（与后台相同）
+    const edit = toPurchaseFormValues(created)
+    await expect(
+      purchaseOrdersApi.update(
+        created.id,
+        purchaseFormSchema.parse({
+          ...edit,
+          salesOrderId: '',
+          lines: [{ ...edit.lines[0], salesLineId: '' }],
+        }),
+      ),
+    ).resolves.toMatchObject({ salesOrderId: null, version: 1 })
+
+    // 顧客だけの取引先は発注先にできない
+    await expect(
+      purchaseOrdersApi.create(purchaseFormSchema.parse(input({ partnerId: 'pt-1' }))),
+    ).rejects.toMatchObject({ status: 400 } satisfies Partial<ApiError>)
+
+    // 発注がある受注は削除できない
+    await expect(ordersApi.remove(order.id, order.version)).rejects.toMatchObject({ status: 409 })
+  })
+
+  it('一般社員は発注を参照できない', async () => {
+    loginAs('member')
+    await expect(purchaseOrdersApi.list({})).rejects.toMatchObject({ status: 403 })
+  })
+})

@@ -68,25 +68,29 @@ const hoursSchema = z
  * 受注明細の 1 行。规则与后台 OrderLineRequest 一致。
  * 単位が人月でない行は精算なしとして送る（精算の項目は人月の行にだけ表示する）
  */
-export const orderLineSchema = z
-  .object({
-    /** 既存の明細 ID（コピーした行・新しい行は空） */
-    id: z.string().nullable().optional(),
-    item: nameSchema(100),
-    employeeId: optionalId,
-    unit: z.enum(ORDER_UNITS),
-    unitPrice: amountSchema(),
-    quantity: quantitySchema,
-    startDate: optionalDate,
-    endDate: optionalDate,
-    settlement: z.enum(SETTLEMENTS),
-    lowerHours: hoursSchema,
-    upperHours: hoursSchema,
-    excessRate: optionalAmountSchema(),
-    deductionRate: optionalAmountSchema(),
-    note: optionalText(500),
-  })
-  .transform((l) => (l.unit === 'month' ? l : { ...l, settlement: 'none' as const }))
+export const orderLineObject = z.object({
+  /** 既存の明細 ID（コピーした行・新しい行は空） */
+  id: z.string().nullable().optional(),
+  item: nameSchema(100),
+  employeeId: optionalId,
+  unit: z.enum(ORDER_UNITS),
+  unitPrice: amountSchema(),
+  quantity: quantitySchema,
+  startDate: optionalDate,
+  endDate: optionalDate,
+  settlement: z.enum(SETTLEMENTS),
+  lowerHours: hoursSchema,
+  upperHours: hoursSchema,
+  excessRate: optionalAmountSchema(),
+  deductionRate: optionalAmountSchema(),
+  note: optionalText(500),
+})
+
+/** 単位が人月でない行は精算なし */
+export const monthOnlySettlement = <L extends { unit: OrderUnit; settlement: Settlement }>(l: L) =>
+  l.unit === 'month' ? l : { ...l, settlement: 'none' as const }
+
+export const orderLineSchema = orderLineObject.transform(monthOnlySettlement)
 
 /** 新增 / 编辑表单。规则与后台 OrderRequest 一致（番号は自動採番、金額は后台で計算） */
 export const orderFormSchema = z
@@ -133,33 +137,54 @@ export const orderFormSchema = z
       issue(['endDate'], 'order.endBeforeStart')
     if (NEEDS_ORDER_DATE.includes(v.status) && !v.orderDate)
       issue(['orderDate'], 'order.orderDateRequired')
-    // 金額の小数位は通貨による（JPY は整数）。通貨が空のときは后台で既定の通貨として検査
-    const digits = v.currency ? currencyDigits(v.currency) : undefined
-    v.lines.forEach((l, i) => {
-      for (const key of ['unitPrice', 'excessRate', 'deductionRate'] as const) {
-        const amount = l[key]
-        if (digits !== undefined && amount && amountScale(amount) > digits)
-          ctx.addIssue({
-            code: 'custom',
-            path: ['lines', i, key],
-            message: tr('validation.amountScale', { currency: v.currency, count: digits }),
-          })
-      }
-      // 明細期間は受注期間内（yyyy-MM-dd は文字列のまま比較できる）
-      const outside = (d?: string | null) =>
-        !!d && !!v.startDate && !!v.endDate && (d < v.startDate || d > v.endDate)
-      if (outside(l.startDate)) issue(['lines', i, 'startDate'], 'order.linePeriodOutside')
-      if (outside(l.endDate)) issue(['lines', i, 'endDate'], 'order.linePeriodOutside')
-      if (l.startDate && l.endDate && l.endDate < l.startDate)
-        issue(['lines', i, 'endDate'], 'order.endBeforeStart')
-      if (l.settlement === 'range') {
-        for (const key of ['lowerHours', 'upperHours', 'excessRate', 'deductionRate'] as const)
-          if (!l[key]) issue(['lines', i, key], 'validation.required')
-        if (l.lowerHours && l.upperHours && Number(l.upperHours) <= Number(l.lowerHours))
-          issue(['lines', i, 'upperHours'], 'order.settlementHours')
-      }
-    })
+    checkLines(v, ctx)
   })
+
+type LineValues = {
+  unitPrice: string
+  excessRate?: string | null
+  deductionRate?: string | null
+  startDate?: string | null
+  endDate?: string | null
+  settlement: Settlement
+  lowerHours?: string | null
+  upperHours?: string | null
+}
+
+/** 明細の項目間検査（受注・発注で共通）：金額の小数位、明細期間、精算条件 */
+export function checkLines(
+  v: { currency?: string | null; startDate: string; endDate: string; lines: LineValues[] },
+  ctx: z.RefinementCtx,
+) {
+  const issue = (path: (string | number)[], key: Parameters<typeof tr>[0]) =>
+    ctx.addIssue({ code: 'custom', path, message: tr(key) })
+  // 金額の小数位は通貨による（JPY は整数）。通貨が空のときは后台で既定の通貨として検査
+  const digits = v.currency ? currencyDigits(v.currency) : undefined
+  v.lines.forEach((l, i) => {
+    for (const key of ['unitPrice', 'excessRate', 'deductionRate'] as const) {
+      const amount = l[key]
+      if (digits !== undefined && amount && amountScale(amount) > digits)
+        ctx.addIssue({
+          code: 'custom',
+          path: ['lines', i, key],
+          message: tr('validation.amountScale', { currency: v.currency, count: digits }),
+        })
+    }
+    // 明細期間は受注・発注の期間内（yyyy-MM-dd は文字列のまま比較できる）
+    const outside = (d?: string | null) =>
+      !!d && !!v.startDate && !!v.endDate && (d < v.startDate || d > v.endDate)
+    if (outside(l.startDate)) issue(['lines', i, 'startDate'], 'order.linePeriodOutside')
+    if (outside(l.endDate)) issue(['lines', i, 'endDate'], 'order.linePeriodOutside')
+    if (l.startDate && l.endDate && l.endDate < l.startDate)
+      issue(['lines', i, 'endDate'], 'order.endBeforeStart')
+    if (l.settlement === 'range') {
+      for (const key of ['lowerHours', 'upperHours', 'excessRate', 'deductionRate'] as const)
+        if (!l[key]) issue(['lines', i, key], 'validation.required')
+      if (l.lowerHours && l.upperHours && Number(l.upperHours) <= Number(l.lowerHours))
+        issue(['lines', i, 'upperHours'], 'order.settlementHours')
+    }
+  })
+}
 export type OrderFormInput = z.input<typeof orderFormSchema>
 export type OrderFormValues = z.output<typeof orderFormSchema>
 export type OrderLineInput = z.input<typeof orderLineSchema>

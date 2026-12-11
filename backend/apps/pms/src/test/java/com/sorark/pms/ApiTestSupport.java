@@ -73,7 +73,7 @@ public abstract class ApiTestSupport {
     }
 
     /**
-     * 取引先の請求書と受注をすべて削除する（受注・請求書がある取引先は削除できないため、取引先の削除を試すテストの準備）。
+     * 取引先の請求書・受注（と受注に対応する発注）をすべて削除する（受注・請求書がある取引先は削除できないため、取引先の削除を試すテストの準備）。
      * 確定した請求書は画面からは削除できないので、テスト用に表から直接消す（テスト終了時に回滚）
      */
     protected void deleteOrdersOf(String partnerId) throws Exception {
@@ -86,6 +86,18 @@ public abstract class ApiTestSupport {
                 .param("id", id)
                 .update();
         jdbc.sql("delete from invoice where partner_id = :id").param("id", id).update();
+        // 受注に対応する発注（発注がある受注は削除できない）
+        var purchases =
+                "select id from purchase_order where sales_order_id in (select id from sales_order where partner_id = :id)";
+        jdbc.sql("delete from purchase_order_line where order_id in (" + purchases + ")")
+                .param("id", id)
+                .update();
+        jdbc.sql("delete from purchase_order_file where order_id in (" + purchases + ")")
+                .param("id", id)
+                .update();
+        jdbc.sql("delete from purchase_order where id in (" + purchases + ")")
+                .param("id", id)
+                .update();
         var admin = adminToken();
         var list = body(get("/api/orders")
                 .param("partnerId", partnerId)

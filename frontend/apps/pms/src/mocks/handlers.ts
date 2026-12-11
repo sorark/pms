@@ -18,6 +18,7 @@ import { roleRuleHandlers } from '@/mocks/role-rule-handlers'
 import { bankHandlers, bankNames } from '@/mocks/bank-handlers'
 import { partnerHandlers } from '@/mocks/partner-handlers'
 import { orderHandlers } from '@/mocks/order-handlers'
+import { purchaseHandlers } from '@/mocks/purchase-handlers'
 import { invoiceDeliveryHandlers } from '@/mocks/invoice-delivery-handlers'
 import { invoiceHandlers } from '@/mocks/invoice-handlers'
 import { paymentHandlers } from '@/mocks/payment-handlers'
@@ -232,6 +233,8 @@ export const handlers = [
       return mockError(request, MESSAGES.deptInRoleRule, 409)
     if (db.orders.some((o) => o.deptId === before.id))
       return mockError(request, MESSAGES.deptHasOrders, 409)
+    if (db.purchases.some((o) => o.deptId === before.id))
+      return mockError(request, MESSAGES.deptHasPurchases, 409)
     db.depts = db.depts.filter((d) => d.id !== before.id)
     system.audit(request, {
       action: 'dept.delete',
@@ -317,6 +320,7 @@ export const handlers = [
   ...bankHandlers,
   ...partnerHandlers,
   ...orderHandlers,
+  ...purchaseHandlers,
   ...invoiceDeliveryHandlers,
   ...receivableHandlers,
   ...invoiceHandlers,

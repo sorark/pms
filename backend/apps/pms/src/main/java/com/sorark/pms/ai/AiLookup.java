@@ -61,6 +61,11 @@ class AiLookup {
         return find("sales_order", "number", number, "order number");
     }
 
+    /** 発注番号（H2026-0001 形式）。空白为 null */
+    UUID purchaseOrder(String number) {
+        return find("purchase_order", "number", number, "purchase order number");
+    }
+
     /** 请求番号（S2026-0001 形式）。空白为 null；下書き没有番号，只能通过一览查找 */
     UUID invoice(String number) {
         return find("invoice", "number", number, "invoice number");

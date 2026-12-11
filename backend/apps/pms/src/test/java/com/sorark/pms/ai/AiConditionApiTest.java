@@ -70,6 +70,19 @@ class AiConditionApiTest extends ApiTestSupport {
                         .param("aiWhere", "code in (select partner_code from orders where status = 'ordered')"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.total").isNumber());
+        // 発注：明細の粗利（受注単価 − 発注単価）で絞り込む
+        mvc.perform(
+                        get("/api/purchase-orders")
+                                .header("Authorization", adminToken())
+                                .param(
+                                        "aiWhere",
+                                        "number in (select purchase_order_number from purchase_order_lines where margin >= 100000)"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.total").value(1))
+                .andExpect(jsonPath("$.list[0].title").value("基幹システム保守・開発支援（PG 要員）"));
+        // 発注の参照権限がない人は発注の視图を読めない
+        mvc.perform(get("/api/ai-conditions/purchase_orders").header("Authorization", login("member", "viewer123")))
+                .andExpect(status().isForbidden());
         // 没有符合的数据
         mvc.perform(get("/api/orders").header("Authorization", adminToken()).param("aiWhere", "false"))
                 .andExpect(status().isOk())
