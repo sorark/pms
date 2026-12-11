@@ -217,6 +217,11 @@ public class PurchaseService {
         OptimisticLock.check(version, order.getVersion());
         // 進行中の承認申請があれば、取下げてから削除する
         if (activeApproval(id) != null) throw ApiException.conflict("error.purchaseInApproval");
+        // 仕入を登録した発注は削除できない（取消にする）
+        if (jdbc.sql("select exists (select 1 from supplier_bill where purchase_order_id = :id and deleted_at is null)")
+                .param("id", id)
+                .query(Boolean.class)
+                .single()) throw ApiException.conflict("error.purchaseHasBills");
         repository.delete(order);
     }
 

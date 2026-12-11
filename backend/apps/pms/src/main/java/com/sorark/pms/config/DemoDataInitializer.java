@@ -1,6 +1,11 @@
 package com.sorark.pms.config;
 
 import com.sorark.pms.PmsPermissions;
+import com.sorark.pms.bill.SupplierBillDtos.SupplierBillGenerateRequest;
+import com.sorark.pms.bill.SupplierBillDtos.SupplierBillLineRequest;
+import com.sorark.pms.bill.SupplierBillDtos.SupplierBillRequest;
+import com.sorark.pms.bill.SupplierBillService;
+import com.sorark.pms.bill.TaxRounding;
 import com.sorark.pms.company.CompanyDtos.CompanyBankAccountDto;
 import com.sorark.pms.company.CompanyDtos.CompanyRequest;
 import com.sorark.pms.company.CompanyService;
@@ -329,6 +334,7 @@ public class DemoDataInitializer implements ApplicationRunner {
     private final PaymentService payments;
     private final PurchaseService purchases;
     private final PartnerContactRepository contacts;
+    private final SupplierBillService bills;
     private final String viewerPassword;
 
     public DemoDataInitializer(
@@ -348,6 +354,7 @@ public class DemoDataInitializer implements ApplicationRunner {
             PaymentService payments,
             PurchaseService purchases,
             PartnerContactRepository contacts,
+            SupplierBillService bills,
             @Value("${app.demo-data.viewer-password}") String viewerPassword) {
         this.depts = depts;
         this.positions = positions;
@@ -365,6 +372,7 @@ public class DemoDataInitializer implements ApplicationRunner {
         this.payments = payments;
         this.purchases = purchases;
         this.contacts = contacts;
+        this.bills = bills;
         this.viewerPassword = viewerPassword;
     }
 
@@ -430,7 +438,7 @@ public class DemoDataInitializer implements ApplicationRunner {
         var accounting = roles.save(new Role(
                 "accounting",
                 "経理担当",
-                "社員・取引先の振込口座の参照・変更、変更申請の承認、請求書の確定申請の承認・取消、入金・消込、自社情報（財務経理部に権限ルールで付与）",
+                "社員・取引先の振込口座の参照・変更、変更申請の承認、請求書の確定申請の承認・取消、入金・消込、仕入の確定、自社情報（財務経理部に権限ルールで付与）",
                 Set.of(
                         PmsPermissions.EMPLOYEE_VIEW,
                         PmsPermissions.EMPLOYEE_BANK,
@@ -440,7 +448,8 @@ public class DemoDataInitializer implements ApplicationRunner {
                         PmsPermissions.INVOICE_ISSUE,
                         PmsPermissions.PAYMENT_EDIT,
                         PmsPermissions.COMPANY_EDIT,
-                        PmsPermissions.PURCHASE_VIEW)));
+                        PmsPermissions.PURCHASE_VIEW,
+                        PmsPermissions.PAYABLE_EDIT)));
         var sysops = roles.save(new Role(
                 "sysops",
                 "システム運用担当",
@@ -836,7 +845,7 @@ public class DemoDataInitializer implements ApplicationRunner {
             OrderResponse dispatch) {
         var tech = partnerIds.get("株式会社テックパートナーズ");
         var works = partnerIds.get("有限会社システムワークス");
-        createPurchase(
+        var pg = createPurchase(
                 tech,
                 first.id(),
                 "基幹システム保守・開発支援（PG 要員）",
@@ -856,7 +865,7 @@ public class DemoDataInitializer implements ApplicationRunner {
                         range("3700", "4300"),
                         first.lines().get(1).id())),
                 "注文請書受領済み");
-        createPurchase(
+        var operator = createPurchase(
                 tech,
                 dispatch.id(),
                 "データ入力支援（オペレーター）",
@@ -889,10 +898,49 @@ public class DemoDataInitializer implements ApplicationRunner {
                 employeeIds.get("E0009"),
                 List.of(purchaseLine("設計・開発一式", null, OrderUnit.LOT, "1800000", "1", null, null)),
                 "見積依頼中");
+
+        // 仕入：10 月分は確定（買掛金）、11 月分は事業部が登録した下書き
+        createBill(pg, "2026-10", "2026-10-31", "168", null, true);
+        createBill(operator, "2026-10", "2026-10-31", null, "152", true);
+        createBill(pg, "2026-11", "2026-11-30", "185.5", null, false);
+        createBill(operator, "2026-11", "2026-11-30", null, "160", false);
+    }
+
+    /** 発注から仕入を作成し、稼働時間（上下割）または数量（時間単位）を入れて保存、必要なら確定する */
+    private void createBill(
+            UUID purchaseOrderId, String month, String billDate, String workHours, String hours, boolean confirm) {
+        var draft = bills.generate(new SupplierBillGenerateRequest(purchaseOrderId, month));
+        var lines = draft.lines().stream()
+                .map(l -> new SupplierBillLineRequest(
+                        l.id(),
+                        l.purchaseLineId(),
+                        l.item(),
+                        l.unit(),
+                        l.unitPrice(),
+                        hours != null && l.unit() == OrderUnit.HOUR ? new BigDecimal(hours) : l.quantity(),
+                        l.taxCategory(),
+                        l.lowerHours() != null && workHours != null ? new BigDecimal(workHours) : null,
+                        null))
+                .toList();
+        var saved = bills.update(
+                draft.id(),
+                new SupplierBillRequest(
+                        purchaseOrderId,
+                        month,
+                        LocalDate.parse(billDate),
+                        "INV-" + month.replace("-", "") + "-"
+                                + draft.number().substring(draft.number().length() - 2),
+                        null,
+                        TaxRounding.DOWN,
+                        lines,
+                        List.of(),
+                        null,
+                        draft.version()));
+        if (confirm) bills.confirm(saved.id(), saved.version());
     }
 
     /** 下書きで登録し、発注済みのものは承認したことにする（発注日は指定の日） */
-    private void createPurchase(
+    private UUID createPurchase(
             UUID partnerId,
             UUID salesOrderId,
             String title,
@@ -935,6 +983,7 @@ public class DemoDataInitializer implements ApplicationRunner {
         var created = purchases.create(draft);
         if (r.status() != PurchaseStatus.DRAFT)
             purchases.approveDirectly(created.id(), LocalDate.parse(orderDate), null);
+        return created.id();
     }
 
     private static PurchaseRequest purchase(
