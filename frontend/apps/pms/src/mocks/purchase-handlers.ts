@@ -482,6 +482,9 @@ export const purchaseHandlers = [
     const conflict = checkVersion(request, before, versionParam(request))
     if (conflict) return conflict
     if (activeApproval(before.id)) return mockError(request, MESSAGES.purchaseInApproval, 409)
+    // 仕入を登録した発注は削除できない（与后台相同）
+    if (db.supplierBills.some((b) => b.purchaseOrderId === before.id))
+      return mockError(request, MESSAGES.purchaseHasBills, 409)
     db.purchases = db.purchases.filter((o) => o.id !== before.id)
     system.audit(request, {
       action: 'purchase.delete',

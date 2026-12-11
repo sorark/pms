@@ -40,14 +40,14 @@ export const MONTH_PATTERN = /^\d{4}-(0[1-9]|1[0-2])$/
 const toNumberText = (v: string) => v.normalize('NFKC').replaceAll(',', '').trim()
 
 /** 数量：0 以上（実績を後から入力する行は 0 のまま下書きにできる）、整数 7 桁・小数 2 桁まで */
-const quantitySchema = z
+export const quantitySchema = z
   .string()
   .overwrite(toNumberText)
   .min(1, zodMsg('validation.required'))
   .regex(/^\d{1,7}(\.\d{1,2})?$/, zodMsg('invoice.quantityFormat'))
 
 /** 稼働時間：0〜999.99、小数 2 桁まで。空は null */
-const workHoursSchema = z
+export const workHoursSchema = z
   .string()
   .overwrite(toNumberText)
   .refine((v) => !v || /^\d{1,3}(\.\d{1,2})?$/.test(v), zodMsg('invoice.workHoursFormat'))

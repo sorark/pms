@@ -1,16 +1,9 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
-import {
-  DownloadIcon,
-  FileClockIcon,
-  FileIcon,
-  PencilIcon,
-  StampIcon,
-  Trash2Icon,
-} from 'lucide-react'
+import { FileClockIcon, PencilIcon, StampIcon, Trash2Icon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { z } from 'zod'
-import { filesApi, formatFileSize, requirePermission, useAccess } from '@sorark/raku/core'
+import { requirePermission, useAccess } from '@sorark/raku/core'
 import {
   Amount,
   ConfirmButton,
@@ -29,6 +22,8 @@ import { Card, CardContent, CardDescription, CardHeader } from '@sorark/raku/ui/
 import { Skeleton } from '@sorark/raku/ui/skeleton'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@sorark/raku/ui/tabs'
 import { Deliveries } from '@/components/delivery/deliveries'
+import { FileList } from '@/components/file-list'
+import { PurchaseBills } from '@/components/supplier-bill/purchase-bills'
 import { useOrderLabels } from '@/components/order/use-order-labels'
 import { usePartnerLabels } from '@/components/partner/use-partner-labels'
 import { PaymentWarningAlert } from '@/components/purchase/payment-warning'
@@ -95,6 +90,7 @@ function PurchaseDetailPage() {
           testId="purchase-deliveries"
         />
       )}
+      {!draft && <PurchaseBills purchase={p} />}
       <Other purchase={p} />
     </div>
   )
@@ -395,28 +391,7 @@ function Other({ purchase: p }: { purchase: Purchase }) {
     {
       label: f.files,
       span: 2,
-      value: p.files.length ? (
-        <ul className="space-y-1">
-          {p.files.map((file) => (
-            <li key={file.id} className="flex items-center gap-2 text-sm">
-              <FileIcon className="size-4 text-muted-foreground" />
-              <span className="truncate">{file.name}</span>
-              <span className="text-xs text-muted-foreground">{formatFileSize(file.size)}</span>
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon-xs"
-                aria-label={t('upload.download', { name: file.name })}
-                onClick={() => filesApi.download(file.id, file.name)}
-              >
-                <DownloadIcon />
-              </Button>
-            </li>
-          ))}
-        </ul>
-      ) : (
-        '-'
-      ),
+      value: <FileList files={p.files} />,
     },
     {
       label: f.note,

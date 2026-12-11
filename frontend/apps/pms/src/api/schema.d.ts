@@ -4,7096 +4,7613 @@
  */
 
 export interface paths {
-    "/api/system/users/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["get"];
-        put: operations["update"];
-        post?: never;
-        delete: operations["delete"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/system/roles/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["get_1"];
-        put: operations["update_1"];
-        post?: never;
-        delete: operations["delete_1"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/role-rules/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put: operations["update_2"];
-        post?: never;
-        delete: operations["delete_2"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/purchase-orders/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["get_2"];
-        put: operations["update_3"];
-        post?: never;
-        delete: operations["delete_3"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/purchase-orders/approvals/{approvalId}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put: operations["resubmit"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/positions/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put: operations["update_4"];
-        post?: never;
-        delete: operations["delete_4"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/payments/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["get_3"];
-        put: operations["update_5"];
-        post?: never;
-        delete: operations["delete_5"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/partners/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["get_4"];
-        put: operations["update_6"];
-        post?: never;
-        delete: operations["delete_6"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/partners/{id}/contacts/{contactId}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put: operations["updateContact"];
-        post?: never;
-        delete: operations["deleteContact"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/partners/{id}/bank-account": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["get_5"];
-        put: operations["save"];
-        post?: never;
-        delete: operations["delete_7"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/orders/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["get_6"];
-        put: operations["update_7"];
-        post?: never;
-        delete: operations["delete_8"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/me/profile-requests/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put: operations["resubmitProfile"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/me/employee/contact": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put: operations["updateContact_1"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/me/bank-account-requests/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put: operations["resubmitBankAccount"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/invoices/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["get_7"];
-        put: operations["update_8"];
-        post?: never;
-        delete: operations["delete_9"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/invoices/issue-requests/{approvalId}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put: operations["resubmitIssue"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/employees/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["get_8"];
-        put: operations["update_9"];
-        post?: never;
-        delete: operations["delete_10"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/employees/{id}/bank-account": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["get_9"];
-        put: operations["save_1"];
-        post?: never;
-        delete: operations["delete_11"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/depts/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put: operations["update_10"];
-        post?: never;
-        delete: operations["delete_12"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/company": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["get_10"];
-        put: operations["save_2"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/auth/password": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put: operations["changePassword"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/system/users": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["list"];
-        put?: never;
-        post: operations["create"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/system/users/{id}/password-link": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["issue"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/system/roles": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["list_1"];
-        put?: never;
-        post: operations["create_1"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/role-rules": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["list_2"];
-        put?: never;
-        post: operations["create_2"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/role-rules/preview": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["preview"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/receivables/export": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["export"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/purchase-orders": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["list_3"];
-        put?: never;
-        post: operations["create_3"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/purchase-orders/{id}/mail": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["mail"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/purchase-orders/{id}/deliveries": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["deliveries"];
-        put?: never;
-        post: operations["recordDelivery"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/purchase-orders/{id}/approval": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["submit"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/positions": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["list_4"];
-        put?: never;
-        post: operations["create_4"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/payments": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["list_5"];
-        put?: never;
-        post: operations["create_5"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/partners": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["list_6"];
-        put?: never;
-        post: operations["create_6"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/partners/{id}/contacts": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["contacts"];
-        put?: never;
-        post: operations["createContact"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/orders": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["list_7"];
-        put?: never;
-        post: operations["create_7"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/notifications/{id}/read": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["read"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/notifications/read-all": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["readAll"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/me/profile-requests": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["requestProfile"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/me/bank-account-requests": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["requestBankAccount"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/jobs/{id}/cancel": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["cancel"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/invoices": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["list_8"];
-        put?: never;
-        post: operations["create_8"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/invoices/{id}/mail": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["mail_1"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/invoices/{id}/deliveries": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["deliveries_1"];
-        put?: never;
-        post: operations["recordDelivery_1"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/invoices/{id}/cancel": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["cancel_1"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/invoices/issue-requests": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["submitIssue"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/invoices/generate": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["generate"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/files": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["list_9"];
-        put?: never;
-        post: operations["upload"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/employees": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["list_10"];
-        put?: never;
-        post: operations["create_9"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/employees/{id}/account": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["createAccount"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/depts": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["list_11"];
-        put?: never;
-        post: operations["create_10"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/auth/password-link": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["setPassword"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/auth/password-link/verify": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["verify"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/auth/logout": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["logout"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/auth/login": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["login"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/approvals/{id}/withdraw": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["withdraw"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/approvals/{id}/return": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["returnToApplicant"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/approvals/{id}/reject": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["reject"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/approvals/{id}/approve": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["approve"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/ai/search": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["search"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/ai/reports/{type}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["report"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/ai/form-fill": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["formFill"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/ai/chat": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["chat"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/ai/actions/{action}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["execute"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/system/users/options": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["options"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/system/permissions": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["tree"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/system/audit-logs": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["list_12"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/system/audit-logs/{id}/changes": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["changesOfLog"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/system/audit-changes": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["history"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/settings/money": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["money"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/role-rules/{id}/members": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["members"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/receivables": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["summary"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/purchase-orders/{id}/pdf": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["pdf"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/purchase-orders/{id}/mail-draft": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["mailDraft"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/purchase-orders/margin": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["margin"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/payments/open-invoices": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["openInvoices"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/partners/options": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["options_1"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/notifications": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["list_13"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/notifications/unread-count": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["unreadCount"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/me/employee": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["employee"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/me/bank-account": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["bankAccount"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/jobs": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["list_14"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/jobs/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["get_11"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/jobs/recent": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["recent"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/invoices/{id}/pdf": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["pdf_1"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/invoices/{id}/mail-draft": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["mailDraft_1"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/invoices/order-billing": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["orderBilling"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/invoices/candidates": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["candidates"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/files/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["get_12"];
-        put?: never;
-        post?: never;
-        delete: operations["delete_13"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/files/{id}/content": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["download"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/employees/options": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["options_2"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/banks": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["banks"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/banks/{bankCode}/branches": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["branches"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/auth/password-policy": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["passwordPolicy"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/auth/me": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["me"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/approvals": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["all"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/approvals/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["get_13"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/approvals/types": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["types"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/approvals/processed": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["processed"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/approvals/mine": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["mine"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/approvals/inbox": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["inbox"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/approvals/inbox/count": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["inboxCount"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/ai/settings": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["settings"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/ai-conditions/{view}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["description"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
+  '/api/system/users/{id}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations['get']
+    put: operations['update']
+    post?: never
+    delete: operations['delete']
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/system/roles/{id}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations['get_1']
+    put: operations['update_1']
+    post?: never
+    delete: operations['delete_1']
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/supplier-bills/{id}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations['get_2']
+    put: operations['update_2']
+    post?: never
+    delete: operations['delete_2']
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/role-rules/{id}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put: operations['update_3']
+    post?: never
+    delete: operations['delete_3']
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/purchase-orders/{id}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations['get_3']
+    put: operations['update_4']
+    post?: never
+    delete: operations['delete_4']
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/purchase-orders/approvals/{approvalId}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put: operations['resubmit']
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/positions/{id}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put: operations['update_5']
+    post?: never
+    delete: operations['delete_5']
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/payments/{id}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations['get_4']
+    put: operations['update_6']
+    post?: never
+    delete: operations['delete_6']
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/partners/{id}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations['get_5']
+    put: operations['update_7']
+    post?: never
+    delete: operations['delete_7']
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/partners/{id}/contacts/{contactId}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put: operations['updateContact']
+    post?: never
+    delete: operations['deleteContact']
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/partners/{id}/bank-account': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations['get_6']
+    put: operations['save']
+    post?: never
+    delete: operations['delete_8']
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/orders/{id}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations['get_7']
+    put: operations['update_8']
+    post?: never
+    delete: operations['delete_9']
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/me/profile-requests/{id}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put: operations['resubmitProfile']
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/me/employee/contact': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put: operations['updateContact_1']
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/me/bank-account-requests/{id}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put: operations['resubmitBankAccount']
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/invoices/{id}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations['get_8']
+    put: operations['update_9']
+    post?: never
+    delete: operations['delete_10']
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/invoices/issue-requests/{approvalId}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put: operations['resubmitIssue']
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/employees/{id}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations['get_9']
+    put: operations['update_10']
+    post?: never
+    delete: operations['delete_11']
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/employees/{id}/bank-account': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations['get_10']
+    put: operations['save_1']
+    post?: never
+    delete: operations['delete_12']
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/depts/{id}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put: operations['update_11']
+    post?: never
+    delete: operations['delete_13']
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/company': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations['get_11']
+    put: operations['save_2']
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/auth/password': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put: operations['changePassword']
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/system/users': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations['list']
+    put?: never
+    post: operations['create']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/system/users/{id}/password-link': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post: operations['issue']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/system/roles': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations['list_1']
+    put?: never
+    post: operations['create_1']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/supplier-bills': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations['list_2']
+    put?: never
+    post: operations['create_2']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/supplier-bills/{id}/reopen': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post: operations['reopen']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/supplier-bills/{id}/confirm': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post: operations['confirm']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/supplier-bills/generate': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post: operations['generate']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/role-rules': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations['list_3']
+    put?: never
+    post: operations['create_3']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/role-rules/preview': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post: operations['preview']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/receivables/export': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post: operations['export']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/purchase-orders': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations['list_4']
+    put?: never
+    post: operations['create_4']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/purchase-orders/{id}/mail': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post: operations['mail']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/purchase-orders/{id}/deliveries': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations['deliveries']
+    put?: never
+    post: operations['recordDelivery']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/purchase-orders/{id}/approval': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post: operations['submit']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/positions': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations['list_5']
+    put?: never
+    post: operations['create_5']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/payments': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations['list_6']
+    put?: never
+    post: operations['create_6']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/partners': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations['list_7']
+    put?: never
+    post: operations['create_7']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/partners/{id}/contacts': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations['contacts']
+    put?: never
+    post: operations['createContact']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/orders': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations['list_8']
+    put?: never
+    post: operations['create_8']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/notifications/{id}/read': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post: operations['read']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/notifications/read-all': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post: operations['readAll']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/me/profile-requests': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post: operations['requestProfile']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/me/bank-account-requests': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post: operations['requestBankAccount']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/jobs/{id}/cancel': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post: operations['cancel']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/invoices': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations['list_9']
+    put?: never
+    post: operations['create_9']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/invoices/{id}/mail': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post: operations['mail_1']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/invoices/{id}/deliveries': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations['deliveries_1']
+    put?: never
+    post: operations['recordDelivery_1']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/invoices/{id}/cancel': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post: operations['cancel_1']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/invoices/issue-requests': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post: operations['submitIssue']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/invoices/generate': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post: operations['generate_1']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/files': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations['list_10']
+    put?: never
+    post: operations['upload']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/employees': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations['list_11']
+    put?: never
+    post: operations['create_10']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/employees/{id}/account': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post: operations['createAccount']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/depts': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations['list_12']
+    put?: never
+    post: operations['create_11']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/auth/password-link': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post: operations['setPassword']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/auth/password-link/verify': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post: operations['verify']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/auth/logout': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post: operations['logout']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/auth/login': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post: operations['login']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/approvals/{id}/withdraw': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post: operations['withdraw']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/approvals/{id}/return': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post: operations['returnToApplicant']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/approvals/{id}/reject': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post: operations['reject']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/approvals/{id}/approve': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post: operations['approve']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/ai/search': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post: operations['search']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/ai/reports/{type}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post: operations['report']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/ai/form-fill': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post: operations['formFill']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/ai/chat': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post: operations['chat']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/ai/actions/{action}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post: operations['execute']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/system/users/options': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations['options']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/system/permissions': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations['tree']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/system/audit-logs': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations['list_13']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/system/audit-logs/{id}/changes': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations['changesOfLog']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/system/audit-changes': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations['history']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/supplier-bills/candidates': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations['candidates']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/settings/money': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations['money']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/role-rules/{id}/members': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations['members']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/receivables': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations['summary']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/purchase-orders/{id}/pdf': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations['pdf']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/purchase-orders/{id}/mail-draft': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations['mailDraft']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/purchase-orders/margin': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations['margin']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/payments/open-invoices': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations['openInvoices']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/partners/options': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations['options_1']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/notifications': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations['list_14']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/notifications/unread-count': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations['unreadCount']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/me/employee': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations['employee']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/me/bank-account': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations['bankAccount']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/jobs': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations['list_15']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/jobs/{id}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations['get_12']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/jobs/recent': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations['recent']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/invoices/{id}/pdf': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations['pdf_1']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/invoices/{id}/mail-draft': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations['mailDraft_1']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/invoices/order-billing': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations['orderBilling']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/invoices/candidates': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations['candidates_1']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/files/{id}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations['get_13']
+    put?: never
+    post?: never
+    delete: operations['delete_14']
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/files/{id}/content': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations['download']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/employees/options': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations['options_2']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/banks': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations['banks']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/banks/{bankCode}/branches': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations['branches']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/auth/password-policy': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations['passwordPolicy']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/auth/me': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations['me']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/approvals': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations['all']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/approvals/{id}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations['get_14']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/approvals/types': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations['types']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/approvals/processed': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations['processed']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/approvals/mine': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations['mine']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/approvals/inbox': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations['inbox']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/approvals/inbox/count': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations['inboxCount']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/ai/settings': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations['settings']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/ai-conditions/{view}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations['description']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
 }
-export type webhooks = Record<string, never>;
+export type webhooks = Record<string, never>
 export interface components {
-    schemas: {
-        UserUpdateRequest: {
-            name: string;
-            /** Format: email */
-            email?: string | null;
-            phone?: string | null;
-            roleIds: string[];
-            /** @enum {string} */
-            status: "active" | "disabled";
-            /** Format: int64 */
-            version: number;
-        };
-        AssignedRole: {
-            /** Format: uuid */
-            roleId: string;
-            source: string;
-        };
-        UserResponse: {
-            /** Format: uuid */
-            id: string;
-            username: string;
-            name: string;
-            email?: string | null;
-            phone?: string | null;
-            roleIds: string[];
-            autoRoles: components["schemas"]["AssignedRole"][];
-            /** @enum {string} */
-            status: "active" | "disabled";
-            locked: boolean;
-            passwordSet: boolean;
-            /** Format: date-time */
-            lastLoginAt?: string | null;
-            /** Format: int64 */
-            version: number;
-            /** Format: date-time */
-            createdAt: string;
-            createdByName?: string | null;
-            /** Format: date-time */
-            updatedAt: string;
-            updatedByName?: string | null;
-        };
-        RoleUpdateRequest: {
-            name: string;
-            description?: string | null;
-            permissions: string[];
-            /** Format: int64 */
-            version: number;
-        };
-        RoleResponse: {
-            /** Format: uuid */
-            id: string;
-            code: string;
-            name: string;
-            description?: string | null;
-            builtIn: boolean;
-            permissions: string[];
-            /** Format: int64 */
-            version: number;
-            /** Format: date-time */
-            createdAt: string;
-            createdByName?: string | null;
-            /** Format: date-time */
-            updatedAt: string;
-            updatedByName?: string | null;
-        };
-        RoleRuleRequest: {
-            /** Format: uuid */
-            deptId?: string | null;
-            includeChildren: boolean;
-            /** Format: uuid */
-            positionId?: string | null;
-            positionAndAbove: boolean;
-            employeeTypes?: ("regular" | "contract" | "freelance" | "partner")[] | null;
-            /** Format: uuid */
-            roleId: string;
-            note?: string | null;
-            /** Format: int64 */
-            version?: number | null;
-        };
-        RoleRuleResponse: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            deptId?: string | null;
-            includeChildren: boolean;
-            /** Format: uuid */
-            positionId?: string | null;
-            positionAndAbove: boolean;
-            employeeTypes: ("regular" | "contract" | "freelance" | "partner")[];
-            /** Format: uuid */
-            roleId: string;
-            roleName: string;
-            conditionLabel: string;
-            note?: string | null;
-            /** Format: int32 */
-            memberCount: number;
-            /** Format: int64 */
-            version: number;
-            /** Format: date-time */
-            createdAt: string;
-            createdByName?: string | null;
-            /** Format: date-time */
-            updatedAt: string;
-            updatedByName?: string | null;
-        };
-        PurchaseLineRequest: {
-            /** Format: uuid */
-            id?: string | null;
-            item: string;
-            /** Format: uuid */
-            employeeId?: string | null;
-            /** @enum {string} */
-            unit: "month" | "hour" | "lot";
-            /**
-             * Format: decimal
-             * @example 12345.67
-             */
-            unitPrice: string;
-            /**
-             * Format: decimal
-             * @example 12345.67
-             */
-            quantity: string;
-            /** Format: date */
-            startDate?: string | null;
-            /** Format: date */
-            endDate?: string | null;
-            /** @enum {string} */
-            settlement: "none" | "range";
-            /**
-             * Format: decimal
-             * @example 12345.67
-             */
-            lowerHours?: string | null;
-            /**
-             * Format: decimal
-             * @example 12345.67
-             */
-            upperHours?: string | null;
-            /**
-             * Format: decimal
-             * @example 12345.67
-             */
-            excessRate?: string | null;
-            /**
-             * Format: decimal
-             * @example 12345.67
-             */
-            deductionRate?: string | null;
-            /** Format: uuid */
-            salesLineId?: string | null;
-            note?: string | null;
-        };
-        PurchaseRequest: {
-            /** Format: uuid */
-            partnerId: string;
-            /** Format: uuid */
-            contactId?: string | null;
-            /** Format: uuid */
-            salesOrderId?: string | null;
-            title: string;
-            /** @enum {string} */
-            contractType: "quasi_mandate" | "contract_work" | "dispatch" | "other";
-            /** @enum {string} */
-            status: "draft" | "ordered" | "completed" | "cancelled";
-            /** Format: date */
-            startDate: string;
-            /** Format: date */
-            endDate: string;
-            /** Format: uuid */
-            deptId: string;
-            /** Format: uuid */
-            ownerId: string;
-            /** @example JPY */
-            currency?: string | null;
-            lines: components["schemas"]["PurchaseLineRequest"][];
-            files?: string[] | null;
-            /** Format: int32 */
-            closingDay?: number | null;
-            /** Format: int32 */
-            paymentMonth?: number | null;
-            /** Format: int32 */
-            paymentDay?: number | null;
-            note?: string | null;
-            /** Format: int64 */
-            version?: number | null;
-        };
-        CodeName: {
-            code: string;
-            name: string;
-        };
-        FileResponse: {
-            /** Format: uuid */
-            id: string;
-            name: string;
-            contentType: string;
-            /** Format: int64 */
-            size: number;
-            /** Format: uuid */
-            uploadedBy?: string | null;
-            /** Format: date-time */
-            createdAt: string;
-        };
-        PurchaseApproval: {
-            /** Format: uuid */
-            id: string;
-            /** @enum {string} */
-            status: "pending" | "returned" | "approved" | "rejected" | "withdrawn";
-        };
-        PurchaseLineResponse: {
-            /** Format: uuid */
-            id: string;
-            item: string;
-            /** Format: uuid */
-            employeeId?: string | null;
-            employee?: components["schemas"]["CodeName"] | null;
-            /** @enum {string} */
-            unit: "month" | "hour" | "lot";
-            /**
-             * Format: decimal
-             * @example 12345.67
-             */
-            unitPrice: string;
-            /**
-             * Format: decimal
-             * @example 12345.67
-             */
-            quantity: string;
-            /**
-             * Format: decimal
-             * @example 12345.67
-             */
-            amount: string;
-            /** Format: date */
-            startDate?: string | null;
-            /** Format: date */
-            endDate?: string | null;
-            /** @enum {string} */
-            settlement: "none" | "range";
-            /**
-             * Format: decimal
-             * @example 12345.67
-             */
-            lowerHours?: string | null;
-            /**
-             * Format: decimal
-             * @example 12345.67
-             */
-            upperHours?: string | null;
-            /**
-             * Format: decimal
-             * @example 12345.67
-             */
-            excessRate?: string | null;
-            /**
-             * Format: decimal
-             * @example 12345.67
-             */
-            deductionRate?: string | null;
-            /** Format: uuid */
-            salesLineId?: string | null;
-            salesLine?: components["schemas"]["SalesLineRef"] | null;
-            /**
-             * Format: decimal
-             * @example 12345.67
-             */
-            margin?: string | null;
-            /**
-             * Format: decimal
-             * @example 12345.67
-             */
-            marginRate?: string | null;
-            note?: string | null;
-        };
-        PurchaseResponse: {
-            /** Format: uuid */
-            id: string;
-            number: string;
-            /** Format: uuid */
-            partnerId: string;
-            partner?: components["schemas"]["CodeName"] | null;
-            /** Format: uuid */
-            contactId?: string | null;
-            contactName?: string | null;
-            /** Format: uuid */
-            salesOrderId?: string | null;
-            salesOrder?: components["schemas"]["CodeName"] | null;
-            title: string;
-            /** @enum {string} */
-            contractType: "quasi_mandate" | "contract_work" | "dispatch" | "other";
-            /** @enum {string} */
-            status: "draft" | "ordered" | "completed" | "cancelled";
-            /** Format: date */
-            orderDate?: string | null;
-            /** Format: date */
-            startDate: string;
-            /** Format: date */
-            endDate: string;
-            /** Format: uuid */
-            deptId: string;
-            dept?: components["schemas"]["CodeName"] | null;
-            /** Format: uuid */
-            ownerId: string;
-            owner?: components["schemas"]["CodeName"] | null;
-            /** @example JPY */
-            currency: string;
-            /**
-             * Format: decimal
-             * @example 12345.67
-             */
-            amount: string;
-            lines: components["schemas"]["PurchaseLineResponse"][];
-            files: components["schemas"]["FileResponse"][];
-            /** Format: int32 */
-            closingDay?: number | null;
-            /** Format: int32 */
-            paymentMonth?: number | null;
-            /** Format: int32 */
-            paymentDay?: number | null;
-            /** @enum {string|null} */
-            paymentWarning?: "missing" | "over_60" | null;
-            approval?: components["schemas"]["PurchaseApproval"] | null;
-            /** Format: date-time */
-            orderedAt?: string | null;
-            orderedByName?: string | null;
-            /** Format: date */
-            deliveredOn?: string | null;
-            note?: string | null;
-            /** Format: int64 */
-            version: number;
-            /** Format: date-time */
-            createdAt: string;
-            createdByName?: string | null;
-            /** Format: date-time */
-            updatedAt: string;
-            updatedByName?: string | null;
-        };
-        SalesLineRef: {
-            item: string;
-            /** @enum {string} */
-            unit: "month" | "hour" | "lot";
-            /**
-             * Format: decimal
-             * @example 12345.67
-             */
-            unitPrice: string;
-        };
-        PurchaseResubmitRequest: {
-            /** Format: int64 */
-            version: number;
-        };
-        ApprovalResponse: {
-            /** Format: uuid */
-            id: string;
-            type: string;
-            typeName: string;
-            summary: string;
-            /** @enum {string} */
-            status: "pending" | "returned" | "approved" | "rejected" | "withdrawn";
-            /** Format: int32 */
-            round: number;
-            /** Format: int32 */
-            currentStep?: number | null;
-            stepName?: string | null;
-            /** Format: uuid */
-            applicantId: string;
-            applicantName?: string | null;
-            /** Format: date-time */
-            submittedAt: string;
-            /** Format: date-time */
-            completedAt?: string | null;
-            /** Format: date-time */
-            updatedAt: string;
-            /** Format: int64 */
-            version: number;
-        };
-        PositionRequest: {
-            code: string;
-            name: string;
-            /** Format: int32 */
-            sort: number;
-            /** Format: int64 */
-            version?: number | null;
-        };
-        PositionResponse: {
-            /** Format: uuid */
-            id: string;
-            code: string;
-            name: string;
-            /** Format: int32 */
-            sort: number;
-            /** Format: int64 */
-            version: number;
-            /** Format: date-time */
-            createdAt: string;
-            createdByName?: string | null;
-            /** Format: date-time */
-            updatedAt: string;
-            updatedByName?: string | null;
-        };
-        AllocationRequest: {
-            /** Format: uuid */
-            invoiceId: string;
-            /**
-             * Format: decimal
-             * @example 12345.67
-             */
-            amount: string;
-            /**
-             * Format: decimal
-             * @example 12345.67
-             */
-            fee?: string | null;
-        };
-        PaymentRequest: {
-            /** Format: uuid */
-            partnerId: string;
-            /** Format: date */
-            paymentDate: string;
-            /**
-             * Format: decimal
-             * @example 12345.67
-             */
-            amount: string;
-            /** @example JPY */
-            currency?: string | null;
-            /** @enum {string} */
-            method: "transfer" | "other";
-            note?: string | null;
-            allocations: components["schemas"]["AllocationRequest"][];
-            /** Format: int64 */
-            version?: number | null;
-        };
-        AllocationResponse: {
-            /** Format: uuid */
-            invoiceId: string;
-            invoiceNumber?: string | null;
-            invoiceTitle: string;
-            billingMonth: string;
-            /** Format: date */
-            dueDate: string;
-            /**
-             * Format: decimal
-             * @example 12345.67
-             */
-            invoiceTotal: string;
-            /**
-             * Format: decimal
-             * @example 12345.67
-             */
-            balance: string;
-            /**
-             * Format: decimal
-             * @example 12345.67
-             */
-            amount: string;
-            /**
-             * Format: decimal
-             * @example 12345.67
-             */
-            fee: string;
-        };
-        PaymentResponse: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            partnerId: string;
-            partner?: components["schemas"]["CodeName"] | null;
-            /** Format: date */
-            paymentDate: string;
-            /**
-             * Format: decimal
-             * @example 12345.67
-             */
-            amount: string;
-            /** @example JPY */
-            currency: string;
-            /** @enum {string} */
-            method: "transfer" | "other";
-            note?: string | null;
-            allocations: components["schemas"]["AllocationResponse"][];
-            /**
-             * Format: decimal
-             * @example 12345.67
-             */
-            allocatedAmount: string;
-            /**
-             * Format: decimal
-             * @example 12345.67
-             */
-            unallocatedAmount: string;
-            /** Format: int64 */
-            version: number;
-            /** Format: date-time */
-            createdAt: string;
-            createdByName?: string | null;
-            /** Format: date-time */
-            updatedAt: string;
-            updatedByName?: string | null;
-        };
-        PartnerRequest: {
-            name: string;
-            nameKana: string;
-            shortName?: string | null;
-            nameEn?: string | null;
-            shortNameEn?: string | null;
-            customer?: boolean;
-            supplier?: boolean;
-            representative?: string | null;
-            corporateNumber?: string | null;
-            invoiceNumber?: string | null;
-            postalCode?: string | null;
-            address?: string | null;
-            phone?: string | null;
-            fax?: string | null;
-            url?: string | null;
-            /** Format: int32 */
-            closingDay?: number | null;
-            /** Format: int32 */
-            paymentMonth?: number | null;
-            /** Format: int32 */
-            paymentDay?: number | null;
-            /** Format: uuid */
-            ownerId?: string | null;
-            /** @enum {string} */
-            status: "active" | "stopped";
-            note?: string | null;
-            /** Format: int64 */
-            version?: number | null;
-        };
-        OwnerInfo: {
-            code: string;
-            name: string;
-        };
-        PartnerResponse: {
-            /** Format: uuid */
-            id: string;
-            code: string;
-            name: string;
-            nameKana: string;
-            shortName?: string | null;
-            nameEn?: string | null;
-            shortNameEn?: string | null;
-            customer: boolean;
-            supplier: boolean;
-            representative?: string | null;
-            corporateNumber?: string | null;
-            invoiceNumber?: string | null;
-            postalCode?: string | null;
-            address?: string | null;
-            phone?: string | null;
-            fax?: string | null;
-            url?: string | null;
-            /** Format: int32 */
-            closingDay?: number | null;
-            /** Format: int32 */
-            paymentMonth?: number | null;
-            /** Format: int32 */
-            paymentDay?: number | null;
-            /** Format: uuid */
-            ownerId?: string | null;
-            owner?: components["schemas"]["OwnerInfo"] | null;
-            /** @enum {string} */
-            status: "active" | "stopped";
-            note?: string | null;
-            /** Format: int64 */
-            version: number;
-            /** Format: date-time */
-            createdAt: string;
-            createdByName?: string | null;
-            /** Format: date-time */
-            updatedAt: string;
-            updatedByName?: string | null;
-        };
-        ContactRequest: {
-            name: string;
-            nameKana?: string | null;
-            department?: string | null;
-            title?: string | null;
-            /** Format: email */
-            email?: string | null;
-            phone?: string | null;
-            mobile?: string | null;
-            primary?: boolean;
-            note?: string | null;
-            /** Format: int64 */
-            version?: number | null;
-        };
-        ContactResponse: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            partnerId: string;
-            name: string;
-            nameKana?: string | null;
-            department?: string | null;
-            title?: string | null;
-            email?: string | null;
-            phone?: string | null;
-            mobile?: string | null;
-            primary: boolean;
-            note?: string | null;
-            /** Format: int64 */
-            version: number;
-            /** Format: date-time */
-            createdAt: string;
-            createdByName?: string | null;
-            /** Format: date-time */
-            updatedAt: string;
-            updatedByName?: string | null;
-        };
-        BankAccountRequest: {
-            bankCode: string;
-            bankName: string;
-            branchCode: string;
-            branchName: string;
-            /** @enum {string} */
-            accountType: "ordinary" | "checking" | "savings";
-            accountNumber: string;
-            accountHolder: string;
-            /** Format: int64 */
-            version?: number | null;
-        };
-        PartnerBankAccountResponse: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            partnerId: string;
-            bankCode: string;
-            bankName: string;
-            branchCode: string;
-            branchName: string;
-            /** @enum {string} */
-            accountType: "ordinary" | "checking" | "savings";
-            accountNumber: string;
-            accountHolder: string;
-            /** Format: int64 */
-            version: number;
-            /** Format: date-time */
-            createdAt: string;
-            createdByName?: string | null;
-            /** Format: date-time */
-            updatedAt: string;
-            updatedByName?: string | null;
-        };
-        OrderLineRequest: {
-            /** Format: uuid */
-            id?: string | null;
-            item: string;
-            /** Format: uuid */
-            employeeId?: string | null;
-            /** @enum {string} */
-            unit: "month" | "hour" | "lot";
-            /**
-             * Format: decimal
-             * @example 12345.67
-             */
-            unitPrice: string;
-            /**
-             * Format: decimal
-             * @example 12345.67
-             */
-            quantity: string;
-            /** Format: date */
-            startDate?: string | null;
-            /** Format: date */
-            endDate?: string | null;
-            /** @enum {string} */
-            settlement: "none" | "range";
-            /**
-             * Format: decimal
-             * @example 12345.67
-             */
-            lowerHours?: string | null;
-            /**
-             * Format: decimal
-             * @example 12345.67
-             */
-            upperHours?: string | null;
-            /**
-             * Format: decimal
-             * @example 12345.67
-             */
-            excessRate?: string | null;
-            /**
-             * Format: decimal
-             * @example 12345.67
-             */
-            deductionRate?: string | null;
-            note?: string | null;
-        };
-        OrderRequest: {
-            /** Format: uuid */
-            partnerId: string;
-            title: string;
-            /** @enum {string} */
-            contractType: "quasi_mandate" | "contract_work" | "dispatch" | "other";
-            /** @enum {string} */
-            status: "prospect" | "ordered" | "completed" | "lost" | "cancelled";
-            /** Format: date */
-            orderDate?: string | null;
-            /** Format: date */
-            startDate: string;
-            /** Format: date */
-            endDate: string;
-            /** Format: uuid */
-            deptId: string;
-            /** Format: uuid */
-            ownerId: string;
-            customerOrderNo?: string | null;
-            /** @example JPY */
-            currency?: string | null;
-            lines: components["schemas"]["OrderLineRequest"][];
-            files?: string[] | null;
-            note?: string | null;
-            /** Format: int64 */
-            version?: number | null;
-        };
-        OrderLineResponse: {
-            /** Format: uuid */
-            id: string;
-            item: string;
-            /** Format: uuid */
-            employeeId?: string | null;
-            employee?: components["schemas"]["CodeName"] | null;
-            /** @enum {string} */
-            unit: "month" | "hour" | "lot";
-            /**
-             * Format: decimal
-             * @example 12345.67
-             */
-            unitPrice: string;
-            /**
-             * Format: decimal
-             * @example 12345.67
-             */
-            quantity: string;
-            /**
-             * Format: decimal
-             * @example 12345.67
-             */
-            amount: string;
-            /** Format: date */
-            startDate?: string | null;
-            /** Format: date */
-            endDate?: string | null;
-            /** @enum {string} */
-            settlement: "none" | "range";
-            /**
-             * Format: decimal
-             * @example 12345.67
-             */
-            lowerHours?: string | null;
-            /**
-             * Format: decimal
-             * @example 12345.67
-             */
-            upperHours?: string | null;
-            /**
-             * Format: decimal
-             * @example 12345.67
-             */
-            excessRate?: string | null;
-            /**
-             * Format: decimal
-             * @example 12345.67
-             */
-            deductionRate?: string | null;
-            note?: string | null;
-        };
-        OrderResponse: {
-            /** Format: uuid */
-            id: string;
-            number: string;
-            /** Format: uuid */
-            partnerId: string;
-            partner?: components["schemas"]["CodeName"] | null;
-            title: string;
-            /** @enum {string} */
-            contractType: "quasi_mandate" | "contract_work" | "dispatch" | "other";
-            /** @enum {string} */
-            status: "prospect" | "ordered" | "completed" | "lost" | "cancelled";
-            /** Format: date */
-            orderDate?: string | null;
-            /** Format: date */
-            startDate: string;
-            /** Format: date */
-            endDate: string;
-            /** Format: uuid */
-            deptId: string;
-            dept?: components["schemas"]["CodeName"] | null;
-            /** Format: uuid */
-            ownerId: string;
-            owner?: components["schemas"]["CodeName"] | null;
-            customerOrderNo?: string | null;
-            /** @example JPY */
-            currency: string;
-            /**
-             * Format: decimal
-             * @example 12345.67
-             */
-            amount: string;
-            lines: components["schemas"]["OrderLineResponse"][];
-            files: components["schemas"]["FileResponse"][];
-            note?: string | null;
-            /** Format: int64 */
-            version: number;
-            /** Format: date-time */
-            createdAt: string;
-            createdByName?: string | null;
-            /** Format: date-time */
-            updatedAt: string;
-            updatedByName?: string | null;
-        };
-        ProfileChangeRequest: {
-            name: string;
-            nameKana: string;
-            nameRomaji?: string | null;
-            /** @enum {string|null} */
-            gender?: "male" | "female" | "other" | null;
-            /** Format: date */
-            birthDate?: string | null;
-            reason?: string | null;
-        };
-        MyContactRequest: {
-            phone?: string | null;
-            postalCode?: string | null;
-            address?: string | null;
-            nearestStation?: string | null;
-            /** Format: int64 */
-            version: number;
-        };
-        MyEmployeeResponse: {
-            /** Format: uuid */
-            id: string;
-            code: string;
-            /** @enum {string} */
-            type: "regular" | "contract" | "freelance" | "partner";
-            name: string;
-            nameKana: string;
-            nameRomaji?: string | null;
-            /** @enum {string|null} */
-            gender?: "male" | "female" | "other" | null;
-            /** Format: date */
-            birthDate?: string | null;
-            deptName?: string | null;
-            positionName?: string | null;
-            partnerCode?: string | null;
-            partnerName?: string | null;
-            /** Format: date */
-            hireDate: string;
-            /** Format: date */
-            retireDate?: string | null;
-            /** @enum {string} */
-            status: "active" | "retired";
-            email?: string | null;
-            phone?: string | null;
-            postalCode?: string | null;
-            address?: string | null;
-            nearestStation?: string | null;
-            /** Format: int64 */
-            version: number;
-            /** Format: date-time */
-            updatedAt: string;
-        };
-        BankAccountChangeRequest: {
-            bankCode: string;
-            bankName: string;
-            branchCode: string;
-            branchName: string;
-            /** @enum {string} */
-            accountType: "ordinary" | "checking" | "savings";
-            accountNumber: string;
-            accountHolder: string;
-            reason?: string | null;
-        };
-        InvoiceLineRequest: {
-            /** Format: uuid */
-            id?: string | null;
-            /** Format: uuid */
-            orderLineId?: string | null;
-            item: string;
-            /** @enum {string} */
-            unit: "month" | "hour" | "lot";
-            /**
-             * Format: decimal
-             * @example 12345.67
-             */
-            unitPrice: string;
-            /**
-             * Format: decimal
-             * @example 12345.67
-             */
-            quantity: string;
-            /** @enum {string} */
-            taxCategory: "standard" | "reduced" | "exempt";
-            /**
-             * Format: decimal
-             * @example 12345.67
-             */
-            workHours?: string | null;
-            note?: string | null;
-        };
-        InvoiceRequest: {
-            /** Format: uuid */
-            partnerId: string;
-            /** Format: uuid */
-            contactId?: string | null;
-            /** Format: uuid */
-            orderId?: string | null;
-            title: string;
-            billingMonth: string;
-            /** Format: date */
-            invoiceDate: string;
-            /** Format: date */
-            dueDate?: string | null;
-            /** @example JPY */
-            currency?: string | null;
-            lines: components["schemas"]["InvoiceLineRequest"][];
-            note?: string | null;
-            /** Format: int64 */
-            version?: number | null;
-        };
-        BillTo: {
-            name: string;
-            postalCode?: string | null;
-            address?: string | null;
-            contact?: string | null;
-        };
-        InvoiceLineResponse: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            orderLineId?: string | null;
-            item: string;
-            /** @enum {string} */
-            unit: "month" | "hour" | "lot";
-            /**
-             * Format: decimal
-             * @example 12345.67
-             */
-            unitPrice: string;
-            /**
-             * Format: decimal
-             * @example 12345.67
-             */
-            quantity: string;
-            /**
-             * Format: decimal
-             * @example 12345.67
-             */
-            amount: string;
-            /** @enum {string} */
-            taxCategory: "standard" | "reduced" | "exempt";
-            /**
-             * Format: decimal
-             * @example 12345.67
-             */
-            workHours?: string | null;
-            /**
-             * Format: decimal
-             * @example 12345.67
-             */
-            lowerHours?: string | null;
-            /**
-             * Format: decimal
-             * @example 12345.67
-             */
-            upperHours?: string | null;
-            /**
-             * Format: decimal
-             * @example 12345.67
-             */
-            excessRate?: string | null;
-            /**
-             * Format: decimal
-             * @example 12345.67
-             */
-            deductionRate?: string | null;
-            /**
-             * Format: decimal
-             * @example 12345.67
-             */
-            settlementAmount?: string | null;
-            note?: string | null;
-        };
-        InvoicePaymentResponse: {
-            /** Format: uuid */
-            paymentId: string;
-            /** Format: date */
-            paymentDate: string;
-            /**
-             * Format: decimal
-             * @example 12345.67
-             */
-            amount: string;
-            /**
-             * Format: decimal
-             * @example 12345.67
-             */
-            fee: string;
-        };
-        InvoiceResponse: {
-            /** Format: uuid */
-            id: string;
-            number?: string | null;
-            /** Format: uuid */
-            partnerId: string;
-            partner?: components["schemas"]["CodeName"] | null;
-            /** Format: uuid */
-            contactId?: string | null;
-            /** Format: uuid */
-            orderId?: string | null;
-            order?: components["schemas"]["OrderRef"] | null;
-            customerOrderNo?: string | null;
-            title: string;
-            billingMonth: string;
-            /** Format: date */
-            invoiceDate: string;
-            /** Format: date */
-            dueDate: string;
-            /** @enum {string} */
-            status: "draft" | "issued" | "cancelled";
-            /** @example JPY */
-            currency: string;
-            /**
-             * Format: decimal
-             * @example 12345.67
-             */
-            subtotal: string;
-            /**
-             * Format: decimal
-             * @example 12345.67
-             */
-            tax: string;
-            /**
-             * Format: decimal
-             * @example 12345.67
-             */
-            total: string;
-            taxes: components["schemas"]["TaxSummary"][];
-            lines: components["schemas"]["InvoiceLineResponse"][];
-            billTo: components["schemas"]["BillTo"];
-            note?: string | null;
-            /** Format: date-time */
-            issuedAt?: string | null;
-            issuedByName?: string | null;
-            approval?: components["schemas"]["IssueApproval"] | null;
-            cancelReason?: string | null;
-            /** Format: date-time */
-            cancelledAt?: string | null;
-            cancelledByName?: string | null;
-            /**
-             * Format: decimal
-             * @example 12345.67
-             */
-            paidAmount: string;
-            /**
-             * Format: decimal
-             * @example 12345.67
-             */
-            balance: string;
-            /** @enum {string|null} */
-            paymentStatus?: "unpaid" | "partial" | "paid" | null;
-            overdue: boolean;
-            payments: components["schemas"]["InvoicePaymentResponse"][];
-            /** Format: date */
-            deliveredOn?: string | null;
-            /** Format: int64 */
-            version: number;
-            /** Format: date-time */
-            createdAt: string;
-            createdByName?: string | null;
-            /** Format: date-time */
-            updatedAt: string;
-            updatedByName?: string | null;
-        };
-        IssueApproval: {
-            /** Format: uuid */
-            id: string;
-            /** @enum {string} */
-            status: "pending" | "returned" | "approved" | "rejected" | "withdrawn";
-        };
-        OrderRef: {
-            number: string;
-            title: string;
-        };
-        TaxSummary: {
-            /** @enum {string} */
-            taxCategory: "standard" | "reduced" | "exempt";
-            /** Format: int32 */
-            rate: number;
-            /**
-             * Format: decimal
-             * @example 12345.67
-             */
-            base: string;
-            /**
-             * Format: decimal
-             * @example 12345.67
-             */
-            tax: string;
-        };
-        IssueResubmitRequest: {
-            /** Format: int64 */
-            version: number;
-        };
-        EmployeeRequest: {
-            code: string;
-            /** @enum {string} */
-            type: "regular" | "contract" | "freelance" | "partner";
-            name: string;
-            nameKana: string;
-            nameRomaji?: string | null;
-            /** @enum {string|null} */
-            gender?: "male" | "female" | "other" | null;
-            /** Format: date */
-            birthDate?: string | null;
-            /** Format: uuid */
-            deptId?: string | null;
-            /** Format: uuid */
-            positionId?: string | null;
-            /** Format: uuid */
-            partnerId?: string | null;
-            /** Format: date */
-            hireDate: string;
-            /** Format: date */
-            retireDate?: string | null;
-            /** Format: email */
-            email?: string | null;
-            phone?: string | null;
-            postalCode?: string | null;
-            address?: string | null;
-            nearestStation?: string | null;
-            /** Format: uuid */
-            userId?: string | null;
-            note?: string | null;
-            account?: components["schemas"]["NewAccount"] | null;
-            /** Format: int64 */
-            version?: number | null;
-        };
-        NewAccount: {
-            username: string;
-            roleIds: string[];
-        };
-        EmployeeResponse: {
-            /** Format: uuid */
-            id: string;
-            code: string;
-            /** @enum {string} */
-            type: "regular" | "contract" | "freelance" | "partner";
-            name: string;
-            nameKana: string;
-            nameRomaji?: string | null;
-            /** @enum {string|null} */
-            gender?: "male" | "female" | "other" | null;
-            /** Format: date */
-            birthDate?: string | null;
-            /** Format: uuid */
-            deptId?: string | null;
-            /** Format: uuid */
-            positionId?: string | null;
-            /** Format: uuid */
-            partnerId?: string | null;
-            partnerCode?: string | null;
-            partnerName?: string | null;
-            /** Format: date */
-            hireDate: string;
-            /** Format: date */
-            retireDate?: string | null;
-            /** @enum {string} */
-            status: "active" | "retired";
-            email?: string | null;
-            phone?: string | null;
-            postalCode?: string | null;
-            address?: string | null;
-            nearestStation?: string | null;
-            /** Format: uuid */
-            userId?: string | null;
-            username?: string | null;
-            note?: string | null;
-            /** Format: int64 */
-            version: number;
-            /** Format: date-time */
-            createdAt: string;
-            createdByName?: string | null;
-            /** Format: date-time */
-            updatedAt: string;
-            updatedByName?: string | null;
-        };
-        BankAccountResponse: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            employeeId: string;
-            bankCode: string;
-            bankName: string;
-            branchCode: string;
-            branchName: string;
-            /** @enum {string} */
-            accountType: "ordinary" | "checking" | "savings";
-            accountNumber: string;
-            accountHolder: string;
-            /** Format: int64 */
-            version: number;
-            /** Format: date-time */
-            createdAt: string;
-            createdByName?: string | null;
-            /** Format: date-time */
-            updatedAt: string;
-            updatedByName?: string | null;
-        };
-        DeptRequest: {
-            /** Format: uuid */
-            parentId?: string | null;
-            code: string;
-            name: string;
-            /** Format: int32 */
-            sort: number;
-            /** Format: int64 */
-            version?: number | null;
-        };
-        DeptResponse: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            parentId?: string | null;
-            code: string;
-            name: string;
-            /** Format: int32 */
-            sort: number;
-            /** Format: int64 */
-            version: number;
-            /** Format: date-time */
-            createdAt: string;
-            createdByName?: string | null;
-            /** Format: date-time */
-            updatedAt: string;
-            updatedByName?: string | null;
-        };
-        CompanyBankAccountDto: {
-            bankName: string;
-            branchName: string;
-            /** @enum {string} */
-            accountType: "ordinary" | "checking" | "savings";
-            accountNumber: string;
-            accountHolder: string;
-        };
-        CompanyRequest: {
-            name: string;
-            invoiceNumber?: string | null;
-            postalCode?: string | null;
-            address?: string | null;
-            phone?: string | null;
-            bankAccounts: components["schemas"]["CompanyBankAccountDto"][];
-            mailSubject?: string | null;
-            mailBody?: string | null;
-            /** Format: int64 */
-            version?: number | null;
-        };
-        CompanyResponse: {
-            name: string;
-            invoiceNumber?: string | null;
-            postalCode?: string | null;
-            address?: string | null;
-            phone?: string | null;
-            bankAccounts: components["schemas"]["CompanyBankAccountDto"][];
-            mailSubject?: string | null;
-            mailBody?: string | null;
-            /** Format: int64 */
-            version?: number | null;
-            /** Format: date-time */
-            updatedAt?: string | null;
-            updatedByName?: string | null;
-        };
-        PasswordChangeRequest: {
-            oldPassword: string;
-            newPassword: string;
-        };
-        UserCreateRequest: {
-            username: string;
-            name: string;
-            /** Format: email */
-            email?: string | null;
-            phone?: string | null;
-            roleIds: string[];
-            /** @enum {string} */
-            status: "active" | "disabled";
-        };
-        PasswordLinkRequest: {
-            /** @enum {string} */
-            delivery: "mail" | "link";
-        };
-        PasswordLinkResponse: {
-            /** @enum {string} */
-            delivery: "mail" | "link";
-            /** @enum {string} */
-            purpose: "invite" | "reset";
-            url?: string | null;
-            email?: string | null;
-            /** Format: date-time */
-            expiresAt: string;
-        };
-        RoleCreateRequest: {
-            code: string;
-            name: string;
-            description?: string | null;
-            permissions: string[];
-        };
-        RuleConditionsRequest: {
-            /** Format: uuid */
-            deptId?: string | null;
-            includeChildren: boolean;
-            /** Format: uuid */
-            positionId?: string | null;
-            positionAndAbove: boolean;
-            employeeTypes?: ("regular" | "contract" | "freelance" | "partner")[] | null;
-        };
-        RuleMember: {
-            /** Format: uuid */
-            employeeId: string;
-            code: string;
-            name: string;
-            deptName?: string | null;
-            positionName?: string | null;
-            /** @enum {string} */
-            type: "regular" | "contract" | "freelance" | "partner";
-            username?: string | null;
-        };
-        JobResponse: {
-            /** Format: uuid */
-            id: string;
-            type: string;
-            title: string;
-            /** @enum {string} */
-            status: "queued" | "running" | "succeeded" | "failed" | "cancelled";
-            /** Format: int32 */
-            progress: number;
-            message?: string | null;
-            resultFile?: components["schemas"]["FileResponse"] | null;
-            errorMessage?: string | null;
-            /** Format: int32 */
-            attempts: number;
-            /** Format: int32 */
-            maxAttempts: number;
-            cancelRequested: boolean;
-            /** Format: uuid */
-            createdBy?: string | null;
-            createdByName?: string | null;
-            /** Format: date-time */
-            createdAt: string;
-            /** Format: date-time */
-            startedAt?: string | null;
-            /** Format: date-time */
-            finishedAt?: string | null;
-        };
-        InvoiceMailRequest: {
-            to: string[];
-            cc?: string[] | null;
-            subject: string;
-            text: string;
-        };
-        DeliveryRecordRequest: {
-            /** @enum {string} */
-            method: "mail" | "post" | "hand";
-            /** Format: date */
-            deliveredOn: string;
-            note?: string | null;
-        };
-        InvoiceDeliveryResponse: {
-            /** Format: uuid */
-            id: string;
-            /** @enum {string} */
-            method: "mail" | "post" | "hand";
-            /** Format: date */
-            deliveredOn: string;
-            to: string[];
-            cc: string[];
-            subject?: string | null;
-            note?: string | null;
-            /** @enum {string|null} */
-            mailStatus?: "queued" | "running" | "succeeded" | "failed" | "cancelled" | null;
-            mailError?: string | null;
-            /** Format: date-time */
-            createdAt: string;
-            createdByName?: string | null;
-        };
-        PurchaseSubmitRequest: {
-            /** Format: int64 */
-            version: number;
-        };
-        InvoiceCancelRequest: {
-            /** Format: int64 */
-            version: number;
-            reason: string;
-        };
-        IssueRequest: {
-            /** Format: uuid */
-            invoiceId: string;
-            /** Format: int64 */
-            version: number;
-        };
-        GenerateRequest: {
-            month: string;
-            orderIds: string[];
-        };
-        EmployeeAccountRequest: {
-            username: string;
-            roleIds: string[];
-            /** Format: int64 */
-            version: number;
-        };
-        PasswordSetRequest: {
-            token: string;
-            password: string;
-        };
-        PasswordTokenRequest: {
-            token: string;
-        };
-        PasswordLinkInfo: {
-            username: string;
-            name: string;
-            /** @enum {string} */
-            purpose: "invite" | "reset";
-            /** Format: date-time */
-            expiresAt: string;
-        };
-        LoginRequest: {
-            username: string;
-            password: string;
-        };
-        CurrentUser: {
-            /** Format: uuid */
-            id: string;
-            username: string;
-            name: string;
-            avatar?: string | null;
-            roles: string[];
-            permissions: string[];
-        };
-        LoginResponse: {
-            token: string;
-            user: components["schemas"]["CurrentUser"];
-        };
-        ApprovalActionRequest: {
-            /** Format: int64 */
-            version: number;
-            comment?: string;
-        };
-        ActionResponse: {
-            /** Format: int32 */
-            round: number;
-            /** Format: int32 */
-            stepNo?: number | null;
-            stepName?: string | null;
-            /** @enum {string} */
-            action: "submit" | "resubmit" | "approve" | "return" | "reject" | "withdraw";
-            actorName?: string | null;
-            /** Format: date-time */
-            actedAt: string;
-            comment?: string | null;
-        };
-        ApprovalDetail: {
-            request: components["schemas"]["ApprovalResponse"];
-            payload: {
-                [key: string]: unknown;
-            };
-            snapshot?: {
-                [key: string]: unknown;
-            } | null;
-            steps: components["schemas"]["StepResponse"][];
-            actions: components["schemas"]["ActionResponse"][];
-            canApprove: boolean;
-            canWithdraw: boolean;
-            canResubmit: boolean;
-        };
-        StepResponse: {
-            /** Format: int32 */
-            stepNo: number;
-            name: string;
-            /** @enum {string} */
-            status: "waiting" | "pending" | "approved" | "returned" | "rejected" | "cancelled";
-            approverNames: string[];
-            actedByName?: string | null;
-            /** Format: date-time */
-            actedAt?: string | null;
-            comment?: string | null;
-        };
-        FieldOption: {
-            value: string;
-            label?: string;
-        };
-        FormField: {
-            name: string;
-            label?: string;
-            /** @enum {string} */
-            kind: "text" | "number" | "amount" | "date" | "boolean" | "select";
-            description?: string;
-            options?: components["schemas"]["FieldOption"][];
-        };
-        FormFillRequest: {
-            fields: components["schemas"]["FormField"][];
-            text?: string;
-            context?: string;
-            expression?: string;
-        };
-        FormFillResponse: {
-            values: {
-                [key: string]: unknown;
-            };
-            expression?: components["schemas"]["SearchExpression"] | null;
-            unmatched?: string | null;
-        };
-        SearchExpression: {
-            label: string;
-            value: string;
-        };
-        ChatMessage: {
-            /** @enum {string} */
-            role: "user" | "assistant";
-            content: string;
-        };
-        ChatRequest: {
-            messages: components["schemas"]["ChatMessage"][];
-            screens?: components["schemas"]["ChatScreen"][];
-        };
-        ChatScreen: {
-            title: string;
-            path: string;
-        };
-        AiChange: {
-            label: string;
-            before?: string | null;
-            after: string;
-        };
-        ChatChart: {
-            title: string;
-            unit?: string | null;
-            categories: string[];
-            series: components["schemas"]["ChatSeries"][];
-        };
-        ChatProposal: {
-            action: string;
-            title: string;
-            changes: components["schemas"]["AiChange"][];
-            params: {
-                [key: string]: unknown;
-            };
-        };
-        ChatQuery: {
-            title: string;
-            query: string;
-        };
-        ChatResponse: {
-            content: string;
-            names: {
-                [key: string]: string;
-            };
-            proposals: components["schemas"]["ChatProposal"][];
-            charts: {
-                [key: string]: components["schemas"]["ChatChart"];
-            };
-            queries: components["schemas"]["ChatQuery"][];
-        };
-        ChatSeries: {
-            name: string;
-            values: (string | null)[];
-        };
-        ActionResult: {
-            message: string;
-        };
-        PageResultUserResponse: {
-            list: components["schemas"]["UserResponse"][];
-            /** Format: int64 */
-            total: number;
-            /** Format: int32 */
-            page: number;
-            /** Format: int32 */
-            pageSize: number;
-        };
-        UserOption: {
-            /** Format: uuid */
-            id: string;
-            username: string;
-            name: string;
-        };
-        PermissionGroupResponse: {
-            code: string;
-            label: string;
-            permissions: components["schemas"]["PermissionResponse"][];
-        };
-        PermissionResponse: {
-            code: string;
-            label: string;
-        };
-        AuditLogResponse: {
-            /** Format: uuid */
-            id: string;
-            action: string;
-            targetType?: string | null;
-            targetId?: string | null;
-            /** Format: uuid */
-            userId?: string | null;
-            username?: string | null;
-            success: boolean;
-            errorCode?: string | null;
-            ip?: string | null;
-            /** Format: int32 */
-            durationMs: number;
-            /** Format: date-time */
-            createdAt: string;
-        };
-        PageResultAuditLogResponse: {
-            list: components["schemas"]["AuditLogResponse"][];
-            /** Format: int64 */
-            total: number;
-            /** Format: int32 */
-            page: number;
-            /** Format: int32 */
-            pageSize: number;
-        };
-        AuditChangeResponse: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            logId?: string | null;
-            entityType: string;
-            entityId: string;
-            /** @enum {string} */
-            operation: "create" | "update" | "delete";
-            changes: components["schemas"]["FieldChange"][];
-            /** Format: uuid */
-            userId?: string | null;
-            username?: string | null;
-            /** Format: date-time */
-            createdAt: string;
-        };
-        FieldChange: {
-            field: string;
-            old?: string[] | null;
-            new?: string[] | null;
-        };
-        MoneySettings: {
-            currencies: string[];
-            /** @example JPY */
-            defaultCurrency?: string | null;
-        };
-        Aging: {
-            /**
-             * Format: decimal
-             * @example 12345.67
-             */
-            notDue: string;
-            /**
-             * Format: decimal
-             * @example 12345.67
-             */
-            overdue30: string;
-            /**
-             * Format: decimal
-             * @example 12345.67
-             */
-            overdue60: string;
-            /**
-             * Format: decimal
-             * @example 12345.67
-             */
-            overdueOver60: string;
-            /**
-             * Format: decimal
-             * @example 12345.67
-             */
-            total: string;
-        };
-        ReceivableRow: {
-            /** Format: uuid */
-            partnerId: string;
-            partnerCode: string;
-            partnerName: string;
-            /** @example JPY */
-            currency: string;
-            /** Format: int32 */
-            invoiceCount: number;
-            /** Format: date */
-            oldestDueDate: string;
-            aging: components["schemas"]["Aging"];
-        };
-        ReceivableSummary: {
-            /** Format: date */
-            asOf: string;
-            rows: components["schemas"]["ReceivableRow"][];
-            totals: components["schemas"]["ReceivableTotal"][];
-        };
-        ReceivableTotal: {
-            /** @example JPY */
-            currency: string;
-            /** Format: int32 */
-            invoiceCount: number;
-            aging: components["schemas"]["Aging"];
-        };
-        PageResultPurchaseResponse: {
-            list: components["schemas"]["PurchaseResponse"][];
-            /** Format: int64 */
-            total: number;
-            /** Format: int32 */
-            page: number;
-            /** Format: int32 */
-            pageSize: number;
-        };
-        MailDraft: {
-            to: string[];
-            cc: string[];
-            subject: string;
-            text: string;
-            attachmentName: string;
-        };
-        MarginLine: {
-            /** Format: uuid */
-            salesLineId: string;
-            item: string;
-            employee?: components["schemas"]["CodeName"] | null;
-            /**
-             * Format: decimal
-             * @example 12345.67
-             */
-            salesAmount: string;
-            /**
-             * Format: decimal
-             * @example 12345.67
-             */
-            purchaseAmount: string;
-            /**
-             * Format: decimal
-             * @example 12345.67
-             */
-            grossProfit: string;
-            /**
-             * Format: decimal
-             * @example 12345.67
-             */
-            grossProfitRate?: string | null;
-        };
-        MarginResponse: {
-            /** Format: uuid */
-            salesOrderId: string;
-            /** @example JPY */
-            currency: string;
-            /**
-             * Format: decimal
-             * @example 12345.67
-             */
-            salesAmount: string;
-            /**
-             * Format: decimal
-             * @example 12345.67
-             */
-            purchaseAmount: string;
-            /**
-             * Format: decimal
-             * @example 12345.67
-             */
-            grossProfit: string;
-            /**
-             * Format: decimal
-             * @example 12345.67
-             */
-            grossProfitRate?: string | null;
-            lines: components["schemas"]["MarginLine"][];
-        };
-        PageResultPaymentResponse: {
-            list: components["schemas"]["PaymentResponse"][];
-            /** Format: int64 */
-            total: number;
-            /** Format: int32 */
-            page: number;
-            /** Format: int32 */
-            pageSize: number;
-        };
-        OpenInvoiceResponse: {
-            /** Format: uuid */
-            id: string;
-            number: string;
-            title: string;
-            billingMonth: string;
-            /** Format: date */
-            dueDate: string;
-            /** @example JPY */
-            currency: string;
-            /**
-             * Format: decimal
-             * @example 12345.67
-             */
-            total: string;
-            /**
-             * Format: decimal
-             * @example 12345.67
-             */
-            balance: string;
-            /** @enum {string} */
-            paymentStatus: "unpaid" | "partial" | "paid";
-            overdue: boolean;
-        };
-        PageResultPartnerResponse: {
-            list: components["schemas"]["PartnerResponse"][];
-            /** Format: int64 */
-            total: number;
-            /** Format: int32 */
-            page: number;
-            /** Format: int32 */
-            pageSize: number;
-        };
-        PartnerOption: {
-            /** Format: uuid */
-            id: string;
-            code: string;
-            name: string;
-        };
-        PageResultOrderResponse: {
-            list: components["schemas"]["OrderResponse"][];
-            /** Format: int64 */
-            total: number;
-            /** Format: int32 */
-            page: number;
-            /** Format: int32 */
-            pageSize: number;
-        };
-        NotificationResponse: {
-            /** Format: uuid */
-            id: string;
-            type: string;
-            title: string;
-            link?: string | null;
-            read: boolean;
-            actorName?: string | null;
-            /** Format: date-time */
-            createdAt: string;
-        };
-        PageResultNotificationResponse: {
-            list: components["schemas"]["NotificationResponse"][];
-            /** Format: int64 */
-            total: number;
-            /** Format: int32 */
-            page: number;
-            /** Format: int32 */
-            pageSize: number;
-        };
-        UnreadCount: {
-            /** Format: int64 */
-            count: number;
-        };
-        PageResultJobResponse: {
-            list: components["schemas"]["JobResponse"][];
-            /** Format: int64 */
-            total: number;
-            /** Format: int32 */
-            page: number;
-            /** Format: int32 */
-            pageSize: number;
-        };
-        RecentJobs: {
-            /** Format: int64 */
-            active: number;
-            list: components["schemas"]["JobResponse"][];
-        };
-        PageResultInvoiceResponse: {
-            list: components["schemas"]["InvoiceResponse"][];
-            /** Format: int64 */
-            total: number;
-            /** Format: int32 */
-            page: number;
-            /** Format: int32 */
-            pageSize: number;
-        };
-        OrderBillingResponse: {
-            /** @example JPY */
-            currency: string;
-            /**
-             * Format: decimal
-             * @example 12345.67
-             */
-            orderAmount: string;
-            /**
-             * Format: decimal
-             * @example 12345.67
-             */
-            issuedAmount: string;
-            /**
-             * Format: decimal
-             * @example 12345.67
-             */
-            draftAmount: string;
-            /**
-             * Format: decimal
-             * @example 12345.67
-             */
-            remainingAmount: string;
-            over: boolean;
-            /**
-             * Format: decimal
-             * @example 12345.67
-             */
-            paidAmount: string;
-        };
-        CandidateResponse: {
-            /** Format: uuid */
-            orderId: string;
-            number: string;
-            title: string;
-            /** Format: uuid */
-            partnerId: string;
-            partner?: components["schemas"]["CodeName"] | null;
-            customerOrderNo?: string | null;
-            owner?: components["schemas"]["CodeName"] | null;
-            /** Format: int32 */
-            billableLines: number;
-            /** Format: int32 */
-            invoicedLines: number;
-        };
-        PageResultEmployeeResponse: {
-            list: components["schemas"]["EmployeeResponse"][];
-            /** Format: int64 */
-            total: number;
-            /** Format: int32 */
-            page: number;
-            /** Format: int32 */
-            pageSize: number;
-        };
-        EmployeeOption: {
-            /** Format: uuid */
-            id: string;
-            code: string;
-            name: string;
-        };
-        BankOption: {
-            code: string;
-            name: string;
-            kana: string;
-        };
-        BranchOption: {
-            code: string;
-            name: string;
-            kana: string;
-        };
-        PasswordPolicyResponse: {
-            /** Format: int32 */
-            minLength: number;
-        };
-        PageResultApprovalResponse: {
-            list: components["schemas"]["ApprovalResponse"][];
-            /** Format: int64 */
-            total: number;
-            /** Format: int32 */
-            page: number;
-            /** Format: int32 */
-            pageSize: number;
-        };
-        ApprovalTypeResponse: {
-            type: string;
-            name: string;
-            viewable: boolean;
-        };
-        InboxCount: {
-            /** Format: int64 */
-            count: number;
-        };
-        AiSettings: {
-            formFill: boolean;
-            chat: boolean;
-            search: boolean;
-            report: boolean;
-        };
-        AiConditionDescription: {
-            description: string;
-        };
-    };
-    responses: never;
-    parameters: never;
-    requestBodies: never;
-    headers: never;
-    pathItems: never;
+  schemas: {
+    UserUpdateRequest: {
+      name: string
+      /** Format: email */
+      email?: string | null
+      phone?: string | null
+      roleIds: string[]
+      /** @enum {string} */
+      status: 'active' | 'disabled'
+      /** Format: int64 */
+      version: number
+    }
+    AssignedRole: {
+      /** Format: uuid */
+      roleId: string
+      source: string
+    }
+    UserResponse: {
+      /** Format: uuid */
+      id: string
+      username: string
+      name: string
+      email?: string | null
+      phone?: string | null
+      roleIds: string[]
+      autoRoles: components['schemas']['AssignedRole'][]
+      /** @enum {string} */
+      status: 'active' | 'disabled'
+      locked: boolean
+      passwordSet: boolean
+      /** Format: date-time */
+      lastLoginAt?: string | null
+      /** Format: int64 */
+      version: number
+      /** Format: date-time */
+      createdAt: string
+      createdByName?: string | null
+      /** Format: date-time */
+      updatedAt: string
+      updatedByName?: string | null
+    }
+    RoleUpdateRequest: {
+      name: string
+      description?: string | null
+      permissions: string[]
+      /** Format: int64 */
+      version: number
+    }
+    RoleResponse: {
+      /** Format: uuid */
+      id: string
+      code: string
+      name: string
+      description?: string | null
+      builtIn: boolean
+      permissions: string[]
+      /** Format: int64 */
+      version: number
+      /** Format: date-time */
+      createdAt: string
+      createdByName?: string | null
+      /** Format: date-time */
+      updatedAt: string
+      updatedByName?: string | null
+    }
+    SupplierBillLineRequest: {
+      /** Format: uuid */
+      id?: string | null
+      /** Format: uuid */
+      purchaseLineId?: string | null
+      item: string
+      /** @enum {string} */
+      unit: 'month' | 'hour' | 'lot'
+      /**
+       * Format: decimal
+       * @example 12345.67
+       */
+      unitPrice: string
+      /**
+       * Format: decimal
+       * @example 12345.67
+       */
+      quantity: string
+      /** @enum {string} */
+      taxCategory: 'standard' | 'reduced' | 'exempt'
+      /**
+       * Format: decimal
+       * @example 12345.67
+       */
+      workHours?: string | null
+      note?: string | null
+    }
+    SupplierBillRequest: {
+      /** Format: uuid */
+      purchaseOrderId: string
+      billingMonth: string
+      /** Format: date */
+      billDate: string
+      supplierInvoiceNo?: string | null
+      /** Format: date */
+      dueDate?: string | null
+      /** @enum {string|null} */
+      taxRounding?: 'down' | 'half_up' | 'up' | null
+      lines: components['schemas']['SupplierBillLineRequest'][]
+      files?: string[] | null
+      note?: string | null
+      /** Format: int64 */
+      version?: number | null
+    }
+    CodeName: {
+      code: string
+      name: string
+    }
+    FileResponse: {
+      /** Format: uuid */
+      id: string
+      name: string
+      contentType: string
+      /** Format: int64 */
+      size: number
+      /** Format: uuid */
+      uploadedBy?: string | null
+      /** Format: date-time */
+      createdAt: string
+    }
+    SupplierBillLineResponse: {
+      /** Format: uuid */
+      id: string
+      /** Format: uuid */
+      purchaseLineId?: string | null
+      item: string
+      /** Format: uuid */
+      employeeId?: string | null
+      employee?: components['schemas']['CodeName'] | null
+      /** @enum {string} */
+      unit: 'month' | 'hour' | 'lot'
+      /**
+       * Format: decimal
+       * @example 12345.67
+       */
+      unitPrice: string
+      /**
+       * Format: decimal
+       * @example 12345.67
+       */
+      quantity: string
+      /**
+       * Format: decimal
+       * @example 12345.67
+       */
+      amount: string
+      /** @enum {string} */
+      taxCategory: 'standard' | 'reduced' | 'exempt'
+      /**
+       * Format: decimal
+       * @example 12345.67
+       */
+      workHours?: string | null
+      /**
+       * Format: decimal
+       * @example 12345.67
+       */
+      lowerHours?: string | null
+      /**
+       * Format: decimal
+       * @example 12345.67
+       */
+      upperHours?: string | null
+      /**
+       * Format: decimal
+       * @example 12345.67
+       */
+      excessRate?: string | null
+      /**
+       * Format: decimal
+       * @example 12345.67
+       */
+      deductionRate?: string | null
+      /**
+       * Format: decimal
+       * @example 12345.67
+       */
+      settlementAmount?: string | null
+      note?: string | null
+    }
+    SupplierBillResponse: {
+      /** Format: uuid */
+      id: string
+      number: string
+      /** Format: uuid */
+      purchaseOrderId: string
+      purchaseOrder?: components['schemas']['CodeName'] | null
+      /** Format: uuid */
+      partnerId: string
+      partner?: components['schemas']['CodeName'] | null
+      partnerInvoiceNumber?: string | null
+      dept?: components['schemas']['CodeName'] | null
+      owner?: components['schemas']['CodeName'] | null
+      billingMonth: string
+      /** Format: date */
+      billDate: string
+      supplierInvoiceNo?: string | null
+      /** Format: date */
+      dueDate: string
+      /** @enum {string} */
+      status: 'draft' | 'confirmed'
+      /** @example JPY */
+      currency: string
+      /** @enum {string} */
+      taxRounding: 'down' | 'half_up' | 'up'
+      /**
+       * Format: decimal
+       * @example 12345.67
+       */
+      subtotal: string
+      /**
+       * Format: decimal
+       * @example 12345.67
+       */
+      tax: string
+      /**
+       * Format: decimal
+       * @example 12345.67
+       */
+      total: string
+      taxes: components['schemas']['TaxSummary'][]
+      lines: components['schemas']['SupplierBillLineResponse'][]
+      files: components['schemas']['FileResponse'][]
+      note?: string | null
+      /** Format: date-time */
+      confirmedAt?: string | null
+      confirmedByName?: string | null
+      /** Format: int64 */
+      version: number
+      /** Format: date-time */
+      createdAt: string
+      createdByName?: string | null
+      /** Format: date-time */
+      updatedAt: string
+      updatedByName?: string | null
+    }
+    TaxSummary: {
+      /** @enum {string} */
+      taxCategory: 'standard' | 'reduced' | 'exempt'
+      /** Format: int32 */
+      rate: number
+      /**
+       * Format: decimal
+       * @example 12345.67
+       */
+      base: string
+      /**
+       * Format: decimal
+       * @example 12345.67
+       */
+      tax: string
+    }
+    RoleRuleRequest: {
+      /** Format: uuid */
+      deptId?: string | null
+      includeChildren: boolean
+      /** Format: uuid */
+      positionId?: string | null
+      positionAndAbove: boolean
+      employeeTypes?: ('regular' | 'contract' | 'freelance' | 'partner')[] | null
+      /** Format: uuid */
+      roleId: string
+      note?: string | null
+      /** Format: int64 */
+      version?: number | null
+    }
+    RoleRuleResponse: {
+      /** Format: uuid */
+      id: string
+      /** Format: uuid */
+      deptId?: string | null
+      includeChildren: boolean
+      /** Format: uuid */
+      positionId?: string | null
+      positionAndAbove: boolean
+      employeeTypes: ('regular' | 'contract' | 'freelance' | 'partner')[]
+      /** Format: uuid */
+      roleId: string
+      roleName: string
+      conditionLabel: string
+      note?: string | null
+      /** Format: int32 */
+      memberCount: number
+      /** Format: int64 */
+      version: number
+      /** Format: date-time */
+      createdAt: string
+      createdByName?: string | null
+      /** Format: date-time */
+      updatedAt: string
+      updatedByName?: string | null
+    }
+    PurchaseLineRequest: {
+      /** Format: uuid */
+      id?: string | null
+      item: string
+      /** Format: uuid */
+      employeeId?: string | null
+      /** @enum {string} */
+      unit: 'month' | 'hour' | 'lot'
+      /**
+       * Format: decimal
+       * @example 12345.67
+       */
+      unitPrice: string
+      /**
+       * Format: decimal
+       * @example 12345.67
+       */
+      quantity: string
+      /** Format: date */
+      startDate?: string | null
+      /** Format: date */
+      endDate?: string | null
+      /** @enum {string} */
+      settlement: 'none' | 'range'
+      /**
+       * Format: decimal
+       * @example 12345.67
+       */
+      lowerHours?: string | null
+      /**
+       * Format: decimal
+       * @example 12345.67
+       */
+      upperHours?: string | null
+      /**
+       * Format: decimal
+       * @example 12345.67
+       */
+      excessRate?: string | null
+      /**
+       * Format: decimal
+       * @example 12345.67
+       */
+      deductionRate?: string | null
+      /** Format: uuid */
+      salesLineId?: string | null
+      note?: string | null
+    }
+    PurchaseRequest: {
+      /** Format: uuid */
+      partnerId: string
+      /** Format: uuid */
+      contactId?: string | null
+      /** Format: uuid */
+      salesOrderId?: string | null
+      title: string
+      /** @enum {string} */
+      contractType: 'quasi_mandate' | 'contract_work' | 'dispatch' | 'other'
+      /** @enum {string} */
+      status: 'draft' | 'ordered' | 'completed' | 'cancelled'
+      /** Format: date */
+      startDate: string
+      /** Format: date */
+      endDate: string
+      /** Format: uuid */
+      deptId: string
+      /** Format: uuid */
+      ownerId: string
+      /** @example JPY */
+      currency?: string | null
+      lines: components['schemas']['PurchaseLineRequest'][]
+      files?: string[] | null
+      /** Format: int32 */
+      closingDay?: number | null
+      /** Format: int32 */
+      paymentMonth?: number | null
+      /** Format: int32 */
+      paymentDay?: number | null
+      note?: string | null
+      /** Format: int64 */
+      version?: number | null
+    }
+    PurchaseApproval: {
+      /** Format: uuid */
+      id: string
+      /** @enum {string} */
+      status: 'pending' | 'returned' | 'approved' | 'rejected' | 'withdrawn'
+    }
+    PurchaseLineResponse: {
+      /** Format: uuid */
+      id: string
+      item: string
+      /** Format: uuid */
+      employeeId?: string | null
+      employee?: components['schemas']['CodeName'] | null
+      /** @enum {string} */
+      unit: 'month' | 'hour' | 'lot'
+      /**
+       * Format: decimal
+       * @example 12345.67
+       */
+      unitPrice: string
+      /**
+       * Format: decimal
+       * @example 12345.67
+       */
+      quantity: string
+      /**
+       * Format: decimal
+       * @example 12345.67
+       */
+      amount: string
+      /** Format: date */
+      startDate?: string | null
+      /** Format: date */
+      endDate?: string | null
+      /** @enum {string} */
+      settlement: 'none' | 'range'
+      /**
+       * Format: decimal
+       * @example 12345.67
+       */
+      lowerHours?: string | null
+      /**
+       * Format: decimal
+       * @example 12345.67
+       */
+      upperHours?: string | null
+      /**
+       * Format: decimal
+       * @example 12345.67
+       */
+      excessRate?: string | null
+      /**
+       * Format: decimal
+       * @example 12345.67
+       */
+      deductionRate?: string | null
+      /** Format: uuid */
+      salesLineId?: string | null
+      salesLine?: components['schemas']['SalesLineRef'] | null
+      /**
+       * Format: decimal
+       * @example 12345.67
+       */
+      margin?: string | null
+      /**
+       * Format: decimal
+       * @example 12345.67
+       */
+      marginRate?: string | null
+      note?: string | null
+    }
+    PurchaseResponse: {
+      /** Format: uuid */
+      id: string
+      number: string
+      /** Format: uuid */
+      partnerId: string
+      partner?: components['schemas']['CodeName'] | null
+      /** Format: uuid */
+      contactId?: string | null
+      contactName?: string | null
+      /** Format: uuid */
+      salesOrderId?: string | null
+      salesOrder?: components['schemas']['CodeName'] | null
+      title: string
+      /** @enum {string} */
+      contractType: 'quasi_mandate' | 'contract_work' | 'dispatch' | 'other'
+      /** @enum {string} */
+      status: 'draft' | 'ordered' | 'completed' | 'cancelled'
+      /** Format: date */
+      orderDate?: string | null
+      /** Format: date */
+      startDate: string
+      /** Format: date */
+      endDate: string
+      /** Format: uuid */
+      deptId: string
+      dept?: components['schemas']['CodeName'] | null
+      /** Format: uuid */
+      ownerId: string
+      owner?: components['schemas']['CodeName'] | null
+      /** @example JPY */
+      currency: string
+      /**
+       * Format: decimal
+       * @example 12345.67
+       */
+      amount: string
+      lines: components['schemas']['PurchaseLineResponse'][]
+      files: components['schemas']['FileResponse'][]
+      /** Format: int32 */
+      closingDay?: number | null
+      /** Format: int32 */
+      paymentMonth?: number | null
+      /** Format: int32 */
+      paymentDay?: number | null
+      /** @enum {string|null} */
+      paymentWarning?: 'missing' | 'over_60' | null
+      approval?: components['schemas']['PurchaseApproval'] | null
+      /** Format: date-time */
+      orderedAt?: string | null
+      orderedByName?: string | null
+      /** Format: date */
+      deliveredOn?: string | null
+      note?: string | null
+      /** Format: int64 */
+      version: number
+      /** Format: date-time */
+      createdAt: string
+      createdByName?: string | null
+      /** Format: date-time */
+      updatedAt: string
+      updatedByName?: string | null
+    }
+    SalesLineRef: {
+      item: string
+      /** @enum {string} */
+      unit: 'month' | 'hour' | 'lot'
+      /**
+       * Format: decimal
+       * @example 12345.67
+       */
+      unitPrice: string
+    }
+    PurchaseResubmitRequest: {
+      /** Format: int64 */
+      version: number
+    }
+    ApprovalResponse: {
+      /** Format: uuid */
+      id: string
+      type: string
+      typeName: string
+      summary: string
+      /** @enum {string} */
+      status: 'pending' | 'returned' | 'approved' | 'rejected' | 'withdrawn'
+      /** Format: int32 */
+      round: number
+      /** Format: int32 */
+      currentStep?: number | null
+      stepName?: string | null
+      /** Format: uuid */
+      applicantId: string
+      applicantName?: string | null
+      /** Format: date-time */
+      submittedAt: string
+      /** Format: date-time */
+      completedAt?: string | null
+      /** Format: date-time */
+      updatedAt: string
+      /** Format: int64 */
+      version: number
+    }
+    PositionRequest: {
+      code: string
+      name: string
+      /** Format: int32 */
+      sort: number
+      /** Format: int64 */
+      version?: number | null
+    }
+    PositionResponse: {
+      /** Format: uuid */
+      id: string
+      code: string
+      name: string
+      /** Format: int32 */
+      sort: number
+      /** Format: int64 */
+      version: number
+      /** Format: date-time */
+      createdAt: string
+      createdByName?: string | null
+      /** Format: date-time */
+      updatedAt: string
+      updatedByName?: string | null
+    }
+    AllocationRequest: {
+      /** Format: uuid */
+      invoiceId: string
+      /**
+       * Format: decimal
+       * @example 12345.67
+       */
+      amount: string
+      /**
+       * Format: decimal
+       * @example 12345.67
+       */
+      fee?: string | null
+    }
+    PaymentRequest: {
+      /** Format: uuid */
+      partnerId: string
+      /** Format: date */
+      paymentDate: string
+      /**
+       * Format: decimal
+       * @example 12345.67
+       */
+      amount: string
+      /** @example JPY */
+      currency?: string | null
+      /** @enum {string} */
+      method: 'transfer' | 'other'
+      note?: string | null
+      allocations: components['schemas']['AllocationRequest'][]
+      /** Format: int64 */
+      version?: number | null
+    }
+    AllocationResponse: {
+      /** Format: uuid */
+      invoiceId: string
+      invoiceNumber?: string | null
+      invoiceTitle: string
+      billingMonth: string
+      /** Format: date */
+      dueDate: string
+      /**
+       * Format: decimal
+       * @example 12345.67
+       */
+      invoiceTotal: string
+      /**
+       * Format: decimal
+       * @example 12345.67
+       */
+      balance: string
+      /**
+       * Format: decimal
+       * @example 12345.67
+       */
+      amount: string
+      /**
+       * Format: decimal
+       * @example 12345.67
+       */
+      fee: string
+    }
+    PaymentResponse: {
+      /** Format: uuid */
+      id: string
+      /** Format: uuid */
+      partnerId: string
+      partner?: components['schemas']['CodeName'] | null
+      /** Format: date */
+      paymentDate: string
+      /**
+       * Format: decimal
+       * @example 12345.67
+       */
+      amount: string
+      /** @example JPY */
+      currency: string
+      /** @enum {string} */
+      method: 'transfer' | 'other'
+      note?: string | null
+      allocations: components['schemas']['AllocationResponse'][]
+      /**
+       * Format: decimal
+       * @example 12345.67
+       */
+      allocatedAmount: string
+      /**
+       * Format: decimal
+       * @example 12345.67
+       */
+      unallocatedAmount: string
+      /** Format: int64 */
+      version: number
+      /** Format: date-time */
+      createdAt: string
+      createdByName?: string | null
+      /** Format: date-time */
+      updatedAt: string
+      updatedByName?: string | null
+    }
+    PartnerRequest: {
+      name: string
+      nameKana: string
+      shortName?: string | null
+      nameEn?: string | null
+      shortNameEn?: string | null
+      customer?: boolean
+      supplier?: boolean
+      representative?: string | null
+      corporateNumber?: string | null
+      invoiceNumber?: string | null
+      postalCode?: string | null
+      address?: string | null
+      phone?: string | null
+      fax?: string | null
+      url?: string | null
+      /** Format: int32 */
+      closingDay?: number | null
+      /** Format: int32 */
+      paymentMonth?: number | null
+      /** Format: int32 */
+      paymentDay?: number | null
+      /** Format: uuid */
+      ownerId?: string | null
+      /** @enum {string} */
+      status: 'active' | 'stopped'
+      note?: string | null
+      /** Format: int64 */
+      version?: number | null
+    }
+    OwnerInfo: {
+      code: string
+      name: string
+    }
+    PartnerResponse: {
+      /** Format: uuid */
+      id: string
+      code: string
+      name: string
+      nameKana: string
+      shortName?: string | null
+      nameEn?: string | null
+      shortNameEn?: string | null
+      customer: boolean
+      supplier: boolean
+      representative?: string | null
+      corporateNumber?: string | null
+      invoiceNumber?: string | null
+      postalCode?: string | null
+      address?: string | null
+      phone?: string | null
+      fax?: string | null
+      url?: string | null
+      /** Format: int32 */
+      closingDay?: number | null
+      /** Format: int32 */
+      paymentMonth?: number | null
+      /** Format: int32 */
+      paymentDay?: number | null
+      /** Format: uuid */
+      ownerId?: string | null
+      owner?: components['schemas']['OwnerInfo'] | null
+      /** @enum {string} */
+      status: 'active' | 'stopped'
+      note?: string | null
+      /** Format: int64 */
+      version: number
+      /** Format: date-time */
+      createdAt: string
+      createdByName?: string | null
+      /** Format: date-time */
+      updatedAt: string
+      updatedByName?: string | null
+    }
+    ContactRequest: {
+      name: string
+      nameKana?: string | null
+      department?: string | null
+      title?: string | null
+      /** Format: email */
+      email?: string | null
+      phone?: string | null
+      mobile?: string | null
+      primary?: boolean
+      note?: string | null
+      /** Format: int64 */
+      version?: number | null
+    }
+    ContactResponse: {
+      /** Format: uuid */
+      id: string
+      /** Format: uuid */
+      partnerId: string
+      name: string
+      nameKana?: string | null
+      department?: string | null
+      title?: string | null
+      email?: string | null
+      phone?: string | null
+      mobile?: string | null
+      primary: boolean
+      note?: string | null
+      /** Format: int64 */
+      version: number
+      /** Format: date-time */
+      createdAt: string
+      createdByName?: string | null
+      /** Format: date-time */
+      updatedAt: string
+      updatedByName?: string | null
+    }
+    BankAccountRequest: {
+      bankCode: string
+      bankName: string
+      branchCode: string
+      branchName: string
+      /** @enum {string} */
+      accountType: 'ordinary' | 'checking' | 'savings'
+      accountNumber: string
+      accountHolder: string
+      /** Format: int64 */
+      version?: number | null
+    }
+    PartnerBankAccountResponse: {
+      /** Format: uuid */
+      id: string
+      /** Format: uuid */
+      partnerId: string
+      bankCode: string
+      bankName: string
+      branchCode: string
+      branchName: string
+      /** @enum {string} */
+      accountType: 'ordinary' | 'checking' | 'savings'
+      accountNumber: string
+      accountHolder: string
+      /** Format: int64 */
+      version: number
+      /** Format: date-time */
+      createdAt: string
+      createdByName?: string | null
+      /** Format: date-time */
+      updatedAt: string
+      updatedByName?: string | null
+    }
+    OrderLineRequest: {
+      /** Format: uuid */
+      id?: string | null
+      item: string
+      /** Format: uuid */
+      employeeId?: string | null
+      /** @enum {string} */
+      unit: 'month' | 'hour' | 'lot'
+      /**
+       * Format: decimal
+       * @example 12345.67
+       */
+      unitPrice: string
+      /**
+       * Format: decimal
+       * @example 12345.67
+       */
+      quantity: string
+      /** Format: date */
+      startDate?: string | null
+      /** Format: date */
+      endDate?: string | null
+      /** @enum {string} */
+      settlement: 'none' | 'range'
+      /**
+       * Format: decimal
+       * @example 12345.67
+       */
+      lowerHours?: string | null
+      /**
+       * Format: decimal
+       * @example 12345.67
+       */
+      upperHours?: string | null
+      /**
+       * Format: decimal
+       * @example 12345.67
+       */
+      excessRate?: string | null
+      /**
+       * Format: decimal
+       * @example 12345.67
+       */
+      deductionRate?: string | null
+      note?: string | null
+    }
+    OrderRequest: {
+      /** Format: uuid */
+      partnerId: string
+      title: string
+      /** @enum {string} */
+      contractType: 'quasi_mandate' | 'contract_work' | 'dispatch' | 'other'
+      /** @enum {string} */
+      status: 'prospect' | 'ordered' | 'completed' | 'lost' | 'cancelled'
+      /** Format: date */
+      orderDate?: string | null
+      /** Format: date */
+      startDate: string
+      /** Format: date */
+      endDate: string
+      /** Format: uuid */
+      deptId: string
+      /** Format: uuid */
+      ownerId: string
+      customerOrderNo?: string | null
+      /** @example JPY */
+      currency?: string | null
+      lines: components['schemas']['OrderLineRequest'][]
+      files?: string[] | null
+      note?: string | null
+      /** Format: int64 */
+      version?: number | null
+    }
+    OrderLineResponse: {
+      /** Format: uuid */
+      id: string
+      item: string
+      /** Format: uuid */
+      employeeId?: string | null
+      employee?: components['schemas']['CodeName'] | null
+      /** @enum {string} */
+      unit: 'month' | 'hour' | 'lot'
+      /**
+       * Format: decimal
+       * @example 12345.67
+       */
+      unitPrice: string
+      /**
+       * Format: decimal
+       * @example 12345.67
+       */
+      quantity: string
+      /**
+       * Format: decimal
+       * @example 12345.67
+       */
+      amount: string
+      /** Format: date */
+      startDate?: string | null
+      /** Format: date */
+      endDate?: string | null
+      /** @enum {string} */
+      settlement: 'none' | 'range'
+      /**
+       * Format: decimal
+       * @example 12345.67
+       */
+      lowerHours?: string | null
+      /**
+       * Format: decimal
+       * @example 12345.67
+       */
+      upperHours?: string | null
+      /**
+       * Format: decimal
+       * @example 12345.67
+       */
+      excessRate?: string | null
+      /**
+       * Format: decimal
+       * @example 12345.67
+       */
+      deductionRate?: string | null
+      note?: string | null
+    }
+    OrderResponse: {
+      /** Format: uuid */
+      id: string
+      number: string
+      /** Format: uuid */
+      partnerId: string
+      partner?: components['schemas']['CodeName'] | null
+      title: string
+      /** @enum {string} */
+      contractType: 'quasi_mandate' | 'contract_work' | 'dispatch' | 'other'
+      /** @enum {string} */
+      status: 'prospect' | 'ordered' | 'completed' | 'lost' | 'cancelled'
+      /** Format: date */
+      orderDate?: string | null
+      /** Format: date */
+      startDate: string
+      /** Format: date */
+      endDate: string
+      /** Format: uuid */
+      deptId: string
+      dept?: components['schemas']['CodeName'] | null
+      /** Format: uuid */
+      ownerId: string
+      owner?: components['schemas']['CodeName'] | null
+      customerOrderNo?: string | null
+      /** @example JPY */
+      currency: string
+      /**
+       * Format: decimal
+       * @example 12345.67
+       */
+      amount: string
+      lines: components['schemas']['OrderLineResponse'][]
+      files: components['schemas']['FileResponse'][]
+      note?: string | null
+      /** Format: int64 */
+      version: number
+      /** Format: date-time */
+      createdAt: string
+      createdByName?: string | null
+      /** Format: date-time */
+      updatedAt: string
+      updatedByName?: string | null
+    }
+    ProfileChangeRequest: {
+      name: string
+      nameKana: string
+      nameRomaji?: string | null
+      /** @enum {string|null} */
+      gender?: 'male' | 'female' | 'other' | null
+      /** Format: date */
+      birthDate?: string | null
+      reason?: string | null
+    }
+    MyContactRequest: {
+      phone?: string | null
+      postalCode?: string | null
+      address?: string | null
+      nearestStation?: string | null
+      /** Format: int64 */
+      version: number
+    }
+    MyEmployeeResponse: {
+      /** Format: uuid */
+      id: string
+      code: string
+      /** @enum {string} */
+      type: 'regular' | 'contract' | 'freelance' | 'partner'
+      name: string
+      nameKana: string
+      nameRomaji?: string | null
+      /** @enum {string|null} */
+      gender?: 'male' | 'female' | 'other' | null
+      /** Format: date */
+      birthDate?: string | null
+      deptName?: string | null
+      positionName?: string | null
+      partnerCode?: string | null
+      partnerName?: string | null
+      /** Format: date */
+      hireDate: string
+      /** Format: date */
+      retireDate?: string | null
+      /** @enum {string} */
+      status: 'active' | 'retired'
+      email?: string | null
+      phone?: string | null
+      postalCode?: string | null
+      address?: string | null
+      nearestStation?: string | null
+      /** Format: int64 */
+      version: number
+      /** Format: date-time */
+      updatedAt: string
+    }
+    BankAccountChangeRequest: {
+      bankCode: string
+      bankName: string
+      branchCode: string
+      branchName: string
+      /** @enum {string} */
+      accountType: 'ordinary' | 'checking' | 'savings'
+      accountNumber: string
+      accountHolder: string
+      reason?: string | null
+    }
+    InvoiceLineRequest: {
+      /** Format: uuid */
+      id?: string | null
+      /** Format: uuid */
+      orderLineId?: string | null
+      item: string
+      /** @enum {string} */
+      unit: 'month' | 'hour' | 'lot'
+      /**
+       * Format: decimal
+       * @example 12345.67
+       */
+      unitPrice: string
+      /**
+       * Format: decimal
+       * @example 12345.67
+       */
+      quantity: string
+      /** @enum {string} */
+      taxCategory: 'standard' | 'reduced' | 'exempt'
+      /**
+       * Format: decimal
+       * @example 12345.67
+       */
+      workHours?: string | null
+      note?: string | null
+    }
+    InvoiceRequest: {
+      /** Format: uuid */
+      partnerId: string
+      /** Format: uuid */
+      contactId?: string | null
+      /** Format: uuid */
+      orderId?: string | null
+      title: string
+      billingMonth: string
+      /** Format: date */
+      invoiceDate: string
+      /** Format: date */
+      dueDate?: string | null
+      /** @example JPY */
+      currency?: string | null
+      lines: components['schemas']['InvoiceLineRequest'][]
+      note?: string | null
+      /** Format: int64 */
+      version?: number | null
+    }
+    BillTo: {
+      name: string
+      postalCode?: string | null
+      address?: string | null
+      contact?: string | null
+    }
+    InvoiceLineResponse: {
+      /** Format: uuid */
+      id: string
+      /** Format: uuid */
+      orderLineId?: string | null
+      item: string
+      /** @enum {string} */
+      unit: 'month' | 'hour' | 'lot'
+      /**
+       * Format: decimal
+       * @example 12345.67
+       */
+      unitPrice: string
+      /**
+       * Format: decimal
+       * @example 12345.67
+       */
+      quantity: string
+      /**
+       * Format: decimal
+       * @example 12345.67
+       */
+      amount: string
+      /** @enum {string} */
+      taxCategory: 'standard' | 'reduced' | 'exempt'
+      /**
+       * Format: decimal
+       * @example 12345.67
+       */
+      workHours?: string | null
+      /**
+       * Format: decimal
+       * @example 12345.67
+       */
+      lowerHours?: string | null
+      /**
+       * Format: decimal
+       * @example 12345.67
+       */
+      upperHours?: string | null
+      /**
+       * Format: decimal
+       * @example 12345.67
+       */
+      excessRate?: string | null
+      /**
+       * Format: decimal
+       * @example 12345.67
+       */
+      deductionRate?: string | null
+      /**
+       * Format: decimal
+       * @example 12345.67
+       */
+      settlementAmount?: string | null
+      note?: string | null
+    }
+    InvoicePaymentResponse: {
+      /** Format: uuid */
+      paymentId: string
+      /** Format: date */
+      paymentDate: string
+      /**
+       * Format: decimal
+       * @example 12345.67
+       */
+      amount: string
+      /**
+       * Format: decimal
+       * @example 12345.67
+       */
+      fee: string
+    }
+    InvoiceResponse: {
+      /** Format: uuid */
+      id: string
+      number?: string | null
+      /** Format: uuid */
+      partnerId: string
+      partner?: components['schemas']['CodeName'] | null
+      /** Format: uuid */
+      contactId?: string | null
+      /** Format: uuid */
+      orderId?: string | null
+      order?: components['schemas']['OrderRef'] | null
+      customerOrderNo?: string | null
+      title: string
+      billingMonth: string
+      /** Format: date */
+      invoiceDate: string
+      /** Format: date */
+      dueDate: string
+      /** @enum {string} */
+      status: 'draft' | 'issued' | 'cancelled'
+      /** @example JPY */
+      currency: string
+      /**
+       * Format: decimal
+       * @example 12345.67
+       */
+      subtotal: string
+      /**
+       * Format: decimal
+       * @example 12345.67
+       */
+      tax: string
+      /**
+       * Format: decimal
+       * @example 12345.67
+       */
+      total: string
+      taxes: components['schemas']['TaxSummary'][]
+      lines: components['schemas']['InvoiceLineResponse'][]
+      billTo: components['schemas']['BillTo']
+      note?: string | null
+      /** Format: date-time */
+      issuedAt?: string | null
+      issuedByName?: string | null
+      approval?: components['schemas']['IssueApproval'] | null
+      cancelReason?: string | null
+      /** Format: date-time */
+      cancelledAt?: string | null
+      cancelledByName?: string | null
+      /**
+       * Format: decimal
+       * @example 12345.67
+       */
+      paidAmount: string
+      /**
+       * Format: decimal
+       * @example 12345.67
+       */
+      balance: string
+      /** @enum {string|null} */
+      paymentStatus?: 'unpaid' | 'partial' | 'paid' | null
+      overdue: boolean
+      payments: components['schemas']['InvoicePaymentResponse'][]
+      /** Format: date */
+      deliveredOn?: string | null
+      /** Format: int64 */
+      version: number
+      /** Format: date-time */
+      createdAt: string
+      createdByName?: string | null
+      /** Format: date-time */
+      updatedAt: string
+      updatedByName?: string | null
+    }
+    IssueApproval: {
+      /** Format: uuid */
+      id: string
+      /** @enum {string} */
+      status: 'pending' | 'returned' | 'approved' | 'rejected' | 'withdrawn'
+    }
+    OrderRef: {
+      number: string
+      title: string
+    }
+    IssueResubmitRequest: {
+      /** Format: int64 */
+      version: number
+    }
+    EmployeeRequest: {
+      code: string
+      /** @enum {string} */
+      type: 'regular' | 'contract' | 'freelance' | 'partner'
+      name: string
+      nameKana: string
+      nameRomaji?: string | null
+      /** @enum {string|null} */
+      gender?: 'male' | 'female' | 'other' | null
+      /** Format: date */
+      birthDate?: string | null
+      /** Format: uuid */
+      deptId?: string | null
+      /** Format: uuid */
+      positionId?: string | null
+      /** Format: uuid */
+      partnerId?: string | null
+      /** Format: date */
+      hireDate: string
+      /** Format: date */
+      retireDate?: string | null
+      /** Format: email */
+      email?: string | null
+      phone?: string | null
+      postalCode?: string | null
+      address?: string | null
+      nearestStation?: string | null
+      /** Format: uuid */
+      userId?: string | null
+      note?: string | null
+      account?: components['schemas']['NewAccount'] | null
+      /** Format: int64 */
+      version?: number | null
+    }
+    NewAccount: {
+      username: string
+      roleIds: string[]
+    }
+    EmployeeResponse: {
+      /** Format: uuid */
+      id: string
+      code: string
+      /** @enum {string} */
+      type: 'regular' | 'contract' | 'freelance' | 'partner'
+      name: string
+      nameKana: string
+      nameRomaji?: string | null
+      /** @enum {string|null} */
+      gender?: 'male' | 'female' | 'other' | null
+      /** Format: date */
+      birthDate?: string | null
+      /** Format: uuid */
+      deptId?: string | null
+      /** Format: uuid */
+      positionId?: string | null
+      /** Format: uuid */
+      partnerId?: string | null
+      partnerCode?: string | null
+      partnerName?: string | null
+      /** Format: date */
+      hireDate: string
+      /** Format: date */
+      retireDate?: string | null
+      /** @enum {string} */
+      status: 'active' | 'retired'
+      email?: string | null
+      phone?: string | null
+      postalCode?: string | null
+      address?: string | null
+      nearestStation?: string | null
+      /** Format: uuid */
+      userId?: string | null
+      username?: string | null
+      note?: string | null
+      /** Format: int64 */
+      version: number
+      /** Format: date-time */
+      createdAt: string
+      createdByName?: string | null
+      /** Format: date-time */
+      updatedAt: string
+      updatedByName?: string | null
+    }
+    BankAccountResponse: {
+      /** Format: uuid */
+      id: string
+      /** Format: uuid */
+      employeeId: string
+      bankCode: string
+      bankName: string
+      branchCode: string
+      branchName: string
+      /** @enum {string} */
+      accountType: 'ordinary' | 'checking' | 'savings'
+      accountNumber: string
+      accountHolder: string
+      /** Format: int64 */
+      version: number
+      /** Format: date-time */
+      createdAt: string
+      createdByName?: string | null
+      /** Format: date-time */
+      updatedAt: string
+      updatedByName?: string | null
+    }
+    DeptRequest: {
+      /** Format: uuid */
+      parentId?: string | null
+      code: string
+      name: string
+      /** Format: int32 */
+      sort: number
+      /** Format: int64 */
+      version?: number | null
+    }
+    DeptResponse: {
+      /** Format: uuid */
+      id: string
+      /** Format: uuid */
+      parentId?: string | null
+      code: string
+      name: string
+      /** Format: int32 */
+      sort: number
+      /** Format: int64 */
+      version: number
+      /** Format: date-time */
+      createdAt: string
+      createdByName?: string | null
+      /** Format: date-time */
+      updatedAt: string
+      updatedByName?: string | null
+    }
+    CompanyBankAccountDto: {
+      bankName: string
+      branchName: string
+      /** @enum {string} */
+      accountType: 'ordinary' | 'checking' | 'savings'
+      accountNumber: string
+      accountHolder: string
+    }
+    CompanyRequest: {
+      name: string
+      invoiceNumber?: string | null
+      postalCode?: string | null
+      address?: string | null
+      phone?: string | null
+      bankAccounts: components['schemas']['CompanyBankAccountDto'][]
+      mailSubject?: string | null
+      mailBody?: string | null
+      /** Format: int64 */
+      version?: number | null
+    }
+    CompanyResponse: {
+      name: string
+      invoiceNumber?: string | null
+      postalCode?: string | null
+      address?: string | null
+      phone?: string | null
+      bankAccounts: components['schemas']['CompanyBankAccountDto'][]
+      mailSubject?: string | null
+      mailBody?: string | null
+      /** Format: int64 */
+      version?: number | null
+      /** Format: date-time */
+      updatedAt?: string | null
+      updatedByName?: string | null
+    }
+    PasswordChangeRequest: {
+      oldPassword: string
+      newPassword: string
+    }
+    UserCreateRequest: {
+      username: string
+      name: string
+      /** Format: email */
+      email?: string | null
+      phone?: string | null
+      roleIds: string[]
+      /** @enum {string} */
+      status: 'active' | 'disabled'
+    }
+    PasswordLinkRequest: {
+      /** @enum {string} */
+      delivery: 'mail' | 'link'
+    }
+    PasswordLinkResponse: {
+      /** @enum {string} */
+      delivery: 'mail' | 'link'
+      /** @enum {string} */
+      purpose: 'invite' | 'reset'
+      url?: string | null
+      email?: string | null
+      /** Format: date-time */
+      expiresAt: string
+    }
+    RoleCreateRequest: {
+      code: string
+      name: string
+      description?: string | null
+      permissions: string[]
+    }
+    SupplierBillReopenRequest: {
+      /** Format: int64 */
+      version: number
+      reason: string
+    }
+    SupplierBillConfirmRequest: {
+      /** Format: int64 */
+      version: number
+    }
+    SupplierBillGenerateRequest: {
+      /** Format: uuid */
+      purchaseOrderId: string
+      month: string
+    }
+    RuleConditionsRequest: {
+      /** Format: uuid */
+      deptId?: string | null
+      includeChildren: boolean
+      /** Format: uuid */
+      positionId?: string | null
+      positionAndAbove: boolean
+      employeeTypes?: ('regular' | 'contract' | 'freelance' | 'partner')[] | null
+    }
+    RuleMember: {
+      /** Format: uuid */
+      employeeId: string
+      code: string
+      name: string
+      deptName?: string | null
+      positionName?: string | null
+      /** @enum {string} */
+      type: 'regular' | 'contract' | 'freelance' | 'partner'
+      username?: string | null
+    }
+    JobResponse: {
+      /** Format: uuid */
+      id: string
+      type: string
+      title: string
+      /** @enum {string} */
+      status: 'queued' | 'running' | 'succeeded' | 'failed' | 'cancelled'
+      /** Format: int32 */
+      progress: number
+      message?: string | null
+      resultFile?: components['schemas']['FileResponse'] | null
+      errorMessage?: string | null
+      /** Format: int32 */
+      attempts: number
+      /** Format: int32 */
+      maxAttempts: number
+      cancelRequested: boolean
+      /** Format: uuid */
+      createdBy?: string | null
+      createdByName?: string | null
+      /** Format: date-time */
+      createdAt: string
+      /** Format: date-time */
+      startedAt?: string | null
+      /** Format: date-time */
+      finishedAt?: string | null
+    }
+    InvoiceMailRequest: {
+      to: string[]
+      cc?: string[] | null
+      subject: string
+      text: string
+    }
+    DeliveryRecordRequest: {
+      /** @enum {string} */
+      method: 'mail' | 'post' | 'hand'
+      /** Format: date */
+      deliveredOn: string
+      note?: string | null
+    }
+    InvoiceDeliveryResponse: {
+      /** Format: uuid */
+      id: string
+      /** @enum {string} */
+      method: 'mail' | 'post' | 'hand'
+      /** Format: date */
+      deliveredOn: string
+      to: string[]
+      cc: string[]
+      subject?: string | null
+      note?: string | null
+      /** @enum {string|null} */
+      mailStatus?: 'queued' | 'running' | 'succeeded' | 'failed' | 'cancelled' | null
+      mailError?: string | null
+      /** Format: date-time */
+      createdAt: string
+      createdByName?: string | null
+    }
+    PurchaseSubmitRequest: {
+      /** Format: int64 */
+      version: number
+    }
+    InvoiceCancelRequest: {
+      /** Format: int64 */
+      version: number
+      reason: string
+    }
+    IssueRequest: {
+      /** Format: uuid */
+      invoiceId: string
+      /** Format: int64 */
+      version: number
+    }
+    GenerateRequest: {
+      month: string
+      orderIds: string[]
+    }
+    EmployeeAccountRequest: {
+      username: string
+      roleIds: string[]
+      /** Format: int64 */
+      version: number
+    }
+    PasswordSetRequest: {
+      token: string
+      password: string
+    }
+    PasswordTokenRequest: {
+      token: string
+    }
+    PasswordLinkInfo: {
+      username: string
+      name: string
+      /** @enum {string} */
+      purpose: 'invite' | 'reset'
+      /** Format: date-time */
+      expiresAt: string
+    }
+    LoginRequest: {
+      username: string
+      password: string
+    }
+    CurrentUser: {
+      /** Format: uuid */
+      id: string
+      username: string
+      name: string
+      avatar?: string | null
+      roles: string[]
+      permissions: string[]
+    }
+    LoginResponse: {
+      token: string
+      user: components['schemas']['CurrentUser']
+    }
+    ApprovalActionRequest: {
+      /** Format: int64 */
+      version: number
+      comment?: string
+    }
+    ActionResponse: {
+      /** Format: int32 */
+      round: number
+      /** Format: int32 */
+      stepNo?: number | null
+      stepName?: string | null
+      /** @enum {string} */
+      action: 'submit' | 'resubmit' | 'approve' | 'return' | 'reject' | 'withdraw'
+      actorName?: string | null
+      /** Format: date-time */
+      actedAt: string
+      comment?: string | null
+    }
+    ApprovalDetail: {
+      request: components['schemas']['ApprovalResponse']
+      payload: {
+        [key: string]: unknown
+      }
+      snapshot?: {
+        [key: string]: unknown
+      } | null
+      steps: components['schemas']['StepResponse'][]
+      actions: components['schemas']['ActionResponse'][]
+      canApprove: boolean
+      canWithdraw: boolean
+      canResubmit: boolean
+    }
+    StepResponse: {
+      /** Format: int32 */
+      stepNo: number
+      name: string
+      /** @enum {string} */
+      status: 'waiting' | 'pending' | 'approved' | 'returned' | 'rejected' | 'cancelled'
+      approverNames: string[]
+      actedByName?: string | null
+      /** Format: date-time */
+      actedAt?: string | null
+      comment?: string | null
+    }
+    FieldOption: {
+      value: string
+      label?: string
+    }
+    FormField: {
+      name: string
+      label?: string
+      /** @enum {string} */
+      kind: 'text' | 'number' | 'amount' | 'date' | 'boolean' | 'select'
+      description?: string
+      options?: components['schemas']['FieldOption'][]
+    }
+    FormFillRequest: {
+      fields: components['schemas']['FormField'][]
+      text?: string
+      context?: string
+      expression?: string
+    }
+    FormFillResponse: {
+      values: {
+        [key: string]: unknown
+      }
+      expression?: components['schemas']['SearchExpression'] | null
+      unmatched?: string | null
+    }
+    SearchExpression: {
+      label: string
+      value: string
+    }
+    ChatMessage: {
+      /** @enum {string} */
+      role: 'user' | 'assistant'
+      content: string
+    }
+    ChatRequest: {
+      messages: components['schemas']['ChatMessage'][]
+      screens?: components['schemas']['ChatScreen'][]
+    }
+    ChatScreen: {
+      title: string
+      path: string
+    }
+    AiChange: {
+      label: string
+      before?: string | null
+      after: string
+    }
+    ChatChart: {
+      title: string
+      unit?: string | null
+      categories: string[]
+      series: components['schemas']['ChatSeries'][]
+    }
+    ChatProposal: {
+      action: string
+      title: string
+      changes: components['schemas']['AiChange'][]
+      params: {
+        [key: string]: unknown
+      }
+    }
+    ChatQuery: {
+      title: string
+      query: string
+    }
+    ChatResponse: {
+      content: string
+      names: {
+        [key: string]: string
+      }
+      proposals: components['schemas']['ChatProposal'][]
+      charts: {
+        [key: string]: components['schemas']['ChatChart']
+      }
+      queries: components['schemas']['ChatQuery'][]
+    }
+    ChatSeries: {
+      name: string
+      values: (string | null)[]
+    }
+    ActionResult: {
+      message: string
+    }
+    PageResultUserResponse: {
+      list: components['schemas']['UserResponse'][]
+      /** Format: int64 */
+      total: number
+      /** Format: int32 */
+      page: number
+      /** Format: int32 */
+      pageSize: number
+    }
+    UserOption: {
+      /** Format: uuid */
+      id: string
+      username: string
+      name: string
+    }
+    PermissionGroupResponse: {
+      code: string
+      label: string
+      permissions: components['schemas']['PermissionResponse'][]
+    }
+    PermissionResponse: {
+      code: string
+      label: string
+    }
+    AuditLogResponse: {
+      /** Format: uuid */
+      id: string
+      action: string
+      targetType?: string | null
+      targetId?: string | null
+      /** Format: uuid */
+      userId?: string | null
+      username?: string | null
+      success: boolean
+      errorCode?: string | null
+      ip?: string | null
+      /** Format: int32 */
+      durationMs: number
+      /** Format: date-time */
+      createdAt: string
+    }
+    PageResultAuditLogResponse: {
+      list: components['schemas']['AuditLogResponse'][]
+      /** Format: int64 */
+      total: number
+      /** Format: int32 */
+      page: number
+      /** Format: int32 */
+      pageSize: number
+    }
+    AuditChangeResponse: {
+      /** Format: uuid */
+      id: string
+      /** Format: uuid */
+      logId?: string | null
+      entityType: string
+      entityId: string
+      /** @enum {string} */
+      operation: 'create' | 'update' | 'delete'
+      changes: components['schemas']['FieldChange'][]
+      /** Format: uuid */
+      userId?: string | null
+      username?: string | null
+      /** Format: date-time */
+      createdAt: string
+    }
+    FieldChange: {
+      field: string
+      old?: string[] | null
+      new?: string[] | null
+    }
+    PageResultSupplierBillResponse: {
+      list: components['schemas']['SupplierBillResponse'][]
+      /** Format: int64 */
+      total: number
+      /** Format: int32 */
+      page: number
+      /** Format: int32 */
+      pageSize: number
+    }
+    SupplierBillCandidate: {
+      /** Format: uuid */
+      purchaseOrderId: string
+      number: string
+      title: string
+      partner?: components['schemas']['CodeName'] | null
+      dept?: components['schemas']['CodeName'] | null
+      owner?: components['schemas']['CodeName'] | null
+      /** @example JPY */
+      currency: string
+      /**
+       * Format: decimal
+       * @example 12345.67
+       */
+      amount: string
+    }
+    MoneySettings: {
+      currencies: string[]
+      /** @example JPY */
+      defaultCurrency?: string | null
+    }
+    Aging: {
+      /**
+       * Format: decimal
+       * @example 12345.67
+       */
+      notDue: string
+      /**
+       * Format: decimal
+       * @example 12345.67
+       */
+      overdue30: string
+      /**
+       * Format: decimal
+       * @example 12345.67
+       */
+      overdue60: string
+      /**
+       * Format: decimal
+       * @example 12345.67
+       */
+      overdueOver60: string
+      /**
+       * Format: decimal
+       * @example 12345.67
+       */
+      total: string
+    }
+    ReceivableRow: {
+      /** Format: uuid */
+      partnerId: string
+      partnerCode: string
+      partnerName: string
+      /** @example JPY */
+      currency: string
+      /** Format: int32 */
+      invoiceCount: number
+      /** Format: date */
+      oldestDueDate: string
+      aging: components['schemas']['Aging']
+    }
+    ReceivableSummary: {
+      /** Format: date */
+      asOf: string
+      rows: components['schemas']['ReceivableRow'][]
+      totals: components['schemas']['ReceivableTotal'][]
+    }
+    ReceivableTotal: {
+      /** @example JPY */
+      currency: string
+      /** Format: int32 */
+      invoiceCount: number
+      aging: components['schemas']['Aging']
+    }
+    PageResultPurchaseResponse: {
+      list: components['schemas']['PurchaseResponse'][]
+      /** Format: int64 */
+      total: number
+      /** Format: int32 */
+      page: number
+      /** Format: int32 */
+      pageSize: number
+    }
+    MailDraft: {
+      to: string[]
+      cc: string[]
+      subject: string
+      text: string
+      attachmentName: string
+    }
+    MarginLine: {
+      /** Format: uuid */
+      salesLineId: string
+      item: string
+      employee?: components['schemas']['CodeName'] | null
+      /**
+       * Format: decimal
+       * @example 12345.67
+       */
+      salesAmount: string
+      /**
+       * Format: decimal
+       * @example 12345.67
+       */
+      purchaseAmount: string
+      /**
+       * Format: decimal
+       * @example 12345.67
+       */
+      grossProfit: string
+      /**
+       * Format: decimal
+       * @example 12345.67
+       */
+      grossProfitRate?: string | null
+    }
+    MarginResponse: {
+      /** Format: uuid */
+      salesOrderId: string
+      /** @example JPY */
+      currency: string
+      /**
+       * Format: decimal
+       * @example 12345.67
+       */
+      salesAmount: string
+      /**
+       * Format: decimal
+       * @example 12345.67
+       */
+      purchaseAmount: string
+      /**
+       * Format: decimal
+       * @example 12345.67
+       */
+      grossProfit: string
+      /**
+       * Format: decimal
+       * @example 12345.67
+       */
+      grossProfitRate?: string | null
+      lines: components['schemas']['MarginLine'][]
+    }
+    PageResultPaymentResponse: {
+      list: components['schemas']['PaymentResponse'][]
+      /** Format: int64 */
+      total: number
+      /** Format: int32 */
+      page: number
+      /** Format: int32 */
+      pageSize: number
+    }
+    OpenInvoiceResponse: {
+      /** Format: uuid */
+      id: string
+      number: string
+      title: string
+      billingMonth: string
+      /** Format: date */
+      dueDate: string
+      /** @example JPY */
+      currency: string
+      /**
+       * Format: decimal
+       * @example 12345.67
+       */
+      total: string
+      /**
+       * Format: decimal
+       * @example 12345.67
+       */
+      balance: string
+      /** @enum {string} */
+      paymentStatus: 'unpaid' | 'partial' | 'paid'
+      overdue: boolean
+    }
+    PageResultPartnerResponse: {
+      list: components['schemas']['PartnerResponse'][]
+      /** Format: int64 */
+      total: number
+      /** Format: int32 */
+      page: number
+      /** Format: int32 */
+      pageSize: number
+    }
+    PartnerOption: {
+      /** Format: uuid */
+      id: string
+      code: string
+      name: string
+    }
+    PageResultOrderResponse: {
+      list: components['schemas']['OrderResponse'][]
+      /** Format: int64 */
+      total: number
+      /** Format: int32 */
+      page: number
+      /** Format: int32 */
+      pageSize: number
+    }
+    NotificationResponse: {
+      /** Format: uuid */
+      id: string
+      type: string
+      title: string
+      link?: string | null
+      read: boolean
+      actorName?: string | null
+      /** Format: date-time */
+      createdAt: string
+    }
+    PageResultNotificationResponse: {
+      list: components['schemas']['NotificationResponse'][]
+      /** Format: int64 */
+      total: number
+      /** Format: int32 */
+      page: number
+      /** Format: int32 */
+      pageSize: number
+    }
+    UnreadCount: {
+      /** Format: int64 */
+      count: number
+    }
+    PageResultJobResponse: {
+      list: components['schemas']['JobResponse'][]
+      /** Format: int64 */
+      total: number
+      /** Format: int32 */
+      page: number
+      /** Format: int32 */
+      pageSize: number
+    }
+    RecentJobs: {
+      /** Format: int64 */
+      active: number
+      list: components['schemas']['JobResponse'][]
+    }
+    PageResultInvoiceResponse: {
+      list: components['schemas']['InvoiceResponse'][]
+      /** Format: int64 */
+      total: number
+      /** Format: int32 */
+      page: number
+      /** Format: int32 */
+      pageSize: number
+    }
+    OrderBillingResponse: {
+      /** @example JPY */
+      currency: string
+      /**
+       * Format: decimal
+       * @example 12345.67
+       */
+      orderAmount: string
+      /**
+       * Format: decimal
+       * @example 12345.67
+       */
+      issuedAmount: string
+      /**
+       * Format: decimal
+       * @example 12345.67
+       */
+      draftAmount: string
+      /**
+       * Format: decimal
+       * @example 12345.67
+       */
+      remainingAmount: string
+      over: boolean
+      /**
+       * Format: decimal
+       * @example 12345.67
+       */
+      paidAmount: string
+    }
+    CandidateResponse: {
+      /** Format: uuid */
+      orderId: string
+      number: string
+      title: string
+      /** Format: uuid */
+      partnerId: string
+      partner?: components['schemas']['CodeName'] | null
+      customerOrderNo?: string | null
+      owner?: components['schemas']['CodeName'] | null
+      /** Format: int32 */
+      billableLines: number
+      /** Format: int32 */
+      invoicedLines: number
+    }
+    PageResultEmployeeResponse: {
+      list: components['schemas']['EmployeeResponse'][]
+      /** Format: int64 */
+      total: number
+      /** Format: int32 */
+      page: number
+      /** Format: int32 */
+      pageSize: number
+    }
+    EmployeeOption: {
+      /** Format: uuid */
+      id: string
+      code: string
+      name: string
+    }
+    BankOption: {
+      code: string
+      name: string
+      kana: string
+    }
+    BranchOption: {
+      code: string
+      name: string
+      kana: string
+    }
+    PasswordPolicyResponse: {
+      /** Format: int32 */
+      minLength: number
+    }
+    PageResultApprovalResponse: {
+      list: components['schemas']['ApprovalResponse'][]
+      /** Format: int64 */
+      total: number
+      /** Format: int32 */
+      page: number
+      /** Format: int32 */
+      pageSize: number
+    }
+    ApprovalTypeResponse: {
+      type: string
+      name: string
+      viewable: boolean
+    }
+    InboxCount: {
+      /** Format: int64 */
+      count: number
+    }
+    AiSettings: {
+      formFill: boolean
+      chat: boolean
+      search: boolean
+      report: boolean
+    }
+    AiConditionDescription: {
+      description: string
+    }
+  }
+  responses: never
+  parameters: never
+  requestBodies: never
+  headers: never
+  pathItems: never
 }
-export type $defs = Record<string, never>;
+export type $defs = Record<string, never>
 export interface operations {
-    get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["UserResponse"];
-                };
-            };
-        };
-    };
-    update: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["UserUpdateRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["UserResponse"];
-                };
-            };
-        };
-    };
-    delete: {
-        parameters: {
-            query: {
-                version: number;
-            };
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description No Content */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    get_1: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["RoleResponse"];
-                };
-            };
-        };
-    };
-    update_1: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["RoleUpdateRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["RoleResponse"];
-                };
-            };
-        };
-    };
-    delete_1: {
-        parameters: {
-            query: {
-                version: number;
-            };
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description No Content */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    update_2: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["RoleRuleRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["RoleRuleResponse"];
-                };
-            };
-        };
-    };
-    delete_2: {
-        parameters: {
-            query: {
-                version: number;
-            };
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description No Content */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    get_2: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["PurchaseResponse"];
-                };
-            };
-        };
-    };
-    update_3: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["PurchaseRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["PurchaseResponse"];
-                };
-            };
-        };
-    };
-    delete_3: {
-        parameters: {
-            query: {
-                version: number;
-            };
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description No Content */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    resubmit: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                approvalId: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["PurchaseResubmitRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["ApprovalResponse"];
-                };
-            };
-        };
-    };
-    update_4: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["PositionRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["PositionResponse"];
-                };
-            };
-        };
-    };
-    delete_4: {
-        parameters: {
-            query: {
-                version: number;
-            };
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description No Content */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    get_3: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["PaymentResponse"];
-                };
-            };
-        };
-    };
-    update_5: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["PaymentRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["PaymentResponse"];
-                };
-            };
-        };
-    };
-    delete_5: {
-        parameters: {
-            query: {
-                version: number;
-            };
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description No Content */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    get_4: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["PartnerResponse"];
-                };
-            };
-        };
-    };
-    update_6: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["PartnerRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["PartnerResponse"];
-                };
-            };
-        };
-    };
-    delete_6: {
-        parameters: {
-            query: {
-                version: number;
-            };
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description No Content */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    updateContact: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-                contactId: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ContactRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["ContactResponse"];
-                };
-            };
-        };
-    };
-    deleteContact: {
-        parameters: {
-            query: {
-                version: number;
-            };
-            header?: never;
-            path: {
-                id: string;
-                contactId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description No Content */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    get_5: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["PartnerBankAccountResponse"];
-                };
-            };
-        };
-    };
-    save: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["BankAccountRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["PartnerBankAccountResponse"];
-                };
-            };
-        };
-    };
-    delete_7: {
-        parameters: {
-            query: {
-                version: number;
-            };
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description No Content */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    get_6: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["OrderResponse"];
-                };
-            };
-        };
-    };
-    update_7: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["OrderRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["OrderResponse"];
-                };
-            };
-        };
-    };
-    delete_8: {
-        parameters: {
-            query: {
-                version: number;
-            };
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description No Content */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    resubmitProfile: {
-        parameters: {
-            query: {
-                version: number;
-            };
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ProfileChangeRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["ApprovalResponse"];
-                };
-            };
-        };
-    };
-    updateContact_1: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["MyContactRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["MyEmployeeResponse"];
-                };
-            };
-        };
-    };
-    resubmitBankAccount: {
-        parameters: {
-            query: {
-                version: number;
-            };
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["BankAccountChangeRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["ApprovalResponse"];
-                };
-            };
-        };
-    };
-    get_7: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["InvoiceResponse"];
-                };
-            };
-        };
-    };
-    update_8: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["InvoiceRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["InvoiceResponse"];
-                };
-            };
-        };
-    };
-    delete_9: {
-        parameters: {
-            query: {
-                version: number;
-            };
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description No Content */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    resubmitIssue: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                approvalId: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["IssueResubmitRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["ApprovalResponse"];
-                };
-            };
-        };
-    };
-    get_8: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["EmployeeResponse"];
-                };
-            };
-        };
-    };
-    update_9: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["EmployeeRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["EmployeeResponse"];
-                };
-            };
-        };
-    };
-    delete_10: {
-        parameters: {
-            query: {
-                version: number;
-            };
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description No Content */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    get_9: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["BankAccountResponse"];
-                };
-            };
-        };
-    };
-    save_1: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["BankAccountRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["BankAccountResponse"];
-                };
-            };
-        };
-    };
-    delete_11: {
-        parameters: {
-            query: {
-                version: number;
-            };
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description No Content */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    update_10: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["DeptRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["DeptResponse"];
-                };
-            };
-        };
-    };
-    delete_12: {
-        parameters: {
-            query: {
-                version: number;
-            };
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description No Content */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    get_10: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["CompanyResponse"];
-                };
-            };
-        };
-    };
-    save_2: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CompanyRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["CompanyResponse"];
-                };
-            };
-        };
-    };
-    changePassword: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["PasswordChangeRequest"];
-            };
-        };
-        responses: {
-            /** @description No Content */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    list: {
-        parameters: {
-            query?: {
-                page?: number;
-                pageSize?: number;
-                keyword?: string;
-                status?: string;
-                roleId?: string;
-                sort?: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["PageResultUserResponse"];
-                };
-            };
-        };
-    };
-    create: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["UserCreateRequest"];
-            };
-        };
-        responses: {
-            /** @description Created */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["UserResponse"];
-                };
-            };
-        };
-    };
-    issue: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["PasswordLinkRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["PasswordLinkResponse"];
-                };
-            };
-        };
-    };
-    list_1: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["RoleResponse"][];
-                };
-            };
-        };
-    };
-    create_1: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["RoleCreateRequest"];
-            };
-        };
-        responses: {
-            /** @description Created */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["RoleResponse"];
-                };
-            };
-        };
-    };
-    list_2: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["RoleRuleResponse"][];
-                };
-            };
-        };
-    };
-    create_2: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["RoleRuleRequest"];
-            };
-        };
-        responses: {
-            /** @description Created */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["RoleRuleResponse"];
-                };
-            };
-        };
-    };
-    preview: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["RuleConditionsRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["RuleMember"][];
-                };
-            };
-        };
-    };
-    export: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Accepted */
-            202: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["JobResponse"];
-                };
-            };
-        };
-    };
-    list_3: {
-        parameters: {
-            query?: {
-                page?: number;
-                pageSize?: number;
-                keyword?: string;
-                partnerId?: string;
-                salesOrderId?: string;
-                status?: string;
-                contractType?: string;
-                deptId?: string;
-                ownerId?: string;
-                from?: string;
-                to?: string;
-                aiWhere?: string;
-                sort?: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["PageResultPurchaseResponse"];
-                };
-            };
-        };
-    };
-    create_3: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["PurchaseRequest"];
-            };
-        };
-        responses: {
-            /** @description Created */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["PurchaseResponse"];
-                };
-            };
-        };
-    };
-    mail: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["InvoiceMailRequest"];
-            };
-        };
-        responses: {
-            /** @description Accepted */
-            202: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["JobResponse"];
-                };
-            };
-        };
-    };
-    deliveries: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["InvoiceDeliveryResponse"][];
-                };
-            };
-        };
-    };
-    recordDelivery: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["DeliveryRecordRequest"];
-            };
-        };
-        responses: {
-            /** @description Created */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["InvoiceDeliveryResponse"];
-                };
-            };
-        };
-    };
-    submit: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["PurchaseSubmitRequest"];
-            };
-        };
-        responses: {
-            /** @description Created */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["ApprovalResponse"];
-                };
-            };
-        };
-    };
-    list_4: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["PositionResponse"][];
-                };
-            };
-        };
-    };
-    create_4: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["PositionRequest"];
-            };
-        };
-        responses: {
-            /** @description Created */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["PositionResponse"];
-                };
-            };
-        };
-    };
-    list_5: {
-        parameters: {
-            query?: {
-                page?: number;
-                pageSize?: number;
-                keyword?: string;
-                partnerId?: string;
-                from?: string;
-                to?: string;
-                unallocated?: boolean;
-                aiWhere?: string;
-                sort?: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["PageResultPaymentResponse"];
-                };
-            };
-        };
-    };
-    create_5: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["PaymentRequest"];
-            };
-        };
-        responses: {
-            /** @description Created */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["PaymentResponse"];
-                };
-            };
-        };
-    };
-    list_6: {
-        parameters: {
-            query?: {
-                page?: number;
-                pageSize?: number;
-                keyword?: string;
-                type?: string;
-                status?: string;
-                ownerId?: string;
-                aiWhere?: string;
-                sort?: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["PageResultPartnerResponse"];
-                };
-            };
-        };
-    };
-    create_6: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["PartnerRequest"];
-            };
-        };
-        responses: {
-            /** @description Created */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["PartnerResponse"];
-                };
-            };
-        };
-    };
-    contacts: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["ContactResponse"][];
-                };
-            };
-        };
-    };
-    createContact: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ContactRequest"];
-            };
-        };
-        responses: {
-            /** @description Created */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["ContactResponse"];
-                };
-            };
-        };
-    };
-    list_7: {
-        parameters: {
-            query?: {
-                page?: number;
-                pageSize?: number;
-                keyword?: string;
-                partnerId?: string;
-                status?: string;
-                contractType?: string;
-                deptId?: string;
-                ownerId?: string;
-                from?: string;
-                to?: string;
-                aiWhere?: string;
-                sort?: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["PageResultOrderResponse"];
-                };
-            };
-        };
-    };
-    create_7: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["OrderRequest"];
-            };
-        };
-        responses: {
-            /** @description Created */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["OrderResponse"];
-                };
-            };
-        };
-    };
-    read: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description No Content */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    readAll: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description No Content */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    requestProfile: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ProfileChangeRequest"];
-            };
-        };
-        responses: {
-            /** @description Created */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["ApprovalResponse"];
-                };
-            };
-        };
-    };
-    requestBankAccount: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["BankAccountChangeRequest"];
-            };
-        };
-        responses: {
-            /** @description Created */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["ApprovalResponse"];
-                };
-            };
-        };
-    };
-    cancel: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["JobResponse"];
-                };
-            };
-        };
-    };
-    list_8: {
-        parameters: {
-            query?: {
-                page?: number;
-                pageSize?: number;
-                keyword?: string;
-                month?: string;
-                partnerId?: string;
-                orderId?: string;
-                status?: string;
-                payment?: string;
-                aiWhere?: string;
-                sort?: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["PageResultInvoiceResponse"];
-                };
-            };
-        };
-    };
-    create_8: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["InvoiceRequest"];
-            };
-        };
-        responses: {
-            /** @description Created */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["InvoiceResponse"];
-                };
-            };
-        };
-    };
-    mail_1: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["InvoiceMailRequest"];
-            };
-        };
-        responses: {
-            /** @description Accepted */
-            202: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["JobResponse"];
-                };
-            };
-        };
-    };
-    deliveries_1: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["InvoiceDeliveryResponse"][];
-                };
-            };
-        };
-    };
-    recordDelivery_1: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["DeliveryRecordRequest"];
-            };
-        };
-        responses: {
-            /** @description Created */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["InvoiceDeliveryResponse"];
-                };
-            };
-        };
-    };
-    cancel_1: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["InvoiceCancelRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["InvoiceResponse"];
-                };
-            };
-        };
-    };
-    submitIssue: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["IssueRequest"];
-            };
-        };
-        responses: {
-            /** @description Created */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["ApprovalResponse"];
-                };
-            };
-        };
-    };
-    generate: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["GenerateRequest"];
-            };
-        };
-        responses: {
-            /** @description Created */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["InvoiceResponse"][];
-                };
-            };
-        };
-    };
-    list_9: {
-        parameters: {
-            query: {
-                ids: string[];
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["FileResponse"][];
-                };
-            };
-        };
-    };
-    upload: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: {
-            content: {
-                "multipart/form-data": {
-                    /** Format: binary */
-                    file: string;
-                };
-            };
-        };
-        responses: {
-            /** @description Created */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["FileResponse"];
-                };
-            };
-        };
-    };
-    list_10: {
-        parameters: {
-            query?: {
-                page?: number;
-                pageSize?: number;
-                keyword?: string;
-                type?: string;
-                deptId?: string;
-                positionId?: string;
-                status?: string;
-                partnerId?: string;
-                aiWhere?: string;
-                sort?: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["PageResultEmployeeResponse"];
-                };
-            };
-        };
-    };
-    create_9: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["EmployeeRequest"];
-            };
-        };
-        responses: {
-            /** @description Created */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["EmployeeResponse"];
-                };
-            };
-        };
-    };
-    createAccount: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["EmployeeAccountRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["EmployeeResponse"];
-                };
-            };
-        };
-    };
-    list_11: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["DeptResponse"][];
-                };
-            };
-        };
-    };
-    create_10: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["DeptRequest"];
-            };
-        };
-        responses: {
-            /** @description Created */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["DeptResponse"];
-                };
-            };
-        };
-    };
-    setPassword: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["PasswordSetRequest"];
-            };
-        };
-        responses: {
-            /** @description No Content */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    verify: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["PasswordTokenRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["PasswordLinkInfo"];
-                };
-            };
-        };
-    };
-    logout: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description No Content */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    login: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["LoginRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["LoginResponse"];
-                };
-            };
-        };
-    };
-    withdraw: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ApprovalActionRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["ApprovalDetail"];
-                };
-            };
-        };
-    };
-    returnToApplicant: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ApprovalActionRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["ApprovalDetail"];
-                };
-            };
-        };
-    };
-    reject: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ApprovalActionRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["ApprovalDetail"];
-                };
-            };
-        };
-    };
-    approve: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ApprovalActionRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["ApprovalDetail"];
-                };
-            };
-        };
-    };
-    search: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["FormFillRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["FormFillResponse"];
-                };
-            };
-        };
-    };
-    report: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                type: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: {
-            content: {
-                "application/json": {
-                    [key: string]: unknown;
-                };
-            };
-        };
-        responses: {
-            /** @description Accepted */
-            202: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["JobResponse"];
-                };
-            };
-        };
-    };
-    formFill: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: {
-            content: {
-                "multipart/form-data": {
-                    request: components["schemas"]["FormFillRequest"];
-                    /** Format: binary */
-                    file?: string;
-                };
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["FormFillResponse"];
-                };
-            };
-        };
-    };
-    chat: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ChatRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["ChatResponse"];
-                };
-            };
-        };
-    };
-    execute: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                action: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": {
-                    [key: string]: unknown;
-                };
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["ActionResult"];
-                };
-            };
-        };
-    };
-    options: {
-        parameters: {
-            query?: {
-                keyword?: string;
-                ids?: string[];
-                limit?: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["UserOption"][];
-                };
-            };
-        };
-    };
-    tree: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["PermissionGroupResponse"][];
-                };
-            };
-        };
-    };
-    list_12: {
-        parameters: {
-            query?: {
-                page?: number;
-                pageSize?: number;
-                keyword?: string;
-                action?: string;
-                targetType?: string;
-                targetId?: string;
-                userId?: string;
-                success?: boolean;
-                from?: string;
-                to?: string;
-                sort?: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["PageResultAuditLogResponse"];
-                };
-            };
-        };
-    };
-    changesOfLog: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["AuditChangeResponse"][];
-                };
-            };
-        };
-    };
-    history: {
-        parameters: {
-            query: {
-                entityType: string;
-                entityId: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["AuditChangeResponse"][];
-                };
-            };
-        };
-    };
-    money: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["MoneySettings"];
-                };
-            };
-        };
-    };
-    members: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["RuleMember"][];
-                };
-            };
-        };
-    };
-    summary: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["ReceivableSummary"];
-                };
-            };
-        };
-    };
-    pdf: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/pdf": string;
-                };
-            };
-        };
-    };
-    mailDraft: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["MailDraft"];
-                };
-            };
-        };
-    };
-    margin: {
-        parameters: {
-            query: {
-                salesOrderId: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["MarginResponse"];
-                };
-            };
-        };
-    };
-    openInvoices: {
-        parameters: {
-            query: {
-                partnerId: string;
-                paymentId?: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["OpenInvoiceResponse"][];
-                };
-            };
-        };
-    };
-    options_1: {
-        parameters: {
-            query?: {
-                keyword?: string;
-                type?: string;
-                ids?: string[];
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["PartnerOption"][];
-                };
-            };
-        };
-    };
-    list_13: {
-        parameters: {
-            query?: {
-                page?: number;
-                pageSize?: number;
-                unread?: boolean;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["PageResultNotificationResponse"];
-                };
-            };
-        };
-    };
-    unreadCount: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["UnreadCount"];
-                };
-            };
-        };
-    };
-    employee: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["MyEmployeeResponse"];
-                };
-            };
-        };
-    };
-    bankAccount: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["BankAccountResponse"];
-                };
-            };
-        };
-    };
-    list_14: {
-        parameters: {
-            query?: {
-                page?: number;
-                pageSize?: number;
-                status?: string;
-                type?: string;
-                all?: boolean;
-                sort?: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["PageResultJobResponse"];
-                };
-            };
-        };
-    };
-    get_11: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["JobResponse"];
-                };
-            };
-        };
-    };
-    recent: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["RecentJobs"];
-                };
-            };
-        };
-    };
-    pdf_1: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/pdf": string;
-                };
-            };
-        };
-    };
-    mailDraft_1: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["MailDraft"];
-                };
-            };
-        };
-    };
-    orderBilling: {
-        parameters: {
-            query: {
-                orderId: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["OrderBillingResponse"];
-                };
-            };
-        };
-    };
-    candidates: {
-        parameters: {
-            query: {
-                month: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["CandidateResponse"][];
-                };
-            };
-        };
-    };
-    get_12: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["FileResponse"];
-                };
-            };
-        };
-    };
-    delete_13: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description No Content */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    download: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": string;
-                };
-            };
-        };
-    };
-    options_2: {
-        parameters: {
-            query?: {
-                keyword?: string;
-                ids?: string[];
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["EmployeeOption"][];
-                };
-            };
-        };
-    };
-    banks: {
-        parameters: {
-            query?: {
-                keyword?: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["BankOption"][];
-                };
-            };
-        };
-    };
-    branches: {
-        parameters: {
-            query?: {
-                keyword?: string;
-            };
-            header?: never;
-            path: {
-                bankCode: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["BranchOption"][];
-                };
-            };
-        };
-    };
-    passwordPolicy: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["PasswordPolicyResponse"];
-                };
-            };
-        };
-    };
-    me: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["CurrentUser"];
-                };
-            };
-        };
-    };
-    all: {
-        parameters: {
-            query?: {
-                page?: number;
-                pageSize?: number;
-                type?: string;
-                status?: string;
-                keyword?: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["PageResultApprovalResponse"];
-                };
-            };
-        };
-    };
-    get_13: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["ApprovalDetail"];
-                };
-            };
-        };
-    };
-    types: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["ApprovalTypeResponse"][];
-                };
-            };
-        };
-    };
-    processed: {
-        parameters: {
-            query?: {
-                page?: number;
-                pageSize?: number;
-                type?: string;
-                status?: string;
-                keyword?: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["PageResultApprovalResponse"];
-                };
-            };
-        };
-    };
-    mine: {
-        parameters: {
-            query?: {
-                page?: number;
-                pageSize?: number;
-                type?: string;
-                status?: string;
-                keyword?: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["PageResultApprovalResponse"];
-                };
-            };
-        };
-    };
-    inbox: {
-        parameters: {
-            query?: {
-                page?: number;
-                pageSize?: number;
-                type?: string;
-                status?: string;
-                keyword?: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["PageResultApprovalResponse"];
-                };
-            };
-        };
-    };
-    inboxCount: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["InboxCount"];
-                };
-            };
-        };
-    };
-    settings: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["AiSettings"];
-                };
-            };
-        };
-    };
-    description: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                view: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["AiConditionDescription"];
-                };
-            };
-        };
-    };
+  get: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['UserResponse']
+        }
+      }
+    }
+  }
+  update: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['UserUpdateRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['UserResponse']
+        }
+      }
+    }
+  }
+  delete: {
+    parameters: {
+      query: {
+        version: number
+      }
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+    }
+  }
+  get_1: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['RoleResponse']
+        }
+      }
+    }
+  }
+  update_1: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['RoleUpdateRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['RoleResponse']
+        }
+      }
+    }
+  }
+  delete_1: {
+    parameters: {
+      query: {
+        version: number
+      }
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+    }
+  }
+  get_2: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['SupplierBillResponse']
+        }
+      }
+    }
+  }
+  update_2: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['SupplierBillRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['SupplierBillResponse']
+        }
+      }
+    }
+  }
+  delete_2: {
+    parameters: {
+      query: {
+        version: number
+      }
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+    }
+  }
+  update_3: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['RoleRuleRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['RoleRuleResponse']
+        }
+      }
+    }
+  }
+  delete_3: {
+    parameters: {
+      query: {
+        version: number
+      }
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+    }
+  }
+  get_3: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['PurchaseResponse']
+        }
+      }
+    }
+  }
+  update_4: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['PurchaseRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['PurchaseResponse']
+        }
+      }
+    }
+  }
+  delete_4: {
+    parameters: {
+      query: {
+        version: number
+      }
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+    }
+  }
+  resubmit: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        approvalId: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['PurchaseResubmitRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['ApprovalResponse']
+        }
+      }
+    }
+  }
+  update_5: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['PositionRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['PositionResponse']
+        }
+      }
+    }
+  }
+  delete_5: {
+    parameters: {
+      query: {
+        version: number
+      }
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+    }
+  }
+  get_4: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['PaymentResponse']
+        }
+      }
+    }
+  }
+  update_6: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['PaymentRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['PaymentResponse']
+        }
+      }
+    }
+  }
+  delete_6: {
+    parameters: {
+      query: {
+        version: number
+      }
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+    }
+  }
+  get_5: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['PartnerResponse']
+        }
+      }
+    }
+  }
+  update_7: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['PartnerRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['PartnerResponse']
+        }
+      }
+    }
+  }
+  delete_7: {
+    parameters: {
+      query: {
+        version: number
+      }
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+    }
+  }
+  updateContact: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+        contactId: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ContactRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['ContactResponse']
+        }
+      }
+    }
+  }
+  deleteContact: {
+    parameters: {
+      query: {
+        version: number
+      }
+      header?: never
+      path: {
+        id: string
+        contactId: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+    }
+  }
+  get_6: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['PartnerBankAccountResponse']
+        }
+      }
+    }
+  }
+  save: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['BankAccountRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['PartnerBankAccountResponse']
+        }
+      }
+    }
+  }
+  delete_8: {
+    parameters: {
+      query: {
+        version: number
+      }
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+    }
+  }
+  get_7: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['OrderResponse']
+        }
+      }
+    }
+  }
+  update_8: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['OrderRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['OrderResponse']
+        }
+      }
+    }
+  }
+  delete_9: {
+    parameters: {
+      query: {
+        version: number
+      }
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+    }
+  }
+  resubmitProfile: {
+    parameters: {
+      query: {
+        version: number
+      }
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ProfileChangeRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['ApprovalResponse']
+        }
+      }
+    }
+  }
+  updateContact_1: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['MyContactRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['MyEmployeeResponse']
+        }
+      }
+    }
+  }
+  resubmitBankAccount: {
+    parameters: {
+      query: {
+        version: number
+      }
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['BankAccountChangeRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['ApprovalResponse']
+        }
+      }
+    }
+  }
+  get_8: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['InvoiceResponse']
+        }
+      }
+    }
+  }
+  update_9: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['InvoiceRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['InvoiceResponse']
+        }
+      }
+    }
+  }
+  delete_10: {
+    parameters: {
+      query: {
+        version: number
+      }
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+    }
+  }
+  resubmitIssue: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        approvalId: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['IssueResubmitRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['ApprovalResponse']
+        }
+      }
+    }
+  }
+  get_9: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['EmployeeResponse']
+        }
+      }
+    }
+  }
+  update_10: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['EmployeeRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['EmployeeResponse']
+        }
+      }
+    }
+  }
+  delete_11: {
+    parameters: {
+      query: {
+        version: number
+      }
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+    }
+  }
+  get_10: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['BankAccountResponse']
+        }
+      }
+    }
+  }
+  save_1: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['BankAccountRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['BankAccountResponse']
+        }
+      }
+    }
+  }
+  delete_12: {
+    parameters: {
+      query: {
+        version: number
+      }
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+    }
+  }
+  update_11: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['DeptRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['DeptResponse']
+        }
+      }
+    }
+  }
+  delete_13: {
+    parameters: {
+      query: {
+        version: number
+      }
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+    }
+  }
+  get_11: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['CompanyResponse']
+        }
+      }
+    }
+  }
+  save_2: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['CompanyRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['CompanyResponse']
+        }
+      }
+    }
+  }
+  changePassword: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['PasswordChangeRequest']
+      }
+    }
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+    }
+  }
+  list: {
+    parameters: {
+      query?: {
+        page?: number
+        pageSize?: number
+        keyword?: string
+        status?: string
+        roleId?: string
+        sort?: string
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['PageResultUserResponse']
+        }
+      }
+    }
+  }
+  create: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['UserCreateRequest']
+      }
+    }
+    responses: {
+      /** @description Created */
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['UserResponse']
+        }
+      }
+    }
+  }
+  issue: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['PasswordLinkRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['PasswordLinkResponse']
+        }
+      }
+    }
+  }
+  list_1: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['RoleResponse'][]
+        }
+      }
+    }
+  }
+  create_1: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['RoleCreateRequest']
+      }
+    }
+    responses: {
+      /** @description Created */
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['RoleResponse']
+        }
+      }
+    }
+  }
+  list_2: {
+    parameters: {
+      query?: {
+        page?: number
+        pageSize?: number
+        keyword?: string
+        month?: string
+        partnerId?: string
+        purchaseOrderId?: string
+        deptId?: string
+        status?: string
+        sort?: string
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['PageResultSupplierBillResponse']
+        }
+      }
+    }
+  }
+  create_2: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['SupplierBillRequest']
+      }
+    }
+    responses: {
+      /** @description Created */
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['SupplierBillResponse']
+        }
+      }
+    }
+  }
+  reopen: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['SupplierBillReopenRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['SupplierBillResponse']
+        }
+      }
+    }
+  }
+  confirm: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['SupplierBillConfirmRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['SupplierBillResponse']
+        }
+      }
+    }
+  }
+  generate: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['SupplierBillGenerateRequest']
+      }
+    }
+    responses: {
+      /** @description Created */
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['SupplierBillResponse']
+        }
+      }
+    }
+  }
+  list_3: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['RoleRuleResponse'][]
+        }
+      }
+    }
+  }
+  create_3: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['RoleRuleRequest']
+      }
+    }
+    responses: {
+      /** @description Created */
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['RoleRuleResponse']
+        }
+      }
+    }
+  }
+  preview: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['RuleConditionsRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['RuleMember'][]
+        }
+      }
+    }
+  }
+  export: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Accepted */
+      202: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['JobResponse']
+        }
+      }
+    }
+  }
+  list_4: {
+    parameters: {
+      query?: {
+        page?: number
+        pageSize?: number
+        keyword?: string
+        partnerId?: string
+        salesOrderId?: string
+        status?: string
+        contractType?: string
+        deptId?: string
+        ownerId?: string
+        from?: string
+        to?: string
+        aiWhere?: string
+        sort?: string
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['PageResultPurchaseResponse']
+        }
+      }
+    }
+  }
+  create_4: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['PurchaseRequest']
+      }
+    }
+    responses: {
+      /** @description Created */
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['PurchaseResponse']
+        }
+      }
+    }
+  }
+  mail: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['InvoiceMailRequest']
+      }
+    }
+    responses: {
+      /** @description Accepted */
+      202: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['JobResponse']
+        }
+      }
+    }
+  }
+  deliveries: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['InvoiceDeliveryResponse'][]
+        }
+      }
+    }
+  }
+  recordDelivery: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['DeliveryRecordRequest']
+      }
+    }
+    responses: {
+      /** @description Created */
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['InvoiceDeliveryResponse']
+        }
+      }
+    }
+  }
+  submit: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['PurchaseSubmitRequest']
+      }
+    }
+    responses: {
+      /** @description Created */
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['ApprovalResponse']
+        }
+      }
+    }
+  }
+  list_5: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['PositionResponse'][]
+        }
+      }
+    }
+  }
+  create_5: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['PositionRequest']
+      }
+    }
+    responses: {
+      /** @description Created */
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['PositionResponse']
+        }
+      }
+    }
+  }
+  list_6: {
+    parameters: {
+      query?: {
+        page?: number
+        pageSize?: number
+        keyword?: string
+        partnerId?: string
+        from?: string
+        to?: string
+        unallocated?: boolean
+        aiWhere?: string
+        sort?: string
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['PageResultPaymentResponse']
+        }
+      }
+    }
+  }
+  create_6: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['PaymentRequest']
+      }
+    }
+    responses: {
+      /** @description Created */
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['PaymentResponse']
+        }
+      }
+    }
+  }
+  list_7: {
+    parameters: {
+      query?: {
+        page?: number
+        pageSize?: number
+        keyword?: string
+        type?: string
+        status?: string
+        ownerId?: string
+        aiWhere?: string
+        sort?: string
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['PageResultPartnerResponse']
+        }
+      }
+    }
+  }
+  create_7: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['PartnerRequest']
+      }
+    }
+    responses: {
+      /** @description Created */
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['PartnerResponse']
+        }
+      }
+    }
+  }
+  contacts: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['ContactResponse'][]
+        }
+      }
+    }
+  }
+  createContact: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ContactRequest']
+      }
+    }
+    responses: {
+      /** @description Created */
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['ContactResponse']
+        }
+      }
+    }
+  }
+  list_8: {
+    parameters: {
+      query?: {
+        page?: number
+        pageSize?: number
+        keyword?: string
+        partnerId?: string
+        status?: string
+        contractType?: string
+        deptId?: string
+        ownerId?: string
+        from?: string
+        to?: string
+        aiWhere?: string
+        sort?: string
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['PageResultOrderResponse']
+        }
+      }
+    }
+  }
+  create_8: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['OrderRequest']
+      }
+    }
+    responses: {
+      /** @description Created */
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['OrderResponse']
+        }
+      }
+    }
+  }
+  read: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+    }
+  }
+  readAll: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+    }
+  }
+  requestProfile: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ProfileChangeRequest']
+      }
+    }
+    responses: {
+      /** @description Created */
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['ApprovalResponse']
+        }
+      }
+    }
+  }
+  requestBankAccount: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['BankAccountChangeRequest']
+      }
+    }
+    responses: {
+      /** @description Created */
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['ApprovalResponse']
+        }
+      }
+    }
+  }
+  cancel: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['JobResponse']
+        }
+      }
+    }
+  }
+  list_9: {
+    parameters: {
+      query?: {
+        page?: number
+        pageSize?: number
+        keyword?: string
+        month?: string
+        partnerId?: string
+        orderId?: string
+        status?: string
+        payment?: string
+        aiWhere?: string
+        sort?: string
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['PageResultInvoiceResponse']
+        }
+      }
+    }
+  }
+  create_9: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['InvoiceRequest']
+      }
+    }
+    responses: {
+      /** @description Created */
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['InvoiceResponse']
+        }
+      }
+    }
+  }
+  mail_1: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['InvoiceMailRequest']
+      }
+    }
+    responses: {
+      /** @description Accepted */
+      202: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['JobResponse']
+        }
+      }
+    }
+  }
+  deliveries_1: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['InvoiceDeliveryResponse'][]
+        }
+      }
+    }
+  }
+  recordDelivery_1: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['DeliveryRecordRequest']
+      }
+    }
+    responses: {
+      /** @description Created */
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['InvoiceDeliveryResponse']
+        }
+      }
+    }
+  }
+  cancel_1: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['InvoiceCancelRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['InvoiceResponse']
+        }
+      }
+    }
+  }
+  submitIssue: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['IssueRequest']
+      }
+    }
+    responses: {
+      /** @description Created */
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['ApprovalResponse']
+        }
+      }
+    }
+  }
+  generate_1: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['GenerateRequest']
+      }
+    }
+    responses: {
+      /** @description Created */
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['InvoiceResponse'][]
+        }
+      }
+    }
+  }
+  list_10: {
+    parameters: {
+      query: {
+        ids: string[]
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['FileResponse'][]
+        }
+      }
+    }
+  }
+  upload: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: {
+      content: {
+        'multipart/form-data': {
+          /** Format: binary */
+          file: string
+        }
+      }
+    }
+    responses: {
+      /** @description Created */
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['FileResponse']
+        }
+      }
+    }
+  }
+  list_11: {
+    parameters: {
+      query?: {
+        page?: number
+        pageSize?: number
+        keyword?: string
+        type?: string
+        deptId?: string
+        positionId?: string
+        status?: string
+        partnerId?: string
+        aiWhere?: string
+        sort?: string
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['PageResultEmployeeResponse']
+        }
+      }
+    }
+  }
+  create_10: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['EmployeeRequest']
+      }
+    }
+    responses: {
+      /** @description Created */
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['EmployeeResponse']
+        }
+      }
+    }
+  }
+  createAccount: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['EmployeeAccountRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['EmployeeResponse']
+        }
+      }
+    }
+  }
+  list_12: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['DeptResponse'][]
+        }
+      }
+    }
+  }
+  create_11: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['DeptRequest']
+      }
+    }
+    responses: {
+      /** @description Created */
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['DeptResponse']
+        }
+      }
+    }
+  }
+  setPassword: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['PasswordSetRequest']
+      }
+    }
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+    }
+  }
+  verify: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['PasswordTokenRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['PasswordLinkInfo']
+        }
+      }
+    }
+  }
+  logout: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+    }
+  }
+  login: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['LoginRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['LoginResponse']
+        }
+      }
+    }
+  }
+  withdraw: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ApprovalActionRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['ApprovalDetail']
+        }
+      }
+    }
+  }
+  returnToApplicant: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ApprovalActionRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['ApprovalDetail']
+        }
+      }
+    }
+  }
+  reject: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ApprovalActionRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['ApprovalDetail']
+        }
+      }
+    }
+  }
+  approve: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ApprovalActionRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['ApprovalDetail']
+        }
+      }
+    }
+  }
+  search: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['FormFillRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['FormFillResponse']
+        }
+      }
+    }
+  }
+  report: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        type: string
+      }
+      cookie?: never
+    }
+    requestBody?: {
+      content: {
+        'application/json': {
+          [key: string]: unknown
+        }
+      }
+    }
+    responses: {
+      /** @description Accepted */
+      202: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['JobResponse']
+        }
+      }
+    }
+  }
+  formFill: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: {
+      content: {
+        'multipart/form-data': {
+          request: components['schemas']['FormFillRequest']
+          /** Format: binary */
+          file?: string
+        }
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['FormFillResponse']
+        }
+      }
+    }
+  }
+  chat: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ChatRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['ChatResponse']
+        }
+      }
+    }
+  }
+  execute: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        action: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': {
+          [key: string]: unknown
+        }
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['ActionResult']
+        }
+      }
+    }
+  }
+  options: {
+    parameters: {
+      query?: {
+        keyword?: string
+        ids?: string[]
+        limit?: number
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['UserOption'][]
+        }
+      }
+    }
+  }
+  tree: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['PermissionGroupResponse'][]
+        }
+      }
+    }
+  }
+  list_13: {
+    parameters: {
+      query?: {
+        page?: number
+        pageSize?: number
+        keyword?: string
+        action?: string
+        targetType?: string
+        targetId?: string
+        userId?: string
+        success?: boolean
+        from?: string
+        to?: string
+        sort?: string
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['PageResultAuditLogResponse']
+        }
+      }
+    }
+  }
+  changesOfLog: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['AuditChangeResponse'][]
+        }
+      }
+    }
+  }
+  history: {
+    parameters: {
+      query: {
+        entityType: string
+        entityId: string
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['AuditChangeResponse'][]
+        }
+      }
+    }
+  }
+  candidates: {
+    parameters: {
+      query: {
+        month: string
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['SupplierBillCandidate'][]
+        }
+      }
+    }
+  }
+  money: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['MoneySettings']
+        }
+      }
+    }
+  }
+  members: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['RuleMember'][]
+        }
+      }
+    }
+  }
+  summary: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['ReceivableSummary']
+        }
+      }
+    }
+  }
+  pdf: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/pdf': string
+        }
+      }
+    }
+  }
+  mailDraft: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['MailDraft']
+        }
+      }
+    }
+  }
+  margin: {
+    parameters: {
+      query: {
+        salesOrderId: string
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['MarginResponse']
+        }
+      }
+    }
+  }
+  openInvoices: {
+    parameters: {
+      query: {
+        partnerId: string
+        paymentId?: string
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['OpenInvoiceResponse'][]
+        }
+      }
+    }
+  }
+  options_1: {
+    parameters: {
+      query?: {
+        keyword?: string
+        type?: string
+        ids?: string[]
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['PartnerOption'][]
+        }
+      }
+    }
+  }
+  list_14: {
+    parameters: {
+      query?: {
+        page?: number
+        pageSize?: number
+        unread?: boolean
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['PageResultNotificationResponse']
+        }
+      }
+    }
+  }
+  unreadCount: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['UnreadCount']
+        }
+      }
+    }
+  }
+  employee: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['MyEmployeeResponse']
+        }
+      }
+    }
+  }
+  bankAccount: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['BankAccountResponse']
+        }
+      }
+    }
+  }
+  list_15: {
+    parameters: {
+      query?: {
+        page?: number
+        pageSize?: number
+        status?: string
+        type?: string
+        all?: boolean
+        sort?: string
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['PageResultJobResponse']
+        }
+      }
+    }
+  }
+  get_12: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['JobResponse']
+        }
+      }
+    }
+  }
+  recent: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['RecentJobs']
+        }
+      }
+    }
+  }
+  pdf_1: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/pdf': string
+        }
+      }
+    }
+  }
+  mailDraft_1: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['MailDraft']
+        }
+      }
+    }
+  }
+  orderBilling: {
+    parameters: {
+      query: {
+        orderId: string
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['OrderBillingResponse']
+        }
+      }
+    }
+  }
+  candidates_1: {
+    parameters: {
+      query: {
+        month: string
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['CandidateResponse'][]
+        }
+      }
+    }
+  }
+  get_13: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['FileResponse']
+        }
+      }
+    }
+  }
+  delete_14: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+    }
+  }
+  download: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': string
+        }
+      }
+    }
+  }
+  options_2: {
+    parameters: {
+      query?: {
+        keyword?: string
+        ids?: string[]
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['EmployeeOption'][]
+        }
+      }
+    }
+  }
+  banks: {
+    parameters: {
+      query?: {
+        keyword?: string
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['BankOption'][]
+        }
+      }
+    }
+  }
+  branches: {
+    parameters: {
+      query?: {
+        keyword?: string
+      }
+      header?: never
+      path: {
+        bankCode: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['BranchOption'][]
+        }
+      }
+    }
+  }
+  passwordPolicy: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['PasswordPolicyResponse']
+        }
+      }
+    }
+  }
+  me: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['CurrentUser']
+        }
+      }
+    }
+  }
+  all: {
+    parameters: {
+      query?: {
+        page?: number
+        pageSize?: number
+        type?: string
+        status?: string
+        keyword?: string
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['PageResultApprovalResponse']
+        }
+      }
+    }
+  }
+  get_14: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['ApprovalDetail']
+        }
+      }
+    }
+  }
+  types: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['ApprovalTypeResponse'][]
+        }
+      }
+    }
+  }
+  processed: {
+    parameters: {
+      query?: {
+        page?: number
+        pageSize?: number
+        type?: string
+        status?: string
+        keyword?: string
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['PageResultApprovalResponse']
+        }
+      }
+    }
+  }
+  mine: {
+    parameters: {
+      query?: {
+        page?: number
+        pageSize?: number
+        type?: string
+        status?: string
+        keyword?: string
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['PageResultApprovalResponse']
+        }
+      }
+    }
+  }
+  inbox: {
+    parameters: {
+      query?: {
+        page?: number
+        pageSize?: number
+        type?: string
+        status?: string
+        keyword?: string
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['PageResultApprovalResponse']
+        }
+      }
+    }
+  }
+  inboxCount: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['InboxCount']
+        }
+      }
+    }
+  }
+  settings: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['AiSettings']
+        }
+      }
+    }
+  }
+  description: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        view: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['AiConditionDescription']
+        }
+      }
+    }
+  }
 }

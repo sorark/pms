@@ -89,6 +89,15 @@ public abstract class ApiTestSupport {
         // 受注に対応する発注（発注がある受注は削除できない）
         var purchases =
                 "select id from purchase_order where sales_order_id in (select id from sales_order where partner_id = :id)";
+        // 発注の仕入
+        var bills = "select id from supplier_bill where purchase_order_id in (" + purchases + ")";
+        for (var table : List.of("supplier_bill_line", "supplier_bill_file"))
+            jdbc.sql("delete from " + table + " where bill_id in (" + bills + ")")
+                    .param("id", id)
+                    .update();
+        jdbc.sql("delete from supplier_bill where id in (" + bills + ")")
+                .param("id", id)
+                .update();
         jdbc.sql("delete from purchase_order_line where order_id in (" + purchases + ")")
                 .param("id", id)
                 .update();
