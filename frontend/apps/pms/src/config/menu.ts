@@ -9,6 +9,7 @@ import {
   ReceiptTextIcon,
   CircleUserRoundIcon,
   FileSignatureIcon,
+  PackageCheckIcon,
   IdCardIcon,
   SettingsIcon,
   StampIcon,
@@ -45,6 +46,12 @@ export const menu: MenuItem<MenuKey>[] = [
     children: [
       { title: 'menu.partners', to: '/partners', icon: HandshakeIcon, permission: 'partner:view' },
       { title: 'menu.orders', to: '/orders', icon: FileSignatureIcon, permission: 'order:view' },
+      {
+        title: 'menu.purchaseOrders',
+        to: '/purchase-orders',
+        icon: PackageCheckIcon,
+        permission: 'purchase:view',
+      },
       {
         title: 'menu.invoices',
         to: '/invoices',

@@ -29,6 +29,7 @@ import type { Partner, PartnerContact } from '@/types/partner'
 import { applyPayments, seedCompany, seedInvoices, seedPayments } from '@/mocks/invoice-data'
 import { ISSUE_TYPE, issueError, issued, type IssuePayload } from '@/mocks/invoice-issue'
 import { seedOrders } from '@/mocks/order-data'
+import { seedPurchases } from '@/mocks/purchase-data'
 
 const view = { 'zh-CN': '查看', ja: '閲覧', en: 'View' }
 const hrStep = { 'zh-CN': '人事负责人', ja: '人事担当', en: 'HR' }
@@ -108,6 +109,15 @@ export const system = createSystemMocks({
       ],
     },
     {
+      code: 'purchase',
+      label: { 'zh-CN': '发注管理', ja: '発注管理', en: 'Purchase orders' },
+      permissions: [
+        { code: 'purchase:view', label: view },
+        { code: 'purchase:edit', label: edit },
+        { code: 'purchase:approve', label: { 'zh-CN': '承认', ja: '承認', en: 'Approve' } },
+      ],
+    },
+    {
       code: 'invoice',
       label: { 'zh-CN': '请求管理', ja: '請求管理', en: 'Invoices' },
       permissions: [
@@ -156,7 +166,7 @@ export const system = createSystemMocks({
       code: 'dept_head',
       name: '部門長',
       description: '部長以上（権限ルールで付与）',
-      permissions: ['employee:view'],
+      permissions: ['employee:view', 'purchase:view', 'purchase:approve'],
     },
     {
       code: 'hr',
@@ -184,6 +194,7 @@ export const system = createSystemMocks({
         'invoice:issue',
         'payment:edit',
         'company:edit',
+        'purchase:view',
       ],
     },
     {
@@ -211,8 +222,15 @@ export const system = createSystemMocks({
     {
       code: 'order_editor',
       name: '受注管理',
-      description: '受注の登録・編集（権限ルールで付与）',
-      permissions: ['order:view', 'order:edit', 'invoice:view', 'invoice:edit'],
+      description: '受注・発注の登録・編集、請求書の作成（下書き）・確定申請（権限ルールで付与）',
+      permissions: [
+        'order:view',
+        'order:edit',
+        'invoice:view',
+        'invoice:edit',
+        'purchase:view',
+        'purchase:edit',
+      ],
     },
     {
       code: 'executive',
@@ -742,6 +760,7 @@ function seed() {
   )
   const { partners, contacts, partnerBankAccounts } = seedPartners(employees)
   const orders = seedOrders(depts, employees, partners)
+  const purchases = seedPurchases(depts, employees, partners, orders)
   const employeeName = (id: string) => employees.find((e) => e.id === id)?.name ?? null
   const seededInvoices = seedInvoices({ partners, contacts, orders }, employeeName)
   const payments = seedPayments(seededInvoices)
@@ -756,6 +775,7 @@ function seed() {
     contacts,
     partnerBankAccounts,
     orders,
+    purchases,
     invoices,
     payments,
     company: seedCompany(),
@@ -999,6 +1019,8 @@ export const db = {
   nextPartnerCode: 6,
   /** 受注番号の採番（今年の連番、後台は sales_order_number） */
   nextOrderNo: 7,
+  /** 発注番号の採番（今年の連番、後台は purchase_order_number） */
+  nextPurchaseNo: 4,
   /** 請求番号の採番（今年の連番、後台は invoice_number） */
   nextInvoiceNo: 2,
   reset() {
@@ -1006,6 +1028,7 @@ export const db = {
       nextId: 1,
       nextPartnerCode: 6,
       nextOrderNo: 7,
+      nextPurchaseNo: 4,
       nextInvoiceNo: 2,
     })
     system.reset()

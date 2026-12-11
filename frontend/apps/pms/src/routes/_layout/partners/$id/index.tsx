@@ -19,6 +19,7 @@ import { Card, CardContent, CardHeader } from '@sorark/raku/ui/card'
 import { Skeleton } from '@sorark/raku/ui/skeleton'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@sorark/raku/ui/tabs'
 import { PartnerOrders } from '@/components/order/partner-orders'
+import { PartnerPurchases } from '@/components/purchase/partner-purchases'
 import { ContactsCard } from '@/components/partner/contacts-card'
 import { PartnerBankAccount } from '@/components/partner/partner-bank-account'
 import { PartnerEmployees } from '@/components/partner/partner-employees'
@@ -62,6 +63,12 @@ function PartnerDetailPage() {
       {p.customer && (
         <Access permission="order:view">
           <PartnerOrders partner={p} />
+        </Access>
+      )}
+      {/* 仕入先への発注 */}
+      {p.supplier && (
+        <Access permission="purchase:view">
+          <PartnerPurchases partner={p} />
         </Access>
       )}
       {/* 振込口座：支払先の口座のため partner:bank の人だけ */}

@@ -690,6 +690,67 @@ test('受注：事業部長が明細付きで登録（番号は自動採番、�
   await expect(page.getByRole('link', { name: '编辑' })).toHaveCount(0)
 })
 
+test('発注：事業部長が受注詳細から発注を作成（明細は受注明細と対応、粗利を表示）、一般社員には表示されない', async ({
+  page,
+}) => {
+  await login(page, 'bucho', 'viewer123')
+  await nav(page).getByRole('button', { name: '业务管理' }).click()
+  await nav(page).getByRole('link', { name: '发注' }).click()
+  await expect(page.getByRole('heading', { name: '发注管理' })).toBeVisible()
+  await expect(page.getByText('共 3 条')).toBeVisible()
+
+  // 受注詳細の「発注・粗利」：受注 18,000,000 − 発注 7,200,000
+  await nav(page).getByRole('link', { name: '受注' }).click()
+  await expect(page.getByRole('heading', { name: '受注管理' })).toBeVisible()
+  await page.getByRole('link').filter({ hasText: '基幹システム保守・開発支援' }).first().click()
+  const card = page.getByTestId('order-purchases')
+  await expect(card.getByTestId('gross-profit')).toContainText('10,800,000')
+  await expect(card.getByTestId('gross-profit')).toContainText('60.0%')
+
+  // 「新建发注」：受注の内容と明細を引き継ぐ（単価は空欄）
+  await card.getByRole('link', { name: '新建发注' }).click()
+  await expect(page).toHaveURL(/\/purchase-orders\/new\?salesOrderId=/)
+  const basic = page.getByRole('region', { name: '基本信息' })
+  await expect(basic.getByLabel('件名')).toHaveValue('基幹システム保守・開発支援')
+  await basic.getByRole('combobox', { name: '发注先' }).click()
+  await page.getByPlaceholder('输入关键字搜索').fill('テック')
+  await page.getByRole('option', { name: 'T002 株式会社テックパートナーズ' }).click()
+  const cell = (label: string, row: number) => page.getByLabel(`${label}（第 ${row} 行）`)
+  await expect(cell('品目', 1)).toHaveValue('SE（開発支援）')
+  await expect(cell('单价', 1)).toHaveValue('')
+  // PG はすでに発注済み：行を削除
+  await page.getByRole('button', { name: '删除第 2 行' }).click()
+  await cell('单价', 1).fill('650000')
+  const detail1 = page.getByRole('group', { name: '第 1 行的详细' })
+  await detail1.getByLabel('超过单价').fill('4000')
+  await detail1.getByLabel('控除单价').fill('4600')
+  await page.getByRole('button', { name: '保存' }).click()
+
+  // 詳細：番号は自動採番、明細の粗利 = 800,000 − 650,000（18.8%）
+  await expect(page.getByText('创建成功')).toBeVisible()
+  await expect(page.getByText(/H\d{4}-0004 · T002 株式会社テックパートナーズ/)).toBeVisible()
+  const lines = page.getByTestId('purchase-lines')
+  await expect(lines).toContainText('7,800,000')
+  await expect(lines.getByTestId('line-margin')).toContainText('150,000')
+  await expect(lines.getByTestId('line-margin')).toContainText('18.8%')
+
+  // 受注に戻ると粗利が更新されている：18,000,000 − (7,200,000 + 7,800,000)
+  await page
+    .getByRole('link', { name: /基幹システム保守・開発支援$/ })
+    .first()
+    .click()
+  await expect(page.getByTestId('gross-profit')).toContainText('3,000,000')
+  await expect(page.getByTestId('gross-profit')).toContainText('16.7%')
+
+  // 一般社員：発注のメニュー・受注詳細のカードは表示されない
+  await page.getByRole('button', { name: '用户菜单' }).click()
+  await page.getByRole('menuitem', { name: '退出登录' }).click()
+  await login(page, 'member', 'viewer123')
+  await nav(page).getByRole('button', { name: '业务管理' }).click()
+  await expect(nav(page).getByRole('link', { name: '受注' })).toBeVisible()
+  await expect(nav(page).getByRole('link', { name: '发注' })).toHaveCount(0)
+})
+
 test('請求：事業部長が受注から下書きを作成 → 実績時間を入力 → 確定を申請 → 経理担当が承認（採番）、受注詳細にも表示、PDF を開ける', async ({
   page,
 }) => {

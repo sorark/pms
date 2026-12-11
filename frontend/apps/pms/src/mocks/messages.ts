@@ -125,6 +125,46 @@ export const MESSAGES = {
     ja: 'この受注明細は {0} 分を請求済みです',
     en: 'This order line item has already been invoiced for {0}',
   },
+  purchaseNotFound: {
+    'zh-CN': '发注不存在',
+    ja: '発注が存在しません',
+    en: 'Purchase order not found',
+  },
+  purchaseDateRequired: {
+    'zh-CN': '状态为「已发注」「完了」时请输入发注日',
+    ja: '状態が「発注済み」「完了」のときは発注日を入力してください',
+    en: 'Enter the order date when the status is Ordered or Completed',
+  },
+  salesLineNotFound: {
+    'zh-CN': '请从受注的明细中选择',
+    ja: '受注の明細から選択してください',
+    en: 'Select a line of the sales order',
+  },
+  salesLineWithoutOrder: {
+    'zh-CN': '选择受注明细时请指定受注',
+    ja: '受注明細を選ぶときは受注を指定してください',
+    en: 'Select the sales order before selecting its lines',
+  },
+  orderHasPurchases: {
+    'zh-CN': '存在发注，不能删除',
+    ja: '発注があるため削除できません',
+    en: 'This order has purchase orders and cannot be deleted',
+  },
+  partnerHasPurchases: {
+    'zh-CN': '该取引先已有发注，不能删除。请改为「取引停止」',
+    ja: '発注があるため削除できません。状態を「取引停止」にしてください',
+    en: 'This business partner has purchase orders and cannot be deleted. Set the status to suspended instead',
+  },
+  partnerSupplierHasPurchases: {
+    'zh-CN': '该取引先已有发注，不能取消「协力会社」',
+    ja: '発注があるため協力会社の区分を外せません',
+    en: 'This business partner has purchase orders, so the supplier type cannot be removed',
+  },
+  deptHasPurchases: {
+    'zh-CN': '该部门是发注的担当部门',
+    ja: 'この部署は発注の担当部署になっています',
+    en: 'This department is responsible for purchase orders',
+  },
   orderHasInvoices: {
     'zh-CN': '该受注已有请求书，不能删除',
     ja: '請求書があるため削除できません',
