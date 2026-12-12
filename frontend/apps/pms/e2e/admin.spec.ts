@@ -1169,6 +1169,36 @@ test('作業時間：BP が平日を一括入力して提出 → 部長が承認
   await expect(page.getByRole('button', { name: '录入・修改' })).toBeVisible()
 })
 
+test('作業実績：受注詳細に月・要員別の作業時間、請求書の明細に承認済み時間（稼働時間と違えば注意）', async ({
+  page,
+}) => {
+  await login(page, 'bucho', 'viewer123')
+  await nav(page).getByRole('button', { name: '受注管理' }).click()
+  await nav(page).getByRole('link', { name: '受注' }).click()
+  await page.getByRole('link').filter({ hasText: '基幹システム保守・開発支援' }).first().click()
+
+  // 田中 168h は承認済み・上下割の精算幅内、山本 80h は未承認・下限未満
+  const actuals = page.getByTestId('order-work-actuals')
+  const tanaka = actuals.getByRole('row').filter({ hasText: 'E0005' })
+  await expect(tanaka).toContainText('168 小时')
+  await expect(tanaka).toContainText('精算幅内（140～180h）')
+  await expect(tanaka).toContainText('已承认')
+  const yamamoto = actuals.getByRole('row').filter({ hasText: 'B0001' })
+  await expect(yamamoto).toContainText('不足下限 140h')
+  await expect(yamamoto).toContainText('未承认')
+
+  // 11 月の請求書（下書き）：稼働時間が未入力なので注意を表示
+  await page
+    .getByTestId('order-invoices')
+    .getByRole('row')
+    .filter({ hasText: '2026-11' })
+    .getByRole('link')
+    .click()
+  await expect(page.getByTestId('approved-hours').first()).toHaveText(
+    '作业实绩 168h（已承认）（与输入值不同）',
+  )
+})
+
 test('AI 助手：全员可用，询问画面并点击回答中的链接打开该画面', async ({ page }) => {
   // 一般社員（受注・取引先のみ参照）也能使用；能查到什么由后台的业务权限决定
   await login(page, 'member', 'viewer123')

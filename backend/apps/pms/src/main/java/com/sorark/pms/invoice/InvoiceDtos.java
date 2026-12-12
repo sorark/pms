@@ -57,7 +57,9 @@ public final class InvoiceDtos {
             @Schema(nullable = true) BigDecimal deductionRate,
             /** 精算額（超過は正、控除は負） */
             @Schema(nullable = true) BigDecimal settlementAmount,
-            @Schema(nullable = true) String note) {}
+            @Schema(nullable = true) String note,
+            /** 対象月の承認済み作業時間（受注明細の作業表。承認済みの作業がなければ null）。稼働時間・時間数と違えば画面で注意 */
+            @Schema(nullable = true) BigDecimal approvedHours) {}
 
     /** 請求書に消込した入金（入金日順）。入金済み額 = 消込額 + 手数料 */
     public record InvoicePaymentResponse(UUID paymentId, LocalDate paymentDate, BigDecimal amount, BigDecimal fee) {}

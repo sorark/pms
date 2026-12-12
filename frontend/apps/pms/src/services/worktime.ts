@@ -2,6 +2,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import { http, isOptimisticLockError, type PageResult } from '@sorark/raku/core'
 import { useInvalidateApprovals, type ApprovalRequest } from '@sorark/raku/system'
 import type {
+  OrderWorkActual,
   WorkMonth,
   WorkMonthFormValues,
   WorkMonthQuery,
@@ -31,6 +32,9 @@ export const worktimeApi = {
   /** 承認済みを差し戻す（承認者、理由は本人に通知） */
   reopen: (id: string, data: WorkReopenValues) =>
     http.post<WorkMonth>(`/work-months/${id}/reopen`, data),
+  /** 受注の作業実績（order:view と worktime:view / worktime:approve） */
+  orderActuals: (orderId: string) =>
+    http.get<OrderWorkActual[]>('/work-months/order-actuals', { orderId }),
 }
 
 const KEY = ['work-months'] as const
@@ -49,6 +53,12 @@ export const useWorkMonth = (month: string, employeeId?: string) =>
     queryFn: () =>
       employeeId ? worktimeApi.ofEmployee(employeeId, month) : worktimeApi.mine(month),
     retry: false,
+  })
+
+export const useOrderWorkActuals = (orderId: string) =>
+  useQuery({
+    queryKey: [...KEY, 'order-actuals', orderId],
+    queryFn: () => worktimeApi.orderActuals(orderId),
   })
 
 export const useWorkMonthDetail = (id: string) =>

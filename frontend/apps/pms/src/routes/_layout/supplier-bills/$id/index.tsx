@@ -24,6 +24,7 @@ import { Skeleton } from '@sorark/raku/ui/skeleton'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@sorark/raku/ui/tabs'
 import { FileList } from '@/components/file-list'
 import { useInvoiceLabels } from '@/components/invoice/use-invoice-labels'
+import { ApprovedHours } from '@/components/worktime/order-work-actuals'
 import { useOrderLabels } from '@/components/order/use-order-labels'
 import { ReopenSupplierBill } from '@/components/supplier-bill/reopen-supplier-bill'
 import { SupplierBillNotFound } from '@/components/supplier-bill/supplier-bill-not-found'
@@ -279,6 +280,15 @@ function Lines({ bill: b }: { bill: SupplierBill }) {
       accessorKey: 'quantity',
       header: lf.quantity,
       meta: { title: lf.quantity, align: 'right' },
+      // 時間単位の明細：数量と承認済み作業時間を比べる
+      cell: ({ row }) => (
+        <span className="whitespace-nowrap">
+          {row.original.quantity}
+          {row.original.unit === 'hour' && (
+            <ApprovedHours approved={row.original.approvedHours} entered={row.original.quantity} />
+          )}
+        </span>
+      ),
     },
     {
       accessorKey: 'amount',
@@ -300,6 +310,7 @@ function Lines({ bill: b }: { bill: SupplierBill }) {
             {amount != null && Number(amount) !== 0 && (
               <span className="block text-xs">{signed(amount)}</span>
             )}
+            <ApprovedHours approved={row.original.approvedHours} entered={row.original.workHours} />
           </span>
         )
       },

@@ -1,3 +1,4 @@
+import type { ApprovedHoursOf } from '@/mocks/worktime-data'
 import { seeded } from '@sorark/raku/mocks'
 import type { Company } from '@/types/company'
 import type {
@@ -230,6 +231,8 @@ export function generateRequest(
   order: Order,
   month: string,
   employeeName: (id: string) => string | null,
+  /** 承認済みの作業時間（時間の明細の数量・上下割の稼働時間に入れる） */
+  approved: ApprovedHoursOf = () => null,
 ): InvoiceFormValues | null {
   const invoiced = invoicedLineIds(ctx, month)
   const lines = billableLines(order, month).filter((l) => !invoiced.has(l.id))
@@ -244,17 +247,20 @@ export function generateRequest(
     invoiceDate: monthEnd(month),
     dueDate: null,
     currency: order.currency,
-    lines: lines.map((l) => ({
-      id: null,
-      orderLineId: l.id,
-      item: l.item,
-      unit: l.unit,
-      unitPrice: l.unitPrice,
-      quantity: l.unit === 'month' ? '1' : '0',
-      taxCategory: 'standard',
-      workHours: null,
-      note: l.employeeId ? employeeName(l.employeeId) : null,
-    })),
+    lines: lines.map((l) => {
+      const hours = approved(l.id)
+      return {
+        id: null,
+        orderLineId: l.id,
+        item: l.item,
+        unit: l.unit,
+        unitPrice: l.unitPrice,
+        quantity: l.unit === 'month' ? '1' : l.unit === 'hour' ? (hours ?? '0') : '0',
+        taxCategory: 'standard',
+        workHours: l.settlement === 'range' ? hours : null,
+        note: l.employeeId ? employeeName(l.employeeId) : null,
+      }
+    }),
     note: null,
     version: null,
   }

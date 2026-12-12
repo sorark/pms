@@ -38,6 +38,28 @@ export const hoursOf = (minutes: number) => (minutes / 60).toFixed(2)
 export const totalOf = (entries: StoredWorkEntry[]) =>
   hoursOf(entries.reduce((s, e) => s + Math.round(Number(e.hours) * 60), 0))
 
+/** 承認済みの作業時間を引く関数（受注明細、要員を指定するとその人の分）。承認済みの作業がなければ null */
+export type ApprovedHoursOf = (
+  orderLineId?: string | null,
+  employeeId?: string | null,
+) => string | null
+
+/**
+ * 対象月の承認済み作業時間（与后台 WorkActuals.hours 一致）。値は後台の応答と同じく末尾の 0 を除いた形（168.00 → 168）
+ */
+export const approvedHoursIn =
+  (months: MockWorkMonth[], month: string): ApprovedHoursOf =>
+  (orderLineId, employeeId) => {
+    if (!orderLineId) return null
+    const entries = months
+      .filter(
+        (m) => m.approved && m.month === month && (!employeeId || m.employeeId === employeeId),
+      )
+      .flatMap((m) => m.entries.filter((e) => e.orderLineId === orderLineId))
+    if (!entries.length) return null
+    return String(Number(totalOf(entries)))
+  }
+
 /** 月末日 yyyy-MM-dd */
 export const monthEnd = (month: string) => {
   const [y, m] = month.split('-').map(Number)

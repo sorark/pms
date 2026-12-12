@@ -1268,6 +1268,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/work-months/order-actuals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["orderActuals"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/work-months/mine": {
         parameters: {
             query?: never;
@@ -2425,6 +2441,11 @@ export interface components {
              */
             settlementAmount?: string | null;
             note?: string | null;
+            /**
+             * Format: decimal
+             * @example 12345.67
+             */
+            approvedHours?: string | null;
         };
         SupplierBillResponse: {
             /** Format: uuid */
@@ -3394,6 +3415,11 @@ export interface components {
              */
             settlementAmount?: string | null;
             note?: string | null;
+            /**
+             * Format: decimal
+             * @example 12345.67
+             */
+            approvedHours?: string | null;
         };
         InvoicePaymentResponse: {
             /** Format: uuid */
@@ -4043,6 +4069,21 @@ export interface components {
             days: number;
             /** @enum {string} */
             status: "open" | "pending" | "returned" | "approved";
+        };
+        OrderActualRow: {
+            month: string;
+            /** Format: uuid */
+            orderLineId: string;
+            /** Format: uuid */
+            employeeId: string;
+            employeeCode: string;
+            employeeName: string;
+            approved: boolean;
+            /**
+             * Format: decimal
+             * @example 12345.67
+             */
+            hours: string;
         };
         PageResultUserResponse: {
             list: components["schemas"]["UserResponse"][];
@@ -7684,6 +7725,28 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["WorkMonthResponse"];
+                };
+            };
+        };
+    };
+    orderActuals: {
+        parameters: {
+            query: {
+                orderId: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["OrderActualRow"][];
                 };
             };
         };

@@ -27,6 +27,7 @@ import { InvoiceStatusTag } from '@/components/invoice/invoice-status'
 import { InvoicePdfButton } from '@/components/invoice/invoice-pdf-button'
 import { PaymentState } from '@/components/invoice/payment-state'
 import { useInvoiceLabels } from '@/components/invoice/use-invoice-labels'
+import { ApprovedHours } from '@/components/worktime/order-work-actuals'
 import { useOrderLabels } from '@/components/order/use-order-labels'
 import { invoiceHooks, useInvoiceActions } from '@/services/invoices'
 import type { Invoice, InvoiceLine, InvoiceStatus, TaxCategory } from '@/types/invoice'
@@ -275,6 +276,15 @@ function Lines({ invoice: i }: { invoice: Invoice }) {
       accessorKey: 'quantity',
       header: lf.quantity,
       meta: { title: lf.quantity, align: 'right' },
+      // 時間単位の明細：数量と承認済み作業時間を比べる
+      cell: ({ row }) => (
+        <span className="whitespace-nowrap">
+          {row.original.quantity}
+          {row.original.unit === 'hour' && (
+            <ApprovedHours approved={row.original.approvedHours} entered={row.original.quantity} />
+          )}
+        </span>
+      ),
     },
     {
       accessorKey: 'amount',
@@ -298,6 +308,7 @@ function Lines({ invoice: i }: { invoice: Invoice }) {
                   {signedAmount(row.original.settlementAmount, i.currency)}
                 </span>
               )}
+            <ApprovedHours approved={row.original.approvedHours} entered={row.original.workHours} />
           </span>
         )
       },

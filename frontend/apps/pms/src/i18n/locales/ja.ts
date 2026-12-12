@@ -740,6 +740,18 @@ const ja = {
     timeOrder: '終了時刻は開始時刻より後にしてください',
     breakTooLong: '休憩が作業時間より長くなっています',
     entriesMax: '{{count}} 行まで入力できます',
+    actuals: {
+      title: '作業実績',
+      description:
+        '明細の要員ごと・月ごとの作業時間です。承認済みの時間だけが請求書・仕入の稼働時間に入ります',
+      empty: '作業時間はまだありません',
+      notApproved: '未承認',
+      over: '上限 {{upper}}h 超過',
+      under: '下限 {{lower}}h 未満',
+      within: '精算幅内（{{lower}}～{{upper}}h）',
+      approvedHours: '作業実績 {{hours}}h（承認済み）',
+      differs: '入力値と異なります',
+    },
     approval: {
       changed:
         '申請後に作業時間が変更されています。承認できないため、差し戻して再提出してもらってください',

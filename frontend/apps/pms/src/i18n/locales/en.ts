@@ -772,6 +772,18 @@ const en = {
     timeOrder: 'The end time must be later than the start time',
     breakTooLong: 'The break is longer than the working time',
     entriesMax: 'Up to {{count}} rows',
+    actuals: {
+      title: 'Work actuals',
+      description:
+        'Work hours by month for each line member. Only approved hours are filled into invoice and supplier bill working hours',
+      empty: 'No work hours yet',
+      notApproved: 'Not approved',
+      over: 'Over the {{upper}}h upper limit',
+      under: 'Under the {{lower}}h lower limit',
+      within: 'Within range ({{lower}}–{{upper}}h)',
+      approvedHours: 'Work actuals {{hours}}h (approved)',
+      differs: 'differs from the entered value',
+    },
     approval: {
       changed:
         'The work hours were changed after the request. Approval will fail, so return it for resubmission',
