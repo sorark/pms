@@ -133,6 +133,20 @@ public final class WorkTimeDtos {
             @NotBlank(message = "{validation.required}") @Size(max = 500, message = "{validation.size}")
             String reason) {}
 
+    /**
+     * 未提出者への通知。対象月（yyyy-MM）の未提出・差し戻しの社員に送る。employeeIds を指定するとその社員だけ（一覧で選択した行）、
+     * deptId は下位部署を含む
+     */
+    public record WorkRemindRequest(
+            @NotBlank(message = "{validation.required}") String month,
+            @Schema(nullable = true) UUID deptId,
+
+            @Schema(nullable = true) @Size(max = 500, message = "{validation.size}")
+            List<UUID> employeeIds) {}
+
+    /** 通知した人数 */
+    public record WorkRemindResponse(int count) {}
+
     /** 承認申請の内容：作業表と申請時の版本号 */
     public record WorkMonthPayload(UUID workMonthId, long version) {}
 }

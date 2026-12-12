@@ -72,6 +72,10 @@ raku:
       schedules:
         - type: invoice.dunning
           cron: "0 0 9 * * *" # 每天 9:00 督促（支付期限已过、未结清的请求书，每张通知 1 次）
+        - type: worktime.reminder
+          cron: "0 0 9 L * *" # 月末 9:00 提醒当月作业时间未提交的人
+        - type: worktime.reminder
+          cron: "0 0 9 3 * *" # 3 日 9:00 再提醒上个月还没提交的人
   security:
     # 生产环境务必通过环境变量 APP_JWT_SECRET 覆盖（至少 32 字节）
     jwt-secret: ${APP_JWT_SECRET:dev-only-secret-change-me-please-32bytes!!}

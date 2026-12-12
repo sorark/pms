@@ -20,6 +20,8 @@ export type WorkAssignment = Schemas['WorkAssignment']
 export type WorkMonthRow = Schemas['WorkMonthRow']
 /** 受注の作業実績（月 × 明細 × 要員、承認済みかどうか） */
 export type OrderWorkActual = Schemas['OrderActualRow']
+/** 未提出者への通知（employeeIds は一覧で選択した社員） */
+export type WorkRemindRequest = Schemas['WorkRemindRequest']
 /** 承認申請の内容（后台 WorkMonthPayload） */
 export interface WorkMonthPayload {
   workMonthId: string

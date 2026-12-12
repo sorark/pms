@@ -5,6 +5,8 @@ import com.sorark.pms.worktime.WorkTimeDtos.WorkMonthQuery;
 import com.sorark.pms.worktime.WorkTimeDtos.WorkMonthRequest;
 import com.sorark.pms.worktime.WorkTimeDtos.WorkMonthResponse;
 import com.sorark.pms.worktime.WorkTimeDtos.WorkMonthRow;
+import com.sorark.pms.worktime.WorkTimeDtos.WorkRemindRequest;
+import com.sorark.pms.worktime.WorkTimeDtos.WorkRemindResponse;
 import com.sorark.pms.worktime.WorkTimeDtos.WorkReopenRequest;
 import com.sorark.pms.worktime.WorkTimeDtos.WorkResubmitRequest;
 import com.sorark.pms.worktime.WorkTimeDtos.WorkSubmitRequest;
@@ -120,6 +122,14 @@ public class WorkTimeController {
     @AuditLog(value = "approval.resubmit", target = "approval")
     public ApprovalResponse resubmit(@PathVariable UUID approvalId, @Valid @RequestBody WorkResubmitRequest request) {
         return service.resubmit(approvalId, request.version());
+    }
+
+    /** 対象月の未提出者（差し戻しを含む）に提出を促す通知・メールを送る */
+    @PostMapping("/remind")
+    @PreAuthorize("hasAuthority('worktime:view') or hasAuthority('worktime:approve')")
+    @AuditLog(value = "worktime.remind", target = "workMonth")
+    public WorkRemindResponse remind(@Valid @RequestBody WorkRemindRequest request) {
+        return new WorkRemindResponse(service.remind(request));
     }
 
     /** 承認済みの作業表を差し戻す（理由を本人に通知） */

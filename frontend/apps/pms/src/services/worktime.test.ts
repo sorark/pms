@@ -256,4 +256,24 @@ describe('作業時間', () => {
     loginAs('member')
     expect((await fails(worktimeApi.report(saved.id!))).status).toBe(403)
   })
+
+  it('未提出者への通知：未提出・差し戻しだけ、操作者本人を除く、権限が必要', async () => {
+    loginAs('member')
+    expect((await fails(worktimeApi.remind({ month: '2026-11' }))).status).toBe(403)
+
+    // 11 月：田中（承認済み）と操作者（経理）以外のアカウントのある社員
+    loginAs('keiri')
+    const { count } = await worktimeApi.remind({ month: '2026-11' })
+    expect(count).toBeGreaterThan(0)
+    expect((await worktimeApi.remind({ month: '2026-11', employeeIds: [BP] })).count).toBe(1)
+    expect((await worktimeApi.remind({ month: '2026-11', employeeIds: ['e-E0005'] })).count).toBe(0)
+    expect((await fails(worktimeApi.remind({ month: '' }))).status).toBe(400)
+
+    loginAs('bp')
+    const { list: notices } = await notificationsApi.list({})
+    expect(notices[0]).toMatchObject({
+      type: 'worktime.unsubmitted',
+      link: '/worktime?month=2026-11',
+    })
+  })
 })

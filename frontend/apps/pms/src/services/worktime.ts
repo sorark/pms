@@ -8,6 +8,7 @@ import type {
   WorkMonthFormValues,
   WorkMonthQuery,
   WorkMonthRow,
+  WorkRemindRequest,
   WorkReopenValues,
 } from '@/types/worktime'
 
@@ -33,6 +34,8 @@ export const worktimeApi = {
   /** 承認済みを差し戻す（承認者、理由は本人に通知） */
   reopen: (id: string, data: WorkReopenValues) =>
     http.post<WorkMonth>(`/work-months/${id}/reopen`, data),
+  /** 未提出者（差し戻しを含む）に通知・メール。通知した人数を返す */
+  remind: (data: WorkRemindRequest) => http.post<{ count: number }>('/work-months/remind', data),
   /** 作業報告書 PDF：受注明細を指定すると顧客宛て（その明細の作業だけ）、省略すると社内用 */
   report: (id: string, orderLineId?: string) =>
     http.blob(`/work-months/${id}/report`, {
@@ -75,6 +78,10 @@ export const useWorkMonthDetail = (id: string) =>
   useQuery({ queryKey: [...KEY, 'detail', id], queryFn: () => worktimeApi.detail(id) })
 
 /** 保存・提出・再提出・差し戻し。成功後は作業表と一覧、承認関連を読み直す */
+/** 未提出者への通知（一覧から） */
+export const useRemindUnsubmitted = () =>
+  useMutation({ mutationFn: (data: WorkRemindRequest) => worktimeApi.remind(data) })
+
 export function useWorkMonthActions() {
   const qc = useQueryClient()
   const invalidateApprovals = useInvalidateApprovals()

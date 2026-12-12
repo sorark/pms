@@ -62,6 +62,9 @@ public class WorkTimeService {
     /** 承認者が差し戻したとき本人への通知 */
     static final String REOPENED = "worktime.reopened";
 
+    /** 作業表を提出していない本人への通知（定時・一覧から） */
+    static final String UNSUBMITTED = "worktime.unsubmitted";
+
     private static final int QUARTER = 15;
     private static final BigDecimal MINUTES_PER_HOUR = BigDecimal.valueOf(60);
 
@@ -287,6 +290,69 @@ public class WorkTimeService {
                     List.of(employee.getUserId()),
                     Notification.of(REOPENED, ym, request.reason().strip()).link("/worktime?month=" + ym));
         return response(employee, ym);
+    }
+
+    // ---------------------------------------------------------------- 未提出の通知
+
+    /**
+     * 対象月の作業表を提出していない社員（未提出・差し戻し、作業表がない社員を含む）に系统内通知とメールを送り、通知した人数を返す。
+     * 対象はその月に在籍し、ログインアカウントのある社員。deptId（下位部署を含む）・employeeIds で絞り込める。
+     * 操作者本人と無効なユーザーには送られない（NotificationService の規則）。定時任务と一覧の「未提出者に通知」から呼ぶ。
+     */
+    @Transactional
+    public int remind(WorkTimeDtos.WorkRemindRequest request) {
+        return remindUnsubmitted(month(request.month()), request.deptId(), request.employeeIds());
+    }
+
+    @Transactional
+    public int remindUnsubmitted(YearMonth ym, UUID deptId, Collection<UUID> employeeIds) {
+        var sql = new StringBuilder("""
+                select e.user_id, wm.id as month_id, wm.status
+                from employee e
+                         left join work_month wm on wm.employee_id = e.id and wm.month = :month and wm.deleted_at is null
+                where e.deleted_at is null
+                  and e.user_id is not null
+                  and e.hire_date <= :monthEnd
+                  and (e.retire_date is null or e.retire_date >= :month)
+                """);
+        var params = new HashMap<String, Object>();
+        params.put("month", ym.atDay(1));
+        params.put("monthEnd", ym.atEndOfMonth());
+        if (deptId != null) {
+            sql.append(" and e.dept_id in (:depts)");
+            params.put("depts", deptService.selfAndDescendants(deptId));
+        }
+        if (employeeIds != null && !employeeIds.isEmpty()) {
+            sql.append(" and e.id in (:ids)");
+            params.put("ids", employeeIds);
+        }
+        record Raw(UUID userId, UUID monthId, String status) {}
+        var raws = jdbc.sql(sql.toString())
+                .params(params)
+                .query((rs, i) -> new Raw(
+                        rs.getObject("user_id", UUID.class),
+                        rs.getObject("month_id", UUID.class),
+                        rs.getString("status")))
+                .list();
+        var active = activeApprovals(raws.stream()
+                .map(Raw::monthId)
+                .filter(java.util.Objects::nonNull)
+                .toList());
+        var operator = currentUserIdOrNull();
+        var recipients = raws.stream()
+                .filter(r -> {
+                    var s = state(r.status(), r.monthId() == null ? null : active.get(r.monthId()));
+                    return s == WorkMonthState.OPEN || s == WorkMonthState.RETURNED;
+                })
+                .map(Raw::userId)
+                .filter(id -> !id.equals(operator))
+                .distinct()
+                .toList();
+        if (recipients.isEmpty()) return 0;
+        notifications.notify(
+                recipients,
+                Notification.of(UNSUBMITTED, ym).link("/worktime?month=" + ym).withMail());
+        return recipients.size();
     }
 
     // ---------------------------------------------------------------- 承認（WorkMonthApproval から）

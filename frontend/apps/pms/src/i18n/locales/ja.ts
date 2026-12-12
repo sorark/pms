@@ -715,6 +715,15 @@ const ja = {
     summary: '合計 {{hours}} 時間・{{days}} 日',
     summaryUtilization: '稼働率 {{rate}}%（受注作業 {{hours}} 時間）',
     utilizationHint: '稼働率 = 受注作業の時間 ÷ 合計時間',
+    remind: {
+      button: '未提出者に通知',
+      selected: '選択した未提出者に通知（{{count}}）',
+      title: '{{month}} の作業時間の未提出者に通知しますか？',
+      description:
+        'まだ提出していない（差し戻しを含む）社員にシステム内通知とメールを送ります。提出済み・承認済みの人とご自身には送りません',
+      done: '{{count}} 名に通知しました',
+      none: '通知する未提出者はいません',
+    },
     report: {
       button: '作業報告書',
       customer: '{{order}} {{item}}（顧客提出用）',

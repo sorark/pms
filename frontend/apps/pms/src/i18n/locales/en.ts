@@ -745,6 +745,15 @@ const en = {
     summary: 'Total {{hours}} h, {{days}} days',
     summaryUtilization: 'Utilization {{rate}}% (order work {{hours}} h)',
     utilizationHint: 'Utilization = order work hours ÷ total hours',
+    remind: {
+      button: 'Remind unsubmitted',
+      selected: 'Remind selected ({{count}})',
+      title: 'Remind everyone who has not submitted work hours for {{month}}?',
+      description:
+        'Sends an in-app notification and an email to employees who have not submitted (including returned sheets). People who have submitted or been approved, and you, are skipped',
+      done: 'Reminded {{count}} people',
+      none: 'No one needs a reminder',
+    },
     report: {
       button: 'Work report',
       customer: '{{order}} {{item}} (for the customer)',

@@ -402,6 +402,44 @@ export const worktimeHandlers = [
       payload: { workMonthId: m.id, version: m.version },
     })
   }),
+  // 未提出者（差し戻しを含む）に通知。在籍・アカウントあり、操作者本人を除く
+  http.post(`${API}/work-months/remind`, async ({ request }) => {
+    const denied = system.authorize(request)
+    if (denied) return denied
+    if (!can(request, 'worktime:view') && !can(request, 'worktime:approve'))
+      return forbidden(request)
+    await delay(200)
+    const body = (await request.json()) as {
+      month?: string
+      deptId?: string | null
+      employeeIds?: string[] | null
+    }
+    const month = body.month ?? ''
+    if (!month) return mockError(request, MESSAGES.required, 400, 'month')
+    if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) return mockError(request, MESSAGES.badRequest, 400)
+    const depts = body.deptId ? selfAndDescendants(body.deptId) : null
+    const ids = body.employeeIds?.length ? new Set(body.employeeIds) : null
+    const me = system.currentUser(request)?.id
+    const userIds = db.employees
+      .filter((e) => e.hireDate <= monthEnd(month))
+      .filter((e) => !e.retireDate || e.retireDate >= `${month}-01`)
+      .filter((e) => !depts || (!!e.deptId && depts.has(e.deptId)))
+      .filter((e) => !ids || ids.has(e.id))
+      .filter((e) => ['open', 'returned'].includes(stateOf(findMonth(e.id, month))))
+      .map((e) => e.userId)
+      .filter((id): id is string => !!id && id !== me)
+    if (userIds.length > 0)
+      system.notify(request, userIds, {
+        type: 'worktime.unsubmitted',
+        title: {
+          'zh-CN': `${month} 的作业时间还没有提交，请录入并提交`,
+          ja: `${month} の作業時間がまだ提出されていません。入力して提出してください`,
+          en: `Your work hours for ${month} have not been submitted yet. Please enter and submit them`,
+        },
+        link: `/worktime?month=${month}`,
+      })
+    return HttpResponse.json({ count: userIds.length })
+  }),
   // 承認済みを差し戻す（承認者）。本人に理由を通知する
   http.post(`${API}/work-months/:id/reopen`, async ({ params, request }) => {
     const denied = system.authorize(request, 'worktime:approve')
