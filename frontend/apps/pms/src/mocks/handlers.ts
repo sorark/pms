@@ -26,6 +26,7 @@ import { invoiceHandlers } from '@/mocks/invoice-handlers'
 import { paymentHandlers } from '@/mocks/payment-handlers'
 import { profitHandlers } from '@/mocks/profit-handlers'
 import { receivableHandlers } from '@/mocks/receivable-handlers'
+import { worktimeHandlers } from '@/mocks/worktime-handlers'
 
 const API = '*/api'
 
@@ -331,6 +332,7 @@ export const handlers = [
   ...profitHandlers,
   ...invoiceHandlers,
   ...paymentHandlers,
+  ...worktimeHandlers,
 
   // ---------- 社員 ----------
   http.get(`${API}/employees`, async ({ request }) => {

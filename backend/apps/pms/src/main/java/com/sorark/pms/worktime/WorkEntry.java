@@ -1,0 +1,26 @@
+package com.sorark.pms.worktime;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Embeddable;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.LocalTime;
+import java.util.UUID;
+
+/** 作業時間の明細（集合表 work_entry の一行）。hours は Service で計算した値（終了 − 開始 − 休憩）。 */
+@Embeddable
+public record WorkEntry(
+        @Column(name = "work_date", nullable = false) LocalDate date,
+
+        @Enumerated(EnumType.STRING) @Column(nullable = false, length = 20)
+        WorkCategory category,
+        /** 受注明細（sales_order_line.line_id）。区分が ORDER のときだけ */
+        UUID orderLineId,
+
+        @Column(nullable = false) LocalTime startTime,
+        @Column(nullable = false) LocalTime endTime,
+        @Column(nullable = false) int breakMinutes,
+        @Column(nullable = false, precision = 5, scale = 2) BigDecimal hours,
+        @Column(length = 200) String note) {}

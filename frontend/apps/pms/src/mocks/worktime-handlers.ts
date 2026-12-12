@@ -1,0 +1,392 @@
+import { delay, http, HttpResponse } from 'msw'
+import { checkVersion, mockError } from '@sorark/raku/mocks'
+import { db, system, today } from '@/mocks/db'
+import { MESSAGES } from '@/mocks/messages'
+import {
+  assignmentsOf,
+  hoursOf,
+  monthEnd,
+  toMinutes,
+  totalOf,
+  type MockWorkMonth,
+  type StoredWorkEntry,
+} from '@/mocks/worktime-data'
+import type { Employee } from '@/types/employee'
+import {
+  WORK_MONTH_STATES,
+  WORKTIME_APPROVAL_TYPE,
+  type WorkMonth,
+  type WorkMonthFormValues,
+  type WorkMonthPayload,
+  type WorkMonthRow,
+  type WorkMonthState,
+} from '@/types/worktime'
+
+const API = '*/api'
+
+const can = (request: Request, permission: string) => system.authorize(request, permission) === null
+const isSelf = (request: Request, e: Employee) =>
+  !!e.userId && e.userId === system.currentUser(request)?.id
+const canView = (request: Request, e: Employee) =>
+  isSelf(request, e) || can(request, 'worktime:view') || can(request, 'worktime:approve')
+const canEdit = (request: Request, e: Employee) =>
+  isSelf(request, e) || can(request, 'worktime:edit')
+const forbidden = (request: Request) => mockError(request, 'forbidden', 403)
+
+const subject = (id: string) => `worktime:${id}`
+const findMonth = (employeeId: string, month: string) =>
+  db.workMonths.find((m) => m.employeeId === employeeId && m.month === month)
+
+/** yyyy-MM（省略時は今月）。形式が違うときは null */
+const monthParam = (request: Request) => {
+  const value = new URL(request.url).searchParams.get('month')?.trim()
+  if (!value) return today().slice(0, 7)
+  return /^\d{4}-(0[1-9]|1[0-2])$/.test(value) ? value : null
+}
+
+/** 状態：承認済み / 承認中 / 差し戻し / 未提出（与后台 WorkTimeService.state 一致） */
+function stateOf(m: MockWorkMonth | undefined): WorkMonthState {
+  if (m?.approved) return 'approved'
+  const a = m && system.activeApproval(WORKTIME_APPROVAL_TYPE, subject(m.id))
+  if (!a) return 'open'
+  return a.status === 'returned' ? 'returned' : 'pending'
+}
+
+function present(request: Request, e: Employee, month: string): WorkMonth {
+  const m = findMonth(e.id, month)
+  const state = stateOf(m)
+  const approval = m && system.activeApproval(WORKTIME_APPROVAL_TYPE, subject(m.id))
+  const lines = db.orders.flatMap((o) => o.lines.map((l) => ({ l, o })))
+  const entries = m?.entries ?? []
+  return {
+    id: m?.id ?? null,
+    version: m?.version ?? 0,
+    employeeId: e.id,
+    employeeCode: e.code,
+    employeeName: e.name,
+    month,
+    status: state,
+    approval: approval ? { id: approval.id, status: state, version: approval.version } : null,
+    totalHours: m?.totalHours ?? '0.00',
+    days: new Set(entries.map((x) => x.date)).size,
+    entries: entries.map((x) => {
+      const found = lines.find(({ l }) => l.id === x.orderLineId)
+      return { ...x, orderNumber: found?.o.number ?? null, item: found?.l.item ?? null }
+    }),
+    assignments: assignmentsOf(db.orders, db.partners, e.id, month),
+    editable: canEdit(request, e) && (state === 'open' || state === 'returned'),
+    reopenable: state === 'approved' && can(request, 'worktime:approve'),
+    approvedAt: m?.approvedAt ?? null,
+    approvedByName: m?.approvedByName ?? null,
+    updatedAt: m?.updatedAt ?? null,
+    updatedByName: m?.updatedByName ?? null,
+  }
+}
+
+/** 明細の検査（与后台 WorkTimeService.entries 一致）。エラーは該当行の項目に表示 */
+function entriesOf(
+  request: Request,
+  employeeId: string,
+  month: string,
+  body: WorkMonthFormValues,
+): StoredWorkEntry[] | Response {
+  const assignments = assignmentsOf(db.orders, db.partners, employeeId, month)
+  const field = (i: number, name: string) => `entries[${i}].${name}`
+  const quarter = (t: string) => toMinutes(t) % 15 === 0
+  const result: { i: number; e: StoredWorkEntry }[] = []
+  for (const [i, r] of body.entries.entries()) {
+    if (r.date.slice(0, 7) !== month)
+      return mockError(request, MESSAGES.worktimeDateOutOfMonth, 400, field(i, 'date'))
+    if (!quarter(r.startTime))
+      return mockError(request, MESSAGES.worktimeQuarter, 400, field(i, 'startTime'))
+    if (!quarter(r.endTime))
+      return mockError(request, MESSAGES.worktimeQuarter, 400, field(i, 'endTime'))
+    if (r.breakMinutes % 15 !== 0)
+      return mockError(request, MESSAGES.worktimeQuarter, 400, field(i, 'breakMinutes'))
+    if (r.endTime <= r.startTime)
+      return mockError(request, MESSAGES.worktimeTimeOrder, 400, field(i, 'endTime'))
+    const minutes = toMinutes(r.endTime) - toMinutes(r.startTime) - r.breakMinutes
+    if (minutes <= 0)
+      return mockError(request, MESSAGES.worktimeBreak, 400, field(i, 'breakMinutes'))
+    let lineId: string | null = null
+    if (r.category === 'order') {
+      if (!r.orderLineId) return mockError(request, MESSAGES.required, 400, field(i, 'orderLineId'))
+      const a = assignments.find((x) => x.orderLineId === r.orderLineId)
+      if (!a || r.date < a.startDate || r.date > a.endDate)
+        return mockError(request, MESSAGES.worktimeOrderLine, 400, field(i, 'orderLineId'))
+      lineId = r.orderLineId
+    }
+    result.push({
+      i,
+      e: {
+        date: r.date,
+        category: r.category,
+        orderLineId: lineId,
+        startTime: r.startTime.slice(0, 5),
+        endTime: r.endTime.slice(0, 5),
+        breakMinutes: r.breakMinutes,
+        hours: hoursOf(minutes),
+        note: r.note?.trim() || null,
+      },
+    })
+  }
+  result.sort(
+    (a, b) => a.e.date.localeCompare(b.e.date) || a.e.startTime.localeCompare(b.e.startTime),
+  )
+  for (let k = 1; k < result.length; k++) {
+    const prev = result[k - 1].e
+    const cur = result[k]
+    if (prev.date === cur.e.date && cur.e.startTime < prev.endTime)
+      return mockError(request, MESSAGES.worktimeOverlap, 400, field(cur.i, 'startTime'))
+  }
+  return result.map((x) => x.e)
+}
+
+function newMonth(employeeId: string, month: string): MockWorkMonth {
+  const m: MockWorkMonth = {
+    id: `wm-new-${db.nextId++}`,
+    employeeId,
+    month,
+    approved: false,
+    entries: [],
+    totalHours: '0.00',
+    version: 0,
+    approvedAt: null,
+    approvedByName: null,
+    updatedAt: null,
+    updatedByName: null,
+  }
+  db.workMonths.push(m)
+  return m
+}
+
+/** 申請一覧の概要：社員コード 氏名 対象月 合計時間（后台 WorkTimeService.summary） */
+function summary(m: MockWorkMonth) {
+  const e = db.employees.find((x) => x.id === m.employeeId)
+  return `${e?.code ?? ''} ${e?.name ?? ''} ${m.month} ${Number(m.totalHours)}h`
+}
+
+/** 申請・再申請の検査：申請時の版本号で、承認済みでないこと */
+function submittable(request: Request, m: MockWorkMonth, version: number | null | undefined) {
+  const conflict = checkVersion(request, m, { version: version ?? 0 })
+  if (conflict) return conflict
+  if (m.approved) return mockError(request, MESSAGES.worktimeApproved, 409)
+  return null
+}
+
+/** 承認されたとき（db.ts の approvalTypes から）：申請後に作業表が変更されていたら承認しない */
+export function approveWorkMonth(p: WorkMonthPayload, request: Request) {
+  const m = db.workMonths.find((x) => x.id === p.workMonthId)
+  if (!m || m.version !== p.version || m.approved)
+    return mockError(request, MESSAGES.approvalTargetChanged, 409)
+  Object.assign(m, {
+    approved: true,
+    approvedAt: new Date().toISOString(),
+    approvedByName: system.currentUser(request)?.name ?? null,
+    version: m.version + 1,
+  })
+}
+
+const employeeOf = (id: unknown) => db.employees.find((e) => e.id === id)
+
+export const worktimeHandlers = [
+  http.get(`${API}/work-months`, ({ request }) => {
+    const denied = system.authorize(request)
+    if (denied) return denied
+    if (!can(request, 'worktime:view') && !can(request, 'worktime:approve'))
+      return forbidden(request)
+    const params = new URL(request.url).searchParams
+    const month = monthParam(request)
+    if (!month) return mockError(request, MESSAGES.badRequest, 400, 'month')
+    const status = params.get('status') || null
+    if (status && !(WORK_MONTH_STATES as readonly string[]).includes(status))
+      return mockError(request, MESSAGES.badRequest, 400)
+    const deptId = params.get('deptId')
+    const depts = deptId ? selfAndDescendants(deptId) : null
+    const kw = params.get('keyword')?.trim().toLowerCase()
+    const page = Math.max(Number(params.get('page')) || 1, 1)
+    const pageSize = Math.min(Math.max(Number(params.get('pageSize')) || 10, 1), 100)
+    const rows: WorkMonthRow[] = db.employees
+      .filter((e) => e.hireDate <= monthEnd(month))
+      .filter((e) => !e.retireDate || e.retireDate >= `${month}-01`)
+      .filter((e) => !depts || (!!e.deptId && depts.has(e.deptId)))
+      .filter((e) => !kw || [e.code, e.name, e.nameKana].some((v) => v.toLowerCase().includes(kw)))
+      .sort((a, b) => a.code.localeCompare(b.code))
+      .map((e) => {
+        const m = findMonth(e.id, month)
+        return {
+          employeeId: e.id,
+          employeeCode: e.code,
+          employeeName: e.name,
+          employeeType: e.type,
+          deptName: db.depts.find((d) => d.id === e.deptId)?.name ?? null,
+          monthId: m?.id ?? null,
+          totalHours: m?.totalHours ?? '0.00',
+          days: new Set(m?.entries.map((x) => x.date)).size,
+          status: stateOf(m),
+        }
+      })
+      .filter((r) => !status || r.status === status)
+    const from = (page - 1) * pageSize
+    return HttpResponse.json({
+      list: rows.slice(from, from + pageSize),
+      total: rows.length,
+      page,
+      pageSize,
+    })
+  }),
+  http.get(`${API}/work-months/mine`, ({ request }) => {
+    const denied = system.authorize(request)
+    if (denied) return denied
+    const me = system.currentUser(request)
+    const employee = db.employees.find((e) => e.userId === me?.id)
+    if (!employee) return mockError(request, MESSAGES.myEmployeeNotFound, 404)
+    const month = monthParam(request)
+    if (!month) return mockError(request, MESSAGES.badRequest, 400, 'month')
+    return HttpResponse.json(present(request, employee, month))
+  }),
+  http.get(`${API}/work-months/employees/:employeeId`, ({ params, request }) => {
+    const denied = system.authorize(request)
+    if (denied) return denied
+    const employee = employeeOf(params.employeeId)
+    if (!employee) return mockError(request, MESSAGES.employeeNotFound, 404)
+    if (!canView(request, employee)) return forbidden(request)
+    const month = monthParam(request)
+    if (!month) return mockError(request, MESSAGES.badRequest, 400, 'month')
+    return HttpResponse.json(present(request, employee, month))
+  }),
+  http.get(`${API}/work-months/:id`, ({ params, request }) => {
+    const denied = system.authorize(request)
+    if (denied) return denied
+    const m = db.workMonths.find((x) => x.id === params.id)
+    if (!m) return mockError(request, MESSAGES.worktimeNotFound, 404)
+    const employee = employeeOf(m.employeeId)!
+    if (!canView(request, employee)) return forbidden(request)
+    return HttpResponse.json(present(request, employee, m.month))
+  }),
+  // 保存（明細を丸ごと入れ替え）：本人または代理入力、未提出か差し戻しのときだけ
+  http.put(`${API}/work-months/employees/:employeeId`, async ({ params, request }) => {
+    const denied = system.authorize(request)
+    if (denied) return denied
+    await delay(200)
+    const employee = employeeOf(params.employeeId)
+    if (!employee) return mockError(request, MESSAGES.employeeNotFound, 404)
+    if (!canEdit(request, employee)) return forbidden(request)
+    const month = monthParam(request)
+    if (!month) return mockError(request, MESSAGES.badRequest, 400, 'month')
+    const body = (await request.json()) as WorkMonthFormValues
+    const existing = findMonth(employee.id, month)
+    if (existing) {
+      // 承認中・承認済みは版本号より先に知らせる
+      const state = stateOf(existing)
+      if (state === 'approved') return mockError(request, MESSAGES.worktimeApproved, 409)
+      if (state === 'pending') return mockError(request, MESSAGES.worktimePending, 409)
+      const conflict = checkVersion(request, existing, body)
+      if (conflict) return conflict
+    } else {
+      const conflict = checkVersion(request, { version: 0 }, body)
+      if (conflict) return conflict
+    }
+    const entries = entriesOf(request, employee.id, month, body)
+    if (entries instanceof Response) return entries
+    const m = existing ?? newMonth(employee.id, month)
+    Object.assign(m, {
+      entries,
+      totalHours: totalOf(entries),
+      version: existing ? m.version + 1 : 0,
+      ...system.touched(request),
+    })
+    return HttpResponse.json(present(request, employee, month))
+  }),
+  // 提出（承認申請）。作業表がまだないときは明細なしで作る
+  http.post(`${API}/work-months/employees/:employeeId/approval`, async ({ params, request }) => {
+    const denied = system.authorize(request)
+    if (denied) return denied
+    await delay(200)
+    const employee = employeeOf(params.employeeId)
+    if (!employee) return mockError(request, MESSAGES.employeeNotFound, 404)
+    if (!canEdit(request, employee)) return forbidden(request)
+    const month = monthParam(request)
+    if (!month) return mockError(request, MESSAGES.badRequest, 400, 'month')
+    const { version } = (await request.json()) as { version: number | null }
+    let m = findMonth(employee.id, month)
+    if (!m) {
+      const conflict = checkVersion(request, { version: 0 }, { version })
+      if (conflict) return conflict
+      m = newMonth(employee.id, month)
+    }
+    const error = submittable(request, m, version)
+    if (error) return error
+    const payload: WorkMonthPayload = { workMonthId: m.id, version: m.version }
+    return system.submitApproval(request, WORKTIME_APPROVAL_TYPE, {
+      summary: summary(m),
+      payload: { ...payload },
+      subjectKey: subject(m.id),
+    })
+  }),
+  // 差し戻し後の再申請：修正後の最新の作業表で申請し直す（申請した人だけ）
+  http.put(`${API}/work-months/approvals/:approvalId`, async ({ params, request }) => {
+    const denied = system.authorize(request)
+    if (denied) return denied
+    await delay(200)
+    const { version } = (await request.json()) as { version: number }
+    const current = system.approvalPayload(String(params.approvalId)) as
+      WorkMonthPayload | undefined
+    const m = current && db.workMonths.find((x) => x.id === current.workMonthId)
+    if (!m) return mockError(request, MESSAGES.worktimeNotFound, 404)
+    if (!canEdit(request, employeeOf(m.employeeId)!)) return forbidden(request)
+    if (m.approved) return mockError(request, MESSAGES.worktimeApproved, 409)
+    return system.resubmitApproval(request, String(params.approvalId), version, {
+      summary: summary(m),
+      payload: { workMonthId: m.id, version: m.version },
+    })
+  }),
+  // 承認済みを差し戻す（承認者）。本人に理由を通知する
+  http.post(`${API}/work-months/:id/reopen`, async ({ params, request }) => {
+    const denied = system.authorize(request, 'worktime:approve')
+    if (denied) return denied
+    await delay(200)
+    const m = db.workMonths.find((x) => x.id === params.id)
+    if (!m) return mockError(request, MESSAGES.worktimeNotFound, 404)
+    const body = (await request.json()) as { version: number; reason?: string }
+    const conflict = checkVersion(request, m, body)
+    if (conflict) return conflict
+    if (!m.approved) return mockError(request, MESSAGES.worktimeNotApproved, 409)
+    const reason = body.reason?.trim() ?? ''
+    if (!reason) return mockError(request, MESSAGES.required, 400, 'reason')
+    Object.assign(m, {
+      approved: false,
+      approvedAt: null,
+      approvedByName: null,
+      version: m.version + 1,
+    })
+    const employee = employeeOf(m.employeeId)!
+    if (employee.userId)
+      system.notify(request, [employee.userId], {
+        type: 'worktime.reopened',
+        title: {
+          'zh-CN': `${m.month} 的作业时间被退回修改：${reason}`,
+          ja: `${m.month} の作業時間が差し戻されました：${reason}`,
+          en: `Your work hours for ${m.month} were returned for correction: ${reason}`,
+        },
+        link: `/worktime?month=${m.month}`,
+      })
+    return HttpResponse.json(present(request, employee, m.month))
+  }),
+]
+
+/** 部署自身及所有下位部署 */
+function selfAndDescendants(id: string) {
+  const ids = new Set([id])
+  let changed = true
+  while (changed) {
+    changed = false
+    for (const d of db.depts) {
+      if (d.parentId && ids.has(d.parentId) && !ids.has(d.id)) {
+        ids.add(d.id)
+        changed = true
+      }
+    }
+  }
+  return ids
+}

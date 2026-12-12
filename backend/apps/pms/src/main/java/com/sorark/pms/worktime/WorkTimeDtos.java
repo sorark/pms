@@ -1,0 +1,130 @@
+package com.sorark.pms.worktime;
+
+import com.sorark.pms.employee.EmployeeType;
+import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.LocalTime;
+import java.util.List;
+import java.util.UUID;
+
+public final class WorkTimeDtos {
+
+    private WorkTimeDtos() {}
+
+    /** 明細一行の入力。時刻・休憩は 15 分単位、作業時間は後台で計算する */
+    public record WorkEntryRequest(
+            @NotNull(message = "{validation.required}") LocalDate date,
+            @NotNull(message = "{validation.required}") WorkCategory category,
+            /** 受注明細（区分が order のとき必須。本人が担当要員で、期間内の明細だけ） */
+            @Schema(nullable = true) UUID orderLineId,
+            @NotNull(message = "{validation.required}") LocalTime startTime,
+            @NotNull(message = "{validation.required}") LocalTime endTime,
+
+            @NotNull(message = "{validation.required}")
+            @Min(value = 0, message = "{validation.range}")
+            @Max(value = 1440, message = "{validation.range}")
+            Integer breakMinutes,
+
+            @Schema(nullable = true) @Size(max = 200, message = "{validation.size}")
+            String note) {}
+
+    /** 作業表の保存（その月の明細を丸ごと入れ替える）。version は初回保存時は空 */
+    public record WorkMonthRequest(
+            @Schema(nullable = true) Long version,
+
+            @NotNull(message = "{validation.required}") @Size(max = 300, message = "{validation.size}")
+            List<@Valid WorkEntryRequest> entries) {}
+
+    public record WorkEntryResponse(
+            LocalDate date,
+            WorkCategory category,
+            @Schema(nullable = true) UUID orderLineId,
+            /** 受注番号・明細の品目（区分が order のとき） */
+            @Schema(nullable = true) String orderNumber,
+            @Schema(nullable = true) String item,
+            LocalTime startTime,
+            LocalTime endTime,
+            int breakMinutes,
+            BigDecimal hours,
+            @Schema(nullable = true) String note) {}
+
+    /** 作業対象に選べる受注明細（本人が担当要員で、期間がその月にかかる受注・完了の明細） */
+    public record WorkAssignment(
+            UUID orderLineId,
+            UUID orderId,
+            String orderNumber,
+            String orderTitle,
+            String partnerName,
+            String item,
+            LocalDate startDate,
+            LocalDate endDate) {}
+
+    /** 進行中の承認申請（version は再提出に使う申請の版本号） */
+    public record WorkApproval(UUID id, WorkMonthState status, long version) {}
+
+    /** 作業表。id が空のときはまだ保存されていない（明細なし） */
+    public record WorkMonthResponse(
+            @Schema(nullable = true) UUID id,
+            long version,
+            UUID employeeId,
+            String employeeCode,
+            String employeeName,
+            /** 対象月 yyyy-MM */
+            String month,
+            WorkMonthState status,
+            @Schema(nullable = true) WorkApproval approval,
+            BigDecimal totalHours,
+            /** 作業した日数 */
+            int days,
+            List<WorkEntryResponse> entries,
+            List<WorkAssignment> assignments,
+            /** 閲覧しているユーザーが入力・提出できるか（本人または代理入力の権限、未提出か差し戻し） */
+            boolean editable,
+            /** 承認済みを差し戻せるか（承認権限） */
+            boolean reopenable,
+            @Schema(nullable = true) Instant approvedAt,
+            @Schema(nullable = true) String approvedByName,
+            @Schema(nullable = true) Instant updatedAt,
+            @Schema(nullable = true) String updatedByName) {}
+
+    /** 作業時間一覧の一行（社員 × 対象月）。作業表がない社員も未提出として出す */
+    public record WorkMonthRow(
+            UUID employeeId,
+            String employeeCode,
+            String employeeName,
+            EmployeeType employeeType,
+            @Schema(nullable = true) String deptName,
+            @Schema(nullable = true) UUID monthId,
+            BigDecimal totalHours,
+            int days,
+            WorkMonthState status) {}
+
+    /** 作業時間一覧の条件。month は yyyy-MM（省略時は今月）、deptId は下位部署を含む */
+    public record WorkMonthQuery(
+            Integer page, Integer pageSize, String month, UUID deptId, String status, String keyword) {}
+
+    /** 提出（承認申請）。作業表をまだ保存していないときは version を空にする */
+    public record WorkSubmitRequest(@Schema(nullable = true) Long version) {}
+
+    /** 差し戻し後の再申請：申請（承認）の version */
+    public record WorkResubmitRequest(
+            @NotNull(message = "{validation.required}") Long version) {}
+
+    /** 承認済みの作業表を差し戻す（承認者）。理由は本人に通知する */
+    public record WorkReopenRequest(
+            @NotNull(message = "{validation.required}") Long version,
+
+            @NotBlank(message = "{validation.required}") @Size(max = 500, message = "{validation.size}")
+            String reason) {}
+
+    /** 承認申請の内容：作業表と申請時の版本号 */
+    public record WorkMonthPayload(UUID workMonthId, long version) {}
+}

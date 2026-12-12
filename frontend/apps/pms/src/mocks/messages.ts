@@ -566,4 +566,54 @@ export const MESSAGES = {
     ja: '「{0}」の名義に全銀データで使えない文字が含まれています',
     en: 'The account name of "{0}" contains characters that cannot be used in Zengin data',
   },
+  worktimeNotFound: {
+    'zh-CN': '作业时间不存在',
+    ja: '作業時間が見つかりません',
+    en: 'Work hours not found',
+  },
+  worktimeDateOutOfMonth: {
+    'zh-CN': '请输入对象月内的日期',
+    ja: '対象月の日付を入力してください',
+    en: 'Enter a date in the target month',
+  },
+  worktimeQuarter: {
+    'zh-CN': '时间请以 15 分钟为单位输入',
+    ja: '時刻は 15 分単位で入力してください',
+    en: 'Enter times in 15-minute units',
+  },
+  worktimeTimeOrder: {
+    'zh-CN': '结束时间必须晚于开始时间',
+    ja: '終了時刻は開始時刻より後にしてください',
+    en: 'The end time must be later than the start time',
+  },
+  worktimeBreak: {
+    'zh-CN': '休憩时间超过了作业时间',
+    ja: '休憩が作業時間より長くなっています',
+    en: 'The break is longer than the working time',
+  },
+  worktimeOrderLine: {
+    'zh-CN': '请选择本人担当、且期间包含该日的受注明细',
+    ja: '本人が担当で、期間にこの日を含む受注明細を選択してください',
+    en: 'Select an order line you are assigned to whose period includes this date',
+  },
+  worktimeOverlap: {
+    'zh-CN': '与同一天的其他行时间重叠',
+    ja: '同じ日のほかの行と時間が重なっています',
+    en: 'The time overlaps with another entry on the same day',
+  },
+  worktimeApproved: {
+    'zh-CN': '已承认的作业时间不能修改，请联系承认人退回',
+    ja: '承認済みの作業時間は変更できません。承認者に差し戻しを依頼してください',
+    en: 'Approved work hours cannot be changed. Ask the approver to return them',
+  },
+  worktimePending: {
+    'zh-CN': '承认中的作业时间不能修改',
+    ja: '承認中の作業時間は変更できません',
+    en: 'Work hours under approval cannot be changed',
+  },
+  worktimeNotApproved: {
+    'zh-CN': '只有已承认的作业时间可以退回',
+    ja: '承認済みの作業時間だけ差し戻せます',
+    en: 'Only approved work hours can be returned',
+  },
 }

@@ -58,6 +58,9 @@ import com.sorark.pms.purchase.PurchaseStatus;
 import com.sorark.pms.rolerule.RoleRule;
 import com.sorark.pms.rolerule.RoleRuleRepository;
 import com.sorark.pms.rolerule.RuleConditions;
+import com.sorark.pms.worktime.WorkCategory;
+import com.sorark.pms.worktime.WorkTimeDtos.WorkEntryRequest;
+import com.sorark.pms.worktime.WorkTimeService;
 import com.sorark.raku.ai.AiPermissions;
 import com.sorark.raku.system.permission.SystemPermissions;
 import com.sorark.raku.system.role.Role;
@@ -68,6 +71,8 @@ import com.sorark.raku.system.user.SysUserRepository;
 import com.sorark.raku.system.user.UserStatus;
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.LocalTime;
+import java.time.YearMonth;
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.HashMap;
@@ -340,6 +345,7 @@ public class DemoDataInitializer implements ApplicationRunner {
     private final PartnerContactRepository contacts;
     private final SupplierBillService bills;
     private final SupplierPaymentService supplierPayments;
+    private final WorkTimeService workTimes;
     private final String viewerPassword;
 
     public DemoDataInitializer(
@@ -361,6 +367,7 @@ public class DemoDataInitializer implements ApplicationRunner {
             PartnerContactRepository contacts,
             SupplierBillService bills,
             SupplierPaymentService supplierPayments,
+            WorkTimeService workTimes,
             @Value("${app.demo-data.viewer-password}") String viewerPassword) {
         this.depts = depts;
         this.positions = positions;
@@ -380,6 +387,7 @@ public class DemoDataInitializer implements ApplicationRunner {
         this.contacts = contacts;
         this.bills = bills;
         this.supplierPayments = supplierPayments;
+        this.workTimes = workTimes;
         this.viewerPassword = viewerPassword;
     }
 
@@ -435,7 +443,9 @@ public class DemoDataInitializer implements ApplicationRunner {
                         PmsPermissions.EMPLOYEE_VIEW,
                         PmsPermissions.PURCHASE_VIEW,
                         PmsPermissions.PURCHASE_APPROVE,
-                        PmsPermissions.PROFIT_VIEW)));
+                        PmsPermissions.PROFIT_VIEW,
+                        PmsPermissions.WORKTIME_VIEW,
+                        PmsPermissions.WORKTIME_APPROVE)));
         var hr = roles.save(new Role(
                 "hr",
                 "人事担当",
@@ -462,7 +472,8 @@ public class DemoDataInitializer implements ApplicationRunner {
                         PmsPermissions.PURCHASE_VIEW,
                         PmsPermissions.PAYABLE_VIEW,
                         PmsPermissions.PAYABLE_EDIT,
-                        PmsPermissions.PROFIT_VIEW)));
+                        PmsPermissions.PROFIT_VIEW,
+                        PmsPermissions.WORKTIME_VIEW)));
         var sysops = roles.save(new Role(
                 "sysops",
                 "システム運用担当",
@@ -508,7 +519,9 @@ public class DemoDataInitializer implements ApplicationRunner {
                         PmsPermissions.INVOICE_VIEW,
                         PmsPermissions.INVOICE_EDIT,
                         PmsPermissions.PURCHASE_VIEW,
-                        PmsPermissions.PURCHASE_EDIT)));
+                        PmsPermissions.PURCHASE_EDIT,
+                        PmsPermissions.WORKTIME_VIEW,
+                        PmsPermissions.WORKTIME_EDIT)));
         rule(dept.get("BIZ"), true, position.get("P60"), true, null, orderEditor, null);
         rule(dept.get("BD"), true, null, false, null, orderEditor, null);
 
@@ -518,7 +531,9 @@ public class DemoDataInitializer implements ApplicationRunner {
                 "E0003", user("bucho", "鈴木 一郎", List.of()),
                 "E0006", user("sysops", "伊藤 さくら", List.of()),
                 "E0008", user("member", "中村 愛", List.of()),
-                "E0010", user("keiri", "加藤 由美", List.of()));
+                "E0010", user("keiri", "加藤 由美", List.of()),
+                // BP も自分の作業時間を入力する（ロールなし：マイページと作業時間だけ）
+                "B0001", user("bp", "山本 直樹", List.of()));
 
         // 自社の社員 → 取引先（自社担当は社員）→ BP・個人事業主（所属会社は取引先）の順に作る
         var employeeIds = new HashMap<String, UUID>();
@@ -534,10 +549,38 @@ public class DemoDataInitializer implements ApplicationRunner {
         }
         demoCompany();
         demoInvoices(demoOrders(partnerIds, employeeIds, dept));
+        demoWorkTime(employeeIds, accounts.get("E0003").getId());
         log.info(
-                "Demo data created: {} departments, 8 positions, {} employees, role rules, accounts hr / viewer / bucho / sysops / member / keiri",
+                "Demo data created: {} departments, 8 positions, {} employees, role rules, accounts hr / viewer / bucho / sysops / member / keiri / bp",
                 dept.size(),
                 EMPLOYEES.size());
+    }
+
+    /**
+     * 演示用の作業時間（2026-11）：田中（E0005、SE）は平日 9:00〜18:00 を入力して承認済み、
+     * 山本（B0001、BP）は前半だけ入力した未提出。受注明細は「基幹システム保守・開発支援」
+     */
+    private void demoWorkTime(Map<String, UUID> employeeIds, UUID approverId) {
+        var month = YearMonth.of(2026, 11);
+        for (var code : List.of("E0005", "B0001")) {
+            var employeeId = employeeIds.get(code);
+            var line = workTimes.assignments(employeeId, month).getFirst().orderLineId();
+            var entries = new ArrayList<WorkEntryRequest>();
+            for (var d = month.atDay(1); !d.isAfter(month.atEndOfMonth()); d = d.plusDays(1)) {
+                if (d.getDayOfWeek().getValue() >= 6) continue;
+                if (code.equals("B0001") && d.getDayOfMonth() > 15) break;
+                entries.add(new WorkEntryRequest(
+                        d,
+                        WorkCategory.ORDER,
+                        line,
+                        LocalTime.of(9, 0),
+                        LocalTime.of(18, 0),
+                        60,
+                        d.getDayOfMonth() == 2 ? "定例会議" : null));
+            }
+            workTimes.saveDirectly(employeeId, month, entries);
+        }
+        workTimes.approveDirectly(employeeIds.get("E0005"), month, approverId);
     }
 
     /** 演示用の社員（EMPLOYEES の i 番目）。partnerId は BP・個人事業主の所属会社 */

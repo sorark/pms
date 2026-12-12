@@ -4,7 +4,7 @@
  */
 
 export interface paths {
-    "/api/system/users/{id}": {
+    "/api/work-months/employees/{employeeId}": {
         parameters: {
             query?: never;
             header?: never;
@@ -12,6 +12,38 @@ export interface paths {
             cookie?: never;
         };
         get: operations["get"];
+        put: operations["save"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/work-months/approvals/{approvalId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["resubmit"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/system/users/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_1"];
         put: operations["update"];
         post?: never;
         delete: operations["delete"];
@@ -27,7 +59,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_1"];
+        get: operations["get_2"];
         put: operations["update_1"];
         post?: never;
         delete: operations["delete_1"];
@@ -43,7 +75,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_2"];
+        get: operations["get_3"];
         put: operations["update_2"];
         post?: never;
         delete: operations["delete_2"];
@@ -59,7 +91,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_3"];
+        get: operations["get_4"];
         put: operations["update_3"];
         post?: never;
         delete: operations["delete_3"];
@@ -91,7 +123,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_4"];
+        get: operations["get_5"];
         put: operations["update_5"];
         post?: never;
         delete: operations["delete_5"];
@@ -108,7 +140,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put: operations["resubmit"];
+        put: operations["resubmit_1"];
         post?: never;
         delete?: never;
         options?: never;
@@ -139,7 +171,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_5"];
+        get: operations["get_6"];
         put: operations["update_7"];
         post?: never;
         delete: operations["delete_7"];
@@ -155,7 +187,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_6"];
+        get: operations["get_7"];
         put: operations["update_8"];
         post?: never;
         delete: operations["delete_8"];
@@ -187,8 +219,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_7"];
-        put: operations["save"];
+        get: operations["get_8"];
+        put: operations["save_1"];
         post?: never;
         delete: operations["delete_9"];
         options?: never;
@@ -203,7 +235,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_8"];
+        get: operations["get_9"];
         put: operations["update_9"];
         post?: never;
         delete: operations["delete_10"];
@@ -267,7 +299,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_9"];
+        get: operations["get_10"];
         put: operations["update_10"];
         post?: never;
         delete: operations["delete_11"];
@@ -299,7 +331,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_10"];
+        get: operations["get_11"];
         put: operations["update_11"];
         post?: never;
         delete: operations["delete_12"];
@@ -315,8 +347,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_11"];
-        put: operations["save_1"];
+        get: operations["get_12"];
+        put: operations["save_2"];
         post?: never;
         delete: operations["delete_13"];
         options?: never;
@@ -347,8 +379,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_12"];
-        put: operations["save_2"];
+        get: operations["get_13"];
+        put: operations["save_3"];
         post?: never;
         delete?: never;
         options?: never;
@@ -366,6 +398,38 @@ export interface paths {
         get?: never;
         put: operations["changePassword"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/work-months/{id}/reopen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["reopen"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/work-months/employees/{employeeId}/approval": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["submit"];
         delete?: never;
         options?: never;
         head?: never;
@@ -477,7 +541,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["reopen"];
+        post: operations["reopen_1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -621,7 +685,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["submit"];
+        post: operations["submit_1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1172,6 +1236,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/work-months": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list_14"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/work-months/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_14"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/work-months/mine": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["mine"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/system/users/options": {
         parameters: {
             query?: never;
@@ -1211,7 +1323,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_14"];
+        get: operations["list_15"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1467,7 +1579,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_15"];
+        get: operations["list_16"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1531,7 +1643,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_16"];
+        get: operations["list_17"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1547,7 +1659,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_13"];
+        get: operations["get_15"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1643,7 +1755,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_14"];
+        get: operations["get_16"];
         put?: never;
         post?: never;
         delete: operations["delete_15"];
@@ -1771,7 +1883,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_15"];
+        get: operations["get_17"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1819,7 +1931,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["mine"];
+        get: operations["mine_1"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1896,6 +2008,130 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        WorkEntryRequest: {
+            /** Format: date */
+            date: string;
+            /** @enum {string} */
+            category: "order" | "standby" | "training" | "internal" | "other";
+            /** Format: uuid */
+            orderLineId?: string | null;
+            /** Format: time-local */
+            startTime: string;
+            /** Format: time-local */
+            endTime: string;
+            /** Format: int32 */
+            breakMinutes: number;
+            note?: string | null;
+        };
+        WorkMonthRequest: {
+            /** Format: int64 */
+            version?: number | null;
+            entries: components["schemas"]["WorkEntryRequest"][];
+        };
+        WorkApproval: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            status: "open" | "pending" | "returned" | "approved";
+            /** Format: int64 */
+            version: number;
+        };
+        WorkAssignment: {
+            /** Format: uuid */
+            orderLineId: string;
+            /** Format: uuid */
+            orderId: string;
+            orderNumber: string;
+            orderTitle: string;
+            partnerName: string;
+            item: string;
+            /** Format: date */
+            startDate: string;
+            /** Format: date */
+            endDate: string;
+        };
+        WorkEntryResponse: {
+            /** Format: date */
+            date: string;
+            /** @enum {string} */
+            category: "order" | "standby" | "training" | "internal" | "other";
+            /** Format: uuid */
+            orderLineId?: string | null;
+            orderNumber?: string | null;
+            item?: string | null;
+            /** Format: time-local */
+            startTime: string;
+            /** Format: time-local */
+            endTime: string;
+            /** Format: int32 */
+            breakMinutes: number;
+            /**
+             * Format: decimal
+             * @example 12345.67
+             */
+            hours: string;
+            note?: string | null;
+        };
+        WorkMonthResponse: {
+            /** Format: uuid */
+            id?: string | null;
+            /** Format: int64 */
+            version: number;
+            /** Format: uuid */
+            employeeId: string;
+            employeeCode: string;
+            employeeName: string;
+            month: string;
+            /** @enum {string} */
+            status: "open" | "pending" | "returned" | "approved";
+            approval?: components["schemas"]["WorkApproval"] | null;
+            /**
+             * Format: decimal
+             * @example 12345.67
+             */
+            totalHours: string;
+            /** Format: int32 */
+            days: number;
+            entries: components["schemas"]["WorkEntryResponse"][];
+            assignments: components["schemas"]["WorkAssignment"][];
+            editable: boolean;
+            reopenable: boolean;
+            /** Format: date-time */
+            approvedAt?: string | null;
+            approvedByName?: string | null;
+            /** Format: date-time */
+            updatedAt?: string | null;
+            updatedByName?: string | null;
+        };
+        WorkResubmitRequest: {
+            /** Format: int64 */
+            version: number;
+        };
+        ApprovalResponse: {
+            /** Format: uuid */
+            id: string;
+            type: string;
+            typeName: string;
+            summary: string;
+            /** @enum {string} */
+            status: "pending" | "returned" | "approved" | "rejected" | "withdrawn";
+            /** Format: int32 */
+            round: number;
+            /** Format: int32 */
+            currentStep?: number | null;
+            stepName?: string | null;
+            /** Format: uuid */
+            applicantId: string;
+            applicantName?: string | null;
+            /** Format: date-time */
+            submittedAt: string;
+            /** Format: date-time */
+            completedAt?: string | null;
+            /** Format: date-time */
+            updatedAt: string;
+            /** Format: int64 */
+            version: number;
+        };
         UserUpdateRequest: {
             name: string;
             /** Format: email */
@@ -2542,31 +2778,6 @@ export interface components {
             unitPrice: string;
         };
         PurchaseResubmitRequest: {
-            /** Format: int64 */
-            version: number;
-        };
-        ApprovalResponse: {
-            /** Format: uuid */
-            id: string;
-            type: string;
-            typeName: string;
-            summary: string;
-            /** @enum {string} */
-            status: "pending" | "returned" | "approved" | "rejected" | "withdrawn";
-            /** Format: int32 */
-            round: number;
-            /** Format: int32 */
-            currentStep?: number | null;
-            stepName?: string | null;
-            /** Format: uuid */
-            applicantId: string;
-            applicantName?: string | null;
-            /** Format: date-time */
-            submittedAt: string;
-            /** Format: date-time */
-            completedAt?: string | null;
-            /** Format: date-time */
-            updatedAt: string;
             /** Format: int64 */
             version: number;
         };
@@ -3484,6 +3695,15 @@ export interface components {
             oldPassword: string;
             newPassword: string;
         };
+        WorkReopenRequest: {
+            /** Format: int64 */
+            version: number;
+            reason: string;
+        };
+        WorkSubmitRequest: {
+            /** Format: int64 */
+            version?: number | null;
+        };
         UserCreateRequest: {
             username: string;
             name: string;
@@ -3794,6 +4014,35 @@ export interface components {
         };
         ActionResult: {
             message: string;
+        };
+        PageResultWorkMonthRow: {
+            list: components["schemas"]["WorkMonthRow"][];
+            /** Format: int64 */
+            total: number;
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            pageSize: number;
+        };
+        WorkMonthRow: {
+            /** Format: uuid */
+            employeeId: string;
+            employeeCode: string;
+            employeeName: string;
+            /** @enum {string} */
+            employeeType: "regular" | "contract" | "freelance" | "partner";
+            deptName?: string | null;
+            /** Format: uuid */
+            monthId?: string | null;
+            /**
+             * Format: decimal
+             * @example 12345.67
+             */
+            totalHours: string;
+            /** Format: int32 */
+            days: number;
+            /** @enum {string} */
+            status: "open" | "pending" | "returned" | "approved";
         };
         PageResultUserResponse: {
             list: components["schemas"]["UserResponse"][];
@@ -4364,6 +4613,84 @@ export type $defs = Record<string, never>;
 export interface operations {
     get: {
         parameters: {
+            query?: {
+                month?: string;
+            };
+            header?: never;
+            path: {
+                employeeId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["WorkMonthResponse"];
+                };
+            };
+        };
+    };
+    save: {
+        parameters: {
+            query: {
+                month: string;
+            };
+            header?: never;
+            path: {
+                employeeId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WorkMonthRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["WorkMonthResponse"];
+                };
+            };
+        };
+    };
+    resubmit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                approvalId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WorkResubmitRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApprovalResponse"];
+                };
+            };
+        };
+    };
+    get_1: {
+        parameters: {
             query?: never;
             header?: never;
             path: {
@@ -4432,7 +4759,7 @@ export interface operations {
             };
         };
     };
-    get_1: {
+    get_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -4502,7 +4829,7 @@ export interface operations {
             };
         };
     };
-    get_2: {
+    get_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -4572,7 +4899,7 @@ export interface operations {
             };
         };
     };
-    get_3: {
+    get_4: {
         parameters: {
             query?: never;
             header?: never;
@@ -4690,7 +5017,7 @@ export interface operations {
             };
         };
     };
-    get_4: {
+    get_5: {
         parameters: {
             query?: never;
             header?: never;
@@ -4760,7 +5087,7 @@ export interface operations {
             };
         };
     };
-    resubmit: {
+    resubmit_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -4834,7 +5161,7 @@ export interface operations {
             };
         };
     };
-    get_5: {
+    get_6: {
         parameters: {
             query?: never;
             header?: never;
@@ -4904,7 +5231,7 @@ export interface operations {
             };
         };
     };
-    get_6: {
+    get_7: {
         parameters: {
             query?: never;
             header?: never;
@@ -5024,7 +5351,7 @@ export interface operations {
             };
         };
     };
-    get_7: {
+    get_8: {
         parameters: {
             query?: never;
             header?: never;
@@ -5046,7 +5373,7 @@ export interface operations {
             };
         };
     };
-    save: {
+    save_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -5094,7 +5421,7 @@ export interface operations {
             };
         };
     };
-    get_8: {
+    get_9: {
         parameters: {
             query?: never;
             header?: never;
@@ -5244,7 +5571,7 @@ export interface operations {
             };
         };
     };
-    get_9: {
+    get_10: {
         parameters: {
             query?: never;
             header?: never;
@@ -5340,7 +5667,7 @@ export interface operations {
             };
         };
     };
-    get_10: {
+    get_11: {
         parameters: {
             query?: never;
             header?: never;
@@ -5410,7 +5737,7 @@ export interface operations {
             };
         };
     };
-    get_11: {
+    get_12: {
         parameters: {
             query?: never;
             header?: never;
@@ -5432,7 +5759,7 @@ export interface operations {
             };
         };
     };
-    save_1: {
+    save_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -5528,7 +5855,7 @@ export interface operations {
             };
         };
     };
-    get_12: {
+    get_13: {
         parameters: {
             query?: never;
             header?: never;
@@ -5548,7 +5875,7 @@ export interface operations {
             };
         };
     };
-    save_2: {
+    save_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -5591,6 +5918,60 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    reopen: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WorkReopenRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["WorkMonthResponse"];
+                };
+            };
+        };
+    };
+    submit: {
+        parameters: {
+            query: {
+                month: string;
+            };
+            header?: never;
+            path: {
+                employeeId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WorkSubmitRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApprovalResponse"];
+                };
             };
         };
     };
@@ -5848,7 +6229,7 @@ export interface operations {
             };
         };
     };
-    reopen: {
+    reopen_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -6144,7 +6525,7 @@ export interface operations {
             };
         };
     };
-    submit: {
+    submit_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -7258,6 +7639,77 @@ export interface operations {
             };
         };
     };
+    list_14: {
+        parameters: {
+            query?: {
+                page?: number;
+                pageSize?: number;
+                month?: string;
+                deptId?: string;
+                status?: string;
+                keyword?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageResultWorkMonthRow"];
+                };
+            };
+        };
+    };
+    get_14: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["WorkMonthResponse"];
+                };
+            };
+        };
+    };
+    mine: {
+        parameters: {
+            query?: {
+                month?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["WorkMonthResponse"];
+                };
+            };
+        };
+    };
     options: {
         parameters: {
             query?: {
@@ -7302,7 +7754,7 @@ export interface operations {
             };
         };
     };
-    list_14: {
+    list_15: {
         parameters: {
             query?: {
                 page?: number;
@@ -7666,7 +8118,7 @@ export interface operations {
             };
         };
     };
-    list_15: {
+    list_16: {
         parameters: {
             query?: {
                 page?: number;
@@ -7750,7 +8202,7 @@ export interface operations {
             };
         };
     };
-    list_16: {
+    list_17: {
         parameters: {
             query?: {
                 page?: number;
@@ -7777,7 +8229,7 @@ export interface operations {
             };
         };
     };
-    get_13: {
+    get_15: {
         parameters: {
             query?: never;
             header?: never;
@@ -7907,7 +8359,7 @@ export interface operations {
             };
         };
     };
-    get_14: {
+    get_16: {
         parameters: {
             query?: never;
             header?: never;
@@ -8106,7 +8558,7 @@ export interface operations {
             };
         };
     };
-    get_15: {
+    get_17: {
         parameters: {
             query?: never;
             header?: never;
@@ -8174,7 +8626,7 @@ export interface operations {
             };
         };
     };
-    mine: {
+    mine_1: {
         parameters: {
             query?: {
                 page?: number;

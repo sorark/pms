@@ -10,8 +10,13 @@ import {
   PurchaseApprovalDetail,
   PurchaseApprovalResubmit,
 } from '@/components/purchase/purchase-approval'
+import {
+  WorkMonthApprovalDetail,
+  WorkMonthApprovalResubmit,
+} from '@/components/worktime/worktime-approval'
 import { INVOICE_ISSUE_TYPE } from '@/types/invoice'
 import { PURCHASE_APPROVAL_TYPE } from '@/types/purchase'
+import { WORKTIME_APPROVAL_TYPE } from '@/types/worktime'
 
 /** 各申请种类在承认画面中的显示（种类与后台的 ApprovalHandler 对应） */
 export const approvalTypes = defineApprovalTypes({
@@ -19,4 +24,8 @@ export const approvalTypes = defineApprovalTypes({
   'employee.bankAccount': { Detail: BankAccountChangeDetail, Resubmit: BankAccountChangeResubmit },
   [INVOICE_ISSUE_TYPE]: { Detail: InvoiceIssueDetail, Resubmit: InvoiceIssueResubmit },
   [PURCHASE_APPROVAL_TYPE]: { Detail: PurchaseApprovalDetail, Resubmit: PurchaseApprovalResubmit },
+  [WORKTIME_APPROVAL_TYPE]: {
+    Detail: WorkMonthApprovalDetail,
+    Resubmit: WorkMonthApprovalResubmit,
+  },
 })
