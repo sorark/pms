@@ -4,6 +4,10 @@
 # 镜像相关的文件（Dockerfile、pom.xml、application*.yaml、mise.toml 等）改动时还会构建各系统的后台镜像并用生产配置启动一次：
 # 镜像构建失败（如 Dockerfile 漏复制模块）、启动失败、健康检查不通过都会在这里发现，而不是等到部署时
 # （并检查带 AI 命令行的镜像里 claude 的版本与 mise.toml 一致）。部署前可手动运行（workflow_dispatch 时全部检查都跑）
+# 运行在自建 runner（标签 self-hosted + Linux，需要 Docker 与免密 sudo）上，不消耗 GitHub 的 Actions 分钟数。
+# runner 上的 ~/.m2、pnpm store、mise 工具会保留，所以不用 actions/cache；任务按顺序执行（只有 1 个 runner），
+# 镜像检查的容器・网络按运行 ID 命名、端口由 Docker 分配，结束时（含失败・取消）删除，不影响服务器上的其他服务。
+# 要临时改回 GitHub 托管的机器时，把 runs-on 换回 ubuntu-24.04 并恢复缓存步骤
 name: CI
 
 on:
@@ -20,7 +24,7 @@ concurrency:
 jobs:
   changes:
     name: 识别改动
-    runs-on: ubuntu-24.04
+    runs-on: [self-hosted, linux]
     permissions:
       contents: read
       pull-requests: read
@@ -77,7 +81,7 @@ jobs:
     name: 前端
     needs: changes
     if: needs.changes.outputs.frontend == 'true' || github.event_name == 'workflow_dispatch'
-    runs-on: ubuntu-24.04
+    runs-on: [self-hosted, linux]
     timeout-minutes: 20
     defaults:
       run:
@@ -87,14 +91,6 @@ jobs:
       - uses: jdx/mise-action@v5
         with:
           install_args: node pnpm
-      - name: pnpm 缓存目录
-        id: pnpm-store
-        run: echo "path=$(pnpm store path)" >> "$GITHUB_OUTPUT"
-      - uses: actions/cache@v6
-        with:
-          path: ${{ steps.pnpm-store.outputs.path }}
-          key: pnpm-${{ runner.os }}-${{ hashFiles('frontend/pnpm-lock.yaml') }}
-          restore-keys: pnpm-${{ runner.os }}-
       - name: 安装依赖
         run: pnpm install --frozen-lockfile
       - name: ESLint
@@ -110,7 +106,7 @@ jobs:
     name: 端到端测试（${{ matrix.app }}）
     needs: changes
     if: needs.changes.outputs.e2e-apps != '[]'
-    runs-on: ubuntu-24.04
+    runs-on: [self-hosted, linux]
     timeout-minutes: 20
     strategy:
       fail-fast: false
@@ -124,14 +120,6 @@ jobs:
       - uses: jdx/mise-action@v5
         with:
           install_args: node pnpm
-      - name: pnpm 缓存目录
-        id: pnpm-store
-        run: echo "path=$(pnpm store path)" >> "$GITHUB_OUTPUT"
-      - uses: actions/cache@v6
-        with:
-          path: ${{ steps.pnpm-store.outputs.path }}
-          key: pnpm-${{ runner.os }}-${{ hashFiles('frontend/pnpm-lock.yaml') }}
-          restore-keys: pnpm-${{ runner.os }}-
       - name: 安装依赖
         run: pnpm install --frozen-lockfile
       - name: 安装 Playwright 浏览器
@@ -150,7 +138,7 @@ jobs:
     name: 后台
     needs: changes
     if: needs.changes.outputs.backend == 'true' || github.event_name == 'workflow_dispatch'
-    runs-on: ubuntu-24.04
+    runs-on: [self-hosted, linux]
     timeout-minutes: 20
     defaults:
       run:
@@ -160,11 +148,6 @@ jobs:
       - uses: jdx/mise-action@v5
         with:
           install_args: java
-      - uses: actions/cache@v6
-        with:
-          path: ~/.m2/repository
-          key: maven-${{ runner.os }}-${{ hashFiles('backend/**/pom.xml') }}
-          restore-keys: maven-${{ runner.os }}-
       - name: 格式检查 + 编译 + 集成测试（Testcontainers）
         run: ./mvnw -B -ntp spotless:check verify
 
@@ -174,7 +157,7 @@ jobs:
     name: 后台镜像（${{ matrix.app }}）
     needs: changes
     if: needs.changes.outputs.image == 'true' || github.event_name == 'workflow_dispatch'
-    runs-on: ubuntu-24.04
+    runs-on: [self-hosted, linux]
     timeout-minutes: 25
     strategy:
       fail-fast: false
@@ -185,55 +168,63 @@ jobs:
             admin-password-env: APP_DEMO_ADMIN_PASSWORD
           - app: pms
             admin-password-env: APP_ADMIN_PASSWORD
+    env:
+      # 自建 runner 上与其他任务、服务器上的其他容器不冲突的名称
+      CI_ID: ci-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.app }}
     steps:
       - uses: actions/checkout@v7
       - name: 构建镜像
-        run: docker build -f backend/apps/${{ matrix.app }}/Dockerfile -t raku-${{ matrix.app }}-api backend
+        run: docker build -f backend/apps/${{ matrix.app }}/Dockerfile -t "$CI_ID-api" backend
       - name: 用生产配置启动并检查健康
         env:
-          APP: ${{ matrix.app }}
           ADMIN_PASSWORD_ENV: ${{ matrix.admin-password-env }}
         run: |
-          docker network create ci-net
-          docker run -d --name db --network ci-net \
+          docker network create "$CI_ID-net"
+          docker run -d --name "$CI_ID-db" --network "$CI_ID-net" --network-alias db \
             -e POSTGRES_DB=raku -e POSTGRES_USER=raku -e POSTGRES_PASSWORD=ci postgres:18-alpine
           for i in $(seq 1 30); do
-            docker exec db pg_isready -U raku -d raku >/dev/null 2>&1 && break
+            docker exec "$CI_ID-db" pg_isready -U raku -d raku >/dev/null 2>&1 && break
             sleep 2
           done
-          docker run -d --name api --network ci-net -p 8080:8080 \
+          # 端口由 Docker 分配（只绑定 127.0.0.1），不占用服务器上的 8080
+          docker run -d --name "$CI_ID-api" --network "$CI_ID-net" -p 127.0.0.1::8080 \
             -e DB_URL=jdbc:postgresql://db:5432/raku -e DB_USERNAME=raku -e DB_PASSWORD=ci \
             -e APP_JWT_SECRET=ci-only-secret-ci-only-secret-ci-only-secret \
             -e "$ADMIN_PASSWORD_ENV=ci-Admin-pass-123" \
             -e APP_BASE_URL=http://localhost \
-            "raku-$APP-api"
+            "$CI_ID-api"
+          url="http://$(docker port "$CI_ID-api" 8080/tcp | head -1)/actuator/health"
           ok=""
           for i in $(seq 1 60); do
-            if curl -sf http://localhost:8080/actuator/health >/dev/null; then ok=1; break; fi
+            if curl -sf "$url" >/dev/null; then ok=1; break; fi
             sleep 3
           done
           if [ -z "$ok" ]; then
             echo "::error::后台没有在 3 分钟内变为健康（/actuator/health 不是 200）"
-            curl -s http://localhost:8080/actuator/health || true
-            docker logs api | tail -100
+            curl -s "$url" || true
+            docker logs "$CI_ID-api" | tail -100
             exit 1
           fi
-          echo "健康检查通过：$(curl -s http://localhost:8080/actuator/health)"
+          echo "健康检查通过：$(curl -s "$url")"
       - name: AI 命令行版本（镜像里安装的与 mise.toml 固定的一致）
-        env:
-          APP: ${{ matrix.app }}
         run: |
           expected=$(sed -n 's/^claude = "\(.*\)".*/\1/p' mise.toml)
-          docker build --build-arg INSTALL_CLAUDE_CLI=true -f "backend/apps/$APP/Dockerfile" -t "raku-$APP-api-cli" backend
-          actual=$(docker run --rm --entrypoint claude "raku-$APP-api-cli" --version)
+          docker build --build-arg INSTALL_CLAUDE_CLI=true -f "backend/apps/${{ matrix.app }}/Dockerfile" -t "$CI_ID-api-cli" backend
+          actual=$(docker run --rm --entrypoint claude "$CI_ID-api-cli" --version)
           echo "mise.toml: $expected / 镜像: $actual"
           [[ "$actual" == "$expected "* ]] || { echo "::error::镜像里的 claude 版本与 mise.toml 不一致"; exit 1; }
+      - name: 清理容器・网络・镜像
+        if: always()
+        run: |
+          docker rm -f "$CI_ID-api" "$CI_ID-db" >/dev/null 2>&1 || true
+          docker network rm "$CI_ID-net" >/dev/null 2>&1 || true
+          docker image rm -f "$CI_ID-api" "$CI_ID-api-cli" >/dev/null 2>&1 || true
 
   result:
     name: CI 结果
     needs: [changes, frontend, e2e, backend, image]
     if: always()
-    runs-on: ubuntu-24.04
+    runs-on: [self-hosted, linux]
     steps:
       - name: 汇总
         run: |

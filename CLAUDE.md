@@ -93,7 +93,7 @@ pnpm --filter @sorark/raku ui:add <组件>                # 向框架添加 shad
 
 ## 工作流程
 
-- 不直接推送 main（lefthook pre-push 会拦截）。建分支 `feat/`、`fix/`、`chore/`、`docs/` + 说明，推送后用 `gh pr create` 提 PR，`gh pr checks --watch` 等 CI（`.github/workflows/ci.yml`，按路径分前端/后台，端到端测试按系统并行、只跑受影响的系统；Dockerfile、pom.xml、`application*.yaml`、`mise.toml` 等改动时还会构建各系统的后台镜像并用生产配置启动、检查 `/actuator/health`（`image` 任务，并检查镜像里 `claude` 与 `mise.toml` 版本一致）；「CI 结果」汇总；只在 PR 与手动运行时触发，合并到 main 后不重跑）。CI 失败先修复再继续。**节省 Actions 分钟数**：本地 lint / 测试全部通过后再推送，一个 PR 尽量只跑一轮 CI；不做叠加 PR（rebase 会多触发一轮）；部署前要做镜像检查时手动运行 CI。
+- 不直接推送 main（lefthook pre-push 会拦截）。建分支 `feat/`、`fix/`、`chore/`、`docs/` + 说明，推送后用 `gh pr create` 提 PR，`gh pr checks --watch` 等 CI（`.github/workflows/ci.yml`，按路径分前端/后台，端到端测试按系统并行、只跑受影响的系统；Dockerfile、pom.xml、`application*.yaml`、`mise.toml` 等改动时还会构建各系统的后台镜像并用生产配置启动、检查 `/actuator/health`（`image` 任务，并检查镜像里 `claude` 与 `mise.toml` 版本一致）；「CI 结果」汇总；只在 PR 与手动运行时触发，合并到 main 后不重跑；运行在自建 runner（`[self-hosted, linux]`，1 台，任务按顺序执行）上，runner 停止时 CI 会排队不动）。CI 失败先修复再继续。**节省 Actions 分钟数**：本地 lint / 测试全部通过后再推送，一个 PR 尽量只跑一轮 CI；不做叠加 PR（rebase 会多触发一轮）；部署前要做镜像检查时手动运行 CI。
 - **合并规则**（用 `gh pr merge --squash`，合并后 `git switch main && git pull` 并删除本地分支；远端分支 GitHub 自动删除）：
   - 业务代码（`apps/<系统>/`）、框架（`framework/`）、文档、测试、`.claude/`：CI 通过后直接合并，事后告知用户。
   - CI 与工程配置（`.github/`、`mise.toml`、`lefthook.yml`、`pnpm-workspace.yaml`、根 `pom.xml`、`eslint.config.js`）、依赖升级、Flyway 迁移脚本：CI 通过后**等用户明确说「合并」再合并**。一个 PR 同时含两类改动时按后者处理。

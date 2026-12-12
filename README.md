@@ -230,7 +230,7 @@ git push -u origin feat/pms-budget   # 推送后在 GitHub 上提 PR，CI 通过
 ```
 
 - **本地拦截**：向 main 推送会被 lefthook 的 pre-push 钩子拦下（紧急情况 `git push --no-verify`）。
-- **CI**（`.github/workflows/ci.yml`）：每个 PR 都会运行（也可在 Actions 页面手动运行，此时全部检查都跑）；为节省 Actions 分钟数，合并到 main 后不再重跑。按改动路径只跑相关部分：前端是 ESLint、类型检查、单元测试、构建，端到端测试按系统并行（只改 `apps/<系统>` 时只跑该系统，框架或前端根目录的依赖、配置有改动时全部跑）；后台是格式检查、编译、集成测试，Dockerfile、pom.xml、`application*.yaml`、`mise.toml` 等改动时还会构建后台镜像并用生产配置启动检查。最后的「CI 结果」汇总全部检查。
+- **CI**（`.github/workflows/ci.yml`）：每个 PR 都会运行（也可在 Actions 页面手动运行，此时全部检查都跑）；为节省 Actions 分钟数，合并到 main 后不再重跑。按改动路径只跑相关部分：前端是 ESLint、类型检查、单元测试、构建，端到端测试按系统并行（只改 `apps/<系统>` 时只跑该系统，框架或前端根目录的依赖、配置有改动时全部跑）；后台是格式检查、编译、集成测试，Dockerfile、pom.xml、`application*.yaml`、`mise.toml` 等改动时还会构建后台镜像并用生产配置启动检查。最后的「CI 结果」汇总全部检查。CI 运行在公司的自建 runner 上（标签 `self-hosted` + `Linux`，需要 Docker 与免密 sudo，不消耗 GitHub 的 Actions 分钟数）；runner 只有 1 个时各任务按顺序执行，runner 停止时 CI 会一直排队。
 - **代码负责人**（`.github/CODEOWNERS`）：框架、工程配置的改动需要框架负责人审核。
 
 > 组织目前是 GitHub Free，私有仓库不支持服务器端的分支保护和 CODEOWNERS 强制审核。升级到 GitHub Team 后，在仓库 Settings → Rules → Rulesets 为 `main` 开启：禁止直接推送和强制推送、必须通过 PR 合并、必需检查「CI 结果」、需要代码负责人审核。
