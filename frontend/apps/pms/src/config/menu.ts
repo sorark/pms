@@ -10,6 +10,7 @@ import {
   HandshakeIcon,
   LandmarkIcon,
   ReceiptTextIcon,
+  ReceiptJapaneseYenIcon,
   CircleUserRoundIcon,
   DatabaseIcon,
   FileSignatureIcon,
@@ -39,6 +40,8 @@ export const menu: MenuItem<MenuKey>[] = [
   { title: 'menu.myPage', to: '/me', icon: CircleUserRoundIcon },
   // 本人の作業時間（登录即可、BP・個人事業主を含む）
   { title: 'menu.myWorktime', to: '/worktime', icon: ClockIcon },
+  // 経費精算（登录即可：本人の申請。参照権限があれば全員の分）
+  { title: 'menu.expenses', to: '/expenses', icon: ReceiptJapaneseYenIcon },
   // 框架提供的申请与承认（待我承认 / 我的申请），日常使用多，放在前面
   { title: 'menu.approvals', icon: StampIcon, children: approvalMenuItems },
   // 受注管理：受注 → 请求 → 入金 → 売掛金（与采购对称）

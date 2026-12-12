@@ -621,4 +621,29 @@ export const MESSAGES = {
     ja: '承認済みの作業時間だけ差し戻せます',
     en: 'Only approved work hours can be returned',
   },
+  expenseNotFound: {
+    'zh-CN': '经费精算不存在',
+    ja: '経費精算が見つかりません',
+    en: 'Expense claim not found',
+  },
+  expenseNotEligible: {
+    'zh-CN': '只有正社员・契约社员可以申请经费精算',
+    ja: '経費精算を申請できるのは正社員・契約社員です',
+    en: 'Only regular and contract employees can submit expense claims',
+  },
+  expenseNotOpen: {
+    'zh-CN': '只有承认前的经费精算可以修改',
+    ja: '承認前の経費精算だけ変更できます',
+    en: 'Only claims that have not been approved can be changed',
+  },
+  expensePending: {
+    'zh-CN': '承认中的经费精算不能修改',
+    ja: '承認中の経費精算は変更できません',
+    en: 'Claims waiting for approval cannot be changed',
+  },
+  expenseNotApproved: {
+    'zh-CN': '只有已承认的经费精算可以确认或退回',
+    ja: '承認済みの経費精算だけ確認・差し戻しできます',
+    en: 'Only approved claims can be checked or returned',
+  },
 }

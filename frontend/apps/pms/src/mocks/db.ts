@@ -37,6 +37,9 @@ import { PURCHASE_APPROVAL_TYPE, type PurchasePayload } from '@/types/purchase'
 import { seedWorkMonths } from '@/mocks/worktime-data'
 import { approveWorkMonth } from '@/mocks/worktime-handlers'
 import { WORKTIME_APPROVAL_TYPE, type WorkMonthPayload } from '@/types/worktime'
+import { seedExpenses } from '@/mocks/expense-data'
+import { approveExpense } from '@/mocks/expense-handlers'
+import { EXPENSE_APPROVAL_TYPE, type ExpensePayload } from '@/types/expense'
 
 const view = { 'zh-CN': '查看', ja: '閲覧', en: 'View' }
 const hrStep = { 'zh-CN': '人事负责人', ja: '人事担当', en: 'HR' }
@@ -177,6 +180,22 @@ export const system = createSystemMocks({
       ],
     },
     {
+      code: 'expense',
+      label: { 'zh-CN': '经费精算', ja: '経費精算', en: 'Expense claims' },
+      permissions: [
+        { code: 'expense:view', label: view },
+        { code: 'expense:approve', label: { 'zh-CN': '承认', ja: '承認', en: 'Approve' } },
+        {
+          code: 'expense:pay',
+          label: {
+            'zh-CN': '确认・支付（经理）',
+            ja: '確認・支払（経理）',
+            en: 'Check and pay (accounting)',
+          },
+        },
+      ],
+    },
+    {
       code: 'company',
       label: { 'zh-CN': '自社情報', ja: '自社情報', en: 'Company information' },
       permissions: [{ code: 'company:edit', label: edit }],
@@ -212,6 +231,8 @@ export const system = createSystemMocks({
         'profit:view',
         'worktime:view',
         'worktime:approve',
+        'expense:view',
+        'expense:approve',
       ],
     },
     {
@@ -245,6 +266,8 @@ export const system = createSystemMocks({
         'payable:edit',
         'profit:view',
         'worktime:view',
+        'expense:view',
+        'expense:pay',
       ],
     },
     {
@@ -391,6 +414,20 @@ export const system = createSystemMocks({
       ],
       onApproved: (payload, request) =>
         approveWorkMonth(payload as unknown as WorkMonthPayload, request),
+    },
+    // 経費精算（与后台 ExpenseClaimApproval 一致）：経費精算承認者が承認すると承認済み（経理の確認待ち）
+    {
+      type: EXPENSE_APPROVAL_TYPE,
+      name: { 'zh-CN': '经费精算', ja: '経費精算', en: 'Expense claim' },
+      viewPermission: 'expense:view',
+      route: () => [
+        {
+          name: { 'zh-CN': '经费精算承认人', ja: '経費精算承認者', en: 'Expense approver' },
+          permission: 'expense:approve',
+        },
+      ],
+      onApproved: (payload, request) =>
+        approveExpense(payload as unknown as ExpensePayload, request),
     },
     // 請求書の確定申請（与后台 InvoiceIssueApproval 一致）：経理担当が承認すると確定
     {
@@ -868,6 +905,7 @@ function seed() {
     /** 請求書・注文書の送付記録（新しいものが先頭） */
     deliveries: [] as MockDelivery[],
     workMonths: seedWorkMonths(employees, orders, partners),
+    expenses: seedExpenses(employees),
   }
 }
 
@@ -1115,6 +1153,8 @@ export const db = {
   nextPurchaseNo: 4,
   /** 請求番号の採番（今年の連番、後台は invoice_number） */
   nextInvoiceNo: 2,
+  /** 経費精算番号の採番（今年の連番、後台は expense_claim_number） */
+  nextExpenseNo: 4,
   reset() {
     Object.assign(this, seed(), {
       nextId: 1,
@@ -1122,6 +1162,7 @@ export const db = {
       nextOrderNo: 7,
       nextPurchaseNo: 4,
       nextInvoiceNo: 2,
+      nextExpenseNo: 4,
     })
     system.reset()
   },
