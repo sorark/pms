@@ -1,0 +1,356 @@
+import { delay, http, HttpResponse } from 'msw'
+import { checkAmountScale, checkVersion, mockError, versionParam } from '@sorark/raku/mocks'
+import { db, system } from '@/mocks/db'
+import { expenseNumber, sumLineAmounts, type MockExpense } from '@/mocks/expense-data'
+import { MESSAGES } from '@/mocks/messages'
+import { selfAndDescendants } from '@/mocks/worktime-handlers'
+import {
+  EXPENSE_APPROVAL_TYPE,
+  EXPENSE_STATES,
+  type Expense,
+  type ExpenseFormValues,
+  type ExpensePayload,
+  type ExpenseState,
+} from '@/types/expense'
+
+const API = '*/api'
+
+/** 与后台 ExpenseService 一致：经费精算的申请人是正社员・契约社员 */
+const ELIGIBLE = new Set(['regular', 'contract'])
+
+const can = (request: Request, permission: string) => system.authorize(request, permission) === null
+const canViewAll = (request: Request) =>
+  can(request, 'expense:view') || can(request, 'expense:approve') || can(request, 'expense:pay')
+const me = (request: Request) => {
+  const userId = system.currentUser(request)?.id
+  return userId ? db.employees.find((e) => e.userId === userId) : undefined
+}
+const isOwner = (request: Request, c: MockExpense) => me(request)?.id === c.employeeId
+const forbidden = (request: Request) => mockError(request, 'forbidden', 403)
+const subject = (id: string) => `expense:${id}`
+const findClaim = (id: unknown) => db.expenses.find((c) => c.id === id)
+
+/** 状態：経理確認済み / 承認済み / 承認中 / 差し戻し / 未申請（与后台 ExpenseService.state 一致） */
+function stateOf(c: MockExpense): ExpenseState {
+  if (c.stage !== 'open') return c.stage
+  const a = system.activeApproval(EXPENSE_APPROVAL_TYPE, subject(c.id))
+  if (!a) return 'open'
+  return a.status === 'returned' ? 'returned' : 'pending'
+}
+
+function present(request: Request, c: MockExpense): Expense {
+  const e = db.employees.find((x) => x.id === c.employeeId)
+  const state = stateOf(c)
+  const approval =
+    c.stage === 'open' ? system.activeApproval(EXPENSE_APPROVAL_TYPE, subject(c.id)) : undefined
+  const dates = c.lines.map((l) => l.expenseDate).sort()
+  const { stage: _stage, ...rest } = c
+  return {
+    ...rest,
+    employeeCode: e?.code ?? '',
+    employeeName: e?.name ?? '',
+    deptName: db.depts.find((d) => d.id === e?.deptId)?.name ?? null,
+    status: state,
+    approval: approval ? { id: approval.id, status: state, version: approval.version } : null,
+    firstDate: dates[0] ?? '',
+    lastDate: dates.at(-1) ?? '',
+    editable: isOwner(request, c) && (state === 'open' || state === 'returned'),
+    confirmable: can(request, 'expense:pay') && state === 'approved',
+  }
+}
+
+/** 入力内容の検査と保存形式への変換（与后台 ExpenseService.write 一致） */
+function toClaim(
+  request: Request,
+  body: ExpenseFormValues,
+  current: MockExpense | undefined,
+): Response | Partial<MockExpense> {
+  const currency = system.resolveCurrency(request, body.currency)
+  if (currency instanceof Response) return currency
+  if (!body.title?.trim()) return mockError(request, MESSAGES.required, 400, 'title')
+  if (!body.lines?.length) return mockError(request, MESSAGES.required, 400, 'lines')
+  for (const l of body.lines) {
+    const invalid = checkAmountScale(request, l.amount, currency)
+    if (invalid) return invalid
+  }
+  const known = new Set(current?.files.map((f) => f.id) ?? [])
+  const ids = [...new Set(body.files ?? [])]
+  if (ids.some((id) => !known.has(id) && !system.state.files.has(id)))
+    return mockError(request, MESSAGES.fileNotFound, 400, 'files')
+  const lines = body.lines
+    .map((l) => ({
+      expenseDate: l.expenseDate,
+      category: l.category,
+      description: l.description.trim(),
+      payee: l.payee?.trim() || null,
+      amount: l.amount,
+      note: l.note?.trim() || null,
+    }))
+    .sort((a, b) => a.expenseDate.localeCompare(b.expenseDate))
+  return {
+    title: body.title.trim(),
+    currency,
+    note: body.note?.trim() || null,
+    lines,
+    totalAmount: sumLineAmounts(lines),
+    files: ids
+      .map((id) => current?.files.find((f) => f.id === id) ?? system.state.files.get(id)?.info)
+      .filter((f) => !!f),
+  }
+}
+
+/** 変更できるか：未申請・差し戻しだけ（与后台 ExpenseService.checkEditable 一致） */
+function notEditable(request: Request, c: MockExpense) {
+  if (c.stage !== 'open') return mockError(request, MESSAGES.expenseNotOpen, 409)
+  if (stateOf(c) === 'pending') return mockError(request, MESSAGES.expensePending, 409)
+  return null
+}
+
+function summary(c: MockExpense) {
+  const e = db.employees.find((x) => x.id === c.employeeId)
+  return `${c.number} ${e?.name ?? ''} ${c.title} ${c.currency} ${c.totalAmount}`
+}
+
+/** 承認されたとき（db.ts の approvalTypes から呼ぶ）：申請後に変更されていたら承認しない。経理に確認を依頼する */
+export function approveExpense(p: ExpensePayload, request: Request) {
+  const c = findClaim(p.claimId)
+  if (!c || c.version !== p.version || c.stage !== 'open')
+    return mockError(request, MESSAGES.approvalTargetChanged, 409)
+  Object.assign(c, {
+    stage: 'approved',
+    approvedAt: new Date().toISOString(),
+    approvedByName: system.currentUser(request)?.name ?? null,
+    version: c.version + 1,
+  })
+  const applicant = db.employees.find((e) => e.id === c.employeeId)?.name ?? ''
+  system.notify(request, system.permissionRecipients('expense:pay'), {
+    type: 'expense.approved',
+    title: {
+      'zh-CN': `经费精算 ${c.number}（${applicant}：${c.title}）已承认，请确认内容`,
+      ja: `経費精算 ${c.number}（${applicant}：${c.title}）が承認されました。内容を確認してください`,
+      en: `Expense claim ${c.number} (${applicant}: ${c.title}) was approved. Please check it`,
+    },
+    link: `/expenses/${c.id}`,
+  })
+}
+
+export const expenseHandlers = [
+  http.get(`${API}/expenses`, async ({ request }) => {
+    const denied = system.authorize(request)
+    if (denied) return denied
+    await delay(200)
+    const url = new URL(request.url)
+    const q = (name: string) => url.searchParams.get(name) || undefined
+    const page = Number(q('page') ?? 1)
+    const pageSize = Number(q('pageSize') ?? 20)
+    const keyword = q('keyword')?.toLowerCase()
+    const status = q('status')
+    if (status && !(EXPENSE_STATES as readonly string[]).includes(status))
+      return mockError(request, MESSAGES.badRequest, 400)
+    const all = canViewAll(request) && q('mine') !== 'true'
+    const mine = me(request)?.id
+    const employeeId = q('employeeId')
+    const deptId = q('deptId')
+    const depts = deptId ? selfAndDescendants(deptId) : null
+    let list = db.expenses.filter((c) => {
+      const e = db.employees.find((x) => x.id === c.employeeId)
+      return (
+        (all || (!!mine && c.employeeId === mine)) &&
+        (!employeeId || c.employeeId === employeeId) &&
+        (!depts || (!!e?.deptId && depts.has(e.deptId))) &&
+        (!keyword || [c.number, c.title].some((v) => v.toLowerCase().includes(keyword))) &&
+        (!status || stateOf(c) === status)
+      )
+    })
+    const [key, dir] = (q('sort') ?? 'updatedAt.desc').split('.') as [keyof MockExpense, string]
+    const value = (c: MockExpense) =>
+      key === 'totalAmount' ? Number(c.totalAmount) : String(c[key] ?? '')
+    list = [...list].sort((a, b) => {
+      const x = value(a)
+      const y = value(b)
+      return (x > y ? 1 : x < y ? -1 : a.id.localeCompare(b.id)) * (dir === 'desc' ? -1 : 1)
+    })
+    return HttpResponse.json({
+      list: list.slice((page - 1) * pageSize, page * pageSize).map((c) => present(request, c)),
+      total: list.length,
+      page,
+      pageSize,
+    })
+  }),
+  http.get(`${API}/expenses/:id`, ({ params, request }) => {
+    const denied = system.authorize(request)
+    if (denied) return denied
+    const c = findClaim(params.id)
+    if (!c) return mockError(request, MESSAGES.expenseNotFound, 404)
+    if (!isOwner(request, c) && !canViewAll(request)) return forbidden(request)
+    return HttpResponse.json(present(request, c))
+  }),
+  http.post(`${API}/expenses`, async ({ request }) => {
+    const denied = system.authorize(request)
+    if (denied) return denied
+    await delay(200)
+    const employee = me(request)
+    if (!employee || !ELIGIBLE.has(employee.type))
+      return mockError(request, MESSAGES.expenseNotEligible, 400)
+    const data = toClaim(request, (await request.json()) as ExpenseFormValues, undefined)
+    if (data instanceof Response) return data
+    const claim = {
+      ...data,
+      id: `ex-new-${db.nextId++}`,
+      version: 0,
+      number: expenseNumber(db.nextExpenseNo++),
+      employeeId: employee.id,
+      stage: 'open',
+      approvedAt: null,
+      approvedByName: null,
+      confirmedAt: null,
+      confirmedByName: null,
+      ...system.created(request),
+    } as MockExpense
+    db.expenses.push(claim)
+    system.audit(request, {
+      action: 'expense.create',
+      targetType: 'expense',
+      targetId: claim.id,
+      after: claim,
+    })
+    return HttpResponse.json(present(request, claim), { status: 201 })
+  }),
+  http.put(`${API}/expenses/:id`, async ({ params, request }) => {
+    const denied = system.authorize(request)
+    if (denied) return denied
+    await delay(200)
+    const before = findClaim(params.id)
+    if (!before) return mockError(request, MESSAGES.expenseNotFound, 404)
+    if (!isOwner(request, before)) return forbidden(request)
+    const body = (await request.json()) as ExpenseFormValues
+    const conflict = checkVersion(request, before, body)
+    if (conflict) return conflict
+    const locked = notEditable(request, before)
+    if (locked) return locked
+    const data = toClaim(request, body, before)
+    if (data instanceof Response) return data
+    const after: MockExpense = {
+      ...before,
+      ...data,
+      version: before.version + 1,
+      ...system.touched(request),
+    }
+    db.expenses = db.expenses.map((c) => (c.id === after.id ? after : c))
+    system.audit(request, {
+      action: 'expense.update',
+      targetType: 'expense',
+      targetId: after.id,
+      before,
+      after,
+    })
+    return HttpResponse.json(present(request, after))
+  }),
+  http.delete(`${API}/expenses/:id`, async ({ params, request }) => {
+    const denied = system.authorize(request)
+    if (denied) return denied
+    await delay(200)
+    const before = findClaim(params.id)
+    if (!before) return mockError(request, MESSAGES.expenseNotFound, 404)
+    if (!isOwner(request, before)) return forbidden(request)
+    const conflict = checkVersion(request, before, versionParam(request))
+    if (conflict) return conflict
+    const locked = notEditable(request, before)
+    if (locked) return locked
+    db.expenses = db.expenses.filter((c) => c.id !== before.id)
+    system.audit(request, {
+      action: 'expense.delete',
+      targetType: 'expense',
+      targetId: before.id,
+      before,
+    })
+    return new HttpResponse(null, { status: 204 })
+  }),
+  // 承認申請（本人）
+  http.post(`${API}/expenses/:id/approval`, async ({ params, request }) => {
+    const denied = system.authorize(request)
+    if (denied) return denied
+    await delay(200)
+    const c = findClaim(params.id)
+    if (!c) return mockError(request, MESSAGES.expenseNotFound, 404)
+    if (!isOwner(request, c)) return forbidden(request)
+    const body = (await request.json()) as { version: number }
+    const conflict = checkVersion(request, c, body)
+    if (conflict) return conflict
+    if (c.stage !== 'open') return mockError(request, MESSAGES.expenseNotOpen, 409)
+    const payload: ExpensePayload = { claimId: c.id, version: c.version }
+    return system.submitApproval(request, EXPENSE_APPROVAL_TYPE, {
+      summary: summary(c),
+      payload: { ...payload },
+      subjectKey: subject(c.id),
+    })
+  }),
+  // 差し戻し後の再申請：修正後の最新の内容で申請し直す（本人）
+  http.put(`${API}/expenses/approvals/:approvalId`, async ({ params, request }) => {
+    const denied = system.authorize(request)
+    if (denied) return denied
+    await delay(200)
+    const { version } = (await request.json()) as { version: number }
+    const current = system.approvalPayload(String(params.approvalId)) as ExpensePayload | undefined
+    const c = current && findClaim(current.claimId)
+    if (!c) return mockError(request, MESSAGES.expenseNotFound, 404)
+    if (!isOwner(request, c)) return forbidden(request)
+    if (c.stage !== 'open') return mockError(request, MESSAGES.expenseNotOpen, 409)
+    return system.resubmitApproval(request, String(params.approvalId), version, {
+      summary: summary(c),
+      payload: { claimId: c.id, version: c.version },
+    })
+  }),
+  // 経理の確認：承認済み → 確認済み
+  http.post(`${API}/expenses/:id/confirm`, async ({ params, request }) => {
+    const denied = system.authorize(request, 'expense:pay')
+    if (denied) return denied
+    await delay(200)
+    const c = findClaim(params.id)
+    if (!c) return mockError(request, MESSAGES.expenseNotFound, 404)
+    const conflict = checkVersion(request, c, (await request.json()) as { version: number })
+    if (conflict) return conflict
+    if (c.stage !== 'approved') return mockError(request, MESSAGES.expenseNotApproved, 409)
+    Object.assign(c, {
+      stage: 'confirmed',
+      confirmedAt: new Date().toISOString(),
+      confirmedByName: system.currentUser(request)?.name ?? null,
+      version: c.version + 1,
+      ...system.touched(request),
+    })
+    return HttpResponse.json(present(request, c))
+  }),
+  // 経理の差し戻し：承認済み（確認前）を未申請に戻し、理由を本人に通知する
+  http.post(`${API}/expenses/:id/return`, async ({ params, request }) => {
+    const denied = system.authorize(request, 'expense:pay')
+    if (denied) return denied
+    await delay(200)
+    const c = findClaim(params.id)
+    if (!c) return mockError(request, MESSAGES.expenseNotFound, 404)
+    const body = (await request.json()) as { version: number; reason?: string }
+    const conflict = checkVersion(request, c, body)
+    if (conflict) return conflict
+    if (c.stage !== 'approved') return mockError(request, MESSAGES.expenseNotApproved, 409)
+    const reason = body.reason?.trim() ?? ''
+    if (!reason) return mockError(request, MESSAGES.required, 400, 'reason')
+    Object.assign(c, {
+      stage: 'open',
+      approvedAt: null,
+      approvedByName: null,
+      version: c.version + 1,
+      ...system.touched(request),
+    })
+    const userId = db.employees.find((e) => e.id === c.employeeId)?.userId
+    if (userId)
+      system.notify(request, [userId], {
+        type: 'expense.returned',
+        title: {
+          'zh-CN': `经费精算 ${c.number}（${c.title}）被经理退回：${reason}`,
+          ja: `経費精算 ${c.number}（${c.title}）が経理から差し戻されました：${reason}`,
+          en: `Expense claim ${c.number} (${c.title}) was returned by accounting: ${reason}`,
+        },
+        link: `/expenses/${c.id}`,
+      })
+    return HttpResponse.json(present(request, c))
+  }),
+]

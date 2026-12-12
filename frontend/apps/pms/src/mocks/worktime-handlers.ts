@@ -475,7 +475,7 @@ export const worktimeHandlers = [
 ]
 
 /** 部署自身及所有下位部署 */
-function selfAndDescendants(id: string) {
+export function selfAndDescendants(id: string) {
   const ids = new Set([id])
   let changed = true
   while (changed) {

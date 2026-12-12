@@ -5,6 +5,10 @@ import {
   ProfileChangeDetail,
   ProfileChangeResubmit,
 } from '@/components/employee/change-requests'
+import {
+  ExpenseApprovalDetail,
+  ExpenseApprovalResubmit,
+} from '@/components/expense/expense-approval'
 import { InvoiceIssueDetail, InvoiceIssueResubmit } from '@/components/invoice/issue-approval'
 import {
   PurchaseApprovalDetail,
@@ -14,6 +18,7 @@ import {
   WorkMonthApprovalDetail,
   WorkMonthApprovalResubmit,
 } from '@/components/worktime/worktime-approval'
+import { EXPENSE_APPROVAL_TYPE } from '@/types/expense'
 import { INVOICE_ISSUE_TYPE } from '@/types/invoice'
 import { PURCHASE_APPROVAL_TYPE } from '@/types/purchase'
 import { WORKTIME_APPROVAL_TYPE } from '@/types/worktime'
@@ -24,6 +29,7 @@ export const approvalTypes = defineApprovalTypes({
   'employee.bankAccount': { Detail: BankAccountChangeDetail, Resubmit: BankAccountChangeResubmit },
   [INVOICE_ISSUE_TYPE]: { Detail: InvoiceIssueDetail, Resubmit: InvoiceIssueResubmit },
   [PURCHASE_APPROVAL_TYPE]: { Detail: PurchaseApprovalDetail, Resubmit: PurchaseApprovalResubmit },
+  [EXPENSE_APPROVAL_TYPE]: { Detail: ExpenseApprovalDetail, Resubmit: ExpenseApprovalResubmit },
   [WORKTIME_APPROVAL_TYPE]: {
     Detail: WorkMonthApprovalDetail,
     Resubmit: WorkMonthApprovalResubmit,

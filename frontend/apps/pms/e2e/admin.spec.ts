@@ -1223,6 +1223,55 @@ test('未提交提醒：经理在作业时间一览选中未提交的 BP 发送�
   await expect(page.getByText('已通知 1 人')).toBeVisible()
 })
 
+test('経費精算：社員が明細を入力して申請 → 部長が承認 → 経理が確認（合計は後台で計算）', async ({
+  page,
+}) => {
+  await login(page, 'member', 'viewer123')
+  await nav(page).getByRole('link', { name: '经费精算' }).click()
+  await expect(page.getByRole('heading', { name: '经费精算' })).toBeVisible()
+  await page.getByRole('link', { name: '新建申请' }).click()
+  await expect(page.getByRole('heading', { name: '新建申请' })).toBeVisible()
+
+  const cell = (label: string, row: number) => page.getByLabel(`${label}（第 ${row} 行）`)
+  await page.getByLabel('件名', { exact: true }).fill('客先訪問の交通費')
+  await cell('内容（交通费为区间）', 1).fill('新宿 → 横浜（往復）')
+  await cell('金额（含税）', 1).fill('1100')
+  await page.getByRole('button', { name: '添加明细' }).click()
+  await cell('内容（交通费为区间）', 2).fill('新宿 → 品川（往復）')
+  await cell('金额（含税）', 2).fill('420')
+  await page.getByRole('button', { name: '保存' }).click()
+
+  await expect(page.getByRole('heading', { name: '客先訪問の交通費' })).toBeVisible()
+  await expect(page.getByRole('main')).toContainText('1,520')
+  await page.getByRole('button', { name: '申请', exact: true }).click()
+  await page.getByRole('alertdialog').getByRole('button', { name: '确定' }).click()
+  await expect(page.getByText('已提交申请')).toBeVisible()
+  await expect(page.getByRole('link', { name: '承认中' })).toBeVisible()
+  await expect(page.getByRole('link', { name: '编辑' })).toHaveCount(0)
+
+  // 部長が承認
+  await switchUser(page, 'bucho')
+  await nav(page).getByRole('button', { name: '申请与承认' }).click()
+  await nav(page)
+    .getByRole('link', { name: /待我承认/ })
+    .click()
+  await page.getByRole('link', { name: /中村 愛 客先訪問の交通費/ }).click()
+  await page.getByRole('main').getByRole('button', { name: '承认', exact: true }).click()
+  await page.getByRole('dialog', { name: '承认' }).getByRole('button', { name: '承认' }).click()
+  await expect(page.getByText('已承认').first()).toBeVisible()
+
+  // 経理：通知から開いて確認する
+  await switchUser(page, 'keiri')
+  await page.getByRole('button', { name: /通知/ }).click()
+  await page.getByText(/客先訪問の交通費）已承认，请确认内容/).click()
+  await expect(page.getByRole('heading', { name: '客先訪問の交通費' })).toBeVisible()
+  await expect(page.getByText('已承认，等待经理确认')).toBeVisible()
+  await page.getByRole('button', { name: '确认', exact: true }).click()
+  await page.getByRole('alertdialog').getByRole('button', { name: '确定' }).click()
+  await expect(page.getByText('已确认', { exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: '确认', exact: true })).toHaveCount(0)
+})
+
 test('AI 助手：全员可用，询问画面并点击回答中的链接打开该画面', async ({ page }) => {
   // 一般社員（受注・取引先のみ参照）也能使用；能查到什么由后台的业务权限决定
   await login(page, 'member', 'viewer123')
