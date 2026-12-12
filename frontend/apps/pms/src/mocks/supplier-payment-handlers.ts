@@ -3,6 +3,7 @@ import { checkAmountScale, checkVersion, mockError, versionParam } from '@sorark
 import { db, system } from '@/mocks/db'
 import { tokyoToday } from '@/mocks/invoice-data'
 import { fill } from '@/mocks/invoice-issue'
+import { zenginFile } from '@/mocks/zengin'
 import { MESSAGES } from '@/mocks/messages'
 import { billPaid, withPayments } from '@/mocks/supplier-payment-data'
 import type { PayableRow, PayableSummary } from '@/types/payable'
@@ -125,35 +126,15 @@ function toPayment(d: SupplierPaymentFormValues) {
   }
 }
 
-/** 全銀データ（mock：后台と同じレコード構成。名義はカナのまま、文字コードは UTF-8） */
+/** 全銀データ（仕入先への支払）。振込先は取引先の振込口座 */
 function zenginText(list: SupplierPayment[]) {
-  const pad = (v: string, n: number) => (v + ' '.repeat(n)).slice(0, n)
-  const num = (v: string | number, n: number) => String(v).padStart(n, '0')
-  const type = { ordinary: '1', checking: '2', savings: '4' } as const
-  const payer = db.company.payer!
-  const date = list[0].paymentDate
-  const rows = [
-    pad(
-      `1210${payer.clientCode}${pad(payer.clientName, 40)}${date.slice(5, 7)}${date.slice(8)}` +
-        `${payer.bankCode}${pad('', 15)}${payer.branchCode}${pad('', 15)}` +
-        `${type[payer.accountType]}${payer.accountNumber}`,
-      120,
-    ),
-  ]
-  let total = 0
-  for (const p of list) {
-    const a = db.partnerBankAccounts.find((x) => x.partnerId === p.partnerId)!
-    total += Number(p.amount)
-    rows.push(
-      pad(
-        `2${a.bankCode}${pad('', 15)}${a.branchCode}${pad('', 15)}    ${type[a.accountType]}` +
-          `${a.accountNumber}${pad(a.accountHolder, 30)}${num(p.amount, 10)}0`,
-        120,
-      ),
-    )
-  }
-  rows.push(pad(`8${num(list.length, 6)}${num(total, 12)}`, 120), pad('9', 120))
-  return rows.join('\r\n') + '\r\n'
+  return zenginFile(
+    list[0].paymentDate,
+    list.map((p) => ({
+      account: db.partnerBankAccounts.find((x) => x.partnerId === p.partnerId)!,
+      amount: p.amount,
+    })),
+  )
 }
 
 /** 支払・買掛金・全銀データ（与后台 SupplierPaymentController / PayableController 相同的接口与检查） */

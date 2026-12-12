@@ -17,6 +17,7 @@ import jakarta.persistence.Table;
 import jakarta.persistence.Version;
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Currency;
 import java.util.List;
@@ -27,7 +28,7 @@ import org.hibernate.annotations.SoftDeleteType;
 
 /**
  * 経費精算（社員が立て替えた経費）。本人が入力・申請し、承認されると変更できない。経理が内容を確認して確定する
- * （経理は確認前に差し戻せる）。支払は第 2 阶段。
+ * （経理は確認前に差し戻せる）。確認済みの経費は経理が支払日を登録して支払済みにする（全銀データ）。
  */
 @Entity
 @SoftDelete(strategy = SoftDeleteType.TIMESTAMP, columnName = "deleted_at")
@@ -35,11 +36,12 @@ import org.hibernate.annotations.SoftDeleteType;
 @Table(name = "expense_claim")
 public class ExpenseClaim extends AuditableEntity {
 
-    /** 入力中（未申請・承認中・差し戻し・却下）/ 承認済み / 経理確認済み */
+    /** 入力中（未申請・承認中・差し戻し・却下）/ 承認済み / 経理確認済み / 支払済み */
     public enum Status {
         OPEN,
         APPROVED,
-        CONFIRMED
+        CONFIRMED,
+        PAID
     }
 
     @Id
@@ -78,6 +80,13 @@ public class ExpenseClaim extends AuditableEntity {
     private Instant confirmedAt;
 
     private UUID confirmedBy;
+
+    /** 支払日（全銀データの取組日） */
+    private LocalDate paidOn;
+
+    private Instant paidAt;
+
+    private UUID paidBy;
 
     @ElementCollection
     @CollectionTable(name = "expense_line", joinColumns = @JoinColumn(name = "claim_id"))
@@ -127,6 +136,22 @@ public class ExpenseClaim extends AuditableEntity {
         this.status = Status.CONFIRMED;
         this.confirmedAt = at;
         this.confirmedBy = by;
+    }
+
+    /** 支払済みにする（経理確認済みのもの） */
+    void pay(LocalDate on, Instant at, UUID by) {
+        this.status = Status.PAID;
+        this.paidOn = on;
+        this.paidAt = at;
+        this.paidBy = by;
+    }
+
+    /** 支払の取消：経理確認済みに戻す */
+    void cancelPayment() {
+        this.status = Status.CONFIRMED;
+        this.paidOn = null;
+        this.paidAt = null;
+        this.paidBy = null;
     }
 
     /** 経理が差し戻す：入力中に戻し、承認からやり直す */
@@ -186,6 +211,18 @@ public class ExpenseClaim extends AuditableEntity {
 
     public UUID getConfirmedBy() {
         return confirmedBy;
+    }
+
+    public LocalDate getPaidOn() {
+        return paidOn;
+    }
+
+    public Instant getPaidAt() {
+        return paidAt;
+    }
+
+    public UUID getPaidBy() {
+        return paidBy;
     }
 
     public List<ExpenseLine> getLines() {

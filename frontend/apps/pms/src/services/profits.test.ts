@@ -23,8 +23,10 @@ describe('月度粗利', () => {
       rate: '22.2',
     })
     expect(s.months[0].amounts.rate).toBeNull()
+    // 11 月：受注に関連付けた経費精算（交通費 1,520 円）が第一開発部の原価に入る
+    expect(s.months[2].amounts.cost).toBe('1520')
     expect(s.rows.map((r) => [r.code, r.amounts.profit])).toEqual([
-      ['SS1', '875000'],
+      ['SS1', '873480'],
       ['DS', '-547200'],
     ])
 

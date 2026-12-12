@@ -1076,6 +1076,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/expenses/{id}/cancel-payment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["cancelPayment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/expenses/{id}/approval": {
         parameters: {
             query?: never;
@@ -1086,6 +1102,22 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["submit_2"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/expenses/pay": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["pay"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1916,6 +1948,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["download"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/expenses/zengin": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["zengin_1"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3677,6 +3725,8 @@ export interface components {
              */
             amount: string;
             note?: string | null;
+            /** Format: uuid */
+            orderId?: string | null;
         };
         ExpenseRequest: {
             /** Format: int64 */
@@ -3692,7 +3742,7 @@ export interface components {
             /** Format: uuid */
             id: string;
             /** @enum {string} */
-            status: "open" | "pending" | "returned" | "approved" | "confirmed";
+            status: "open" | "pending" | "returned" | "approved" | "confirmed" | "paid";
             /** Format: int64 */
             version: number;
         };
@@ -3709,6 +3759,10 @@ export interface components {
              */
             amount: string;
             note?: string | null;
+            /** Format: uuid */
+            orderId?: string | null;
+            orderNumber?: string | null;
+            orderTitle?: string | null;
         };
         ExpenseResponse: {
             /** Format: uuid */
@@ -3730,7 +3784,7 @@ export interface components {
              */
             totalAmount: string;
             /** @enum {string} */
-            status: "open" | "pending" | "returned" | "approved" | "confirmed";
+            status: "open" | "pending" | "returned" | "approved" | "confirmed" | "paid";
             approval?: components["schemas"]["ExpenseApproval"] | null;
             note?: string | null;
             lines: components["schemas"]["ExpenseLineResponse"][];
@@ -3741,12 +3795,17 @@ export interface components {
             lastDate: string;
             editable: boolean;
             confirmable: boolean;
+            /** Format: date */
+            paidOn?: string | null;
             /** Format: date-time */
             approvedAt?: string | null;
             approvedByName?: string | null;
             /** Format: date-time */
             confirmedAt?: string | null;
             confirmedByName?: string | null;
+            /** Format: date-time */
+            paidAt?: string | null;
+            paidByName?: string | null;
             /** Format: date-time */
             createdAt: string;
             createdByName?: string | null;
@@ -4126,6 +4185,15 @@ export interface components {
         ExpenseVersionRequest: {
             /** Format: int64 */
             version: number;
+        };
+        ExpensePayRequest: {
+            ids: string[];
+            /** Format: date */
+            paidOn: string;
+        };
+        ExpensePayResponse: {
+            /** Format: int32 */
+            count: number;
         };
         EmployeeAccountRequest: {
             username: string;
@@ -7633,6 +7701,7 @@ export interface operations {
                 deptId?: string;
                 status?: string;
                 mine?: boolean;
+                paidOn?: string;
             };
             header?: never;
             path?: never;
@@ -7727,6 +7796,32 @@ export interface operations {
             };
         };
     };
+    cancelPayment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExpenseVersionRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ExpenseResponse"];
+                };
+            };
+        };
+    };
     submit_2: {
         parameters: {
             query?: never;
@@ -7749,6 +7844,30 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ApprovalResponse"];
+                };
+            };
+        };
+    };
+    pay: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExpensePayRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ExpensePayResponse"];
                 };
             };
         };
@@ -9016,6 +9135,28 @@ export interface operations {
             path: {
                 id: string;
             };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": string;
+                };
+            };
+        };
+    };
+    zengin_1: {
+        parameters: {
+            query: {
+                ids: string[];
+            };
+            header?: never;
+            path?: never;
             cookie?: never;
         };
         requestBody?: never;

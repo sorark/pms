@@ -646,4 +646,19 @@ export const MESSAGES = {
     ja: '承認済みの経費精算だけ確認・差し戻しできます',
     en: 'Only approved claims can be checked or returned',
   },
+  expenseNotConfirmed: {
+    'zh-CN': '只有经理已确认的经费精算可以登记支付',
+    ja: '支払を登録できるのは経理確認済みの経費精算だけです',
+    en: 'Only claims checked by accounting can be paid',
+  },
+  expenseNotPaid: {
+    'zh-CN': '只能选择已支付的经费精算',
+    ja: '支払済みの経費精算だけ選択できます',
+    en: 'Only paid claims can be selected',
+  },
+  orderHasExpenses: {
+    'zh-CN': '有经费精算明细关联了该受注，不能删除',
+    ja: '経費精算の明細に関連付けられているため削除できません',
+    en: 'This order cannot be deleted because expense claims are linked to it',
+  },
 }

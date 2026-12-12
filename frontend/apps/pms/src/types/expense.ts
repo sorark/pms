@@ -4,7 +4,7 @@ import type { AssertEqual, FileInfo, PageParams } from '@sorark/raku/core'
 import { tr, zodMsg } from '@sorark/raku/i18n'
 import type { Schemas } from '@/api'
 import { nameSchema } from './dept'
-import { optionalText } from './employee'
+import { optionalId, optionalText } from './employee'
 
 export const EXPENSE_CATEGORIES = [
   'transport',
@@ -17,8 +17,15 @@ export const EXPENSE_CATEGORIES = [
 ] as const
 export type ExpenseCategory = (typeof EXPENSE_CATEGORIES)[number]
 
-/** 状態：未申請（却下・取下げを含む）/ 承認中 / 差し戻し / 承認済み / 経理確認済み */
-export const EXPENSE_STATES = ['open', 'pending', 'returned', 'approved', 'confirmed'] as const
+/** 状態：未申請（却下・取下げを含む）/ 承認中 / 差し戻し / 承認済み / 経理確認済み / 支払済み */
+export const EXPENSE_STATES = [
+  'open',
+  'pending',
+  'returned',
+  'approved',
+  'confirmed',
+  'paid',
+] as const
 export type ExpenseState = (typeof EXPENSE_STATES)[number]
 
 /** 承認の種類（后台 ExpenseClaimApproval.TYPE） */
@@ -41,6 +48,8 @@ export interface ExpenseQuery extends PageParams {
   deptId?: string
   status?: ExpenseState
   mine?: boolean
+  /** 支払日（yyyy-MM-dd） */
+  paidOn?: string
 }
 
 const requiredDate = z.string().min(1, zodMsg('validation.required'))
@@ -56,6 +65,8 @@ export const expenseLineSchema = z.object({
   payee: optionalText(100),
   amount: amountSchema().refine((v) => !/^0*(\.0*)?$/.test(v), zodMsg('expense.amountPositive')),
   note: optionalText(200),
+  /** 関連する受注（任意）。関連付けた経費は月度粗利で受注の原価に計上する */
+  orderId: optionalId,
 })
 
 /** 新增 / 编辑表单。规则与后台 ExpenseRequest 一致（番号は自動採番、合計は后台で計算） */
@@ -102,6 +113,13 @@ export const expenseReturnSchema = z.object({
 })
 export type ExpenseReturnValues = z.output<typeof expenseReturnSchema>
 
+/** 支払の登録（選択した経理確認済みの経費）。规则与后台 ExpensePayRequest 一致 */
+export const expensePaySchema = z.object({
+  ids: z.array(z.string()).min(1),
+  paidOn: requiredDate,
+})
+export type ExpensePayValues = z.output<typeof expensePaySchema>
+
 // 编译期检查：枚举、表单与后台契约一致
 export const _expenseContract: [
   AssertEqual<ExpenseCategory, ExpenseLine['category']>,
@@ -109,4 +127,5 @@ export const _expenseContract: [
   AssertEqual<z.output<typeof expenseLineSchema>, Schemas['ExpenseLineRequest']>,
   AssertEqual<ExpenseFormValues, Schemas['ExpenseRequest']>,
   AssertEqual<ExpenseReturnValues, Schemas['ExpenseReturnRequest']>,
-] = [true, true, true, true, true]
+  AssertEqual<ExpensePayValues, Schemas['ExpensePayRequest']>,
+] = [true, true, true, true, true, true]

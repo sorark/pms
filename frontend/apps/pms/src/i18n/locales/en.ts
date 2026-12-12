@@ -719,6 +719,17 @@ const en = {
     returnDescription:
       'Sends the claim back to the applicant, who fixes and resubmits it. The reason is sent to the applicant',
     returned: 'Returned',
+    pay: 'Record payment',
+    paySelected: 'Record payment ({{count}})',
+    payDescription:
+      'Mark the {{count}} selected claims as paid and notify the applicants of the payment date',
+    paidDone: 'Recorded {{count}} payments',
+    zengin: 'Zengin data ({{count}})',
+    zenginHint:
+      'Select paid claims with the same payment date; amounts are totaled into one transfer per applicant',
+    cancelPayment: 'Cancel payment',
+    cancelPaymentConfirm: 'Cancel the payment of "{{name}}"? It goes back to checked',
+    paymentCanceled: 'Payment cancelled',
     amountPositive: 'Enter an amount greater than 0',
     linesRequired: 'Add at least one line',
     linesMax: 'Up to {{count}} lines',
@@ -737,6 +748,7 @@ const en = {
       note: 'Note',
       approvedAt: 'Approved',
       confirmedAt: 'Checked by accounting',
+      paidOn: 'Payment date',
     },
     line: {
       expenseDate: 'Date',
@@ -745,6 +757,7 @@ const en = {
       payee: 'Paid to',
       amount: 'Amount (incl. tax)',
       note: 'Note',
+      order: 'Order (counted in gross profit)',
       add: 'Add line',
     },
     categories: {
@@ -762,9 +775,12 @@ const en = {
       returned: 'Returned',
       approved: 'Approved',
       confirmed: 'Checked',
+      paid: 'Paid',
     },
     sections: { basic: 'Basic info', lines: 'Lines', other: 'Attachments and note' },
     hints: {
+      order:
+        'When an order is selected, the checked expense is counted as a cost of that order in the monthly gross profit',
       number: 'The number is assigned when you save',
       approvedWaiting: 'Approved. Waiting for accounting to check',
       returnedToFix: 'Returned. Fix it and resubmit',

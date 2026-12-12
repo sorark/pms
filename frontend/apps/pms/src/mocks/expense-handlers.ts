@@ -2,7 +2,9 @@ import { delay, http, HttpResponse } from 'msw'
 import { checkAmountScale, checkVersion, mockError, versionParam } from '@sorark/raku/mocks'
 import { db, system } from '@/mocks/db'
 import { expenseNumber, sumLineAmounts, type MockExpense } from '@/mocks/expense-data'
+import { fill } from '@/mocks/invoice-issue'
 import { MESSAGES } from '@/mocks/messages'
+import { zenginFile } from '@/mocks/zengin'
 import { selfAndDescendants } from '@/mocks/worktime-handlers'
 import {
   EXPENSE_APPROVAL_TYPE,
@@ -47,6 +49,10 @@ function present(request: Request, c: MockExpense): Expense {
   const { stage: _stage, ...rest } = c
   return {
     ...rest,
+    lines: c.lines.map((l) => {
+      const o = db.orders.find((x) => x.id === l.orderId)
+      return { ...l, orderNumber: o?.number ?? null, orderTitle: o?.title ?? null }
+    }),
     employeeCode: e?.code ?? '',
     employeeName: e?.name ?? '',
     deptName: db.depts.find((d) => d.id === e?.deptId)?.name ?? null,
@@ -69,9 +75,11 @@ function toClaim(
   if (currency instanceof Response) return currency
   if (!body.title?.trim()) return mockError(request, MESSAGES.required, 400, 'title')
   if (!body.lines?.length) return mockError(request, MESSAGES.required, 400, 'lines')
-  for (const l of body.lines) {
+  for (const [i, l] of body.lines.entries()) {
     const invalid = checkAmountScale(request, l.amount, currency)
     if (invalid) return invalid
+    if (l.orderId && !db.orders.some((o) => o.id === l.orderId))
+      return mockError(request, MESSAGES.orderNotFound, 400, `lines[${i}].orderId`)
   }
   const known = new Set(current?.files.map((f) => f.id) ?? [])
   const ids = [...new Set(body.files ?? [])]
@@ -85,6 +93,7 @@ function toClaim(
       payee: l.payee?.trim() || null,
       amount: l.amount,
       note: l.note?.trim() || null,
+      orderId: l.orderId || null,
     }))
     .sort((a, b) => a.expenseDate.localeCompare(b.expenseDate))
   return {
@@ -152,6 +161,7 @@ export const expenseHandlers = [
     const employeeId = q('employeeId')
     const deptId = q('deptId')
     const depts = deptId ? selfAndDescendants(deptId) : null
+    const paidOn = q('paidOn')
     let list = db.expenses.filter((c) => {
       const e = db.employees.find((x) => x.id === c.employeeId)
       return (
@@ -159,7 +169,8 @@ export const expenseHandlers = [
         (!employeeId || c.employeeId === employeeId) &&
         (!depts || (!!e?.deptId && depts.has(e.deptId))) &&
         (!keyword || [c.number, c.title].some((v) => v.toLowerCase().includes(keyword))) &&
-        (!status || stateOf(c) === status)
+        (!status || stateOf(c) === status) &&
+        (!paidOn || c.paidOn === paidOn)
       )
     })
     const [key, dir] = (q('sort') ?? 'updatedAt.desc').split('.') as [keyof MockExpense, string]
@@ -176,6 +187,105 @@ export const expenseHandlers = [
       page,
       pageSize,
     })
+  }),
+  // 全銀データ：同じ支払日の支払済み（円建て）を申請者ごとに合計、振込先は社員の振込口座
+  http.get(`${API}/expenses/zengin`, ({ request }) => {
+    const denied =
+      system.authorize(request, 'expense:pay') ?? system.authorize(request, 'employee:bank')
+    if (denied) return denied
+    const ids = [...new Set(new URL(request.url).searchParams.getAll('ids'))]
+    if (ids.length === 0) return mockError(request, MESSAGES.zenginEmpty, 400)
+    const claims = ids.map(findClaim)
+    if (claims.some((c) => !c)) return mockError(request, MESSAGES.expenseNotFound, 404)
+    const list = claims as MockExpense[]
+    if (list.some((c) => c.stage !== 'paid'))
+      return mockError(request, MESSAGES.expenseNotPaid, 400)
+    if (list.some((c) => c.currency !== 'JPY'))
+      return mockError(request, MESSAGES.zenginCurrency, 400)
+    if (new Set(list.map((c) => c.paidOn)).size > 1)
+      return mockError(request, MESSAGES.zenginDateMixed, 400)
+    if (!db.company.payer) return mockError(request, MESSAGES.zenginPayerMissing, 400)
+    const totals = new Map<string, number>()
+    for (const c of list)
+      totals.set(c.employeeId, (totals.get(c.employeeId) ?? 0) + Number(c.totalAmount))
+    const employees = [...totals.keys()]
+      .map((id) => db.employees.find((e) => e.id === id)!)
+      .sort((a, b) => a.code.localeCompare(b.code))
+    const missing = employees.find((e) => !db.bankAccounts.some((a) => a.employeeId === e.id))
+    if (missing) return mockError(request, fill(MESSAGES.zenginAccountMissing, missing.name), 400)
+    const date = list[0].paidOn!
+    const text = zenginFile(
+      date,
+      employees.map((e) => ({
+        account: db.bankAccounts.find((a) => a.employeeId === e.id)!,
+        amount: String(totals.get(e.id)),
+      })),
+    )
+    return new HttpResponse(text, {
+      headers: {
+        'Content-Type': 'text/plain; charset=utf-8',
+        'Content-Disposition': `attachment; filename="zengin-${date.replaceAll('-', '')}.txt"`,
+      },
+    })
+  }),
+  // 支払の登録：経理確認済みを支払済みにし、本人に支払日を通知
+  http.post(`${API}/expenses/pay`, async ({ request }) => {
+    const denied = system.authorize(request, 'expense:pay')
+    if (denied) return denied
+    await delay(200)
+    const body = (await request.json()) as { ids?: string[]; paidOn?: string | null }
+    if (!body.paidOn) return mockError(request, MESSAGES.required, 400, 'paidOn')
+    const ids = [...new Set(body.ids ?? [])]
+    if (ids.length === 0) return mockError(request, MESSAGES.required, 400, 'ids')
+    const claims = ids.map(findClaim)
+    if (claims.some((c) => !c)) return mockError(request, MESSAGES.expenseNotFound, 404)
+    const list = claims as MockExpense[]
+    if (list.some((c) => c.stage !== 'confirmed'))
+      return mockError(request, MESSAGES.expenseNotConfirmed, 409)
+    const paidAt = new Date().toISOString()
+    const paidByName = system.currentUser(request)?.name ?? null
+    for (const c of list) {
+      Object.assign(c, {
+        stage: 'paid',
+        paidOn: body.paidOn,
+        paidAt,
+        paidByName,
+        version: c.version + 1,
+        ...system.touched(request),
+      })
+      const userId = db.employees.find((e) => e.id === c.employeeId)?.userId
+      if (userId)
+        system.notify(request, [userId], {
+          type: 'expense.paid',
+          title: {
+            'zh-CN': `经费精算 ${c.number}（${c.title}）将于 ${body.paidOn} 支付`,
+            ja: `経費精算 ${c.number}（${c.title}）を ${body.paidOn} に支払います`,
+            en: `Expense claim ${c.number} (${c.title}) will be paid on ${body.paidOn}`,
+          },
+          link: `/expenses/${c.id}`,
+        })
+    }
+    return HttpResponse.json({ count: list.length })
+  }),
+  // 支払の取消：支払済み → 経理確認済み
+  http.post(`${API}/expenses/:id/cancel-payment`, async ({ params, request }) => {
+    const denied = system.authorize(request, 'expense:pay')
+    if (denied) return denied
+    await delay(200)
+    const c = findClaim(params.id)
+    if (!c) return mockError(request, MESSAGES.expenseNotFound, 404)
+    const conflict = checkVersion(request, c, (await request.json()) as { version: number })
+    if (conflict) return conflict
+    if (c.stage !== 'paid') return mockError(request, MESSAGES.expenseNotPaid, 409)
+    Object.assign(c, {
+      stage: 'confirmed',
+      paidOn: null,
+      paidAt: null,
+      paidByName: null,
+      version: c.version + 1,
+      ...system.touched(request),
+    })
+    return HttpResponse.json(present(request, c))
   }),
   http.get(`${API}/expenses/:id`, ({ params, request }) => {
     const denied = system.authorize(request)
@@ -205,6 +315,9 @@ export const expenseHandlers = [
       approvedByName: null,
       confirmedAt: null,
       confirmedByName: null,
+      paidOn: null,
+      paidAt: null,
+      paidByName: null,
       ...system.created(request),
     } as MockExpense
     db.expenses.push(claim)

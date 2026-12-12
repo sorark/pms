@@ -278,6 +278,8 @@ export const orderHandlers = [
       return mockError(request, MESSAGES.orderHasInvoices, 409)
     if (db.purchases.some((p) => p.salesOrderId === before.id))
       return mockError(request, MESSAGES.orderHasPurchases, 409)
+    if (db.expenses.some((c) => c.lines.some((l) => l.orderId === before.id)))
+      return mockError(request, MESSAGES.orderHasExpenses, 409)
     db.orders = db.orders.filter((o) => o.id !== before.id)
     system.audit(request, {
       action: 'order.delete',

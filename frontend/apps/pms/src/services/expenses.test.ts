@@ -1,6 +1,7 @@
 import { useAuthStore, type ApiError } from '@sorark/raku/core'
 import { approvalsApi, notificationsApi } from '@sorark/raku/system'
 import { expensesApi } from '@/services/expenses'
+import { profitsApi } from '@/services/profits'
 import { expenseFormSchema, type ExpenseFormInput, type ExpenseLineInput } from '@/types/expense'
 
 function loginAs(username: string) {
@@ -144,5 +145,45 @@ describe('経費精算', () => {
 
     loginAs('bp')
     expect((await fails(expensesApi.create(form()))).status).toBe(400)
+  })
+
+  it('経理：確認済みを支払登録 → 全銀データ（申請者ごと）→ 取消すと確認済みに戻る', async () => {
+    loginAs('keiri')
+    const { list } = await expensesApi.list({ page: 1, pageSize: 20, status: 'confirmed' })
+    const transport = list.find((c) => c.title === '11 月 客先訪問の交通費')!
+    expect(transport.lines[0]).toMatchObject({ orderTitle: '基幹システム保守・開発支援' })
+
+    // 確認済み以外は支払登録できない
+    const approved = (await expensesApi.list({ page: 1, pageSize: 20, status: 'approved' })).list[0]
+    expect(
+      (await fails(expensesApi.pay({ ids: [transport.id, approved.id], paidOn: '2026-12-25' })))
+        .status,
+    ).toBe(409)
+
+    expect(await expensesApi.pay({ ids: [transport.id], paidOn: '2026-12-25' })).toEqual({
+      count: 1,
+    })
+    const paid = await expensesApi.detail(transport.id)
+    expect(paid).toMatchObject({ status: 'paid', paidOn: '2026-12-25', paidByName: '加藤 由美' })
+    const text = await (await expensesApi.zengin([transport.id])).text()
+    const rows = text.split('\r\n')
+    expect(rows[1].slice(80, 91)).toBe('0000001520' + '0')
+    expect(rows[2]).toMatch(/^8000001000000001520/)
+    // 支払済みでないものは全銀データにできない
+    expect((await fails(expensesApi.zengin([approved.id]))).status).toBe(400)
+
+    const canceled = await expensesApi.cancelPayment(paid.id, paid.version)
+    expect(canceled).toMatchObject({ status: 'confirmed', paidOn: null })
+
+    loginAs('viewer')
+    const { list: notices } = await notificationsApi.list({})
+    expect(notices[0]).toMatchObject({ type: 'expense.paid', link: `/expenses/${transport.id}` })
+  })
+
+  it('受注に関連付けた経費は月度粗利の原価（利用日の月）に入る', async () => {
+    loginAs('keiri')
+    const nov = await profitsApi.summary({ from: '2026-11', to: '2026-11', groupBy: 'order' })
+    expect(nov.totals[0].amounts.cost).toBe('1520')
+    expect(nov.rows[0]).toMatchObject({ name: '基幹システム保守・開発支援' })
   })
 })

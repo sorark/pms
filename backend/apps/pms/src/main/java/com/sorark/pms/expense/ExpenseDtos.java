@@ -35,7 +35,10 @@ public final class ExpenseDtos {
             BigDecimal amount,
 
             @Schema(nullable = true) @Size(max = 200, message = "{validation.size}")
-            String note) {}
+            String note,
+
+            /** 関連する受注（任意）。関連付けた経費は月度粗利で受注の原価に計上する */
+            @Schema(nullable = true) UUID orderId) {}
 
     /** 新規・修正（本人のみ、入力中で承認中でないとき）。新規は version を空に */
     public record ExpenseRequest(
@@ -67,7 +70,11 @@ public final class ExpenseDtos {
             String description,
             @Schema(nullable = true) String payee,
             BigDecimal amount,
-            @Schema(nullable = true) String note) {}
+            @Schema(nullable = true) String note,
+            @Schema(nullable = true) UUID orderId,
+            /** 受注番号・件名（受注の参照権限がなくても表示できるよう返す） */
+            @Schema(nullable = true) String orderNumber,
+            @Schema(nullable = true) String orderTitle) {}
 
     /** 進行中の承認申請（version は再申請に使う申請の版本号） */
     public record ExpenseApproval(UUID id, ExpenseState status, long version) {}
@@ -95,10 +102,14 @@ public final class ExpenseDtos {
             boolean editable,
             /** 経理が確認・差し戻しできるか（expense:pay、承認済み） */
             boolean confirmable,
+            /** 支払日（支払済みのとき） */
+            @Schema(nullable = true) LocalDate paidOn,
             @Schema(nullable = true) Instant approvedAt,
             @Schema(nullable = true) String approvedByName,
             @Schema(nullable = true) Instant confirmedAt,
             @Schema(nullable = true) String confirmedByName,
+            @Schema(nullable = true) Instant paidAt,
+            @Schema(nullable = true) String paidByName,
             Instant createdAt,
             @Schema(nullable = true) String createdByName,
             Instant updatedAt,
@@ -106,7 +117,8 @@ public final class ExpenseDtos {
 
     /**
      * 一覧の条件。参照権限（expense:view・expense:approve・expense:pay）がない人は自分の分だけ。mine=true で権限があっても
-     * 自分の分だけ。deptId は申請者の部署（下位部署を含む）。sort は number / totalAmount / updatedAt
+     * 自分の分だけ。deptId は申請者の部署（下位部署を含む）。paidOn は支払日（全銀データの対象を選ぶとき）。
+     * sort は number / totalAmount / paidOn / updatedAt
      */
     public record ExpenseQuery(
             Integer page,
@@ -116,7 +128,8 @@ public final class ExpenseDtos {
             UUID employeeId,
             UUID deptId,
             String status,
-            Boolean mine) {}
+            Boolean mine,
+            LocalDate paidOn) {}
 
     /** 申請・確認：読み込んだときの version */
     public record ExpenseVersionRequest(
@@ -132,6 +145,16 @@ public final class ExpenseDtos {
 
             @NotBlank(message = "{validation.required}") @Size(max = 500, message = "{validation.size}")
             String reason) {}
+
+    /** 支払の登録（経理確認済みの経費をまとめて支払済みにする）。支払日は全銀データの取組日 */
+    public record ExpensePayRequest(
+            @NotNull(message = "{validation.required}") @Size(min = 1, max = 1000, message = "{validation.size}")
+            List<@NotNull UUID> ids,
+
+            @NotNull(message = "{validation.required}") LocalDate paidOn) {}
+
+    /** 支払の登録結果：件数 */
+    public record ExpensePayResponse(int count) {}
 
     /** 承認申請の内容：経費精算と申請時の版本号 */
     public record ExpensePayload(UUID claimId, long version) {}

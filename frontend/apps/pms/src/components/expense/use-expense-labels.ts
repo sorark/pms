@@ -10,9 +10,10 @@ import {
 const STATE_COLORS = {
   open: 'warning',
   pending: 'primary',
-  returned: 'destructive',
+  returned: 'error',
   approved: 'primary',
   confirmed: 'success',
+  paid: 'default',
 } as const
 
 const FIELD_KEYS = [
@@ -29,9 +30,18 @@ const FIELD_KEYS = [
   'note',
   'approvedAt',
   'confirmedAt',
+  'paidOn',
 ] as const
 
-const LINE_KEYS = ['expenseDate', 'category', 'description', 'payee', 'amount', 'note'] as const
+const LINE_KEYS = [
+  'expenseDate',
+  'category',
+  'description',
+  'payee',
+  'amount',
+  'note',
+  'order',
+] as const
 
 /** 経費精算画面共用的显示：项目名、状態・区分の標籤与颜色 */
 export function useExpenseLabels() {

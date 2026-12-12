@@ -29,8 +29,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * 月度粗利：確定した請求書（売上）と確定した仕入（原価）を対象月で集計する（いずれも税抜）。
- * 部署は請求書なら受注の部署、仕入なら発注の部署。受注別では仕入は発注の受注に計上し、受注のないものは「受注なし」にまとめる。
+ * 月度粗利：確定した請求書（売上）と確定した仕入（原価）を対象月で集計する（いずれも税抜）。受注に関連付けた経費精算の明細
+ * （経理確認済み・支払済み、税込。税率を持たないため）も利用日の月の原価に加える。
+ * 部署は請求書なら受注の部署、仕入なら発注の部署、経費なら明細の受注の部署。受注別では仕入は発注の受注に計上し、受注のないものは
+ * 「受注なし」にまとめる。
  * 通貨ごとに集計する（換算しない）。
  */
 @Service
@@ -78,6 +80,14 @@ public class ProfitService {
                     from supplier_bill b join purchase_order po on po.id = b.purchase_order_id
                     where b.status = 'CONFIRMED' and b.deleted_at is null
                       and b.billing_month between :from and :to
+                    union all
+                    select date_trunc('month', l.expense_date)::date, c.currency, so.dept_id, l.order_id,
+                           0::numeric, l.amount
+                    from expense_line l
+                    join expense_claim c on c.id = l.claim_id
+                    join sales_order so on so.id = l.order_id
+                    where c.status in ('CONFIRMED', 'PAID') and c.deleted_at is null and l.deleted_at is null
+                      and l.expense_date between :from and :toEnd
                 ), filtered as (select * from lines where true""" + deptFilter + ")\n";
         var monthSql = base + """
                 select to_char(month, 'YYYY-MM') as k, null::uuid as id, null as code, null as name, currency,
@@ -136,7 +146,8 @@ public class ProfitService {
     private List<Raw> query(String sql, Range range, UUID deptId) {
         var spec = jdbc.sql(sql)
                 .param("from", range.from().atDay(1))
-                .param("to", range.to().atDay(1));
+                .param("to", range.to().atDay(1))
+                .param("toEnd", range.to().atEndOfMonth());
         if (deptId != null) spec = spec.param("deptIds", depts.selfAndDescendants(deptId));
         return spec.query(Raw.class).list();
     }

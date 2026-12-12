@@ -5,7 +5,6 @@ import com.sorark.pms.company.CompanyService;
 import com.sorark.pms.company.PayerAccount;
 import com.sorark.pms.employee.BankAccountType;
 import com.sorark.pms.partner.Partner;
-import com.sorark.pms.partner.PartnerBankAccount;
 import com.sorark.pms.partner.PartnerBankAccountRepository;
 import com.sorark.pms.partner.PartnerRepository;
 import com.sorark.pms.payment.PaymentMethod;
@@ -28,9 +27,10 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * 全銀協フォーマットの総合振込データ（固定長 120 バイト、Shift_JIS、レコードごとに CRLF）。
- * ヘッダー（振込元）・データ（支払ごとに 1 件、振込先は取引先の振込口座）・トレーラー（件数・合計）・エンド。
+ * ヘッダー（振込元）・データ（振込ごとに 1 件）・トレーラー（件数・合計）・エンド。
  *
- * <p>対象：振込の支払・同じ支払日（取組日）・円建て。振込元（自社情報）と全取引先の振込口座が登録されていること。
+ * <p>仕入先への支払（振込の支払・同じ支払日・円建て、振込先は取引先の振込口座）と、経費精算（{@code write} を経費側から使う、
+ * 振込先は社員の振込口座）で使う。振込元（自社情報）が登録されていること。
  */
 @Service
 @Transactional(readOnly = true)
@@ -65,18 +65,28 @@ public class ZenginService {
     /** 全銀データ：ファイル名と内容 */
     public record ZenginFile(String filename, byte[] content, int count, BigDecimal total) {}
 
+    /**
+     * 振込 1 件：振込先口座・受取人名（カナに変換する）・金額。label はエラーで示す名前（取引先名・社員名）
+     */
+    public record Transfer(
+            String bankCode,
+            String branchCode,
+            BankAccountType accountType,
+            String accountNumber,
+            String holder,
+            BigDecimal amount,
+            String label) {}
+
+    /** 仕入先への支払（振込）の全銀データ */
     public ZenginFile transferFile(List<UUID> ids) {
         if (ids == null || ids.isEmpty()) throw ApiException.badRequest("error.zenginEmpty");
         if (new HashSet<>(ids).size() > MAX) throw ApiException.badRequest("error.zenginTooMany");
         var list = payments.findAll(ids);
-        var payer = company.profile().map(c -> c.getPayer()).orElse(null);
-        if (payer == null) throw ApiException.badRequest("error.zenginPayerMissing");
         var date = list.getFirst().getPaymentDate();
         for (var p : list) {
             if (p.getMethod() != PaymentMethod.TRANSFER) throw ApiException.badRequest("error.zenginNotTransfer");
             if (!p.getCurrency().equals(JPY)) throw ApiException.badRequest("error.zenginCurrency");
             if (!p.getPaymentDate().equals(date)) throw ApiException.badRequest("error.zenginDateMixed");
-            if (p.getAmount().compareTo(MAX_AMOUNT) > 0) throw ApiException.badRequest("error.zenginAmount");
         }
         var partnerMap =
                 partners
@@ -85,24 +95,47 @@ public class ZenginService {
                         .stream()
                         .collect(Collectors.toMap(Partner::getId, Function.identity()));
         // 振込先は仕入先コード順
-        var sorted = list.stream()
+        var transfers = list.stream()
                 .sorted(Comparator.comparing((SupplierPayment p) ->
                                 partnerMap.get(p.getPartnerId()).getCode())
                         .thenComparing(SupplierPayment::getCreatedAt))
+                .map(p -> {
+                    var partner = partnerMap.get(p.getPartnerId());
+                    var a = accounts.findByPartnerId(p.getPartnerId())
+                            .orElseThrow(() -> new ApiException(
+                                    HttpStatus.BAD_REQUEST, "error.zenginAccountMissing", partner.getName()));
+                    return new Transfer(
+                            a.getBankCode(),
+                            a.getBranchCode(),
+                            a.getAccountType(),
+                            a.getAccountNumber(),
+                            a.getAccountHolder(),
+                            p.getAmount(),
+                            partner.getName());
+                })
                 .toList();
+        return write(date, transfers);
+    }
 
+    /**
+     * 総合振込データを作る（取組日 date、振込は並び順のまま）。振込元は自社情報、金額は円（整数）であること。
+     * 支払の種類（仕入・経費など）ごとの検査は呼び出し側で行う
+     */
+    public ZenginFile write(LocalDate date, List<Transfer> transfers) {
+        if (transfers.isEmpty()) throw ApiException.badRequest("error.zenginEmpty");
+        if (transfers.size() > MAX) throw ApiException.badRequest("error.zenginTooMany");
+        var payer = company.profile().map(c -> c.getPayer()).orElse(null);
+        if (payer == null) throw ApiException.badRequest("error.zenginPayerMissing");
         var out = new StringBuilder();
         out.append(header(payer, date));
         var total = BigDecimal.ZERO;
-        for (var p : sorted) {
-            var partner = partnerMap.get(p.getPartnerId());
-            var account = accounts.findByPartnerId(p.getPartnerId())
-                    .orElseThrow(() ->
-                            new ApiException(HttpStatus.BAD_REQUEST, "error.zenginAccountMissing", partner.getName()));
-            out.append(data(account, p.getAmount(), partner));
-            total = total.add(p.getAmount());
+        for (var t : transfers) {
+            if (t.amount().compareTo(MAX_AMOUNT) > 0) throw ApiException.badRequest("error.zenginAmount");
+            out.append(data(t));
+            total = total.add(t.amount());
         }
-        out.append(record("8" + ZenginText.number(sorted.size(), 6) + ZenginText.number(total.longValueExact(), 12)));
+        out.append(
+                record("8" + ZenginText.number(transfers.size(), 6) + ZenginText.number(total.longValueExact(), 12)));
         out.append(record("9"));
 
         var bytes = new ByteArrayOutputStream();
@@ -110,7 +143,7 @@ public class ZenginService {
         return new ZenginFile(
                 "zengin-" + date.format(DateTimeFormatter.BASIC_ISO_DATE) + ".txt",
                 bytes.toByteArray(),
-                sorted.size(),
+                transfers.size(),
                 total);
     }
 
@@ -138,24 +171,24 @@ public class ZenginService {
     }
 
     /** データ：振込先口座・受取人名・振込金額（新規コード 0、顧客コード・振込指定区分は空白） */
-    private String data(PartnerBankAccount a, BigDecimal amount, Partner partner) {
-        var kana = banks.kana(a.getBankCode(), a.getBranchCode());
+    private String data(Transfer t) {
+        var kana = banks.kana(t.bankCode(), t.branchCode());
         String holder;
         try {
-            holder = ZenginText.convert(a.getAccountHolder());
+            holder = ZenginText.convert(t.holder());
         } catch (IllegalArgumentException e) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "error.zenginCharacters", partner.getName());
+            throw new ApiException(HttpStatus.BAD_REQUEST, "error.zenginCharacters", t.label());
         }
         return record("2"
-                + ZenginText.digits(a.getBankCode(), 4)
+                + ZenginText.digits(t.bankCode(), 4)
                 + ZenginText.text(ZenginText.convertOrBlank(kana.bankName()), 15)
-                + ZenginText.digits(a.getBranchCode(), 3)
+                + ZenginText.digits(t.branchCode(), 3)
                 + ZenginText.text(ZenginText.convertOrBlank(kana.branchName()), 15)
                 + "    "
-                + accountType(a.getAccountType())
-                + ZenginText.digits(a.getAccountNumber(), 7)
+                + accountType(t.accountType())
+                + ZenginText.digits(t.accountNumber(), 7)
                 + ZenginText.text(holder, 30)
-                + ZenginText.number(amount.longValueExact(), 10)
+                + ZenginText.number(t.amount().longValueExact(), 10)
                 + "0");
     }
 

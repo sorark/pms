@@ -79,6 +79,21 @@ export function profitSummary(q: Record<string, string | null>): ProfitSummary |
           cost: Number(b.subtotal),
         }
       }),
+    // 受注に関連付けた経費（経理確認済み・支払済み、税込）は利用日の月の原価
+    ...db.expenses
+      .filter((c) => c.stage === 'confirmed' || c.stage === 'paid')
+      .flatMap((c) =>
+        c.lines
+          .filter((l) => l.orderId && inRange(l.expenseDate.slice(0, 7)))
+          .map((l) => ({
+            month: l.expenseDate.slice(0, 7),
+            currency: c.currency,
+            deptId: db.orders.find((o) => o.id === l.orderId)?.deptId ?? null,
+            orderId: l.orderId ?? null,
+            sales: 0,
+            cost: Number(l.amount),
+          })),
+      ),
   ].filter((l) => !depts || (l.deptId && depts.has(l.deptId)))
 
   const sum = (list: Line[]) => list.reduce((s, l) => [s[0] + l.sales, s[1] + l.cost], [0, 0])

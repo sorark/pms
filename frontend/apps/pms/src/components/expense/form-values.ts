@@ -8,6 +8,7 @@ export const newExpenseLine = (): ExpenseLineInput => ({
   payee: '',
   amount: '',
   note: '',
+  orderId: '',
 })
 
 export const emptyExpenseFormValues = (): ExpenseFormInput => ({
@@ -30,6 +31,7 @@ export const toExpenseFormValues = (e: Expense): ExpenseFormInput => ({
     payee: l.payee ?? '',
     amount: l.amount,
     note: l.note ?? '',
+    orderId: l.orderId ?? '',
   })),
   files: e.files,
   version: e.version,

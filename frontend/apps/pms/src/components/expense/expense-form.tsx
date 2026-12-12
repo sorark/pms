@@ -17,6 +17,7 @@ import {
   type ExpenseFormInput,
   type ExpenseFormValues,
 } from '@/types/expense'
+import { salesOrderRemoteOptions } from '@/services/purchase-orders'
 import { newExpenseLine } from './form-values'
 import { useExpenseLabels } from './use-expense-labels'
 
@@ -46,6 +47,16 @@ function useFormFields(): FieldConfig<ExpenseFormInput>[] {
       type: 'amount',
       currency: (_r: FieldValues, values: FieldValues) => currency(values),
       width: '9rem',
+    },
+    {
+      name: 'orderId',
+      label: lf.order,
+      type: 'combobox',
+      emptyLabel: '-',
+      remote: salesOrderRemoteOptions,
+      span: 2,
+      group: 'more',
+      description: t('expense.hints.order'),
     },
     { name: 'note', label: lf.note, span: 2, group: 'more' },
   ]
