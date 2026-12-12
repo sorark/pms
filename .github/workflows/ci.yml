@@ -1,12 +1,12 @@
-# 持续集成：推送到 main、提交/更新 PR 时自动检查
+# 持续集成：提交/更新 PR 时自动检查（也可手动运行）
+# 为节省 Actions 分钟数，合并到 main 后不再重跑：main 只能通过 squash 合并已通过 CI 的 PR 更新（pre-push 拦截直接推送）
 # 按改动路径只运行相关部分（端到端测试按系统并行，只跑受影响的系统）；最后的「CI 结果」汇总所有检查，将来开启分支保护时只需把它设为必需检查
-# 后台改动时还会构建各系统的后台镜像并用生产配置启动一次：镜像构建失败（如 Dockerfile 漏复制模块）、
-# 启动失败、健康检查不通过都会在这里发现，而不是等到部署时（并检查带 AI 命令行的镜像里 claude 的版本与 mise.toml 一致）
+# 镜像相关的文件（Dockerfile、pom.xml、application*.yaml、mise.toml 等）改动时还会构建各系统的后台镜像并用生产配置启动一次：
+# 镜像构建失败（如 Dockerfile 漏复制模块）、启动失败、健康检查不通过都会在这里发现，而不是等到部署时
+# （并检查带 AI 命令行的镜像里 claude 的版本与 mise.toml 一致）。部署前可手动运行（workflow_dispatch 时全部检查都跑）
 name: CI
 
 on:
-  push:
-    branches: [main]
   pull_request:
   workflow_dispatch:
 
@@ -15,7 +15,7 @@ permissions:
 
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+  cancel-in-progress: true
 
 jobs:
   changes:
@@ -27,6 +27,7 @@ jobs:
     outputs:
       frontend: ${{ steps.filter.outputs.frontend }}
       backend: ${{ steps.filter.outputs.backend }}
+      image: ${{ steps.filter.outputs.image }}
       e2e-apps: ${{ steps.e2e.outputs.apps }}
     steps:
       - uses: actions/checkout@v7
@@ -55,6 +56,15 @@ jobs:
               - *shared
               - 'backend/**'
               - compose.yaml
+            # 影响后台镜像构建与生产配置启动的文件（普通代码改动由「后台」的集成测试覆盖）
+            image:
+              - *shared
+              - 'backend/**/Dockerfile'
+              - 'backend/**/pom.xml'
+              - 'backend/.mvn/**'
+              - 'backend/mvnw'
+              - 'backend/**/src/main/resources/application*.yaml'
+              - 'backend/**/META-INF/spring/**'
       - name: 需要端到端测试的系统
         id: e2e
         run: |
@@ -163,7 +173,7 @@ jobs:
   image:
     name: 后台镜像（${{ matrix.app }}）
     needs: changes
-    if: needs.changes.outputs.backend == 'true' || github.event_name == 'workflow_dispatch'
+    if: needs.changes.outputs.image == 'true' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     strategy:
