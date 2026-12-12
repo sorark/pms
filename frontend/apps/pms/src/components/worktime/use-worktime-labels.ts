@@ -31,6 +31,8 @@ const FIELD_KEYS = [
   'days',
   'status',
   'approvedBy',
+  'orderHours',
+  'utilization',
 ] as const
 
 /** 作業時間の画面で共用する表示：項目名・作業区分・状態・日付・時間 */

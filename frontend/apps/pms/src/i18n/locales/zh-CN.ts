@@ -689,6 +689,8 @@ const zhCN = {
       days: '作业天数',
       status: '状态',
       approvedBy: '承认人',
+      orderHours: '受注作业',
+      utilization: '稼働率',
     },
     categories: {
       order: '受注作业',
@@ -699,6 +701,14 @@ const zhCN = {
     },
     states: { open: '未提交', pending: '承认中', returned: '已退回', approved: '已承认' },
     summary: '合计 {{hours}} 小时・{{days}} 天',
+    summaryUtilization: '稼働率 {{rate}}%（受注作业 {{hours}} 小时）',
+    utilizationHint: '稼働率 = 受注作业时间 ÷ 合计时间',
+    report: {
+      button: '作業報告書',
+      customer: '{{order}} {{item}}（提交客户用）',
+      internal: '社内用（全部作业）',
+      unapproved: '未承认的月份会带「未承认」水印',
+    },
     hours: '{{hours}} 小时',
     edit: '录入・修改',
     saved: '作业时间已保存',

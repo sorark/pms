@@ -726,6 +726,8 @@ const en = {
       days: 'Days worked',
       status: 'Status',
       approvedBy: 'Approver',
+      orderHours: 'Order work',
+      utilization: 'Utilization',
     },
     categories: {
       order: 'Order work',
@@ -741,6 +743,14 @@ const en = {
       approved: 'Approved',
     },
     summary: 'Total {{hours}} h, {{days}} days',
+    summaryUtilization: 'Utilization {{rate}}% (order work {{hours}} h)',
+    utilizationHint: 'Utilization = order work hours ÷ total hours',
+    report: {
+      button: 'Work report',
+      customer: '{{order}} {{item}} (for the customer)',
+      internal: 'Internal (all work)',
+      unapproved: 'Months not yet approved get a "未承認" (not approved) watermark',
+    },
     hours: '{{hours}} h',
     edit: 'Enter / edit',
     saved: 'Work hours saved',

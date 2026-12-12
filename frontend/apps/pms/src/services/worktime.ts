@@ -1,6 +1,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { http, isOptimisticLockError, type PageResult } from '@sorark/raku/core'
 import { useInvalidateApprovals, type ApprovalRequest } from '@sorark/raku/system'
+import { openPdf } from './pdf'
 import type {
   OrderWorkActual,
   WorkMonth,
@@ -32,10 +33,19 @@ export const worktimeApi = {
   /** 承認済みを差し戻す（承認者、理由は本人に通知） */
   reopen: (id: string, data: WorkReopenValues) =>
     http.post<WorkMonth>(`/work-months/${id}/reopen`, data),
+  /** 作業報告書 PDF：受注明細を指定すると顧客宛て（その明細の作業だけ）、省略すると社内用 */
+  report: (id: string, orderLineId?: string) =>
+    http.blob(`/work-months/${id}/report`, {
+      searchParams: orderLineId ? { orderLineId } : undefined,
+    }),
   /** 受注の作業実績（order:view と worktime:view / worktime:approve） */
   orderActuals: (orderId: string) =>
     http.get<OrderWorkActual[]>('/work-months/order-actuals', { orderId }),
 }
+
+/** 作業報告書 PDF を新しいタブで開く */
+export const openWorkReport = (id: string, filename: string, orderLineId?: string) =>
+  openPdf(() => worktimeApi.report(id, orderLineId), filename)
 
 const KEY = ['work-months'] as const
 

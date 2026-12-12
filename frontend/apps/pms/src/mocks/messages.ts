@@ -601,6 +601,11 @@ export const MESSAGES = {
     ja: '同じ日のほかの行と時間が重なっています',
     en: 'The time overlaps with another entry on the same day',
   },
+  worktimeReportLine: {
+    'zh-CN': '受注明细不存在',
+    ja: '受注明細が見つかりません',
+    en: 'The order line was not found',
+  },
   worktimeApproved: {
     'zh-CN': '已承认的作业时间不能修改，请联系承认人退回',
     ja: '承認済みの作業時間は変更できません。承認者に差し戻しを依頼してください',

@@ -223,4 +223,37 @@ describe('作業時間', () => {
     loginAs('member')
     expect((await fails(worktimeApi.orderActuals(november.orderId!))).status).toBe(403)
   })
+
+  it('稼働率（受注作業 ÷ 合計）と作業報告書 PDF', async () => {
+    loginAs('bucho')
+    const [row] = (await worktimeApi.list({ month: '2026-11', keyword: 'E0005' })).list
+    expect(row).toMatchObject({ orderHours: '168.00', utilization: '100.0' })
+    const empty = (await worktimeApi.list({ month: '2026-11', keyword: 'E0001' })).list[0]
+    expect(empty).toMatchObject({ orderHours: '0.00', utilization: null })
+
+    // 社内作業を足すと稼働率が下がる（8 ÷ 9.5 = 84.2%）
+    loginAs('bp')
+    const saved = await worktimeApi.save(BP, '2026-12', {
+      version: null,
+      entries: [
+        parse({}),
+        parse({
+          category: 'training',
+          orderLineId: null,
+          startTime: '18:00',
+          endTime: '19:30',
+          breakMinutes: 0,
+        }),
+      ],
+    })
+    expect(saved).toMatchObject({ orderHours: '8.00', utilization: '84.2' })
+
+    // 作業報告書：顧客宛て・社内用、存在しない受注明細は 400、他人の作業表は 403
+    const blob = await worktimeApi.report(saved.id!, BP_LINE)
+    expect(blob.type).toBe('application/pdf')
+    await worktimeApi.report(saved.id!)
+    expect((await fails(worktimeApi.report(saved.id!, 'ol-x'))).status).toBe(400)
+    loginAs('member')
+    expect((await fails(worktimeApi.report(saved.id!))).status).toBe(403)
+  })
 })

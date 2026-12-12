@@ -1199,6 +1199,17 @@ test('作業実績：受注詳細に月・要員別の作業時間、請求書�
   )
 })
 
+test('作業報告書・稼働率：本人が承認済みの月の作業報告書（顧客提出用）を開く', async ({ page }) => {
+  await login(page, 'viewer', 'viewer123')
+  await page.goto('/worktime?month=2026-11')
+  await expect(page.getByTestId('worktime-summary')).toContainText('稼働率 100.0%')
+  await page.getByRole('button', { name: '作業報告書' }).click()
+  await expect(page.getByRole('menuitem', { name: '社内用（全部作业）' })).toBeVisible()
+  const popup = page.waitForEvent('popup')
+  await page.getByRole('menuitem', { name: /SE（開発支援）（提交客户用）/ }).click()
+  await (await popup).close()
+})
+
 test('AI 助手：全员可用，询问画面并点击回答中的链接打开该画面', async ({ page }) => {
   // 一般社員（受注・取引先のみ参照）也能使用；能查到什么由后台的业务权限决定
   await login(page, 'member', 'viewer123')
