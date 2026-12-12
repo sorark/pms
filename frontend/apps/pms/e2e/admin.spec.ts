@@ -592,7 +592,7 @@ test('受注：事業部長が明細付きで登録（番号は自動採番、�
   page,
 }) => {
   await login(page, 'bucho', 'viewer123')
-  await nav(page).getByRole('button', { name: '销售管理' }).click()
+  await nav(page).getByRole('button', { name: '受注管理' }).click()
   await nav(page).getByRole('link', { name: '受注' }).click()
   await expect(page.getByRole('heading', { name: '受注管理' })).toBeVisible()
   await expect(page.getByText('共 6 条')).toBeVisible()
@@ -694,13 +694,13 @@ test('発注：事業部長が受注詳細から発注を作成（明細は受�
   page,
 }) => {
   await login(page, 'bucho', 'viewer123')
-  await nav(page).getByRole('button', { name: '采购管理' }).click()
+  await nav(page).getByRole('button', { name: '发注管理' }).click()
   await nav(page).getByRole('link', { name: '发注' }).click()
   await expect(page.getByRole('heading', { name: '发注管理' })).toBeVisible()
   await expect(page.getByText('共 3 条')).toBeVisible()
 
   // 受注詳細の「発注・粗利」：受注 18,000,000 − 発注 7,200,000
-  await nav(page).getByRole('button', { name: '销售管理' }).click()
+  await nav(page).getByRole('button', { name: '受注管理' }).click()
   await nav(page).getByRole('link', { name: '受注' }).click()
   await expect(page.getByRole('heading', { name: '受注管理' })).toBeVisible()
   await page.getByRole('link').filter({ hasText: '基幹システム保守・開発支援' }).first().click()
@@ -777,7 +777,7 @@ test('発注：事業部長が受注詳細から発注を作成（明細は受�
   await page.getByRole('button', { name: '用户菜单' }).click()
   await page.getByRole('menuitem', { name: '退出登录' }).click()
   await login(page, 'member', 'viewer123')
-  await nav(page).getByRole('button', { name: '销售管理' }).click()
+  await nav(page).getByRole('button', { name: '受注管理' }).click()
   await expect(nav(page).getByRole('link', { name: '受注' })).toBeVisible()
   await expect(nav(page).getByRole('link', { name: '发注' })).toHaveCount(0)
 })
@@ -786,7 +786,7 @@ test('仕入：事業部長が発注から登録 → 稼働時間を入力（精
   page,
 }) => {
   await login(page, 'bucho', 'viewer123')
-  await nav(page).getByRole('button', { name: '采购管理' }).click()
+  await nav(page).getByRole('button', { name: '发注管理' }).click()
   await nav(page).getByRole('link', { name: '仕入' }).click()
   await expect(page.getByRole('heading', { name: '仕入管理' })).toBeVisible()
   await expect(page.getByText('共 4 条')).toBeVisible()
@@ -810,7 +810,7 @@ test('仕入：事業部長が発注から登録 → 稼働時間を入力（精
 
   // 経理担当が確定すると変更できない
   await switchUser(page, 'keiri')
-  await nav(page).getByRole('button', { name: '采购管理' }).click()
+  await nav(page).getByRole('button', { name: '发注管理' }).click()
   await nav(page).getByRole('link', { name: '仕入' }).click()
   // 一覧は対象月の新しい順：先頭が 12 月分
   await expect(page.getByText('共 5 条')).toBeVisible()
@@ -835,7 +835,7 @@ test('請求：事業部長が受注から下書きを作成 → 実績時間を
   page,
 }) => {
   await login(page, 'bucho', 'viewer123')
-  await nav(page).getByRole('button', { name: '销售管理' }).click()
+  await nav(page).getByRole('button', { name: '受注管理' }).click()
   await nav(page).getByRole('link', { name: '请求' }).click()
   await expect(page.getByRole('heading', { name: '请求管理' })).toBeVisible()
   await expect(page.getByText('共 2 条')).toBeVisible()
@@ -910,7 +910,7 @@ test('入金・消込：経理担当が一部入金に変更 → 請求書は一
   page,
 }) => {
   await login(page, 'keiri', 'viewer123')
-  await nav(page).getByRole('button', { name: '销售管理' }).click()
+  await nav(page).getByRole('button', { name: '受注管理' }).click()
   await nav(page).getByRole('link', { name: '入金' }).click()
   await expect(page.getByRole('heading', { name: '入金管理' })).toBeVisible()
   const demo = page.getByRole('row', { name: /株式会社さくらシステムズ/ })
@@ -955,7 +955,7 @@ test('請求書の送付：経理担当が PDF 付きメールを送信（宛先
   page,
 }) => {
   await login(page, 'keiri', 'viewer123')
-  await nav(page).getByRole('button', { name: '销售管理' }).click()
+  await nav(page).getByRole('button', { name: '受注管理' }).click()
   await nav(page).getByRole('link', { name: '请求' }).click()
   await expect(page.getByRole('heading', { name: '请求管理' })).toBeVisible()
   const row = page.getByRole('row', { name: /S\d{4}-0001/ })
@@ -999,7 +999,7 @@ test('売掛金残高：一部入金にすると残高が取引先別・年齢�
   page,
 }) => {
   await login(page, 'keiri', 'viewer123')
-  await nav(page).getByRole('button', { name: '销售管理' }).click()
+  await nav(page).getByRole('button', { name: '受注管理' }).click()
   await nav(page).getByRole('link', { name: '売掛金' }).click()
   await expect(page.getByRole('heading', { name: '売掛金残高' })).toBeVisible()
   await expect(page.getByText('没有未结清的请求书')).toBeVisible()
@@ -1034,7 +1034,7 @@ test('買掛金・支払：経理担当が支払予定の仕入をまとめて�
   page,
 }) => {
   await login(page, 'keiri', 'viewer123')
-  await nav(page).getByRole('button', { name: '采购管理' }).click()
+  await nav(page).getByRole('button', { name: '发注管理' }).click()
   await nav(page).getByRole('link', { name: '買掛金' }).click()
   await expect(page.getByRole('heading', { name: '買掛金', exact: true })).toBeVisible()
   await expect(page.getByTestId('payable-totals')).toContainText('601,920')
