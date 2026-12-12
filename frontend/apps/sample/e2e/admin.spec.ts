@@ -72,6 +72,26 @@ test('仪表盘展示统计卡片和图表', async ({ page }) => {
   await expect(page.locator('.recharts-surface').first()).toBeVisible()
 })
 
+test('菜单比窗口高时只在侧边栏内滚动，页面本身不随之变长', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 320 })
+  await login(page)
+  // 展开所有分组，让菜单比窗口高
+  const closed = nav(page).locator('button[aria-expanded="false"]')
+  while ((await closed.count()) > 0) await closed.first().click()
+  const sizes = await page.evaluate(() => {
+    const area = document.querySelector('[data-testid="sidebar-scroll"]')!
+    const viewport = area.querySelector<HTMLElement>('[data-slot="scroll-area-viewport"]')!
+    return {
+      areaBottom: area.getBoundingClientRect().bottom,
+      viewportScroll: viewport.scrollHeight,
+      viewportClient: viewport.clientHeight,
+      windowHeight: window.innerHeight,
+    }
+  })
+  expect(sizes.areaBottom).toBeLessThanOrEqual(sizes.windowHeight)
+  expect(sizes.viewportScroll).toBeGreaterThan(sizes.viewportClient)
+})
+
 test('客户管理：搜索 → 分页 → 新建 → 编辑 → 删除', async ({ page }) => {
   await login(page)
   await nav(page).getByRole('button', { name: '业务示例' }).click()

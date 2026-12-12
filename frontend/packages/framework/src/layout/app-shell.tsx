@@ -52,7 +52,8 @@ export function AppShell({ title, menu, logo }: AppShellProps) {
           )}
         >
           <Logo collapsed={collapsed} icon={logo} />
-          <ScrollArea className="flex-1">
+          {/* min-h-0：否则 flex 子元素的最小高度等于内容高度，菜单变长时撑高整个页面而不是在侧边栏内滚动 */}
+          <ScrollArea className="min-h-0 flex-1" data-testid="sidebar-scroll">
             <SidebarNav collapsed={collapsed} />
           </ScrollArea>
         </aside>
@@ -62,7 +63,9 @@ export function AppShell({ title, menu, logo }: AppShellProps) {
             <SheetTitle className="sr-only">{t('layout.navMenu')}</SheetTitle>
             <SheetDescription className="sr-only">{t('layout.mainNav')}</SheetDescription>
             <Logo icon={logo} />
-            <SidebarNav />
+            <ScrollArea className="min-h-0 flex-1">
+              <SidebarNav />
+            </ScrollArea>
           </SheetContent>
         </Sheet>
 
