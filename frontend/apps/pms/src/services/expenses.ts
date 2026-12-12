@@ -3,7 +3,13 @@ import { toast } from 'sonner'
 import { createCrudHooks, http, isOptimisticLockError, type PageResult } from '@sorark/raku/core'
 import { tr } from '@sorark/raku/i18n'
 import { useInvalidateApprovals, type ApprovalRequest } from '@sorark/raku/system'
-import type { Expense, ExpenseFormValues, ExpenseQuery, ExpenseReturnValues } from '@/types/expense'
+import type {
+  Expense,
+  ExpenseFormValues,
+  ExpensePayValues,
+  ExpenseQuery,
+  ExpenseReturnValues,
+} from '@/types/expense'
 
 export const expensesApi = {
   /** 一覧（参照権限がない人は自分の分だけ。mine=true で自分の分だけ） */
@@ -26,6 +32,27 @@ export const expensesApi = {
   /** 経理の差し戻し（承認済み → 未申請、理由を本人に通知） */
   returnToApplicant: (id: string, data: ExpenseReturnValues) =>
     http.post<Expense>(`/expenses/${id}/return`, data),
+  /** 支払の登録（経理確認済み → 支払済み、本人に支払日を通知） */
+  pay: (data: ExpensePayValues) => http.post<{ count: number }>('/expenses/pay', data),
+  /** 支払の取消（支払済み → 経理確認済み） */
+  cancelPayment: (id: string, version: number) =>
+    http.post<Expense>(`/expenses/${id}/cancel-payment`, { version }),
+  /** 全銀データ（同じ支払日の支払済み、申請者ごとに合計） */
+  zengin: (ids: string[]) =>
+    http.blob('/expenses/zengin', {
+      searchParams: new URLSearchParams(ids.map((id) => ['ids', id])),
+    }),
+}
+
+/** 全銀データをダウンロードする（ファイル名は支払日） */
+export async function downloadExpenseZengin(claims: Pick<Expense, 'id' | 'paidOn'>[]) {
+  const blob = await expensesApi.zengin(claims.map((c) => c.id))
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = `zengin-${(claims[0].paidOn ?? '').replaceAll('-', '')}.txt`
+  a.click()
+  setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
 
 export const expenseHooks = createCrudHooks('expenses', expensesApi)
@@ -61,6 +88,23 @@ export function useExpenseActions() {
       mutationFn: (e: Pick<Expense, 'id' | 'version'>) => expensesApi.confirm(e.id, e.version),
       onSuccess: () => {
         toast.success(tr('expense.confirmed'))
+        return refresh()
+      },
+      onError,
+    }),
+    pay: useMutation({
+      mutationFn: (v: ExpensePayValues) => expensesApi.pay(v),
+      onSuccess: ({ count }) => {
+        toast.success(tr('expense.paidDone', { count }))
+        return refresh()
+      },
+      onError,
+    }),
+    cancelPayment: useMutation({
+      mutationFn: (e: Pick<Expense, 'id' | 'version'>) =>
+        expensesApi.cancelPayment(e.id, e.version),
+      onSuccess: () => {
+        toast.success(tr('expense.paymentCanceled'))
         return refresh()
       },
       onError,

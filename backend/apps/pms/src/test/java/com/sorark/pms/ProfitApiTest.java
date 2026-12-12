@@ -60,14 +60,15 @@ class ProfitApiTest extends ApiTestSupport {
                 .andExpect(jsonPath("$.months[1].amounts.cost").value("1147200"))
                 .andExpect(jsonPath("$.months[1].amounts.profit").value("327800"))
                 .andExpect(jsonPath("$.months[1].amounts.rate").value("22.2"))
-                .andExpect(jsonPath("$.months[2].amounts.cost").value("0"))
+                // 11 月：受注に関連付けた経費精算（経理確認済み、交通費 1,520 円）が原価に入る
+                .andExpect(jsonPath("$.months[2].amounts.cost").value("1520"))
                 // 部署別は粗利の多い順
                 .andExpect(values("$.rows[*].code", "SS1", "DS"))
-                .andExpect(jsonPath("$.rows[0].amounts.profit").value("875000"))
-                .andExpect(jsonPath("$.rows[0].amounts.rate").value("59.3"))
+                .andExpect(jsonPath("$.rows[0].amounts.profit").value("873480"))
+                .andExpect(jsonPath("$.rows[0].amounts.rate").value("59.2"))
                 .andExpect(jsonPath("$.rows[1].amounts.profit").value("-547200"))
                 .andExpect(jsonPath("$.totals[0].currency").value("JPY"))
-                .andExpect(jsonPath("$.totals[0].amounts.profit").value("327800"));
+                .andExpect(jsonPath("$.totals[0].amounts.profit").value("326280"));
 
         // 部署は下位部署を含む：システムソリューション事業部 = 第一開発部のみ
         var ss = idOf("/api/depts", "SS", bucho);
@@ -147,10 +148,10 @@ class ProfitApiTest extends ApiTestSupport {
                 .containsExactly(
                         "区分,月 / コード,名称,通貨,売上,原価,粗利,粗利率（%）",
                         "月,2026-10,,JPY,1475000,1147200,327800,22.2",
-                        "月,2026-11,,JPY,0,0,0,",
-                        "部署,SS1,第一開発部,JPY,1475000,600000,875000,59.3",
+                        "月,2026-11,,JPY,0,1520,-1520,",
+                        "部署,SS1,第一開発部,JPY,1475000,601520,873480,59.2",
                         "部署,DS,デジタルサービス事業部,JPY,0,547200,-547200,",
-                        "合計,2026-10〜2026-11,,JPY,1475000,1147200,327800,22.2");
+                        "合計,2026-10〜2026-11,,JPY,1475000,1148720,326280,22.1");
 
         // 条件の誤りは提交時に 400
         mvc.perform(post("/api/profits/export")

@@ -86,6 +86,11 @@ public abstract class ApiTestSupport {
                 .param("id", id)
                 .update();
         jdbc.sql("delete from invoice where partner_id = :id").param("id", id).update();
+        // 経費精算の明細の受注（関連付けがある受注は削除できない）
+        jdbc.sql("update expense_line set order_id = null"
+                        + " where order_id in (select id from sales_order where partner_id = :id)")
+                .param("id", id)
+                .update();
         // 受注に対応する発注（発注がある受注は削除できない）
         var purchases =
                 "select id from purchase_order where sales_order_id in (select id from sales_order where partner_id = :id)";

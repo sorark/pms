@@ -49,7 +49,7 @@ function ExpenseDetailPage() {
   const navigate = Route.useNavigate()
   const { data: expense, isPending } = expenseHooks.useDetail(id)
   const remove = expenseHooks.useRemove()
-  const { submit, confirm, returnToApplicant } = useExpenseActions()
+  const { submit, confirm, returnToApplicant, cancelPayment } = useExpenseActions()
   const can = useAccess()
   const canViewHistory = can(SYSTEM_PERMISSIONS.auditView)
   const activeTab = tab === 'history' && !canViewHistory ? 'basic' : tab
@@ -152,6 +152,16 @@ function ExpenseDetailPage() {
               </ConfirmButton>
             </>
           )}
+          {e.status === 'paid' && can('expense:pay') && (
+            <ConfirmButton
+              variant="outline"
+              title={t('expense.cancelPaymentConfirm', { name: e.title })}
+              onConfirm={() => cancelPayment.mutateAsync(e)}
+            >
+              <Undo2Icon />
+              {t('expense.cancelPayment')}
+            </ConfirmButton>
+          )}
         </>
       }
     >
@@ -193,6 +203,10 @@ function BasicInfo({ expense: e }: { expense: Expense }) {
     { label: f.period, value: periodText(e.firstDate, e.lastDate) },
     { label: f.approvedAt, value: by(e.approvedAt, e.approvedByName) },
     { label: f.confirmedAt, value: by(e.confirmedAt, e.confirmedByName) },
+    {
+      label: f.paidOn,
+      value: e.paidOn ? `${e.paidOn}（${by(e.paidAt, e.paidByName)}）` : '-',
+    },
     { label: f.files, value: <FileList files={e.files} />, span: 2 },
     { label: f.note, value: e.note ?? '-', span: 2 },
   ]
@@ -206,9 +220,9 @@ function BasicInfo({ expense: e }: { expense: Expense }) {
 }
 
 function History({ expense }: { expense: Expense }) {
-  const { f, categoryMap } = useExpenseLabels()
+  const { f, lf, categoryMap } = useExpenseLabels()
   const labels: ChangeLabels = {
-    fields: { ...f, totalAmount: f.totalAmount, fileIds: f.files },
+    fields: { ...f, ...lf, orderId: lf.order, totalAmount: f.totalAmount, fileIds: f.files },
     value: (field, value) => {
       if (field === 'category' && typeof value === 'string')
         return categoryMap[value.toLowerCase() as keyof typeof categoryMap]?.label as

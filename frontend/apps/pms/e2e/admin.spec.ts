@@ -1087,12 +1087,12 @@ test('月度粗利：部門長が期間を指定 → 部署別の粗利・推移
   await page.getByRole('button', { name: '查询' }).click()
   await expect(page.getByText(/^2026-09〜2026-12：/)).toBeVisible()
 
-  // 10 月：売上 1,475,000 − 原価 1,147,200 = 327,800（22.2%）
+  // 売上 1,475,000 − 原価 1,148,720（10 月の仕入 1,147,200 + 11 月の受注に関連付けた経費 1,520）= 326,280（22.1%）
   const totals = page.getByTestId('profit-totals')
   await expect(totals).toContainText('1,475,000')
-  await expect(totals).toContainText('1,147,200')
-  await expect(totals).toContainText('327,800')
-  await expect(totals).toContainText('22.2%')
+  await expect(totals).toContainText('1,148,720')
+  await expect(totals).toContainText('326,280')
+  await expect(totals).toContainText('22.1%')
   await expect(page.getByTestId('profit-trend')).toBeVisible()
   await expect(page.getByRole('row', { name: /デジタルサービス事業部/ })).toContainText('-')
 
@@ -1100,8 +1100,8 @@ test('月度粗利：部門長が期間を指定 → 部署別の粗利・推移
   await page.getByRole('button', { name: /第一開発部/ }).click()
   await expect(page.getByRole('heading', { name: '受注别' })).toBeVisible()
   const order = page.getByRole('row', { name: /J2026-0001/ })
-  await expect(order).toContainText('875,000')
-  await expect(order).toContainText('59.3%')
+  await expect(order).toContainText('873,480')
+  await expect(order).toContainText('59.2%')
   await expect(page.getByRole('row', { name: /J2026-0005/ })).toHaveCount(0)
 
   await page.getByRole('button', { name: '导出 CSV' }).click()
@@ -1270,6 +1270,31 @@ test('経費精算：社員が明細を入力して申請 → 部長が承認 �
   await page.getByRole('alertdialog').getByRole('button', { name: '确定' }).click()
   await expect(page.getByText('已确认', { exact: true })).toBeVisible()
   await expect(page.getByRole('button', { name: '确认', exact: true })).toHaveCount(0)
+})
+
+test('経費精算の支払：経理が確認済みを選んで支払登録 → 全銀データをダウンロード', async ({
+  page,
+}) => {
+  await login(page, 'keiri', 'viewer123')
+  await page.goto('/expenses?status=confirmed')
+  const row = page.getByRole('row', { name: /客先訪問の交通費/ })
+  await expect(row).toContainText('经理已确认')
+  await row.getByRole('checkbox').click()
+  await page.getByRole('button', { name: '登记支付（1）' }).click()
+  const dialog = page.getByRole('dialog', { name: '登记支付' })
+  await expect(dialog).toContainText('把选中的 1 件经费精算登记为已支付')
+  await dialog.getByRole('button', { name: '登记支付' }).click()
+  await expect(page.getByText('已登记 1 件支付')).toBeVisible()
+
+  // 全件の一覧（mock では再読み込みするとデータが戻るのでメニューから開く）
+  await nav(page).getByRole('link', { name: '经费精算' }).click()
+  const paid = page.getByRole('row', { name: /客先訪問の交通費/ })
+  await expect(paid).toContainText('已支付')
+  await paid.getByRole('checkbox').check()
+  const zengin = page.getByRole('button', { name: '全银数据（1）' })
+  const download = page.waitForEvent('download')
+  await zengin.click()
+  expect((await download).suggestedFilename()).toMatch(/^zengin-\d{8}\.txt$/)
 })
 
 test('AI 助手：全员可用，询问画面并点击回答中的链接打开该画面', async ({ page }) => {

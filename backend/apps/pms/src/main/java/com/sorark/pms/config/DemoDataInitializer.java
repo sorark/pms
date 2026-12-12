@@ -559,9 +559,10 @@ public class DemoDataInitializer implements ApplicationRunner {
                         EMPLOYEES.get(i).code(), demoEmployee(i, accounts, dept, position, partnerIds.get(company)));
         }
         demoCompany();
-        demoInvoices(demoOrders(partnerIds, employeeIds, dept));
+        var firstOrder = demoOrders(partnerIds, employeeIds, dept);
+        demoInvoices(firstOrder);
         demoWorkTime(employeeIds, accounts.get("E0003").getId());
-        demoExpenses(employeeIds, accounts.get("E0003").getId());
+        demoExpenses(employeeIds, accounts.get("E0003").getId(), firstOrder);
         log.info(
                 "Demo data created: {} departments, 8 positions, {} employees, role rules, accounts hr / viewer / bucho / sysops / member / keiri / bp",
                 dept.size(),
@@ -596,10 +597,10 @@ public class DemoDataInitializer implements ApplicationRunner {
     }
 
     /**
-     * 演示用の経費精算：田中（E0005）の 11 月の交通費は経理確認済み、佐藤（E0002）の出張は承認済みで経理の確認待ち、
-     * 中村（E0008）の書籍購入は未申請（下書き）
+     * 演示用の経費精算：田中（E0005）の 11 月の交通費は経理確認済み（支払待ち、客先訪問なので受注「基幹システム保守・開発支援」に
+     * 関連付け、月度粗利の原価に入る）、佐藤（E0002）の出張は承認済みで経理の確認待ち、中村（E0008）の書籍購入は未申請（下書き）
      */
-    private void demoExpenses(Map<String, UUID> employeeIds, UUID approverId) {
+    private void demoExpenses(Map<String, UUID> employeeIds, UUID approverId, UUID orderId) {
         var transport = expenses.createDirectly(
                 employeeIds.get("E0005"),
                 expenseRequest(
@@ -610,14 +611,16 @@ public class DemoDataInitializer implements ApplicationRunner {
                                 "新宿 → 横浜（往復）",
                                 "JR 東日本",
                                 new BigDecimal("1100"),
-                                null),
+                                null,
+                                orderId),
                         new ExpenseLineRequest(
                                 LocalDate.of(2026, 11, 18),
                                 ExpenseCategory.TRANSPORT,
                                 "新宿 → 品川（往復）",
                                 "JR 東日本",
                                 new BigDecimal("420"),
-                                null)));
+                                null,
+                                orderId)));
         expenses.approveDirectly(transport, approverId, true);
         var trip = expenses.createDirectly(
                 employeeIds.get("E0002"),
@@ -629,6 +632,7 @@ public class DemoDataInitializer implements ApplicationRunner {
                                 "東京 → 新大阪（新幹線・往復）",
                                 "JR 東海",
                                 new BigDecimal("29440"),
+                                null,
                                 null),
                         new ExpenseLineRequest(
                                 LocalDate.of(2026, 12, 3),
@@ -636,6 +640,7 @@ public class DemoDataInitializer implements ApplicationRunner {
                                 "ホテル 1 泊",
                                 "ホテル大阪ベイ",
                                 new BigDecimal("12800"),
+                                null,
                                 null)));
         expenses.approveDirectly(trip, approverId, false);
         expenses.createDirectly(
@@ -648,6 +653,7 @@ public class DemoDataInitializer implements ApplicationRunner {
                                 "『実践 Spring Boot』",
                                 "書店",
                                 new BigDecimal("3960"),
+                                null,
                                 null)));
     }
 

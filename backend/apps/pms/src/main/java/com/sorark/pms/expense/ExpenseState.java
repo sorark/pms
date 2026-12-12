@@ -5,7 +5,7 @@ import com.fasterxml.jackson.annotation.JsonValue;
 import java.util.Locale;
 
 /**
- * 経費精算の状態（画面・API 用）：未申請（却下・取下げを含む）/ 承認中 / 差し戻し / 承認済み / 経理確認済み。
+ * 経費精算の状態（画面・API 用）：未申請（却下・取下げを含む）/ 承認中 / 差し戻し / 承認済み / 経理確認済み / 支払済み。
  * 承認中・差し戻しは框架の承認から判断する
  */
 public enum ExpenseState {
@@ -13,7 +13,8 @@ public enum ExpenseState {
     PENDING,
     RETURNED,
     APPROVED,
-    CONFIRMED;
+    CONFIRMED,
+    PAID;
 
     @JsonValue
     public String value() {

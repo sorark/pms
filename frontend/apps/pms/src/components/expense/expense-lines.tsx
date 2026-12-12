@@ -21,6 +21,19 @@ export function ExpenseLines({ expense }: { expense: Expense }) {
       cell: ({ row }) => <Amount value={row.original.amount} currency={expense.currency} />,
     },
     {
+      id: 'order',
+      header: lf.order,
+      meta: { mobile: 'hidden' },
+      cell: ({ row }) =>
+        row.original.orderNumber ? (
+          <span title={row.original.orderTitle ?? undefined}>
+            {row.original.orderNumber} {row.original.orderTitle}
+          </span>
+        ) : (
+          '-'
+        ),
+    },
+    {
       id: 'note',
       header: lf.note,
       meta: { mobile: 'hidden' },

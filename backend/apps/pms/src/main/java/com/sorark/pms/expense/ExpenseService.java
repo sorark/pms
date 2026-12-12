@@ -10,11 +10,14 @@ import com.sorark.pms.employee.EmployeeType;
 import com.sorark.pms.expense.ExpenseDtos.ExpenseApproval;
 import com.sorark.pms.expense.ExpenseDtos.ExpenseLineRequest;
 import com.sorark.pms.expense.ExpenseDtos.ExpenseLineResponse;
+import com.sorark.pms.expense.ExpenseDtos.ExpensePayRequest;
 import com.sorark.pms.expense.ExpenseDtos.ExpensePayload;
 import com.sorark.pms.expense.ExpenseDtos.ExpenseQuery;
 import com.sorark.pms.expense.ExpenseDtos.ExpenseRequest;
 import com.sorark.pms.expense.ExpenseDtos.ExpenseResponse;
 import com.sorark.pms.expense.ExpenseDtos.ExpenseReturnRequest;
+import com.sorark.pms.order.SalesOrder;
+import com.sorark.pms.order.SalesOrderRepository;
 import com.sorark.raku.core.api.PageResult;
 import com.sorark.raku.core.api.Pageables;
 import com.sorark.raku.core.error.ApiException;
@@ -72,14 +75,17 @@ public class ExpenseService {
     static final String APPROVED = "expense.approved";
     /** 経理が差し戻したとき本人への通知 */
     static final String RETURNED = "expense.returned";
+    /** 支払を登録したとき本人への通知 */
+    static final String PAID = "expense.paid";
 
-    private static final Set<String> SORTABLE = Set.of("number", "totalAmount", "updatedAt", "createdAt");
+    private static final Set<String> SORTABLE = Set.of("number", "totalAmount", "paidOn", "updatedAt", "createdAt");
     private static final Set<EmployeeType> ELIGIBLE = Set.of(EmployeeType.REGULAR, EmployeeType.CONTRACT);
 
     private final ExpenseClaimRepository repository;
     private final EmployeeRepository employees;
     private final DeptRepository depts;
     private final DeptService deptService;
+    private final SalesOrderRepository orders;
     private final ApprovalService approvals;
     private final NotificationService notifications;
     private final PermissionHolders holders;
@@ -96,6 +102,7 @@ public class ExpenseService {
             EmployeeRepository employees,
             DeptRepository depts,
             DeptService deptService,
+            SalesOrderRepository orders,
             @Lazy ApprovalService approvals,
             NotificationService notifications,
             PermissionHolders holders,
@@ -109,6 +116,7 @@ public class ExpenseService {
         this.employees = employees;
         this.depts = depts;
         this.deptService = deptService;
+        this.orders = orders;
         this.approvals = approvals;
         this.notifications = notifications;
         this.holders = holders;
@@ -140,7 +148,10 @@ public class ExpenseService {
             }
         }
         var spec = spec(q, state);
-        if (state == null || state == ExpenseState.APPROVED || state == ExpenseState.CONFIRMED) {
+        if (state == null
+                || state == ExpenseState.APPROVED
+                || state == ExpenseState.CONFIRMED
+                || state == ExpenseState.PAID) {
             var page = repository.findAll(spec, pageable);
             return PageResult.of(page, responses(page.getContent()));
         }
@@ -217,6 +228,19 @@ public class ExpenseService {
             lines.add(line(l));
             total = total.add(l.amount());
         }
+        var orderIds = r.lines().stream()
+                .map(ExpenseLineRequest::orderId)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+        if (!orderIds.isEmpty()) {
+            var found =
+                    orders.findAllById(orderIds).stream().map(SalesOrder::getId).collect(Collectors.toSet());
+            for (int i = 0; i < r.lines().size(); i++) {
+                var orderId = r.lines().get(i).orderId();
+                if (orderId != null && !found.contains(orderId))
+                    throw ApiException.badRequest("error.orderNotFound").withField("lines[" + i + "].orderId");
+            }
+        }
         lines.sort(Comparator.comparing(ExpenseLine::expenseDate));
         var known = Set.copyOf(claim.getFileIds());
         var added = r.files().stream().filter(f -> !known.contains(f)).toList();
@@ -236,7 +260,13 @@ public class ExpenseService {
 
     private static ExpenseLine line(ExpenseLineRequest l) {
         return new ExpenseLine(
-                l.expenseDate(), l.category(), l.description().strip(), blank(l.payee()), l.amount(), blank(l.note()));
+                l.expenseDate(),
+                l.category(),
+                l.description().strip(),
+                blank(l.payee()),
+                l.amount(),
+                blank(l.note()),
+                l.orderId());
     }
 
     // ---------------------------------------------------------------- 申請・承認
@@ -336,6 +366,64 @@ public class ExpenseService {
         return responses(List.of(claim)).apply(claim);
     }
 
+    // ---------------------------------------------------------------- 支払（経理）
+
+    /**
+     * 支払の登録：経理確認済みの経費をまとめて支払済みにし、本人に支払日を通知する。全銀データは支払日ごとに出力する
+     */
+    @Transactional
+    public int pay(ExpensePayRequest r) {
+        var ids = r.ids().stream().distinct().toList();
+        var claims = repository.findAllById(ids);
+        if (claims.size() != ids.size()) throw ApiException.notFound("error.expenseNotFound");
+        if (claims.stream().anyMatch(c -> c.getStatus() != ExpenseClaim.Status.CONFIRMED))
+            throw ApiException.conflict("error.expenseNotConfirmed");
+        var by = currentUserId();
+        var at = clock.instant();
+        for (var c : claims) c.pay(r.paidOn(), at, by);
+        repository.flush();
+        var employeeMap =
+                employees
+                        .findAllById(
+                                claims.stream().map(ExpenseClaim::getEmployeeId).collect(Collectors.toSet()))
+                        .stream()
+                        .collect(Collectors.toMap(Employee::getId, e -> e));
+        for (var c : claims) {
+            var e = employeeMap.get(c.getEmployeeId());
+            if (e == null || e.getUserId() == null) continue;
+            notifications.notify(
+                    List.of(e.getUserId()),
+                    Notification.of(
+                                    PAID,
+                                    c.getNumber(),
+                                    c.getTitle(),
+                                    r.paidOn().toString())
+                            .link("/expenses/" + c.getId()));
+        }
+        return claims.size();
+    }
+
+    /** 支払の取消：支払済みを経理確認済みに戻す（全銀データを出し直すとき） */
+    @Transactional
+    public ExpenseResponse cancelPayment(UUID id, long version) {
+        var claim = find(id);
+        OptimisticLock.check(version, claim.getVersion());
+        if (claim.getStatus() != ExpenseClaim.Status.PAID) throw ApiException.conflict("error.expenseNotPaid");
+        claim.cancelPayment();
+        repository.flush();
+        return responses(List.of(claim)).apply(claim);
+    }
+
+    /** 全銀データの対象：支払済みの経費（同じ支払日）。見つからない ID は 404 */
+    public List<ExpenseClaim> paidClaims(List<UUID> ids) {
+        var distinct = ids.stream().distinct().toList();
+        var claims = repository.findAllById(distinct);
+        if (claims.size() != distinct.size()) throw ApiException.notFound("error.expenseNotFound");
+        if (claims.stream().anyMatch(c -> c.getStatus() != ExpenseClaim.Status.PAID))
+            throw ApiException.badRequest("error.expenseNotPaid");
+        return claims;
+    }
+
     // ---------------------------------------------------------------- 响应
 
     private Function<ExpenseClaim, ExpenseResponse> responses(Collection<ExpenseClaim> claims) {
@@ -361,12 +449,21 @@ public class ExpenseService {
                                 SecurityContextHolder.getContext().getAuthentication())
                         .stream()
                         .collect(Collectors.toMap(FileResponse::id, f -> f));
+        var orderMap = orders
+                .findAllById(claims.stream()
+                        .flatMap(c -> c.getLines().stream())
+                        .map(ExpenseLine::orderId)
+                        .filter(Objects::nonNull)
+                        .collect(Collectors.toSet()))
+                .stream()
+                .collect(Collectors.toMap(SalesOrder::getId, o -> o));
         var userIds = new HashSet<UUID>();
         for (var c : claims) {
             userIds.add(c.getCreatedBy());
             userIds.add(c.getUpdatedBy());
             userIds.add(c.getApprovedBy());
             userIds.add(c.getConfirmedBy());
+            userIds.add(c.getPaidBy());
         }
         userIds.remove(null);
         var names = userNames.ofIds(userIds);
@@ -401,7 +498,10 @@ public class ExpenseService {
                                     l.description(),
                                     l.payee(),
                                     Money.scaled(l.amount(), currency),
-                                    l.note()))
+                                    l.note(),
+                                    l.orderId(),
+                                    orderOf(orderMap, l.orderId(), SalesOrder::getNumber),
+                                    orderOf(orderMap, l.orderId(), SalesOrder::getTitle)))
                             .toList(),
                     c.getFileIds().stream()
                             .map(fileMap::get)
@@ -417,15 +517,23 @@ public class ExpenseService {
                             .orElse(null),
                     own && (state == ExpenseState.OPEN || state == ExpenseState.RETURNED),
                     canPay && state == ExpenseState.APPROVED,
+                    c.getPaidOn(),
                     c.getApprovedAt(),
                     names.name(c.getApprovedBy()),
                     c.getConfirmedAt(),
                     names.name(c.getConfirmedBy()),
+                    c.getPaidAt(),
+                    names.name(c.getPaidBy()),
                     c.getCreatedAt(),
                     names.name(c.getCreatedBy()),
                     c.getUpdatedAt(),
                     names.name(c.getUpdatedBy()));
         };
+    }
+
+    private static String orderOf(Map<UUID, SalesOrder> orderMap, UUID orderId, Function<SalesOrder, String> value) {
+        var o = orderId == null ? null : orderMap.get(orderId);
+        return o == null ? null : value.apply(o);
     }
 
     private Map<UUID, ApprovalRef> activeApprovals(Collection<ExpenseClaim> claims) {
@@ -447,6 +555,7 @@ public class ExpenseService {
 
     private static ExpenseState state(ExpenseClaim c, ApprovalRef approval) {
         return switch (c.getStatus()) {
+            case PAID -> ExpenseState.PAID;
             case CONFIRMED -> ExpenseState.CONFIRMED;
             case APPROVED -> ExpenseState.APPROVED;
             case OPEN ->
@@ -473,6 +582,7 @@ public class ExpenseService {
                 ps.add(cb.equal(root.get("employeeId"), mine));
             }
             if (q.employeeId() != null) ps.add(cb.equal(root.get("employeeId"), q.employeeId()));
+            if (q.paidOn() != null) ps.add(cb.equal(root.get("paidOn"), q.paidOn()));
             if (deptEmployees != null) {
                 if (deptEmployees.isEmpty()) return cb.disjunction();
                 ps.add(root.get("employeeId").in(deptEmployees));
@@ -483,6 +593,7 @@ public class ExpenseService {
             }
             if (state != null) {
                 var status = switch (state) {
+                    case PAID -> ExpenseClaim.Status.PAID;
                     case CONFIRMED -> ExpenseClaim.Status.CONFIRMED;
                     case APPROVED -> ExpenseClaim.Status.APPROVED;
                     default -> ExpenseClaim.Status.OPEN;

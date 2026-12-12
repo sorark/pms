@@ -1,7 +1,9 @@
 import type { SortingState } from '@tanstack/react-table'
 import { createFileRoute, Link } from '@tanstack/react-router'
-import { PlusIcon } from 'lucide-react'
+import { BanknoteIcon, FileDownIcon, PlusIcon } from 'lucide-react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { toast } from 'sonner'
 import { z } from 'zod'
 import { useAccess } from '@sorark/raku/core'
 import {
@@ -10,6 +12,7 @@ import {
   DataTableColumnHeader,
   EnumTag,
   mapToOptions,
+  ModalForm,
   PageContainer,
   SearchForm,
   UpdatedInfo,
@@ -19,9 +22,10 @@ import {
 import { Button } from '@sorark/raku/ui/button'
 import { useExpenseLabels } from '@/components/expense/use-expense-labels'
 import { useDepts } from '@/services/organization'
-import { expenseHooks } from '@/services/expenses'
+import { downloadExpenseZengin, expenseHooks, useExpenseActions } from '@/services/expenses'
 import { deptOptions } from '@/types/dept'
-import { EXPENSE_STATES, type Expense } from '@/types/expense'
+import { tokyoToday } from '@/components/supplier-payment/form-values'
+import { EXPENSE_STATES, expensePaySchema, type Expense } from '@/types/expense'
 
 const searchSchema = z.object({
   page: z.coerce.number().int().positive().optional().catch(undefined),
@@ -31,6 +35,7 @@ const searchSchema = z.object({
   deptId: z.string().optional().catch(undefined),
   status: z.enum(EXPENSE_STATES).optional().catch(undefined),
   mine: z.enum(['true']).optional().catch(undefined),
+  paidOn: z.string().optional().catch(undefined),
 })
 type ExpenseSearch = z.infer<typeof searchSchema>
 
@@ -51,9 +56,15 @@ function ExpensesPage() {
   const { t } = useTranslation()
   const search = Route.useSearch()
   const navigate = Route.useNavigate()
-  const { page = 1, pageSize = 20, sort, keyword, deptId, status, mine } = search
+  const { page = 1, pageSize = 20, sort, keyword, deptId, status, mine, paidOn } = search
   const can = useAccess()
   const viewAll = can('expense:view') || can('expense:approve') || can('expense:pay')
+  // 経理：確認済みを選んで支払登録、支払済みを選んで全銀データ（口座を見られる人だけ）
+  const canPay = can('expense:pay')
+  const canZengin = canPay && can('employee:bank')
+  const { pay } = useExpenseActions()
+  const [selectedIds, setSelectedIds] = useState<string[]>([])
+  const [downloading, setDownloading] = useState(false)
   const { data, isFetching } = expenseHooks.useList({
     page,
     pageSize,
@@ -62,8 +73,15 @@ function ExpensesPage() {
     deptId,
     status,
     mine: mine === 'true' || undefined,
+    paidOn,
   })
   const { data: depts } = useDepts()
+  // 選択は ID で持ち、状態は最新の一覧から取る（支払登録などで再取得した後も正しく判定する）
+  const selected = (data?.list ?? EMPTY).filter((e) => selectedIds.includes(e.id))
+  const payable = selected.length > 0 && selected.every((e) => e.status === 'confirmed')
+  const exportable =
+    selected.length > 0 &&
+    selected.every((e) => e.status === 'paid' && e.paidOn === selected[0].paidOn)
   const { f, stateMap, periodText } = useExpenseLabels()
 
   const setSearch = (patch: Partial<ExpenseSearch>) =>
@@ -116,6 +134,16 @@ function ExpensesPage() {
         <Amount value={row.original.totalAmount} currency={row.original.currency} />
       ),
     },
+    ...(viewAll
+      ? [
+          {
+            accessorKey: 'paidOn',
+            meta: { title: f.paidOn, mobile: 'hidden' },
+            header: ({ column }) => <DataTableColumnHeader column={column} title={f.paidOn} />,
+            cell: ({ row }) => row.original.paidOn ?? '-',
+          } satisfies DataTableColumnDef<Expense>,
+        ]
+      : []),
     {
       id: 'status',
       header: f.status,
@@ -165,10 +193,11 @@ function ExpensesPage() {
                   type: 'select',
                   options: [{ value: 'true', label: t('expense.mineOnly') }],
                 },
+                { name: 'paidOn', label: f.paidOn, type: 'date' },
               ] satisfies SearchField[])
             : []),
         ]}
-        values={{ keyword, status, deptId, mine }}
+        values={{ keyword, status, deptId, mine, paidOn }}
         onSearch={(v) => setSearch({ ...(v as Partial<ExpenseSearch>), page: undefined })}
       />
       <DataTable
@@ -184,6 +213,51 @@ function ExpensesPage() {
             sort: s[0] ? `${s[0].id}.${s[0].desc ? 'desc' : 'asc'}` : undefined,
             page: undefined,
           })
+        }
+        selectable={canPay}
+        onSelectionChange={(rows) => setSelectedIds(rows.map((e) => e.id))}
+        toolbar={
+          canPay && (
+            <div className="flex flex-wrap items-center gap-2">
+              <ModalForm
+                title={t('expense.pay')}
+                description={t('expense.payDescription', { count: selected.length })}
+                trigger={
+                  <Button variant="outline" size="sm" disabled={!payable}>
+                    <BanknoteIcon />
+                    {t('expense.paySelected', { count: selected.length })}
+                  </Button>
+                }
+                schema={expensePaySchema}
+                fields={[{ name: 'paidOn', label: f.paidOn, type: 'date' }]}
+                defaultValues={{ ids: selected.map((e) => e.id), paidOn: tokyoToday() }}
+                submitText={t('expense.pay')}
+                onSubmit={(v) => pay.mutateAsync({ ...v, ids: selected.map((e) => e.id) })}
+              />
+              {canZengin && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={!exportable || downloading}
+                  onClick={async () => {
+                    setDownloading(true)
+                    try {
+                      await downloadExpenseZengin(selected)
+                      toast.success(t('supplierPayment.zengin.done', { count: selected.length }))
+                    } finally {
+                      setDownloading(false)
+                    }
+                  }}
+                >
+                  <FileDownIcon />
+                  {t('expense.zengin', { count: selected.length })}
+                </Button>
+              )}
+              {canZengin && (
+                <span className="text-xs text-muted-foreground">{t('expense.zenginHint')}</span>
+              )}
+            </div>
+          )
         }
       />
     </PageContainer>

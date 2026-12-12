@@ -905,7 +905,7 @@ function seed() {
     /** 請求書・注文書の送付記録（新しいものが先頭） */
     deliveries: [] as MockDelivery[],
     workMonths: seedWorkMonths(employees, orders, partners),
-    expenses: seedExpenses(employees),
+    expenses: seedExpenses(employees, orders),
   }
 }
 

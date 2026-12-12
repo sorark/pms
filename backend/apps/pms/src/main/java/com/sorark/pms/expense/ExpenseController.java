@@ -1,5 +1,7 @@
 package com.sorark.pms.expense;
 
+import com.sorark.pms.expense.ExpenseDtos.ExpensePayRequest;
+import com.sorark.pms.expense.ExpenseDtos.ExpensePayResponse;
 import com.sorark.pms.expense.ExpenseDtos.ExpenseQuery;
 import com.sorark.pms.expense.ExpenseDtos.ExpenseRequest;
 import com.sorark.pms.expense.ExpenseDtos.ExpenseResponse;
@@ -10,9 +12,15 @@ import com.sorark.raku.core.api.PageResult;
 import com.sorark.raku.system.approval.ApprovalDtos.ApprovalResponse;
 import com.sorark.raku.system.audit.AuditLog;
 import jakarta.validation.Valid;
+import java.nio.charset.Charset;
+import java.util.List;
 import java.util.UUID;
 import org.springdoc.core.annotations.ParameterObject;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -27,16 +35,18 @@ import org.springframework.web.bind.annotation.RestController;
 
 /**
  * 経費精算。本人の申請はログインのみ（正社員・契約社員）、全員の分の参照は expense:view / expense:approve / expense:pay、
- * 承認は /api/approvals（expense:approve）、確認・差し戻しは expense:pay。本人かどうかの判定は Service で行う。
+ * 承認は /api/approvals（expense:approve）、確認・差し戻し・支払は expense:pay。本人かどうかの判定は Service で行う。
  */
 @RestController
 @RequestMapping("/api/expenses")
 public class ExpenseController {
 
     private final ExpenseService service;
+    private final ExpenseZenginService zengin;
 
-    public ExpenseController(ExpenseService service) {
+    public ExpenseController(ExpenseService service, ExpenseZenginService zengin) {
         this.service = service;
+        this.zengin = zengin;
     }
 
     @GetMapping
@@ -99,5 +109,38 @@ public class ExpenseController {
     @AuditLog(value = "expense.return", target = "expense")
     public ExpenseResponse returnToApplicant(@PathVariable UUID id, @Valid @RequestBody ExpenseReturnRequest request) {
         return service.returnToApplicant(id, request);
+    }
+
+    /** 支払の登録（経理確認済み → 支払済み、本人に支払日を通知） */
+    @PostMapping("/pay")
+    @PreAuthorize("hasAuthority('expense:pay')")
+    @AuditLog(value = "expense.pay", target = "expense")
+    public ExpensePayResponse pay(@Valid @RequestBody ExpensePayRequest request) {
+        return new ExpensePayResponse(service.pay(request));
+    }
+
+    /** 支払の取消（支払済み → 経理確認済み） */
+    @PostMapping("/{id}/cancel-payment")
+    @PreAuthorize("hasAuthority('expense:pay')")
+    @AuditLog(value = "expense.cancelPayment", target = "expense")
+    public ExpenseResponse cancelPayment(@PathVariable UUID id, @Valid @RequestBody ExpenseVersionRequest request) {
+        return service.cancelPayment(id, request.version());
+    }
+
+    /** 全銀協フォーマットの総合振込データ（Shift_JIS、社員ごとに合計）。振込口座を含むので employee:bank も必要 */
+    @GetMapping("/zengin")
+    @PreAuthorize("hasAuthority('expense:pay') and hasAuthority('employee:bank')")
+    @AuditLog(value = "expense.zengin", target = "expense")
+    public ResponseEntity<byte[]> zengin(@RequestParam List<UUID> ids) {
+        var file = zengin.transferFile(ids);
+        return ResponseEntity.ok()
+                .header(
+                        HttpHeaders.CONTENT_DISPOSITION,
+                        ContentDisposition.attachment()
+                                .filename(file.filename())
+                                .build()
+                                .toString())
+                .contentType(new MediaType("text", "plain", Charset.forName("Shift_JIS")))
+                .body(file.content());
     }
 }

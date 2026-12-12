@@ -10,6 +10,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.jayway.jsonpath.JsonPath;
 import com.sorark.pms.ApiTestSupport;
+import java.nio.charset.Charset;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -18,8 +19,8 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.web.servlet.ResultActions;
 
 /**
- * 経費精算：本人の入力・申請、承認（部長）、経理の確認・差し戻し、閲覧範囲と権限。
- * 演示数据：田中（viewer）の 11 月交通費は確認済み、佐藤（hr）の大阪出張は承認済み（経理の確認待ち）、中村（member）の書籍は未申請。
+ * 経費精算：本人の入力・申請、承認（部長）、経理の確認・差し戻し、支払・全銀データ、受注の関連付け、閲覧範囲と権限。
+ * 演示数据：田中（viewer）の 11 月交通費は確認済み（受注 J2026-0001 に関連付け）、佐藤（hr）の大阪出張は承認済み（経理の確認待ち）、中村（member）の書籍は未申請。
  */
 class ExpenseApiTest extends ApiTestSupport {
 
@@ -198,5 +199,120 @@ class ExpenseApiTest extends ApiTestSupport {
                 .andExpect(status().isForbidden());
         // 本人は申請できない承認（自分の申請）を承認できない：框架の規則。未ログインは 401
         mvc.perform(get("/api/expenses")).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void accountingPaysConfirmedClaimsAndExportsZengin() throws Exception {
+        var keiri = login("keiri", "viewer123");
+        var transport = idOfTitle("11 月 客先訪問の交通費");
+        mvc.perform(get("/api/expenses/" + transport).header(HttpHeaders.AUTHORIZATION, keiri))
+                .andExpect(jsonPath("$.status").value("confirmed"))
+                .andExpect(jsonPath("$.lines[0].orderNumber").value("J2026-0001"))
+                .andExpect(jsonPath("$.lines[0].orderTitle").value("基幹システム保守・開発支援"))
+                .andExpect(jsonPath("$.paidOn").doesNotExist());
+        var trip = idOfTitle("大阪出張（採用説明会）");
+
+        // 経理確認済み以外は支払を登録できない
+        mvc.perform(json(
+                        post("/api/expenses/pay"),
+                        keiri,
+                        "{\"ids\":[\"%s\",\"%s\"],\"paidOn\":\"2026-12-25\"}".formatted(transport, trip)))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("error.expenseNotConfirmed"));
+        mvc.perform(json(post("/api/expenses/pay"), keiri, "{\"ids\":[],\"paidOn\":null}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.fieldErrors.ids").exists())
+                .andExpect(jsonPath("$.fieldErrors.paidOn").exists());
+        // 部長は支払を登録できない（expense:pay がない）
+        mvc.perform(json(
+                        post("/api/expenses/pay"),
+                        login("bucho", "viewer123"),
+                        "{\"ids\":[\"%s\"],\"paidOn\":\"2026-12-25\"}".formatted(transport)))
+                .andExpect(status().isForbidden());
+
+        mvc.perform(json(
+                        post("/api/expenses/pay"),
+                        keiri,
+                        "{\"ids\":[\"%s\"],\"paidOn\":\"2026-12-25\"}".formatted(transport)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.count").value(1));
+        assertThat(notified("expense.paid")).containsExactly("viewer");
+        mvc.perform(get("/api/expenses")
+                        .param("status", "paid")
+                        .param("paidOn", "2026-12-25")
+                        .header(HttpHeaders.AUTHORIZATION, keiri))
+                .andExpect(jsonPath("$.total").value(1))
+                .andExpect(jsonPath("$.list[0].paidOn").value("2026-12-25"))
+                .andExpect(jsonPath("$.list[0].paidByName").value("加藤 由美"));
+
+        // 全銀データ：社員の振込口座へ 1,520 円（ヘッダー・データ・トレーラー・エンド）
+        var response = mvc.perform(
+                        get("/api/expenses/zengin").param("ids", transport).header(HttpHeaders.AUTHORIZATION, keiri))
+                .andExpect(status().isOk())
+                .andReturn()
+                .getResponse();
+        assertThat(response.getHeader(HttpHeaders.CONTENT_DISPOSITION)).contains("zengin-20261225.txt");
+        var lines = new String(response.getContentAsByteArray(), Charset.forName("Shift_JIS")).split("\r\n");
+        assertThat(lines).hasSize(4).allSatisfy(l -> assertThat(l).hasSize(120));
+        assertThat(lines[0].substring(54, 58)).isEqualTo("1225");
+        assertThat(lines[1].substring(80, 91)).isEqualTo("0000001520" + "0");
+        assertThat(lines[2]).startsWith("8000001000000001520");
+        // 支払済みでない経費は出力できない。口座を見られない人（部長）は出力できない
+        mvc.perform(get("/api/expenses/zengin").param("ids", trip).header(HttpHeaders.AUTHORIZATION, keiri))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("error.expenseNotPaid"));
+        mvc.perform(get("/api/expenses/zengin")
+                        .param("ids", transport)
+                        .header(HttpHeaders.AUTHORIZATION, login("bucho", "viewer123")))
+                .andExpect(status().isForbidden());
+
+        // 支払の取消：経理確認済みに戻る
+        var paid = body(get("/api/expenses/" + transport).header(HttpHeaders.AUTHORIZATION, keiri));
+        mvc.perform(json(
+                        post("/api/expenses/" + transport + "/cancel-payment"),
+                        keiri,
+                        "{\"version\":%d}".formatted((int) JsonPath.read(paid, "$.version"))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("confirmed"))
+                .andExpect(jsonPath("$.paidOn").doesNotExist());
+    }
+
+    @Test
+    void linesCanBeLinkedToOrders() throws Exception {
+        var member = login("member", "viewer123");
+        var order = jdbc.sql("select id from sales_order where number = 'J2026-0001'")
+                .query(String.class)
+                .single();
+        var linked = line("2026-12-10", "transport", "客先訪問", "500")
+                .replace("\"note\":null", "\"note\":null,\"orderId\":\"%s\"".formatted(order));
+        create(member, claim("null", "訪問交通費", linked))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.lines[0].orderId").value(order))
+                .andExpect(jsonPath("$.lines[0].orderNumber").value("J2026-0001"));
+        var missing = line("2026-12-10", "transport", "x", "500")
+                .replace("\"note\":null", "\"note\":null,\"orderId\":\"00000000-0000-0000-0000-000000000000\"");
+        create(member, claim("null", "x", missing))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$['fieldErrors']['lines[0].orderId']").exists());
+
+        // 経費の明細に関連付けられた受注は削除できない
+        var bucho = login("bucho", "viewer123");
+        var free = jdbc.sql("""
+                        select id from sales_order so where deleted_at is null
+                          and not exists (select 1 from invoice i where i.order_id = so.id)
+                          and not exists (select 1 from purchase_order p where p.sales_order_id = so.id)
+                        order by number limit 1""").query(String.class).single();
+        var withFree = line("2026-12-11", "meeting", "打ち合わせ", "800")
+                .replace("\"note\":null", "\"note\":null,\"orderId\":\"%s\"".formatted(free));
+        create(member, claim("null", "打ち合わせ", withFree)).andExpect(status().isCreated());
+        var version = jdbc.sql("select version from sales_order where id = cast(:id as uuid)")
+                .param("id", free)
+                .query(Long.class)
+                .single();
+        mvc.perform(delete("/api/orders/" + free)
+                        .param("version", String.valueOf(version))
+                        .header(HttpHeaders.AUTHORIZATION, bucho))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("error.orderHasExpenses"));
     }
 }
