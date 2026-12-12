@@ -1,0 +1,69 @@
+import { useTranslation } from 'react-i18next'
+import type { StatusMap } from '@sorark/raku/pro'
+import {
+  WORK_CATEGORIES,
+  WORK_MONTH_STATES,
+  type WorkCategory,
+  type WorkEntry,
+  type WorkMonthState,
+} from '@/types/worktime'
+
+const STATE_COLORS = {
+  open: 'default',
+  pending: 'primary',
+  returned: 'warning',
+  approved: 'success',
+} as const
+
+const FIELD_KEYS = [
+  'month',
+  'date',
+  'category',
+  'orderLine',
+  'startTime',
+  'endTime',
+  'breakMinutes',
+  'hours',
+  'note',
+  'employee',
+  'dept',
+  'totalHours',
+  'days',
+  'status',
+  'approvedBy',
+] as const
+
+/** 作業時間の画面で共用する表示：項目名・作業区分・状態・日付・時間 */
+export function useWorktimeLabels() {
+  const { t, i18n } = useTranslation()
+  const f = Object.fromEntries(FIELD_KEYS.map((k) => [k, t(`worktime.fields.${k}`)])) as Record<
+    (typeof FIELD_KEYS)[number],
+    string
+  >
+  const stateMap = Object.fromEntries(
+    WORK_MONTH_STATES.map((k) => [k, { label: t(`worktime.states.${k}`), color: STATE_COLORS[k] }]),
+  ) as StatusMap<WorkMonthState>
+  const categoryLabel = (c: WorkCategory) => t(`worktime.categories.${c}`)
+  const categoryOptions = WORK_CATEGORIES.map((c) => ({ value: c, label: categoryLabel(c) }))
+  const dayFormat = new Intl.DateTimeFormat(i18n.language, {
+    month: '2-digit',
+    day: '2-digit',
+    weekday: 'short',
+  })
+  /** 12/01（月） */
+  const dateLabel = (date: string) => dayFormat.format(new Date(`${date}T00:00:00`))
+  /** 作業対象：受注番号 品目 / 作業区分 */
+  const targetLabel = (e: Pick<WorkEntry, 'category' | 'orderNumber' | 'item'>) =>
+    e.category === 'order' && e.orderNumber
+      ? `${e.orderNumber} ${e.item ?? ''}`
+      : categoryLabel(e.category)
+  /** 8.00 → 8、7.50 → 7.5 */
+  const hoursText = (h: string) => String(Number(h))
+  return { f, stateMap, categoryLabel, categoryOptions, dateLabel, targetLabel, hoursText }
+}
+
+/** 土日 */
+export const isWeekend = (date: string) => {
+  const d = new Date(`${date}T00:00:00`).getDay()
+  return d === 0 || d === 6
+}

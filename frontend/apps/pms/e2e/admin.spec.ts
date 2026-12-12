@@ -1113,6 +1113,62 @@ test('月度粗利：部門長が期間を指定 → 部署別の粗利・推移
   await expect(nav(page).getByRole('button', { name: '经营分析' })).toHaveCount(0)
 })
 
+test('作業時間：BP が平日を一括入力して提出 → 部長が承認 → 承認済みは変更できず、部長が差し戻すと本人に通知', async ({
+  page,
+}) => {
+  await login(page, 'bp', 'viewer123')
+  await page.goto('/worktime?month=2026-12')
+  await expect(page.getByTestId('worktime-month')).toHaveText('2026-12')
+  await expect(page.getByText('这个月还没有录入作业时间')).toBeVisible()
+
+  // 平日（2026-12 は 23 日）に 9:00〜18:00・休憩 60 分の行を追加して保存：時間は後台で計算
+  await page.getByRole('button', { name: '录入・修改' }).click()
+  await page.getByRole('button', { name: '平日一括录入' }).click()
+  await page.getByRole('button', { name: '保存' }).click()
+  await expect(page.getByText('作业时间已保存')).toBeVisible()
+  await expect(page.getByTestId('worktime-summary')).toContainText('23 天')
+
+  // 提出：承認中は入力できない
+  await page.getByRole('button', { name: '提交', exact: true }).click()
+  await page.getByRole('dialog').getByRole('button', { name: '提交' }).click()
+  await expect(page.getByText('已提交，等待承认')).toBeVisible()
+  await expect(page.getByText('承认中，不能修改')).toBeVisible()
+  await expect(page.getByRole('button', { name: '录入・修改' })).toHaveCount(0)
+
+  // 部長が承認
+  await switchUser(page, 'bucho')
+  await nav(page).getByRole('button', { name: '申请与承认' }).click()
+  await nav(page)
+    .getByRole('link', { name: /待我承认/ })
+    .click()
+  await page.getByRole('link', { name: /B0001 山本 直樹 2026-12/ }).click()
+  await expect(page.getByTestId('worktime-approval-detail')).toContainText('23')
+  await page.getByRole('main').getByRole('button', { name: '承认', exact: true }).click()
+  await page.getByRole('dialog', { name: '承认' }).getByRole('button', { name: '承认' }).click()
+  await expect(page.getByText('已承认').first()).toBeVisible()
+
+  // 社員別の作業時間：承認済み、部長は差し戻せる
+  await page.getByRole('link', { name: '打开作业时间' }).click()
+  await expect(page.getByRole('heading', { name: '山本 直樹 的作业时间' })).toBeVisible()
+  await expect(page.getByText(/已承认（鈴木 一郎/)).toBeVisible()
+  await page.getByRole('button', { name: '退回修改' }).click()
+  const reopen = page.getByRole('dialog')
+  await reopen.getByLabel('理由').fill('12/25 は休暇です')
+  await reopen.getByRole('button', { name: '退回修改' }).click()
+  await expect(page.getByText('已退回', { exact: true }).first()).toBeVisible()
+
+  // 部長は作業時間一覧を開ける（worktime:view）
+  await openMenu(page, '作业时间一览')
+  await expect(page.getByRole('heading', { name: '作业时间一览' })).toBeVisible()
+
+  // 本人：通知から作業時間を開くと、再び入力できる
+  await switchUser(page, 'bp')
+  await page.getByRole('button', { name: /通知/ }).click()
+  await page.getByText(/2026-12 的作业时间被退回修改：12\/25 は休暇です/).click()
+  await expect(page.getByTestId('worktime-month')).toHaveText('2026-12')
+  await expect(page.getByRole('button', { name: '录入・修改' })).toBeVisible()
+})
+
 test('AI 助手：全员可用，询问画面并点击回答中的链接打开该画面', async ({ page }) => {
   // 一般社員（受注・取引先のみ参照）也能使用；能查到什么由后台的业务权限决定
   await login(page, 'member', 'viewer123')

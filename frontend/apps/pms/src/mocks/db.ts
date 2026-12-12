@@ -34,6 +34,9 @@ import { seedOrders } from '@/mocks/order-data'
 import { seedPurchases } from '@/mocks/purchase-data'
 import { approvePurchase } from '@/mocks/purchase-handlers'
 import { PURCHASE_APPROVAL_TYPE, type PurchasePayload } from '@/types/purchase'
+import { seedWorkMonths } from '@/mocks/worktime-data'
+import { approveWorkMonth } from '@/mocks/worktime-handlers'
+import { WORKTIME_APPROVAL_TYPE, type WorkMonthPayload } from '@/types/worktime'
 
 const view = { 'zh-CN': '查看', ja: '閲覧', en: 'View' }
 const hrStep = { 'zh-CN': '人事负责人', ja: '人事担当', en: 'HR' }
@@ -162,6 +165,18 @@ export const system = createSystemMocks({
       ],
     },
     {
+      code: 'worktime',
+      label: { 'zh-CN': '作业时间', ja: '作業時間', en: 'Work hours' },
+      permissions: [
+        { code: 'worktime:view', label: view },
+        {
+          code: 'worktime:edit',
+          label: { 'zh-CN': '代理录入', ja: '代理入力', en: 'Enter on behalf' },
+        },
+        { code: 'worktime:approve', label: { 'zh-CN': '承认', ja: '承認', en: 'Approve' } },
+      ],
+    },
+    {
       code: 'company',
       label: { 'zh-CN': '自社情報', ja: '自社情報', en: 'Company information' },
       permissions: [{ code: 'company:edit', label: edit }],
@@ -189,8 +204,15 @@ export const system = createSystemMocks({
     {
       code: 'dept_head',
       name: '部門長',
-      description: '部長以上（発注の承認・月度粗利。権限ルールで付与）',
-      permissions: ['employee:view', 'purchase:view', 'purchase:approve', 'profit:view'],
+      description: '部長以上（発注・作業時間の承認・月度粗利。権限ルールで付与）',
+      permissions: [
+        'employee:view',
+        'purchase:view',
+        'purchase:approve',
+        'profit:view',
+        'worktime:view',
+        'worktime:approve',
+      ],
     },
     {
       code: 'hr',
@@ -222,6 +244,7 @@ export const system = createSystemMocks({
         'payable:view',
         'payable:edit',
         'profit:view',
+        'worktime:view',
       ],
     },
     {
@@ -257,6 +280,8 @@ export const system = createSystemMocks({
         'invoice:edit',
         'purchase:view',
         'purchase:edit',
+        'worktime:view',
+        'worktime:edit',
       ],
     },
     {
@@ -279,6 +304,8 @@ export const system = createSystemMocks({
     { username: 'sysops', password: 'viewer123', name: '伊藤 さくら', roles: [] },
     { username: 'member', password: 'viewer123', name: '中村 愛', roles: [] },
     { username: 'keiri', password: 'viewer123', name: '加藤 由美', roles: [] },
+    // BP（協力会社の要員）：自分の作業時間を入力する
+    { username: 'bp', password: 'viewer123', name: '山本 直樹', roles: [] },
   ],
   // 权限规则（与后台 PmsRoleSource 相同的判定）。来源的文字用日语（模拟中取不到请求语言）
   roleSource: (userId) => {
@@ -350,6 +377,20 @@ export const system = createSystemMocks({
       ],
       onApproved: (payload, request, { applicantId }) =>
         approvePurchase(payload as unknown as PurchasePayload, request, applicantId),
+    },
+    // 作業時間の提出（与后台 WorkMonthApproval 一致）：作業時間承認者が承認すると承認済み
+    {
+      type: WORKTIME_APPROVAL_TYPE,
+      name: { 'zh-CN': '月度作业时间', ja: '月次作業時間', en: 'Monthly work hours' },
+      viewPermission: 'worktime:view',
+      route: () => [
+        {
+          name: { 'zh-CN': '作业时间承认人', ja: '作業時間承認者', en: 'Work hours approver' },
+          permission: 'worktime:approve',
+        },
+      ],
+      onApproved: (payload, request) =>
+        approveWorkMonth(payload as unknown as WorkMonthPayload, request),
     },
     // 請求書の確定申請（与后台 InvoiceIssueApproval 一致）：経理担当が承認すると確定
     {
@@ -651,6 +692,7 @@ const ACCOUNTS: Record<string, string> = {
   E0006: 'sysops',
   E0008: 'member',
   E0010: 'keiri',
+  B0001: 'bp',
 }
 
 /** 权限规则：[部署, 下位を含む, 役職, 以上, 社員種別, ロール, 備考] */
@@ -825,6 +867,7 @@ function seed() {
     company: seedCompany(),
     /** 請求書・注文書の送付記録（新しいものが先頭） */
     deliveries: [] as MockDelivery[],
+    workMonths: seedWorkMonths(employees, orders, partners),
   }
 }
 

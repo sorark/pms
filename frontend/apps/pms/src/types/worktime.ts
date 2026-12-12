@@ -1,0 +1,116 @@
+import { z } from 'zod'
+import type { AssertEqual, PageParams } from '@sorark/raku/core'
+import { zodMsg } from '@sorark/raku/i18n'
+import type { Schemas } from '@/api'
+import { optionalText } from './employee'
+
+/** 作業区分：受注明細の作業 / 待機 / 研修 / 社内開発 / その他 */
+export const WORK_CATEGORIES = ['order', 'standby', 'training', 'internal', 'other'] as const
+export type WorkCategory = (typeof WORK_CATEGORIES)[number]
+/** 作業表の状態：未提出 / 承認中 / 差し戻し / 承認済み */
+export const WORK_MONTH_STATES = ['open', 'pending', 'returned', 'approved'] as const
+export type WorkMonthState = (typeof WORK_MONTH_STATES)[number]
+
+/** 承認申請の種類（后台 WorkMonthApproval.TYPE） */
+export const WORKTIME_APPROVAL_TYPE = 'worktime.month'
+
+export type WorkMonth = Schemas['WorkMonthResponse']
+export type WorkEntry = Schemas['WorkEntryResponse']
+export type WorkAssignment = Schemas['WorkAssignment']
+export type WorkMonthRow = Schemas['WorkMonthRow']
+/** 承認申請の内容（后台 WorkMonthPayload） */
+export interface WorkMonthPayload {
+  workMonthId: string
+  version: number
+}
+
+/** 一日の時刻の選択肢（15 分単位、HH:mm） */
+export const TIME_OPTIONS = Array.from({ length: 96 }, (_, i) => {
+  const h = String(Math.floor(i / 4)).padStart(2, '0')
+  const m = String((i % 4) * 15).padStart(2, '0')
+  return `${h}:${m}`
+})
+/** 休憩の選択肢（分、15 分単位で 3 時間まで） */
+export const BREAK_OPTIONS = Array.from({ length: 13 }, (_, i) => i * 15)
+
+/** 后台の LocalTime（HH:mm または HH:mm:ss）を HH:mm に */
+export const hhmm = (time: string) => time.slice(0, 5)
+
+/**
+ * 明細の 1 行。规则与后台 WorkEntryRequest 一致（15 分単位・終了 > 開始・休憩 < 作業時間、受注明細は区分が order のとき必須）。
+ * 対象月・担当している明細・時間の重なりは后台で検査し、該当する行の項目に表示する
+ */
+export const workEntrySchema = z
+  .object({
+    date: z.string().min(1, zodMsg('validation.required')),
+    category: z.enum(WORK_CATEGORIES),
+    orderLineId: z
+      .string()
+      .nullable()
+      .optional()
+      .transform((v) => v || null),
+    startTime: z.string().min(1, zodMsg('validation.required')),
+    endTime: z.string().min(1, zodMsg('validation.required')),
+    breakMinutes: z.coerce.number().int().min(0).max(1440),
+    note: optionalText(200),
+  })
+  .superRefine((v, ctx) => {
+    if (v.category === 'order' && !v.orderLineId)
+      ctx.addIssue({ code: 'custom', path: ['orderLineId'], ...zodMsg('validation.required') })
+    if (v.startTime && v.endTime && v.endTime <= v.startTime)
+      ctx.addIssue({ code: 'custom', path: ['endTime'], ...zodMsg('worktime.timeOrder') })
+    else if (
+      v.startTime &&
+      v.endTime &&
+      minutes(v.endTime) - minutes(v.startTime) <= v.breakMinutes
+    )
+      ctx.addIssue({ code: 'custom', path: ['breakMinutes'], ...zodMsg('worktime.breakTooLong') })
+  })
+  .transform((v): Schemas['WorkEntryRequest'] => ({
+    ...v,
+    orderLineId: v.category === 'order' ? v.orderLineId : null,
+  }))
+
+const minutes = (hhmm: string) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5))
+
+export const MAX_WORK_ENTRIES = 300
+
+export const workMonthFormSchema = z.object({
+  version: z.number().nullable().optional(),
+  entries: z
+    .array(workEntrySchema)
+    .max(MAX_WORK_ENTRIES, zodMsg('worktime.entriesMax', { count: MAX_WORK_ENTRIES })),
+})
+export type WorkMonthFormInput = z.input<typeof workMonthFormSchema>
+export type WorkMonthFormValues = z.output<typeof workMonthFormSchema>
+export type WorkEntryInput = z.input<typeof workEntrySchema>
+
+/** 承認済みを差し戻す：理由は必須（本人に通知）。规则与后台 WorkReopenRequest 一致 */
+export const workReopenSchema = z.object({
+  version: z.number(),
+  reason: z
+    .string()
+    .trim()
+    .min(1, zodMsg('validation.required'))
+    .max(500, zodMsg('validation.maxLength', { count: 500 })),
+})
+export type WorkReopenValues = z.output<typeof workReopenSchema>
+
+// 编译期检查：枚举、表单与后台契约一致
+export const _worktimeContract: [
+  AssertEqual<WorkCategory, WorkEntry['category']>,
+  AssertEqual<WorkMonthState, WorkMonth['status']>,
+  AssertEqual<WorkMonthFormValues['entries'][number], Schemas['WorkEntryRequest']>,
+  AssertEqual<WorkMonthFormValues, Schemas['WorkMonthRequest']>,
+  AssertEqual<WorkReopenValues, Schemas['WorkReopenRequest']>,
+] = [true, true, true, true, true]
+
+export interface WorkMonthQuery extends Partial<PageParams> {
+  /** 対象月 yyyy-MM（省略時は今月） */
+  month?: string
+  /** 部署（下位部署を含む） */
+  deptId?: string
+  status?: WorkMonthState
+  /** 社員コード・氏名・カナ */
+  keyword?: string
+}

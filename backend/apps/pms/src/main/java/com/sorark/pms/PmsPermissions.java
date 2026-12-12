@@ -48,6 +48,12 @@ public class PmsPermissions implements PermissionProvider {
     public static final String PAYMENT_EDIT = "payment:edit";
     /** 自社情報（請求書の発行者情報）の変更 */
     public static final String COMPANY_EDIT = "company:edit";
+    /** 作業時間：全員の作業表の参照（本人の分は権限不要） */
+    public static final String WORKTIME_VIEW = "worktime:view";
+    /** 作業時間：代理入力・代理提出 */
+    public static final String WORKTIME_EDIT = "worktime:edit";
+    /** 作業時間：作業表の承認・承認済みの差し戻し */
+    public static final String WORKTIME_APPROVE = "worktime:approve";
 
     @Override
     public List<PermissionGroup> permissionGroups() {
@@ -87,6 +93,12 @@ public class PmsPermissions implements PermissionProvider {
                         item(INVOICE_EDIT, "permission.edit"),
                         item(INVOICE_ISSUE, "permission.invoiceIssue"),
                         item(PAYMENT_EDIT, "permission.payment")),
+                PermissionGroup.of(
+                        "worktime",
+                        "permission.worktime",
+                        item(WORKTIME_VIEW, "permission.view"),
+                        item(WORKTIME_EDIT, "permission.worktimeEdit"),
+                        item(WORKTIME_APPROVE, "permission.approve")),
                 PermissionGroup.of("profit", "permission.profit", item(PROFIT_VIEW, "permission.view")),
                 PermissionGroup.of("company", "permission.company", item(COMPANY_EDIT, "permission.edit")),
                 // 部署、役職的一览登录即可查看（社員画面的选项也要用），只控制维护
