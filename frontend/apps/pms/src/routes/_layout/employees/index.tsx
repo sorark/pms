@@ -3,7 +3,6 @@ import { createFileRoute, Link } from '@tanstack/react-router'
 import type { SortingState } from '@tanstack/react-table'
 import { PencilIcon, PlusIcon, Trash2Icon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { useAiCondition } from '@/components/ai-condition'
 import { z } from 'zod'
 import { requirePermission } from '@sorark/raku/core'
 import {
@@ -33,9 +32,6 @@ const searchSchema = z.object({
   deptId: z.string().optional().catch(undefined),
   positionId: z.string().optional().catch(undefined),
   status: z.enum(EMPLOYEE_STATUSES).optional().catch(undefined),
-  /** AI 条件（AI 筛选生成的 SQL 条件式与其说明） */
-  aiWhere: z.string().optional().catch(undefined),
-  aiLabel: z.string().optional().catch(undefined),
   sort: z.string().optional().catch(undefined),
 })
 type EmployeeSearch = z.infer<typeof searchSchema>
@@ -58,19 +54,7 @@ function EmployeesPage() {
   const { t } = useTranslation()
   const search = Route.useSearch()
   const navigate = Route.useNavigate()
-  const {
-    page = 1,
-    pageSize = 10,
-    sort,
-    keyword,
-    type,
-    deptId,
-    positionId,
-    status,
-    aiWhere,
-    aiLabel,
-  } = search
-  const aiCondition = useAiCondition('employees')
+  const { page = 1, pageSize = 10, sort, keyword, type, deptId, positionId, status } = search
 
   const { data, isFetching } = employeeHooks.useList({
     page,
@@ -81,7 +65,6 @@ function EmployeesPage() {
     deptId,
     positionId,
     status,
-    aiWhere,
   })
   const remove = employeeHooks.useRemove()
   const { f, typeMap, statusMap, depts, deptName, positionName, positionOptions } =
@@ -209,11 +192,6 @@ function EmployeesPage() {
       }
     >
       <SearchForm
-        aiSearch={{
-          context: t('employee.title'),
-          placeholder: t('employee.aiSearchPlaceholder'),
-          expression: aiCondition,
-        }}
         fields={[
           {
             name: 'keyword',
@@ -225,7 +203,7 @@ function EmployeesPage() {
           { name: 'positionId', label: f.position, type: 'select', options: positionOptions },
           { name: 'status', label: f.status, type: 'select', options: mapToOptions(statusMap) },
         ]}
-        values={{ keyword, type, deptId, positionId, status, aiWhere, aiLabel }}
+        values={{ keyword, type, deptId, positionId, status }}
         onSearch={(v) => setSearch({ ...(v as Partial<EmployeeSearch>), page: undefined })}
       />
 

@@ -3,8 +3,7 @@ import { http, useAiSettings } from '@sorark/raku/core'
 import type { AiSearchExpression } from '@sorark/raku/pro'
 
 /** 可以用「AI 条件」的一览（后台 ai schema 的视图名） */
-export type AiConditionView =
-  'employees' | 'partners' | 'orders' | 'invoices' | 'payments' | 'purchase_orders'
+export type AiConditionView = 'orders' | 'invoices' | 'payments' | 'purchase_orders'
 
 /**
  * 一览的「AI 条件」：检索项目表达不了的条件（如「入社1年以上」）由 AI 写成 SQL 条件式，
