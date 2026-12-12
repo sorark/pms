@@ -1210,6 +1210,19 @@ test('作業報告書・稼働率：本人が承認済みの月の作業報告�
   await (await popup).close()
 })
 
+test('未提交提醒：经理在作业时间一览选中未提交的 BP 发送通知', async ({ page }) => {
+  await login(page, 'keiri', 'viewer123')
+  await page.goto('/worktimes?month=2026-11')
+  const bp = page.getByRole('row', { name: /B0001/ })
+  await expect(bp).toContainText('未提交')
+  await bp.getByRole('checkbox').click()
+  await page.getByRole('button', { name: '通知选中的未提交者（1）' }).click()
+  const dialog = page.getByRole('alertdialog')
+  await expect(dialog).toContainText('通知 2026-11 作业时间未提交的人？')
+  await dialog.getByRole('button', { name: '确定' }).click()
+  await expect(page.getByText('已通知 1 人')).toBeVisible()
+})
+
 test('AI 助手：全员可用，询问画面并点击回答中的链接打开该画面', async ({ page }) => {
   // 一般社員（受注・取引先のみ参照）也能使用；能查到什么由后台的业务权限决定
   await login(page, 'member', 'viewer123')

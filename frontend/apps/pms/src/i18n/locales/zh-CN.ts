@@ -703,6 +703,15 @@ const zhCN = {
     summary: '合计 {{hours}} 小时・{{days}} 天',
     summaryUtilization: '稼働率 {{rate}}%（受注作业 {{hours}} 小时）',
     utilizationHint: '稼働率 = 受注作业时间 ÷ 合计时间',
+    remind: {
+      button: '通知未提交者',
+      selected: '通知选中的未提交者（{{count}}）',
+      title: '通知 {{month}} 作业时间未提交的人？',
+      description:
+        '向还没有提交（含被退回）的社员发送系统内通知和邮件。已提交、已承认的人和你自己不会收到',
+      done: '已通知 {{count}} 人',
+      none: '没有需要通知的未提交者',
+    },
     report: {
       button: '作業報告書',
       customer: '{{order}} {{item}}（提交客户用）',

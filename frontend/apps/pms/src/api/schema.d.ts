@@ -420,6 +420,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/work-months/remind": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["remind"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/work-months/employees/{employeeId}/approval": {
         parameters: {
             query?: never;
@@ -3752,6 +3768,16 @@ export interface components {
             version: number;
             reason: string;
         };
+        WorkRemindRequest: {
+            month: string;
+            /** Format: uuid */
+            deptId?: string | null;
+            employeeIds?: string[] | null;
+        };
+        WorkRemindResponse: {
+            /** Format: int32 */
+            count: number;
+        };
         WorkSubmitRequest: {
             /** Format: int64 */
             version?: number | null;
@@ -6020,6 +6046,30 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["WorkMonthResponse"];
+                };
+            };
+        };
+    };
+    remind: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WorkRemindRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["WorkRemindResponse"];
                 };
             };
         };

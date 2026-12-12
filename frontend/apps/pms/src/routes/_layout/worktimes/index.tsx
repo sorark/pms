@@ -1,8 +1,12 @@
+import { useState } from 'react'
 import { createFileRoute, Link } from '@tanstack/react-router'
+import { BellIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import { toast } from 'sonner'
 import { z } from 'zod'
 import { requirePermission } from '@sorark/raku/core'
 import {
+  ConfirmButton,
   DataTable,
   EnumTag,
   mapToOptions,
@@ -14,7 +18,7 @@ import { useEmployeeLabels } from '@/components/employee/use-employee-labels'
 import { currentMonth, shiftMonth } from '@/components/invoice/form-values'
 import { useWorktimeLabels } from '@/components/worktime/use-worktime-labels'
 import { useDepts } from '@/services/organization'
-import { useWorkMonthList } from '@/services/worktime'
+import { useRemindUnsubmitted, useWorkMonthList } from '@/services/worktime'
 import { deptOptions } from '@/types/dept'
 import { MONTH_PATTERN } from '@/types/invoice'
 import { WORK_MONTH_STATES, type WorkMonthRow } from '@/types/worktime'
@@ -55,6 +59,8 @@ function WorktimesPage() {
   const { data: depts } = useDepts()
   const { f, stateMap, hoursText } = useWorktimeLabels()
   const { typeMap } = useEmployeeLabels()
+  const remind = useRemindUnsubmitted()
+  const [selected, setSelected] = useState<WorkMonthRow[]>([])
 
   const setSearch = (patch: Partial<WorktimeSearch>) =>
     navigate({ search: (prev) => ({ ...prev, ...patch }), replace: true })
@@ -115,10 +121,35 @@ function WorktimesPage() {
         onSearch={(v) => setSearch({ ...(v as Partial<WorktimeSearch>), page: undefined })}
       />
       <DataTable
+        key={`${month}|${deptId ?? ''}|${status ?? ''}|${keyword ?? ''}|${page}|${pageSize}`}
         columns={columns}
         data={data?.list ?? EMPTY}
         rowKey="employeeId"
         loading={isFetching}
+        selectable
+        onSelectionChange={setSelected}
+        toolbar={
+          <ConfirmButton
+            size="sm"
+            variant="outline"
+            title={t('worktime.remind.title', { month })}
+            description={t('worktime.remind.description')}
+            onConfirm={async () => {
+              const { count } = await remind.mutateAsync({
+                month,
+                deptId: selected.length ? null : (deptId ?? null),
+                employeeIds: selected.length ? selected.map((r) => r.employeeId) : null,
+              })
+              if (count > 0) toast.success(t('worktime.remind.done', { count }))
+              else toast.info(t('worktime.remind.none'))
+            }}
+          >
+            <BellIcon />
+            {selected.length
+              ? t('worktime.remind.selected', { count: selected.length })
+              : t('worktime.remind.button')}
+          </ConfirmButton>
+        }
         total={data?.total ?? 0}
         pagination={{ page, pageSize }}
         onPaginationChange={(p) => setSearch({ page: p.page, pageSize: p.pageSize })}
