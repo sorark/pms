@@ -1,8 +1,10 @@
 import { Link } from '@tanstack/react-router'
 import {
+  ChevronDownIcon,
   ChevronLeftIcon,
   ChevronRightIcon,
   ExternalLinkIcon,
+  FileTextIcon,
   PencilIcon,
   SendIcon,
   Undo2Icon,
@@ -21,9 +23,16 @@ import {
 } from '@sorark/raku/pro'
 import { Button } from '@sorark/raku/ui/button'
 import { Card, CardContent } from '@sorark/raku/ui/card'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuTrigger,
+} from '@sorark/raku/ui/dropdown-menu'
 import { Skeleton } from '@sorark/raku/ui/skeleton'
 import { shiftMonth } from '@/components/invoice/form-values'
-import { useWorkMonth, useWorkMonthActions } from '@/services/worktime'
+import { openWorkReport, useWorkMonth, useWorkMonthActions } from '@/services/worktime'
 import { hhmm, workReopenSchema, type WorkEntry, type WorkMonth } from '@/types/worktime'
 import { isWeekend, useWorktimeLabels } from './use-worktime-labels'
 import { WorkMonthForm } from './work-month-form'
@@ -136,6 +145,15 @@ function Header({
           <EnumTag value={wm.status} map={stateMap} />
           <span className="text-sm text-muted-foreground" data-testid="worktime-summary">
             {t('worktime.summary', { hours: hoursText(wm.totalHours), days: wm.days })}
+            {wm.utilization != null && (
+              <span title={t('worktime.utilizationHint')}>
+                {' ・ '}
+                {t('worktime.summaryUtilization', {
+                  rate: wm.utilization,
+                  hours: hoursText(wm.orderHours),
+                })}
+              </span>
+            )}
           </span>
           {!editing && (
             <div className="ml-auto flex flex-wrap gap-2">
@@ -147,6 +165,7 @@ function Header({
                   </Link>
                 </Button>
               )}
+              {wm.id && wm.entries.length > 0 && <ReportMenu wm={wm} />}
               {wm.editable && (
                 <Button variant="outline" onClick={onEdit}>
                   <PencilIcon />
@@ -174,6 +193,48 @@ function Header({
         {wm.updatedAt && <UpdatedInfo at={wm.updatedAt} by={wm.updatedByName} />}
       </CardContent>
     </Card>
+  )
+}
+
+/** 作業報告書 PDF：受注明細ごとの顧客提出用と、社内用（全作業） */
+function ReportMenu({ wm }: { wm: WorkMonth }) {
+  const { t } = useTranslation()
+  const lines = [
+    ...new Map(
+      wm.entries
+        .filter((e) => e.orderLineId)
+        .map((e) => [e.orderLineId!, { order: e.orderNumber ?? '', item: e.item ?? '' }]),
+    ).entries(),
+  ]
+  const open = (orderLineId?: string, suffix?: string) =>
+    void openWorkReport(
+      wm.id!,
+      `作業報告書_${wm.month}_${wm.employeeName}${suffix ? `_${suffix}` : ''}.pdf`,
+      orderLineId,
+    )
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button variant="outline">
+          <FileTextIcon />
+          {t('worktime.report.button')}
+          <ChevronDownIcon />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        {wm.status !== 'approved' && (
+          <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">
+            {t('worktime.report.unapproved')}
+          </DropdownMenuLabel>
+        )}
+        {lines.map(([id, l]) => (
+          <DropdownMenuItem key={id} onSelect={() => open(id, l.order)}>
+            {t('worktime.report.customer', l)}
+          </DropdownMenuItem>
+        ))}
+        <DropdownMenuItem onSelect={() => open()}>{t('worktime.report.internal')}</DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
   )
 }
 

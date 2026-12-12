@@ -701,6 +701,8 @@ const ja = {
       days: '作業日数',
       status: '状態',
       approvedBy: '承認者',
+      orderHours: '受注作業',
+      utilization: '稼働率',
     },
     categories: {
       order: '受注作業',
@@ -711,6 +713,14 @@ const ja = {
     },
     states: { open: '未提出', pending: '承認中', returned: '差し戻し', approved: '承認済み' },
     summary: '合計 {{hours}} 時間・{{days}} 日',
+    summaryUtilization: '稼働率 {{rate}}%（受注作業 {{hours}} 時間）',
+    utilizationHint: '稼働率 = 受注作業の時間 ÷ 合計時間',
+    report: {
+      button: '作業報告書',
+      customer: '{{order}} {{item}}（顧客提出用）',
+      internal: '社内用（全作業）',
+      unapproved: '未承認の月は「未承認」の透かしが入ります',
+    },
     hours: '{{hours}} 時間',
     edit: '入力・修正',
     saved: '作業時間を保存しました',

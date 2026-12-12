@@ -60,6 +60,18 @@ export const approvedHoursIn =
     return String(Number(totalOf(entries)))
   }
 
+/** 受注作業の時間と稼働率（受注作業 ÷ 合計、%、小数 1 位で四捨五入。与后台 WorkTimeService.utilization 一致） */
+export function utilizationOf(entries: StoredWorkEntry[]) {
+  const minutes = (list: StoredWorkEntry[]) =>
+    list.reduce((s, e) => s + Math.round(Number(e.hours) * 60), 0)
+  const total = minutes(entries)
+  const order = minutes(entries.filter((e) => e.category === 'order'))
+  return {
+    orderHours: hoursOf(order),
+    utilization: total === 0 ? null : (Math.round((order * 1000) / total) / 10).toFixed(1),
+  }
+}
+
 /** 月末日 yyyy-MM-dd */
 export const monthEnd = (month: string) => {
   const [y, m] = month.split('-').map(Number)

@@ -135,6 +135,8 @@ public class WorkTimeService {
         var sql = new StringBuilder("""
                 select e.id, e.code, e.name, e.type, d.name as dept_name, wm.id as month_id,
                        coalesce(wm.total_hours, 0) as total_hours, wm.status,
+                       (select coalesce(sum(we.hours), 0) from work_entry we
+                         where we.month_id = wm.id and we.deleted_at is null and we.category = 'ORDER') as order_hours,
                        (select count(distinct we.work_date) from work_entry we
                          where we.month_id = wm.id and we.deleted_at is null) as days
                 from employee e
@@ -164,6 +166,7 @@ public class WorkTimeService {
                 String deptName,
                 UUID monthId,
                 BigDecimal totalHours,
+                BigDecimal orderHours,
                 String status,
                 int days) {}
         var raws = jdbc.sql(sql.toString())
@@ -176,6 +179,7 @@ public class WorkTimeService {
                         rs.getString("dept_name"),
                         rs.getObject("month_id", UUID.class),
                         rs.getBigDecimal("total_hours"),
+                        rs.getBigDecimal("order_hours"),
                         rs.getString("status"),
                         rs.getInt("days")))
                 .list();
@@ -193,6 +197,8 @@ public class WorkTimeService {
                         r.deptName(),
                         r.monthId(),
                         r.totalHours().setScale(2, RoundingMode.UNNECESSARY),
+                        r.orderHours().setScale(2, RoundingMode.UNNECESSARY),
+                        utilization(r.orderHours(), r.totalHours()),
                         r.days(),
                         state(r.status(), r.monthId() == null ? null : active.get(r.monthId()))))
                 .filter(r -> filter == null || r.status() == filter)
@@ -439,6 +445,10 @@ public class WorkTimeService {
         var state = state(m == null ? null : m.getStatus().name(), approval);
         var canEdit = isSelf(employee) || permitted(PmsPermissions.WORKTIME_EDIT);
         var entries = m == null ? List.<WorkEntry>of() : m.getEntries();
+        var orderHours = entries.stream()
+                .filter(e -> e.category() == WorkCategory.ORDER)
+                .map(WorkEntry::hours)
+                .reduce(BigDecimal.ZERO.setScale(2), BigDecimal::add);
         var labels = lineLabels(entries.stream()
                 .map(WorkEntry::orderLineId)
                 .filter(java.util.Objects::nonNull)
@@ -458,6 +468,8 @@ public class WorkTimeService {
                 state,
                 approval == null ? null : new WorkApproval(approval.id(), state, approval.version()),
                 m == null ? BigDecimal.ZERO.setScale(2) : m.getTotalHours(),
+                orderHours,
+                utilization(orderHours, m == null ? BigDecimal.ZERO : m.getTotalHours()),
                 (int) entries.stream().map(WorkEntry::date).distinct().count(),
                 entries.stream()
                         .map(e -> {
@@ -482,6 +494,12 @@ public class WorkTimeService {
                 m == null || m.getApprovedBy() == null ? null : names.name(m.getApprovedBy()),
                 m == null ? null : m.getUpdatedAt(),
                 m == null || m.getUpdatedBy() == null ? null : names.name(m.getUpdatedBy()));
+    }
+
+    /** 稼働率（%）：受注作業の時間 ÷ 合計時間、小数 1 位で四捨五入。合計が 0 なら null */
+    static BigDecimal utilization(BigDecimal orderHours, BigDecimal totalHours) {
+        if (totalHours == null || totalHours.signum() == 0) return null;
+        return orderHours.multiply(BigDecimal.valueOf(100)).divide(totalHours, 1, RoundingMode.HALF_UP);
     }
 
     private Map<UUID, ApprovalRef> activeApprovals(List<UUID> monthIds) {

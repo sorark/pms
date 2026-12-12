@@ -1268,6 +1268,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/work-months/{id}/report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["report_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/work-months/order-actuals": {
         parameters: {
             query?: never;
@@ -2106,6 +2122,16 @@ export interface components {
              * @example 12345.67
              */
             totalHours: string;
+            /**
+             * Format: decimal
+             * @example 12345.67
+             */
+            orderHours: string;
+            /**
+             * Format: decimal
+             * @example 12345.67
+             */
+            utilization?: string | null;
             /** Format: int32 */
             days: number;
             entries: components["schemas"]["WorkEntryResponse"][];
@@ -4065,6 +4091,16 @@ export interface components {
              * @example 12345.67
              */
             totalHours: string;
+            /**
+             * Format: decimal
+             * @example 12345.67
+             */
+            orderHours: string;
+            /**
+             * Format: decimal
+             * @example 12345.67
+             */
+            utilization?: string | null;
             /** Format: int32 */
             days: number;
             /** @enum {string} */
@@ -7725,6 +7761,30 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["WorkMonthResponse"];
+                };
+            };
+        };
+    };
+    report_1: {
+        parameters: {
+            query?: {
+                orderLineId?: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
                 };
             };
         };

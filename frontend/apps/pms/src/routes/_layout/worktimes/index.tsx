@@ -90,6 +90,12 @@ function WorktimesPage() {
       cell: ({ row }) => hoursText(row.original.totalHours),
     },
     {
+      id: 'utilization',
+      header: () => <span title={t('worktime.utilizationHint')}>{f.utilization}</span>,
+      meta: { align: 'right', title: f.utilization },
+      cell: ({ row }) => (row.original.utilization == null ? '-' : `${row.original.utilization}%`),
+    },
+    {
       id: 'status',
       header: f.status,
       cell: ({ row }) => <EnumTag value={row.original.status} map={stateMap} />,

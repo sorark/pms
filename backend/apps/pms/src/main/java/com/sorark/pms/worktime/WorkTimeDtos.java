@@ -82,6 +82,10 @@ public final class WorkTimeDtos {
             WorkMonthState status,
             @Schema(nullable = true) WorkApproval approval,
             BigDecimal totalHours,
+            /** 受注作業の時間 */
+            BigDecimal orderHours,
+            /** 稼働率（受注作業の時間 ÷ 合計時間、%、小数 1 位）。作業がなければ null */
+            @Schema(nullable = true) BigDecimal utilization,
             /** 作業した日数 */
             int days,
             List<WorkEntryResponse> entries,
@@ -104,6 +108,10 @@ public final class WorkTimeDtos {
             @Schema(nullable = true) String deptName,
             @Schema(nullable = true) UUID monthId,
             BigDecimal totalHours,
+            /** 受注作業の時間 */
+            BigDecimal orderHours,
+            /** 稼働率（受注作業の時間 ÷ 合計時間、%、小数 1 位）。作業がなければ null */
+            @Schema(nullable = true) BigDecimal utilization,
             int days,
             WorkMonthState status) {}
 
