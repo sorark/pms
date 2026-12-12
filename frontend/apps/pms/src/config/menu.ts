@@ -37,7 +37,7 @@ export const menu: MenuItem<MenuKey>[] = [
   { title: 'menu.myPage', to: '/me', icon: CircleUserRoundIcon },
   // 框架提供的申请与承认（待我承认 / 我的申请），日常使用多，放在前面
   { title: 'menu.approvals', icon: StampIcon, children: approvalMenuItems },
-  // 销售：受注 → 请求 → 入金 → 売掛金（与采购对称）
+  // 受注管理：受注 → 请求 → 入金 → 売掛金（与采购对称）
   {
     title: 'menu.sales',
     icon: FileSignatureIcon,
@@ -58,7 +58,7 @@ export const menu: MenuItem<MenuKey>[] = [
       },
     ],
   },
-  // 采购：发注 → 仕入 → 支付 → 買掛金
+  // 発注管理：发注 → 仕入 → 支付 → 買掛金
   {
     title: 'menu.purchasing',
     icon: PackageCheckIcon,
