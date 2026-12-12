@@ -1,5 +1,6 @@
 package com.sorark.pms.worktime;
 
+import com.sorark.pms.worktime.WorkActuals.OrderActualRow;
 import com.sorark.pms.worktime.WorkTimeDtos.WorkMonthQuery;
 import com.sorark.pms.worktime.WorkTimeDtos.WorkMonthRequest;
 import com.sorark.pms.worktime.WorkTimeDtos.WorkMonthResponse;
@@ -11,6 +12,7 @@ import com.sorark.raku.core.api.PageResult;
 import com.sorark.raku.system.approval.ApprovalDtos.ApprovalResponse;
 import com.sorark.raku.system.audit.AuditLog;
 import jakarta.validation.Valid;
+import java.util.List;
 import java.util.UUID;
 import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.http.HttpStatus;
@@ -34,9 +36,18 @@ import org.springframework.web.bind.annotation.RestController;
 public class WorkTimeController {
 
     private final WorkTimeService service;
+    private final WorkActuals actuals;
 
-    public WorkTimeController(WorkTimeService service) {
+    public WorkTimeController(WorkTimeService service, WorkActuals actuals) {
         this.service = service;
+        this.actuals = actuals;
+    }
+
+    /** 受注の作業実績（月 × 明細 × 社員、承認済みかどうか別、新しい月から）。受注詳細に表示する */
+    @GetMapping("/order-actuals")
+    @PreAuthorize("hasAuthority('order:view') and (hasAuthority('worktime:view') or hasAuthority('worktime:approve'))")
+    public List<OrderActualRow> orderActuals(@RequestParam UUID orderId) {
+        return actuals.ofOrder(orderId);
     }
 
     /** 作業時間一覧（社員 × 対象月） */

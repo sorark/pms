@@ -31,6 +31,7 @@ import com.sorark.pms.partner.Partner;
 import com.sorark.pms.partner.PartnerContact;
 import com.sorark.pms.partner.PartnerContactRepository;
 import com.sorark.pms.partner.PartnerRepository;
+import com.sorark.pms.worktime.WorkActuals;
 import com.sorark.raku.core.api.PageResult;
 import com.sorark.raku.core.api.Pageables;
 import com.sorark.raku.core.error.ApiException;
@@ -128,6 +129,8 @@ public class InvoiceService {
     /** ApprovalService は確定申請の handler（→ InvoiceService）を持つので、循環しないよう遅延取得する */
     private final AiConditionFilter aiConditions;
 
+    private final WorkActuals workActuals;
+
     public InvoiceService(
             InvoiceRepository repository,
             PartnerRepository partners,
@@ -144,7 +147,8 @@ public class InvoiceService {
             CompanyService company,
             InvoicePdfRenderer pdfRenderer,
             FileService files,
-            AiConditionFilter aiConditions) {
+            AiConditionFilter aiConditions,
+            WorkActuals workActuals) {
         this.repository = repository;
         this.partners = partners;
         this.contacts = contacts;
@@ -161,6 +165,7 @@ public class InvoiceService {
         this.pdfRenderer = pdfRenderer;
         this.files = files;
         this.aiConditions = aiConditions;
+        this.workActuals = workActuals;
     }
 
     public PageResult<InvoiceResponse> list(InvoiceQuery q) {
@@ -466,17 +471,28 @@ public class InvoiceService {
                             .collect(Collectors.toSet()))
                     .stream()
                     .collect(Collectors.toMap(e -> e.getId(), e -> e.getName()));
+            // 承認済みの作業時間があれば、時間の明細の数量と上下割の稼働時間に入れる（後から変更できる）
+            var approved = workActuals.approved(
+                    List.of(ym.atDay(1)),
+                    lines.stream().map(SalesOrderLine::lineId).toList());
             var requestLines = lines.stream()
-                    .map(l -> new InvoiceLineRequest(
-                            null,
-                            l.lineId(),
-                            l.item(),
-                            l.unit(),
-                            l.unitPrice(),
-                            l.unit() == OrderUnit.MONTH ? BigDecimal.ONE : BigDecimal.ZERO,
-                            TaxCategory.STANDARD,
-                            null,
-                            l.employeeId() == null ? null : employeeNames.get(l.employeeId())))
+                    .map(l -> {
+                        var hours = WorkActuals.hours(approved, ym, l.lineId(), null);
+                        return new InvoiceLineRequest(
+                                null,
+                                l.lineId(),
+                                l.item(),
+                                l.unit(),
+                                l.unitPrice(),
+                                switch (l.unit()) {
+                                    case MONTH -> BigDecimal.ONE;
+                                    case HOUR -> hours == null ? BigDecimal.ZERO : hours;
+                                    default -> BigDecimal.ZERO;
+                                },
+                                TaxCategory.STANDARD,
+                                l.settlement() == Settlement.RANGE ? hours : null,
+                                l.employeeId() == null ? null : employeeNames.get(l.employeeId()));
+                    })
                     .toList();
             var contact = contacts.findAllByPartnerId(order.getPartnerId()).stream()
                     .filter(PartnerContact::isPrimary)
@@ -808,6 +824,12 @@ public class InvoiceService {
             userIds.add(i.getCancelledBy());
         });
         userIds.remove(null);
+        var approvedHours = workActuals.approved(
+                invoices.stream().map(Invoice::getBillingMonth).collect(Collectors.toSet()),
+                invoices.stream()
+                        .flatMap(i -> i.getLines().stream())
+                        .map(InvoiceLine::orderLineId)
+                        .toList());
         var names = userNames.ofIds(userIds);
         var paymentMap = payments(invoices.stream().map(Invoice::getId).toList());
         var deliveredMap = deliveredOn(invoices.stream()
@@ -846,7 +868,9 @@ public class InvoiceService {
                             Money.scaled(l.excessRate(), currency),
                             Money.scaled(l.deductionRate(), currency),
                             Money.scaled(l.settlementAmount(), currency),
-                            l.note()))
+                            l.note(),
+                            plain(WorkActuals.hours(
+                                    approvedHours, YearMonth.from(inv.getBillingMonth()), l.orderLineId(), null))))
                     .toList();
             return new InvoiceResponse(
                     inv.getId(),

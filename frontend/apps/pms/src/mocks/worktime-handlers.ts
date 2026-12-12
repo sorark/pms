@@ -15,6 +15,7 @@ import type { Employee } from '@/types/employee'
 import {
   WORK_MONTH_STATES,
   WORKTIME_APPROVAL_TYPE,
+  type OrderWorkActual,
   type WorkMonth,
   type WorkMonthFormValues,
   type WorkMonthPayload,
@@ -190,6 +191,42 @@ export function approveWorkMonth(p: WorkMonthPayload, request: Request) {
 const employeeOf = (id: unknown) => db.employees.find((e) => e.id === id)
 
 export const worktimeHandlers = [
+  // 受注の作業実績（与后台 WorkActuals.ofOrder 一致）：月 × 明細 × 要員、承認済みかどうか別、新しい月から
+  http.get(`${API}/work-months/order-actuals`, ({ request }) => {
+    const denied = system.authorize(request, 'order:view')
+    if (denied) return denied
+    if (!can(request, 'worktime:view') && !can(request, 'worktime:approve'))
+      return forbidden(request)
+    const orderId = new URL(request.url).searchParams.get('orderId')
+    const lineIds = new Set(db.orders.find((o) => o.id === orderId)?.lines.map((l) => l.id) ?? [])
+    const rows = new Map<string, OrderWorkActual & { minutes: number }>()
+    for (const m of db.workMonths) {
+      const e = employeeOf(m.employeeId)!
+      for (const x of m.entries) {
+        if (!x.orderLineId || !lineIds.has(x.orderLineId)) continue
+        const key = `${m.month}|${x.orderLineId}|${m.employeeId}`
+        const row = rows.get(key) ?? {
+          month: m.month,
+          orderLineId: x.orderLineId,
+          employeeId: e.id,
+          employeeCode: e.code,
+          employeeName: e.name,
+          approved: m.approved,
+          hours: '0.00',
+          minutes: 0,
+        }
+        row.minutes += toMinutes(x.endTime) - toMinutes(x.startTime) - x.breakMinutes
+        rows.set(key, row)
+      }
+    }
+    return HttpResponse.json(
+      [...rows.values()]
+        .sort(
+          (a, b) => b.month.localeCompare(a.month) || a.employeeCode.localeCompare(b.employeeCode),
+        )
+        .map(({ minutes, ...r }) => ({ ...r, hours: hoursOf(minutes) })),
+    )
+  }),
   http.get(`${API}/work-months`, ({ request }) => {
     const denied = system.authorize(request)
     if (denied) return denied

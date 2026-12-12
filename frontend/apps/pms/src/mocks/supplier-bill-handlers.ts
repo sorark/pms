@@ -1,3 +1,4 @@
+import { approvedHoursIn } from '@/mocks/worktime-data'
 import { delay, http, HttpResponse } from 'msw'
 import { checkAmountScale, checkVersion, mockError, versionParam } from '@sorark/raku/mocks'
 import { db, system } from '@/mocks/db'
@@ -84,7 +85,19 @@ async function checkLines(request: Request, p: Purchase, d: SupplierBillFormValu
 }
 
 /** 响应：支払状況は支払から計算する */
-const present = (b: SupplierBill): SupplierBill => withPayments(b, db.supplierPayments)
+const present = (b: SupplierBill): SupplierBill => {
+  const bill = withPayments(b, db.supplierPayments)
+  // 承認済み作業時間：仕入明細 → 発注明細の受注明細・要員
+  const purchaseLines = db.purchases.find((p) => p.id === b.purchaseOrderId)?.lines ?? []
+  const approved = approvedHoursIn(db.workMonths, b.billingMonth)
+  return {
+    ...bill,
+    lines: bill.lines.map((l) => {
+      const pl = purchaseLines.find((x) => x.id === l.purchaseLineId)
+      return { ...l, approvedHours: pl ? approved(pl.salesLineId, pl.employeeId) : null }
+    }),
+  }
+}
 
 /** 仕入の参照：事業部（purchase:view）か経理（payable:view） */
 const authorizeView = (request: Request) =>
@@ -197,7 +210,7 @@ export const supplierBillHandlers = [
     if (p instanceof Response) return p
     const monthError = checkMonth(request, p, body.month)
     if (monthError) return monthError
-    const lines = generatedLines(p, body.month)
+    const lines = generatedLines(p, body.month, approvedHoursIn(db.workMonths, body.month))
     if (lines.length === 0) return mockError(request, MESSAGES.supplierBillNoLines, 400, 'month')
     const [y, m] = body.month.split('-').map(Number)
     const billDate = `${body.month}-${String(new Date(Date.UTC(y, m, 0)).getUTCDate()).padStart(2, '0')}`

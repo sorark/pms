@@ -1,3 +1,4 @@
+import { approvedHoursIn } from '@/mocks/worktime-data'
 import { delay, http, HttpResponse } from 'msw'
 import { checkAmountScale, checkVersion, mockError, versionParam } from '@sorark/raku/mocks'
 import { db, system } from '@/mocks/db'
@@ -114,8 +115,11 @@ const findInvoice = (id: unknown) => db.invoices.find((i) => i.id === id)
 const present = (inv: Invoice): Invoice => {
   const approval =
     inv.status === 'draft' ? system.activeApproval(ISSUE_TYPE, issueSubject(inv.id)) : undefined
+  const approved = approvedHoursIn(db.workMonths, inv.billingMonth)
+  const paid = applyPayments([inv], db.payments)[0]
   return {
-    ...applyPayments([inv], db.payments)[0],
+    ...paid,
+    lines: paid.lines.map((l) => ({ ...l, approvedHours: approved(l.orderLineId) })),
     approval: approval ? { id: approval.id, status: approval.status } : null,
     deliveredOn: inv.status === 'draft' ? null : deliveredOn('invoices', inv.id),
   }
@@ -193,7 +197,13 @@ export const invoiceHandlers = [
       if (!order) return mockError(request, MESSAGES.orderNotFound, 400, 'orderIds')
       if (order.status !== 'ordered')
         return mockError(request, MESSAGES.invoiceOrderStatus, 400, 'orderIds')
-      const r = generateRequest(ctx(), order, month, employeeName)
+      const r = generateRequest(
+        ctx(),
+        order,
+        month,
+        employeeName,
+        approvedHoursIn(db.workMonths, month),
+      )
       if (!r) continue
       const invoice: Invoice = {
         ...computeInvoice(ctx(), r),

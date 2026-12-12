@@ -49,7 +49,12 @@ public final class SupplierBillDtos {
             @Schema(nullable = true) BigDecimal deductionRate,
             /** 精算額（超過は正、控除は負） */
             @Schema(nullable = true) BigDecimal settlementAmount,
-            @Schema(nullable = true) String note) {}
+            @Schema(nullable = true) String note,
+            /**
+             * 対象月の承認済み作業時間（発注明細の対応する受注明細の作業表、要員がいればその人の分。承認済みの作業がなければ null）。
+             * 稼働時間・時間数と違えば画面で注意
+             */
+            @Schema(nullable = true) BigDecimal approvedHours) {}
 
     public record SupplierBillResponse(
             UUID id,

@@ -25,6 +25,7 @@ import com.sorark.pms.purchase.PurchaseOrder;
 import com.sorark.pms.purchase.PurchaseOrderLine;
 import com.sorark.pms.purchase.PurchaseOrderRepository;
 import com.sorark.pms.purchase.PurchaseStatus;
+import com.sorark.pms.worktime.WorkActuals;
 import com.sorark.raku.core.api.PageResult;
 import com.sorark.raku.core.api.Pageables;
 import com.sorark.raku.core.error.ApiException;
@@ -106,6 +107,7 @@ public class SupplierBillService {
     private final RakuSystemProperties system;
     private final Clock clock;
     private final NotificationService notifications;
+    private final WorkActuals workActuals;
 
     public SupplierBillService(
             SupplierBillRepository repository,
@@ -118,7 +120,8 @@ public class SupplierBillService {
             JdbcClient jdbc,
             RakuSystemProperties system,
             Clock clock,
-            NotificationService notifications) {
+            NotificationService notifications,
+            WorkActuals workActuals) {
         this.repository = repository;
         this.purchases = purchases;
         this.partners = partners;
@@ -130,6 +133,7 @@ public class SupplierBillService {
         this.system = system;
         this.clock = clock;
         this.notifications = notifications;
+        this.workActuals = workActuals;
     }
 
     public PageResult<SupplierBillResponse> list(SupplierBillQuery q) {
@@ -201,22 +205,29 @@ public class SupplierBillService {
         var order = billableOrder(request.purchaseOrderId(), "purchaseOrderId");
         var month = billingMonth(order, request.month());
         var ym = YearMonth.from(month);
+        // 承認済みの作業時間があれば、時間の明細の数量と上下割の稼働時間に入れる（後から変更できる）
+        var approved = workActuals.approved(
+                List.of(month),
+                order.getLines().stream().map(PurchaseOrderLine::salesLineId).toList());
         var requests = order.getLines().stream()
                 .filter(l -> billable(order, l, ym))
-                .map(l -> new SupplierBillLineRequest(
-                        null,
-                        l.lineId(),
-                        l.item(),
-                        l.unit(),
-                        l.unitPrice(),
-                        switch (l.unit()) {
-                            case MONTH -> BigDecimal.ONE;
-                            case HOUR -> BigDecimal.ZERO;
-                            case LOT -> l.quantity();
-                        },
-                        TaxCategory.STANDARD,
-                        null,
-                        null))
+                .map(l -> {
+                    var hours = WorkActuals.hours(approved, ym, l.salesLineId(), l.employeeId());
+                    return new SupplierBillLineRequest(
+                            null,
+                            l.lineId(),
+                            l.item(),
+                            l.unit(),
+                            l.unitPrice(),
+                            switch (l.unit()) {
+                                case MONTH -> BigDecimal.ONE;
+                                case HOUR -> hours == null ? BigDecimal.ZERO : hours;
+                                case LOT -> l.quantity();
+                            },
+                            TaxCategory.STANDARD,
+                            l.settlement() == Settlement.RANGE ? hours : null,
+                            null);
+                })
                 .toList();
         if (requests.isEmpty())
             throw ApiException.badRequest("error.supplierBillNoLines").withField("month");
@@ -535,6 +546,13 @@ public class SupplierBillService {
 
     // ---------------------------------------------------------------- 响应
 
+    private static BigDecimal approvedHours(
+            Map<WorkActuals.Key, BigDecimal> approved, SupplierBill bill, PurchaseOrderLine line) {
+        if (line == null) return null;
+        return WorkActuals.hours(
+                approved, YearMonth.from(bill.getBillingMonth()), line.salesLineId(), line.employeeId());
+    }
+
     private Function<SupplierBill, SupplierBillResponse> responses(Collection<SupplierBill> bills) {
         var orderMap = purchases.findAllById(ids(bills, b -> List.of(b.getPurchaseOrderId()))).stream()
                 .collect(Collectors.toMap(PurchaseOrder::getId, o -> o));
@@ -561,6 +579,15 @@ public class SupplierBillService {
                         .stream()
                         .collect(Collectors.toMap(FileResponse::id, f -> f));
         var paymentMap = payments(ids(bills, b -> List.of(b.getId())));
+        // 承認済み作業時間：仕入明細 → 発注明細の受注明細・要員
+        var purchaseLines = orderMap.values().stream()
+                .flatMap(o -> o.getLines().stream())
+                .collect(Collectors.toMap(PurchaseOrderLine::lineId, l -> l, (a, b) -> a));
+        var approvedHours = workActuals.approved(
+                bills.stream().map(SupplierBill::getBillingMonth).collect(Collectors.toSet()),
+                purchaseLines.values().stream()
+                        .map(PurchaseOrderLine::salesLineId)
+                        .toList());
         var names = userNames.of(bills);
         var confirmedByNames = userNames.ofIds(ids(bills, b -> {
             var list = new ArrayList<UUID>();
@@ -589,7 +616,8 @@ public class SupplierBillService {
                             Money.scaled(l.excessRate(), currency),
                             Money.scaled(l.deductionRate(), currency),
                             Money.scaled(l.settlementAmount(), currency),
-                            l.note()))
+                            l.note(),
+                            plain(approvedHours(approvedHours, b, purchaseLines.get(l.purchaseLineId())))))
                     .toList();
             return new SupplierBillResponse(
                     b.getId(),

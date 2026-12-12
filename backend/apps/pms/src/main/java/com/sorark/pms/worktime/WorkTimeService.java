@@ -317,6 +317,7 @@ public class WorkTimeService {
                 .findByEmployeeIdAndMonth(employeeId, month.atDay(1))
                 .orElseThrow(() -> ApiException.notFound("error.notFound"));
         m.approve(clock.instant(), approverId);
+        repository.flush();
     }
 
     // ---------------------------------------------------------------- 明細の検査・計算

@@ -726,6 +726,17 @@ const zhCN = {
     timeOrder: '结束时间必须晚于开始时间',
     breakTooLong: '休憩时间超过了作业时间',
     entriesMax: '最多 {{count}} 行',
+    actuals: {
+      title: '作业实绩',
+      description: '各明细担当者按月的作业时间。只有已承认的时间会带入请求书・仕入的稼働時間',
+      empty: '还没有作业时间',
+      notApproved: '未承认',
+      over: '超过上限 {{upper}}h',
+      under: '不足下限 {{lower}}h',
+      within: '精算幅内（{{lower}}～{{upper}}h）',
+      approvedHours: '作业实绩 {{hours}}h（已承认）',
+      differs: '与输入值不同',
+    },
     approval: {
       changed: '申请后作业时间又被修改过，承认时会失败。请退回让申请人重新提交',
       open: '打开作业时间',

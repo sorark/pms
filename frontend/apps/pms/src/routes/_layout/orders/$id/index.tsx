@@ -25,6 +25,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@sorark/raku/ui/tabs'
 import { OrderInvoices } from '@/components/invoice/order-invoices'
 import { OrderNotFound } from '@/components/order/order-not-found'
 import { OrderPurchases } from '@/components/purchase/order-purchases'
+import { OrderWorkActuals } from '@/components/worktime/order-work-actuals'
 import { useOrderLabels } from '@/components/order/use-order-labels'
 import { orderHooks } from '@/services/orders'
 import type { ContractType, Order, OrderLine, OrderStatus } from '@/types/order'
@@ -67,6 +68,7 @@ function OrderDetailPage() {
       <Access permission="purchase:view">
         <OrderPurchases order={o} />
       </Access>
+      <OrderWorkActuals order={o} />
       <Other order={o} />
     </div>
   )

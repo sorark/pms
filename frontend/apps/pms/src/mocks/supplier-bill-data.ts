@@ -1,3 +1,4 @@
+import type { ApprovedHoursOf } from '@/mocks/worktime-data'
 import { seeded } from '@sorark/raku/mocks'
 import type { TaxCategory } from '@/types/invoice'
 import type { Partner } from '@/types/partner'
@@ -124,17 +125,25 @@ export function computeBill(
 }
 
 /** 発注から作成するときの明細（人月 1・時間 0・一式は発注の数量） */
-export const generatedLines = (p: Purchase, month: string): SupplierBillFormValues['lines'] =>
-  billablePurchaseLines(p, month).map((l) => ({
-    purchaseLineId: l.id,
-    item: l.item,
-    unit: l.unit,
-    unitPrice: l.unitPrice,
-    quantity: l.unit === 'month' ? '1' : l.unit === 'hour' ? '0' : l.quantity,
-    taxCategory: 'standard',
-    workHours: null,
-    note: null,
-  }))
+export const generatedLines = (
+  p: Purchase,
+  month: string,
+  /** 承認済みの作業時間（時間の明細の数量・上下割の稼働時間に入れる） */
+  approved: ApprovedHoursOf = () => null,
+): SupplierBillFormValues['lines'] =>
+  billablePurchaseLines(p, month).map((l) => {
+    const hours = approved(l.salesLineId, l.employeeId)
+    return {
+      purchaseLineId: l.id,
+      item: l.item,
+      unit: l.unit,
+      unitPrice: l.unitPrice,
+      quantity: l.unit === 'month' ? '1' : l.unit === 'hour' ? (hours ?? '0') : l.quantity,
+      taxCategory: 'standard',
+      workHours: l.settlement === 'range' ? hours : null,
+      note: null,
+    }
+  })
 
 /** 仕入の内容（金額以外の共通項目） */
 export function billOf(

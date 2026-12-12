@@ -1,5 +1,8 @@
 import { useAuthStore, type ApiError } from '@sorark/raku/core'
 import { approvalsApi, notificationsApi } from '@sorark/raku/system'
+import { invoicesApi } from '@/services/invoices'
+import { purchaseOrdersApi } from '@/services/purchase-orders'
+import { supplierBillsApi } from '@/services/supplier-bills'
 import { worktimeApi } from '@/services/worktime'
 import { workEntrySchema, type WorkEntryInput } from '@/types/worktime'
 
@@ -177,5 +180,47 @@ describe('作業時間', () => {
     expect(
       (await fails(worktimeApi.save(BP, '2026-11', { version: m.version, entries: [] }))).status,
     ).toBe(403)
+  })
+
+  /** 本人が 12 月の 2 日分（8 時間 × 2）を入力して提出し、部長が承認する */
+  async function approveDecember(username: string, employeeId: string, line: string) {
+    loginAs(username)
+    const entries = ['2026-12-01', '2026-12-02'].map((date) => parse({ date, orderLineId: line }))
+    const saved = await worktimeApi.save(employeeId, '2026-12', { version: null, entries })
+    const request = await worktimeApi.submit(employeeId, '2026-12', saved.version)
+    loginAs('bucho')
+    const detail = await approvalsApi.detail(request.id)
+    await approvalsApi.act(request.id, 'approve', { version: detail.request.version })
+  }
+
+  it('作業実績：承認済みの時間を請求書・仕入の稼働時間に入れ、明細に承認済み時間を返す', async () => {
+    // 11 月の請求書（作業時間より前に作った下書き）：SE は承認済み 168h、PG（山本）は未承認
+    loginAs('keiri')
+    const november = (await invoicesApi.list({ month: '2026-11' })).list[0]
+    const invoice = await invoicesApi.detail(november.id)
+    expect(invoice.lines[0]).toMatchObject({ workHours: null, approvedHours: '168' })
+    expect(invoice.lines[1].approvedHours).toBeNull()
+
+    await approveDecember('viewer', 'e-E0005', 'ol-1')
+    await approveDecember('bp', BP, BP_LINE)
+    loginAs('bucho')
+    const [created] = await invoicesApi.generate('2026-12', [november.orderId!])
+    expect(created.lines[0]).toMatchObject({ workHours: '16', approvedHours: '16' })
+    expect(created.lines[1]).toMatchObject({ workHours: '16', approvedHours: '16' })
+
+    const pg = (await purchaseOrdersApi.list({ keyword: '基幹システム保守' })).list[0]
+    const bill = await supplierBillsApi.generate(pg.id, '2026-12')
+    expect(bill.lines[0]).toMatchObject({ workHours: '16', approvedHours: '16' })
+
+    // 受注の作業実績：月 × 明細 × 要員（承認済みかどうか）
+    const rows = await worktimeApi.orderActuals(november.orderId!)
+    expect(rows.map((r) => `${r.month} ${r.employeeCode} ${r.approved} ${r.hours}`)).toEqual([
+      '2026-12 B0001 true 16.00',
+      '2026-12 E0005 true 16.00',
+      '2026-11 B0001 false 80.00',
+      '2026-11 E0005 true 168.00',
+    ])
+    loginAs('member')
+    expect((await fails(worktimeApi.orderActuals(november.orderId!))).status).toBe(403)
   })
 })
