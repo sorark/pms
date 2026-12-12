@@ -94,7 +94,6 @@ public class EmployeeAiTool implements AiTool<EmployeeAiTool.Params> {
                 null,
                 AiLookup.blank(p.status()),
                 lookup.partner(p.partnerCode()),
-                null,
                 sort));
         var rows = page.list().stream()
                 .map(e -> new Row(

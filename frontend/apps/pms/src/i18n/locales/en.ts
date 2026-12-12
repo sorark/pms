@@ -107,7 +107,6 @@ const en = {
     tabs: { basic: 'Basic info' },
     keyword: 'Keyword',
     keywordPlaceholder: 'Code, name, kana, romaji, email',
-    aiSearchPlaceholder: 'e.g. regular employees who joined over a year ago',
     retireBeforeHire: 'The leaving date cannot be earlier than the joining date',
     sections: {
       basic: 'Basic information',
@@ -240,7 +239,6 @@ const en = {
     backToList: 'Back to business partners',
     keyword: 'Keyword',
     keywordPlaceholder: 'Code, name, kana, English name, corp. no., account manager',
-    aiSearchPlaceholder: 'e.g. customers with orders this year',
     typeRequired: 'Select customer, supplier or both',
     paymentTermsIncomplete: 'Enter the closing day, payment month and payment day together',
     sections: {

@@ -104,7 +104,6 @@ const ja = {
     tabs: { basic: '基本情報' },
     keyword: 'キーワード',
     keywordPlaceholder: 'コード、氏名、カナ、ローマ字、メール',
-    aiSearchPlaceholder: '例：入社1年以上の正社員',
     retireBeforeHire: '退職日は入社日以降の日付を入力してください',
     sections: {
       basic: '基本情報',
@@ -229,7 +228,6 @@ const ja = {
     backToList: '取引先一覧に戻る',
     keyword: 'キーワード',
     keywordPlaceholder: 'コード、名称、カナ、略称、英語名、法人番号、自社担当',
-    aiSearchPlaceholder: '例：今年受注がある顧客',
     typeRequired: '顧客・協力会社のいずれかを選択してください',
     paymentTermsIncomplete: '締日・支払月・支払日はすべて入力してください',
     sections: {

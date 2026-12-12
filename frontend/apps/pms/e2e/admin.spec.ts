@@ -1142,16 +1142,21 @@ test('AI 筛选：用一句话设定受注的筛选条件并查询', async ({ pa
 test('AI 条件：URL 中的条件式显示为标签，可以删除（其他条件不变）；输入框为各画面的例句', async ({
   page,
 }) => {
-  await login(page, 'hr', 'viewer123')
+  await login(page, 'bucho', 'viewer123')
   await page.goto(
-    `/employees?type=regular&aiWhere=${encodeURIComponent("hire_date <= current_date - interval '1 year'")}&aiLabel=${encodeURIComponent('入社 1 年以上')}`,
+    `/orders?contractType=quasi_mandate&aiWhere=${encodeURIComponent('amount >= 5000000')}&aiLabel=${encodeURIComponent('金额 500 万以上')}`,
   )
-  await expect(page.getByPlaceholder('例：入社 1 年以上的正社员')).toBeVisible()
-  await expect(page.getByTestId('ai-expression')).toContainText('AI 条件：入社 1 年以上')
+  await expect(page.getByPlaceholder('例：下个月结束的准委任受注')).toBeVisible()
+  await expect(page.getByTestId('ai-expression')).toContainText('AI 条件：金额 500 万以上')
   await page.getByRole('button', { name: '删除 AI 条件' }).click()
   await expect(page).not.toHaveURL(/aiWhere/)
-  await expect(page).toHaveURL(/type=regular/)
+  await expect(page).toHaveURL(/contractType=quasi_mandate/)
   await expect(page.getByTestId('ai-expression')).toHaveCount(0)
+
+  // 社员・取引先一览不提供 AI 筛选
+  await page.goto('/partners')
+  await expect(page.getByRole('heading', { name: '取引先管理' })).toBeVisible()
+  await expect(page.getByRole('textbox', { name: '用一句话描述要找的数据' })).toHaveCount(0)
 })
 
 test('AI 填入：粘贴文字后读取并填入社员表单（保存前可以确认和修改）', async ({ page }) => {

@@ -109,7 +109,6 @@ const zhCN = {
     keyword: '关键字',
     keywordPlaceholder: '编码、姓名、片假名、罗马字、邮箱',
     /** AI 筛选的输入例 */
-    aiSearchPlaceholder: '例：入社 1 年以上的正社员',
     retireBeforeHire: '离职日不能早于入职日',
     sections: {
       basic: '基本信息',
@@ -233,7 +232,6 @@ const zhCN = {
     keyword: '关键字',
     keywordPlaceholder: '代码、名称、假名、略称、英文名、法人番号、自社担当',
     /** AI 筛选的输入例 */
-    aiSearchPlaceholder: '例：今年有受注的顾客',
     typeRequired: '请至少选择顾客、协力会社中的一项',
     paymentTermsIncomplete: '締日、支付月、支付日请一起填写',
     sections: {

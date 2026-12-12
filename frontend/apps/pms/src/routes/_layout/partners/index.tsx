@@ -2,7 +2,6 @@ import { createFileRoute, Link } from '@tanstack/react-router'
 import type { SortingState } from '@tanstack/react-table'
 import { PencilIcon, PlusIcon, Trash2Icon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { useAiCondition } from '@/components/ai-condition'
 import { z } from 'zod'
 import { requirePermission } from '@sorark/raku/core'
 import {
@@ -31,9 +30,6 @@ const searchSchema = z.object({
   type: z.enum(PARTNER_TYPES).optional().catch(undefined),
   status: z.enum(PARTNER_STATUSES).optional().catch(undefined),
   ownerId: z.string().optional().catch(undefined),
-  /** AI 条件（AI 筛选生成的 SQL 条件式与其说明） */
-  aiWhere: z.string().optional().catch(undefined),
-  aiLabel: z.string().optional().catch(undefined),
   sort: z.string().optional().catch(undefined),
 })
 type PartnerSearch = z.infer<typeof searchSchema>
@@ -56,8 +52,7 @@ function PartnersPage() {
   const { t } = useTranslation()
   const search = Route.useSearch()
   const navigate = Route.useNavigate()
-  const { page = 1, pageSize = 10, sort, keyword, type, status, ownerId, aiWhere, aiLabel } = search
-  const aiCondition = useAiCondition('partners')
+  const { page = 1, pageSize = 10, sort, keyword, type, status, ownerId } = search
 
   const { data, isFetching } = partnerHooks.useList({
     page,
@@ -67,7 +62,6 @@ function PartnersPage() {
     type,
     status,
     ownerId,
-    aiWhere,
   })
   const remove = partnerHooks.useRemove()
   const { f, statusMap, typeMap, typesOf } = usePartnerLabels()
@@ -186,11 +180,6 @@ function PartnersPage() {
       }
     >
       <SearchForm
-        aiSearch={{
-          context: t('partner.title'),
-          placeholder: t('partner.aiSearchPlaceholder'),
-          expression: aiCondition,
-        }}
         fields={[
           {
             name: 'keyword',
@@ -201,7 +190,7 @@ function PartnersPage() {
           { name: 'status', label: f.status, type: 'select', options: mapToOptions(statusMap) },
           { name: 'ownerId', label: f.owner, type: 'combobox', remote: employeeRemoteOptions },
         ]}
-        values={{ keyword, type, status, ownerId, aiWhere, aiLabel }}
+        values={{ keyword, type, status, ownerId }}
         onSearch={(v) => setSearch({ ...(v as Partial<PartnerSearch>), page: undefined })}
       />
 

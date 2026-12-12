@@ -18,7 +18,7 @@ public class AiConditionController {
     /** @param description AI 写条件式时的说明（可用的列等） */
     public record AiConditionDescription(String description) {}
 
-    /** {@code view}：employees / partners / orders / invoices / payments（需要该一览的查看权限） */
+    /** {@code view}：orders / invoices / payments / purchase_orders（需要该一览的查看权限） */
     @GetMapping("/api/ai-conditions/{view}")
     @PreAuthorize("isAuthenticated()")
     public AiConditionDescription description(@PathVariable String view) {

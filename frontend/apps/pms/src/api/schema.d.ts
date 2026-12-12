@@ -6302,7 +6302,6 @@ export interface operations {
                 type?: string;
                 status?: string;
                 ownerId?: string;
-                aiWhere?: string;
                 sort?: string;
             };
             header?: never;
@@ -6822,7 +6821,6 @@ export interface operations {
                 positionId?: string;
                 status?: string;
                 partnerId?: string;
-                aiWhere?: string;
                 sort?: string;
             };
             header?: never;

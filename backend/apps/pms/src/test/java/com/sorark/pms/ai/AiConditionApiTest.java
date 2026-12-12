@@ -36,22 +36,20 @@ class AiConditionApiTest extends ApiTestSupport {
         // 读不到的视图不出现在说明中
         assertThat(description).doesNotContain("employees");
 
-        mvc.perform(get("/api/ai-conditions/employees").header("Authorization", member))
-                .andExpect(status().isForbidden());
         mvc.perform(get("/api/ai-conditions/users").header("Authorization", member))
                 .andExpect(status().isNotFound());
     }
 
     @Test
     void theListIsFilteredByTheCondition() throws Exception {
-        var where = "hire_date <= current_date - interval '1 year' and code < 'E0005'";
-        var expected = jdbc.sql("select count(*) from employee where deleted_at is null and type = 'REGULAR'"
-                        + " and hire_date <= current_date - interval '1 year' and code < 'E0005'")
+        // 金额 5,000,000 以上且有自社担当的受注（受注一览的项目表达不了金额条件）
+        var where = "amount >= 5000000 and owner_code is not null";
+        var expected = jdbc.sql("select count(*) from sales_order where deleted_at is null"
+                        + " and amount >= 5000000 and owner_id is not null")
                 .query(Long.class)
                 .single();
-        var body = mvc.perform(get("/api/employees")
+        var body = mvc.perform(get("/api/orders")
                         .header("Authorization", adminToken())
-                        .param("type", "regular")
                         .param("pageSize", "100")
                         .param("aiWhere", where))
                 .andExpect(status().isOk())
@@ -59,17 +57,22 @@ class AiConditionApiTest extends ApiTestSupport {
                 .getResponse()
                 .getContentAsString();
         assertThat(((Number) JsonPath.read(body, "$.total")).longValue()).isEqualTo(expected);
-        var all = jdbc.sql("select count(*) from employee where deleted_at is null and type = 'REGULAR'")
+        var all = jdbc.sql("select count(*) from sales_order where deleted_at is null")
                 .query(Long.class)
                 .single();
         assertThat(expected).isPositive().isLessThan(all);
 
         // 其他一览也可以；子查询中可以用其他能读的视图
-        mvc.perform(get("/api/partners")
+        mvc.perform(get("/api/invoices")
                         .header("Authorization", adminToken())
-                        .param("aiWhere", "code in (select partner_code from orders where status = 'ordered')"))
+                        .param("aiWhere", "partner_code in (select partner_code from orders where status = 'ordered')"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.total").isNumber());
+        // 社员・取引先一览不提供 AI 条件
+        mvc.perform(get("/api/ai-conditions/partners").header("Authorization", adminToken()))
+                .andExpect(status().isNotFound());
+        mvc.perform(get("/api/ai-conditions/employees").header("Authorization", adminToken()))
+                .andExpect(status().isNotFound());
         // 発注：明細の粗利（受注単価 − 発注単価）で絞り込む
         mvc.perform(
                         get("/api/purchase-orders")
