@@ -42,6 +42,28 @@ public final class PdfTable {
         return new PdfTable(pdf, 8.5f, 0.6f * MM);
     }
 
+    /**
+     * 1 行の高さが lineHeight 以下の表（行数の多い帳票を 1 ページに収める）。compact より大きくはしない。
+     * 行が折り返すと高さが増えるので、長い文字は {@link #oneLine} で 1 行にする
+     */
+    public static PdfTable fitting(PdfDocument pdf, float lineHeight) {
+        var compact = compact(pdf);
+        if (lineHeight >= compact.lineHeight()) return compact;
+        var pad = Math.min(compact.pad, lineHeight * 0.08f);
+        return new PdfTable(pdf, Math.max(4f, (lineHeight - 2 * pad) / 1.4f), pad);
+    }
+
+    /** 幅 cellWidth のセルに 1 行で収まるように末尾を「…」で省略する */
+    public String oneLine(String s, float cellWidth) {
+        if (s == null || s.isEmpty()) return "";
+        var max = cellWidth - 2 * pad;
+        var text = s.replaceAll("\\s+", " ");
+        if (pdf.textWidth(text, false, size) <= max) return text;
+        var end = text.length();
+        while (end > 0 && pdf.textWidth(text.substring(0, end) + "…", false, size) > max) end--;
+        return text.substring(0, end) + "…";
+    }
+
     /** この表の 1 行の高さ（折り返しなし） */
     public float lineHeight() {
         return size * 1.4f + 2 * pad;

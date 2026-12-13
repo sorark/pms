@@ -24,6 +24,9 @@ class WorkReportApiTest extends ApiTestSupport {
     @Autowired
     JdbcClient jdbc;
 
+    @Autowired
+    WorkReportPdfRenderer renderer;
+
     private UUID monthId(String code) {
         return jdbc.sql("""
                         select wm.id from work_month wm join employee e on e.id = wm.employee_id
@@ -115,5 +118,52 @@ class WorkReportApiTest extends ApiTestSupport {
         mvc.perform(get("/api/work-months/" + yamamoto + "/report").header(HttpHeaders.AUTHORIZATION, viewer))
                 .andExpect(status().isForbidden());
         mvc.perform(get("/api/work-months/" + yamamoto + "/report")).andExpect(status().isUnauthorized());
+    }
+
+    /** 長くなる場合（顧客宛て・未承認・31 日・長い宛名・件名・備考、以前のデータで 1 日に作業が 2 件の日）でも 1 ページ、備考は 1 行に省略 */
+    @Test
+    void theLongestReportStillFitsOnOnePage() throws Exception {
+        var month = java.time.YearMonth.of(2026, 12);
+        var note = "長い備考".repeat(30);
+        var days = new java.util.ArrayList<WorkReportPdfRenderer.ReportDay>();
+        for (int d = 1; d <= month.lengthOfMonth(); d++) {
+            var work = new WorkReportPdfRenderer.ReportEntry(
+                    WorkCategory.ORDER,
+                    "J2026-0001",
+                    "SE",
+                    java.time.LocalTime.of(9, 0),
+                    java.time.LocalTime.of(12, 0),
+                    0,
+                    new java.math.BigDecimal("3"),
+                    java.math.BigDecimal.ZERO,
+                    java.math.BigDecimal.ONE,
+                    note);
+            days.add(new WorkReportPdfRenderer.ReportDay(
+                    month.atDay(d),
+                    "休日".repeat(20),
+                    WorkCategory.HALF_PAID_LEAVE,
+                    note,
+                    d <= 3 ? java.util.List.of(work, work) : java.util.List.of(work)));
+        }
+        var report = new WorkReportPdfRenderer.Report(
+                month,
+                "長い氏名の社員",
+                new WorkReportPdfRenderer.Target(
+                        "株式会社とても長い名前のお客様".repeat(3),
+                        "J2026-0001",
+                        "とても長い件名の受注".repeat(5),
+                        "システム開発支援".repeat(4),
+                        new java.math.BigDecimal("140"),
+                        new java.math.BigDecimal("180")),
+                days,
+                new java.math.BigDecimal("186"),
+                new java.math.BigDecimal("10"),
+                new java.math.BigDecimal("62"),
+                false,
+                null,
+                null);
+        var bytes = renderer.render(report, null);
+        var pdfText = text(bytes);
+        assertThat(pdfText).contains("12/31(木)", "うち休日出勤", "…").doesNotContain(note);
     }
 }

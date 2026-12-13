@@ -103,12 +103,17 @@ class WorkReportPdfRenderer {
 
     private static final class Page {
 
+        /** 確認欄（1 枠）の大きさと、明細と合計の間隔 */
+        private static final float SIGNATURE = 22 * MM;
+
+        private static final float GAP = 4 * MM;
+
         private static final float[] COLS = {0.12f, 0.08f, 0.07f, 0.07f, 0.07f, 0.07f, 0.07f, 0.08f, 0.37f};
 
         private final PdfDocument pdf;
         private final PdfTable table;
-        /** 明細と合計は行を詰めて、1 ヶ月を 1 ページに収める */
-        private final PdfTable rows;
+        /** 明細と合計は行を詰めて、1 ヶ月を 1 ページに収める（行の高さは残りの高さと行数から entries() で決める） */
+        private PdfTable rows;
 
         private final Report r;
         private final CompanyResponse company;
@@ -116,7 +121,6 @@ class WorkReportPdfRenderer {
         Page(PdfDocument pdf, Report report, CompanyResponse company) {
             this.pdf = pdf;
             this.table = new PdfTable(pdf);
-            this.rows = PdfTable.compact(pdf);
             this.r = report;
             this.company = company;
         }
@@ -194,10 +198,12 @@ class WorkReportPdfRenderer {
         private void entries() {
             // 残業はその行のシフト（案件ごとの標準作業時間）の外、休日出勤は休日の作業（后台で計算した値）
             var head = new String[] {"日付", "休暇", "開始", "終了", "休憩", "時間", "残業", "休日出勤", "作業内容"};
+            rows = PdfTable.fitting(pdf, fittingLineHeight());
             Runnable header = () -> rows.headerRow(head, COLS);
             pdf.ensure(rows.lineHeight() * 2);
             header.run();
             pdf.onNewPage(header);
+            var contentWidth = pdf.width() * COLS[COLS.length - 1];
             for (var d : r.days()) {
                 var date = DAY.format(d.date()) + "("
                         + WEEKDAYS[d.date().getDayOfWeek().getValue() - 1] + ")";
@@ -217,7 +223,7 @@ class WorkReportPdfRenderer {
                                 Cell.right(""),
                                 Cell.right(""),
                                 Cell.right(""),
-                                Cell.left(note, null)
+                                Cell.left(rows.oneLine(note, contentWidth), null)
                             },
                             COLS);
                     continue;
@@ -234,14 +240,41 @@ class WorkReportPdfRenderer {
                                 Cell.right(plain(e.hours())),
                                 Cell.right(nonZero(e.overtimeHours())),
                                 Cell.right(nonZero(e.holidayHours())),
-                                Cell.left(content(e), null)
+                                Cell.left(rows.oneLine(content(e), contentWidth), null)
                             },
                             COLS);
                     first = false;
                 }
             }
             pdf.onNewPage(null);
-            pdf.down(4 * MM);
+            pdf.down(GAP);
+        }
+
+        /**
+         * 明細の 1 行の高さ：見出し + 毎日の行 + 合計・確認欄が残りの高さに収まるように（作業内容は 1 行に省略するので行は折り返さない）。
+         * 合計と確認欄は並べるので、高い方（合計の行数 × 行の高さ、確認欄 SIGNATURE）
+         */
+        private float fittingLineHeight() {
+            var lines = 1
+                    + r.days().stream()
+                            .mapToInt(d -> Math.max(1, d.works().size()))
+                            .sum();
+            var available = pdf.remaining() - GAP - 1f;
+            var totals = totalRows();
+            return Math.min((available - SIGNATURE) / lines, available / (lines + totals));
+        }
+
+        /** 合計の行数 */
+        private int totalRows() {
+            return 3 + (leaveDays().signum() > 0 ? 1 : 0) + (r.holidayHours().signum() > 0 ? 1 : 0);
+        }
+
+        /** 休暇の日数（半休 0.5） */
+        private BigDecimal leaveDays() {
+            return r.days().stream()
+                    .filter(d -> d.leave() != null)
+                    .map(d -> d.leave() == WorkCategory.HALF_PAID_LEAVE ? new BigDecimal("0.5") : BigDecimal.ONE)
+                    .reduce(BigDecimal.ZERO, BigDecimal::add);
         }
 
         /** 作業内容：社内用は区分（受注作業は受注番号・品目）と備考、顧客宛ては備考だけ */
@@ -255,23 +288,17 @@ class WorkReportPdfRenderer {
 
         /** 合計（左）と確認欄（右）を同じ高さに並べる（1 ヶ月を 1 ページに収めるため） */
         private void totalAndSignatures() {
-            var size = 22 * MM;
-            pdf.ensure(size + 4 * MM);
             var top = pdf.y();
-            signatures(top, size);
+            signatures(top, SIGNATURE);
             total();
-            pdf.down(Math.max(0, size + 4 * MM - (top - pdf.y())));
+            pdf.moveTo(Math.min(pdf.y(), top - SIGNATURE));
         }
 
         private void total() {
             var x = pdf.left();
             var w = pdf.width() * 0.4f;
             var days = r.days().stream().filter(d -> !d.works().isEmpty()).count();
-            // 休暇の日数（半休 0.5）
-            var leaveDays = r.days().stream()
-                    .filter(d -> d.leave() != null)
-                    .map(d -> d.leave() == WorkCategory.HALF_PAID_LEAVE ? new BigDecimal("0.5") : BigDecimal.ONE)
-                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+            var leaveDays = leaveDays();
             var cols = new float[] {0.45f, 0.55f};
             rows.row(new Cell[] {Cell.head("作業日数"), Cell.right(days + " 日")}, cols, x, w);
             if (leaveDays.signum() > 0)
