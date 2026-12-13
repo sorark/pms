@@ -170,7 +170,7 @@ const ja = {
     notLinked: 'このユーザーには社員情報が紐付けられていません。人事担当者に連絡してください',
     editContact: '連絡先の変更',
     editContactDescription: '保存すると人事担当者に通知されます',
-    bankAccountDescription: '給与振込・報酬支払に使用します。変更は申請し、承認後に反映されます',
+    bankAccountDescription: '給与振込・経費の支払に使用します。変更は申請し、承認後に反映されます',
     requestChange: '変更を申請',
     requestRegister: '登録を申請',
     pending: '申請中',
@@ -193,7 +193,8 @@ const ja = {
   },
   bankAccount: {
     title: '振込口座',
-    description: '給与振込・個人事業主への報酬支払に使用します。登録・変更すると本人に通知されます',
+    description:
+      '給与振込・経費の支払に使用します（正社員・契約社員のみ）。登録・変更すると本人に通知されます',
     notRegistered: '未登録',
     register: '登録',
     registerTitle: '「{{name}}」の振込口座を登録',

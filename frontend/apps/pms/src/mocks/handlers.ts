@@ -525,6 +525,9 @@ export const handlers = [
     await delay(200)
     const employee = db.employees.find((e) => e.id === params.id)
     if (!employee) return mockError(request, MESSAGES.employeeNotFound, 404)
+    // 振込口座は正社員・契約社員だけ（与后台相同）
+    if (!internalType(employee.type))
+      return mockError(request, MESSAGES.bankAccountNotEligible, 400)
     const data = (await request.json()) as BankAccountFormValues
     const names = bankNames(request, data.bankCode, data.branchCode)
     if (names instanceof Response) return names
@@ -730,6 +733,7 @@ async function bankAccountRequest(request: Request) {
   if (denied) return denied
   const employee = myEmployee(request)
   if (!employee) return mockError(request, MESSAGES.myEmployeeNotFound, 404)
+  if (!internalType(employee.type)) return mockError(request, MESSAGES.bankAccountNotEligible, 400)
   const body = (await request.json()) as BankAccountChangeValues
   const names = bankNames(request, body.bankCode, body.branchCode)
   if (names instanceof Response) return names

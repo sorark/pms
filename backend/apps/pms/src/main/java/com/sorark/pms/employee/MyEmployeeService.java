@@ -123,13 +123,16 @@ public class MyEmployeeService {
     /** 振込口座の登録・変更申請 */
     @Transactional
     public ApprovalResponse submitBankAccount(UUID userId, BankAccountChangeRequest request) {
-        return approvals.submit(
-                BankAccountChangeApproval.TYPE, request.toChange(find(userId).getId(), banks));
+        var employee = find(userId);
+        BankAccountService.requireEligible(employee);
+        return approvals.submit(BankAccountChangeApproval.TYPE, request.toChange(employee.getId(), banks));
     }
 
     @Transactional
     public ApprovalResponse resubmitBankAccount(UUID userId, UUID id, long version, BankAccountChangeRequest request) {
-        return approvals.resubmit(id, version, request.toChange(find(userId).getId(), banks));
+        var employee = find(userId);
+        BankAccountService.requireEligible(employee);
+        return approvals.resubmit(id, version, request.toChange(employee.getId(), banks));
     }
 
     private Employee find(UUID userId) {

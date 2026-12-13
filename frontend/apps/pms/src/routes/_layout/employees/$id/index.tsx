@@ -36,6 +36,7 @@ import { employeeHooks, useCreateAccount } from '@/services/employees'
 import { usePartnerNames } from '@/services/partners'
 import {
   employeeAccountSchema,
+  isInternal,
   type Employee,
   type EmployeeType,
   type Gender,
@@ -184,10 +185,12 @@ function Basic({ employee }: { employee: Employee }) {
   return (
     <>
       <BasicInfo employee={employee} />
-      {/* 振込口座：敏感な情報のため employee:bank の人だけ */}
-      <Access permission="employee:bank">
-        <EmployeeBankAccount employee={employee} />
-      </Access>
+      {/* 振込口座：敏感な情報のため employee:bank の人だけ。正社員・契約社員だけ（BP・個人事業主は取引先の口座） */}
+      {isInternal(employee.type) && (
+        <Access permission="employee:bank">
+          <EmployeeBankAccount employee={employee} />
+        </Access>
+      )}
     </>
   )
 }

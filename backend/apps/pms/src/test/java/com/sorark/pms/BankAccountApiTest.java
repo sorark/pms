@@ -160,4 +160,14 @@ class BankAccountApiTest extends ApiTestSupport {
                                 .single())
                 .isEqualTo(1);
     }
+
+    /** 振込口座は正社員・契約社員だけ。BP・個人事業主は取引先の口座に支払う */
+    @Test
+    void partnersAndFreelancersCannotHaveBankAccounts() throws Exception {
+        var keiri = login("keiri", "viewer123");
+        var bp = employeeId("B0001", keiri);
+        mvc.perform(json(put(url(bp)), keiri, account("1234567", "ヤマモト ナオキ", "")))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("error.bankAccountNotEligible"));
+    }
 }

@@ -26,7 +26,7 @@ import { useActiveChangeRequest, type ChangeRequestKind } from '@/services/chang
 import { useLeave } from '@/services/leave'
 import { useMyBankAccount, useMyEmployee, useUpdateMyContact } from '@/services/me'
 import { BANK_ACCOUNT_TYPES, type BankAccount } from '@/types/bank-account'
-import { myContactSchema, type MyEmployee } from '@/types/employee'
+import { isInternal, myContactSchema, type MyEmployee } from '@/types/employee'
 import { partnerLabel } from '@/types/partner'
 
 /** マイページ：登录即可。本人的社員信息、振込口座（只读），联系方式可以直接修改 */
@@ -138,7 +138,8 @@ function Profile({ me }: { me: MyEmployee }) {
           { label: f.nearestStation, value: me.nearestStation ?? '-' },
         ]}
       />
-      <MyBankAccount me={me} />
+      {/* 振込口座は正社員・契約社員だけ（BP・個人事業主への支払は取引先の口座へ） */}
+      {isInternal(me.type) && <MyBankAccount me={me} />}
       <MyLeave me={me} />
       <ProfileChangeDialog me={me} open={requesting} onOpenChange={setRequesting} />
 

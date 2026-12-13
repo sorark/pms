@@ -164,6 +164,13 @@ class EmployeeChangeRequestApiTest extends ApiTestSupport {
     }
 
     @Test
+    void partnersCannotRequestBankAccounts() throws Exception {
+        send(post("/api/me/bank-account-requests"), login("bp", "viewer123"), BANK)
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("error.bankAccountNotEligible"));
+    }
+
+    @Test
     void validatesBankAccountRequest() throws Exception {
         send(post("/api/me/bank-account-requests"), viewer, """
                         {"bankCode":"1","bankName":"x","branchCode":"1","branchName":"x",
