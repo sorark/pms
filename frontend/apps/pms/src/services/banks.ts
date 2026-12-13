@@ -24,16 +24,25 @@ const toOption = (o: MasterOption): Option => ({
 })
 
 /**
- * 検索結果を選択肢にし、名称を names に記録する（選んだときにフォームの bankName / branchName に入れる）。
- * 検索の失敗は下拉框内に表示する
+ * 検索結果の名称（コード → 名称）。選んだときにフォームの bankName / branchName に入れる。
+ * 検索結果は queryKey ごとにキャッシュされ、キャッシュから表示したときは search が呼ばれないので、
+ * 名称もコンポーネントではなくここで保持する（ダイアログを開き直しても名称が取れるように）
  */
+const names = new Map<string, string>()
+const branchKey = (bankCode: string, code: string) => `${bankCode}/${code}`
+
+export const bankName = (code: string) => names.get(code) ?? ''
+export const branchName = (bankCode: string, code: string) =>
+  names.get(branchKey(bankCode, code)) ?? ''
+
+/** 検索結果を選択肢にし、名称を記録する。検索の失敗は下拉框内に表示する */
 function remoteOf(
   queryKey: readonly unknown[],
   find: (keyword: string, opts: RequestOptions) => Promise<MasterOption[]>,
-  names: Map<string, string>,
+  key: (code: string) => string,
 ): RemoteOptions {
   const remember = (list: MasterOption[]) => {
-    list.forEach((o) => names.set(o.code, o.name))
+    list.forEach((o) => names.set(key(o.code), o.name))
     return list
   }
   return {
@@ -49,12 +58,16 @@ function remoteOf(
   }
 }
 
-export const bankRemoteOptions = (names: Map<string, string>) =>
-  remoteOf(['banks'], (keyword, opts) => banksApi.banks(keyword, opts), names)
+export const bankRemoteOptions = () =>
+  remoteOf(
+    ['banks'],
+    (keyword, opts) => banksApi.banks(keyword, opts),
+    (code) => code,
+  )
 
-export const branchRemoteOptions = (bankCode: string, names: Map<string, string>) =>
+export const branchRemoteOptions = (bankCode: string) =>
   remoteOf(
     ['banks', bankCode, 'branches'],
     (keyword, opts) => banksApi.branches(bankCode, keyword, opts),
-    names,
+    (code) => branchKey(bankCode, code),
   )

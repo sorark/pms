@@ -223,7 +223,7 @@ function LeaveView({ leave }: { leave: LeaveDetail }) {
           )}
         </CardContent>
       </Card>
-      <Card>
+      <Card className="gap-4">
         <CardHeader className="flex flex-row items-center justify-between gap-2">
           <CardTitle>{t('leave.grants')}</CardTitle>
           {leave.editable && (
@@ -242,7 +242,7 @@ function LeaveView({ leave }: { leave: LeaveDetail }) {
           />
         </CardContent>
       </Card>
-      <Card>
+      <Card className="gap-4">
         <CardHeader>
           <CardTitle>{t('leave.usages')}</CardTitle>
         </CardHeader>

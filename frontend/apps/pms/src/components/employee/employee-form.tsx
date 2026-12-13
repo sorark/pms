@@ -97,8 +97,8 @@ function useFormFields(allowCreateAccount: boolean): FieldConfig<EmployeeFormInp
     { section: contact, name: 'email', label: f.email, placeholder: 'name@example.com' },
     { section: contact, name: 'phone', label: f.phone, placeholder: '090-1234-5678' },
     { section: contact, name: 'postalCode', label: f.postalCode, placeholder: '123-4567' },
-    { section: contact, name: 'nearestStation', label: f.nearestStation },
     { section: contact, name: 'address', label: f.address, span: 2 },
+    { section: contact, name: 'nearestStation', label: f.nearestStation },
     {
       section: account,
       name: 'createAccount',
