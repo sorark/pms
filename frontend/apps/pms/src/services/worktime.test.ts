@@ -4,11 +4,12 @@ import { invoicesApi } from '@/services/invoices'
 import { purchaseOrdersApi } from '@/services/purchase-orders'
 import { supplierBillsApi } from '@/services/supplier-bills'
 import { blankEntry, liveTotals, mergeReadRows } from '@/components/worktime/work-month-rows'
+import { parseTime, stepTime } from '@/components/worktime/time-parse'
 import { worktimeApi } from '@/services/worktime'
 import { leaveApi } from '@/services/leave'
 import {
   overtimeMinutesOf,
-  savedEntryIndexes,
+  savedEntryTargets,
   workEntrySchema,
   workMonthFormSchema,
   type WorkEntryInput,
@@ -37,6 +38,7 @@ const entry = (patch: Partial<WorkEntryInput> = {}): WorkEntryInput => ({
   breakMinutes: 60,
   note: '',
   shift: '0',
+  leave: '',
   ...patch,
 })
 const parse = (patch: Partial<WorkEntryInput>) =>
@@ -63,7 +65,7 @@ describe('作業時間', () => {
     expect(parse({ category: 'standby' }).orderLineId).toBeNull()
   })
 
-  it('読み取った行の反映：同じ日の空行を置き換え、入力済みの日は行を追加、対象月以外・時刻なしは使わない', () => {
+  it('読み取った行の反映：同じ日の空行・半休だけの行に入れ、作業を入力済みの日はそのまま、対象月以外・時刻なしは使わない', () => {
     const a = (id: string) => ({
       orderLineId: id,
       orderId: 'o',
@@ -87,6 +89,7 @@ describe('作業時間', () => {
         endTime: '12:00',
         breakMinutes: '60',
       },
+      { ...blankEntry('2026-12-03', ctx('l1')), leave: 'half_paid_leave' as const },
     ]
     const { rows: merged, count } = mergeReadRows(
       rows,
@@ -100,19 +103,20 @@ describe('作業時間', () => {
           category: 'training',
         },
         { date: '2026-11-30', startTime: '9:00', endTime: '18:00' },
-        { date: '2026-12-03', startTime: '' },
+        { date: '2026-12-03', startTime: '13:00', endTime: '18:00' },
+        { date: '2026-12-04', startTime: '' },
       ],
       '2026-12',
       ctx('l1'),
     )
     expect(count).toBe(2)
-    expect(merged.map((r) => [r.date, r.startTime, r.endTime, r.breakMinutes, r.category])).toEqual(
-      [
-        ['2026-12-01', '09:00', '18:00', '60', 'order'],
-        ['2026-12-02', '09:00', '12:00', '60', 'order'],
-        ['2026-12-02', '13:00', '17:30', '0', 'training'],
-      ],
-    )
+    expect(
+      merged.map((r) => [r.date, r.startTime, r.endTime, r.breakMinutes, r.category, r.leave]),
+    ).toEqual([
+      ['2026-12-01', '09:00', '18:00', '60', 'order', ''],
+      ['2026-12-02', '09:00', '12:00', '60', 'order', ''],
+      ['2026-12-03', '13:00', '18:00', '0', 'order', 'half_paid_leave'],
+    ])
     // 担当が 1 つなら受注明細を自動で選ぶ、複数なら選んでもらう
     expect(merged[0].orderLineId).toBe('l1')
     expect(blankEntry('2026-12-01', ctx('l1', 'l2')).orderLineId).toBe('')
@@ -182,17 +186,11 @@ describe('作業時間', () => {
     ]
     const totals = liveTotals(
       [
-        entry({ date: '2026-12-01', endTime: '20:00', breakMinutes: 60 }),
-        entry({
-          date: '2026-12-01',
-          category: 'training',
-          startTime: '20:00',
-          endTime: '21:00',
-          breakMinutes: 0,
-        }),
+        entry({ date: '2026-12-01', endTime: '21:00', breakMinutes: 60 }),
         entry({
           date: '2026-12-02',
-          category: 'paid_leave',
+          leave: 'paid_leave',
+          category: '',
           startTime: '',
           endTime: '',
           breakMinutes: '',
@@ -205,7 +203,7 @@ describe('作業時間', () => {
       shifts,
       new Set(),
     )
-    // 12/1：10 時間（残業 2）+ 1 時間（残業 1）、12/4：9 時間（残業 1）、12/5（土）：4 時間は休日出勤
+    // 12/1：11 時間（残業 3）、12/4：9 時間（残業 1）、12/5（土）：4 時間は休日出勤
     expect(totals).toEqual({ workDays: 2, holidayDays: 1, work: 24 * 60, overtime: 4 * 60 })
   })
 
@@ -219,7 +217,62 @@ describe('作業時間', () => {
     const values = workMonthFormSchema.parse({ version: null, entries: rows, files: [] })
     expect(values.entries.map((e) => e.date)).toEqual(['2026-12-01', '2026-12-03'])
     expect(values.files).toEqual([])
-    expect(savedEntryIndexes(rows)).toEqual([1, 3])
+    expect(savedEntryTargets(rows)).toEqual([
+      { row: 1, leave: false },
+      { row: 3, leave: false },
+    ])
+  })
+
+  it('1 日 1 行：休暇と作業を別の明細にして保存（半休の日は作業も）、時刻は 15 分単位の HH:mm', () => {
+    const rows = [
+      entry({ date: '2026-12-01', leave: 'paid_leave', category: '', startTime: '', endTime: '' }),
+      entry({ date: '2026-12-02', leave: 'half_paid_leave', startTime: '13:00', breakMinutes: 0 }),
+      entry({
+        date: '2026-12-03',
+        leave: 'half_paid_leave',
+        startTime: '',
+        endTime: '',
+        note: '通院',
+      }),
+      entry({ date: '2026-12-04' }),
+    ]
+    const values = workMonthFormSchema.parse({ entries: rows })
+    expect(values.entries.map((e) => [e.date, e.category, e.note])).toEqual([
+      ['2026-12-01', 'paid_leave', null],
+      ['2026-12-02', 'half_paid_leave', null],
+      ['2026-12-02', 'order', null],
+      ['2026-12-03', 'half_paid_leave', '通院'],
+      ['2026-12-04', 'order', null],
+    ])
+    expect(savedEntryTargets(rows)).toEqual([
+      { row: 0, leave: true },
+      { row: 1, leave: true },
+      { row: 1, leave: false },
+      { row: 2, leave: true },
+      { row: 3, leave: false },
+    ])
+    expect(
+      workEntrySchema.safeParse(entry({ startTime: '09:10' })).error?.issues.map((i) => i.path[0]),
+    ).toEqual(['startTime'])
+  })
+
+  it('時刻の直接入力：9 → 09:00、930 → 09:30、全角・「時」も可、↑↓ で 15 分ずつ', () => {
+    expect(['9', '930', '0930', '9:30', '９：３０', '18時', '1815', ''].map(parseTime)).toEqual([
+      '09:00',
+      '09:30',
+      '09:30',
+      '09:30',
+      '09:30',
+      '18:00',
+      '18:15',
+      null,
+    ])
+    expect(parseTime('2400')).toBeNull()
+    expect(parseTime('abc')).toBeNull()
+    expect(stepTime('09:00', 1)).toBe('09:15')
+    expect(stepTime('09:10', -1)).toBe('09:00')
+    expect(stepTime('', 1)).toBe('09:00')
+    expect(stepTime('23:45', 1)).toBe('23:45')
   })
 
   it('自分の作業表：承認済みの月は変更できず、合計時間・日数は後台で計算', async () => {
@@ -245,7 +298,7 @@ describe('作業時間', () => {
     expect(error.status).toBe(409)
   })
 
-  it('入力の検査：対象月外・重なり・担当していない明細は該当行の項目に表示', async () => {
+  it('入力の検査：対象月外・作業は一日 1 行・担当していない明細は該当行の項目に表示', async () => {
     loginAs('bp')
     const save = (entries: WorkEntryInput[]) =>
       worktimeApi.save(BP, '2026-12', {
@@ -258,16 +311,17 @@ describe('作業時間', () => {
     expect(
       (
         await fails(
-          save([entry({ endTime: '12:00', breakMinutes: 0 }), entry({ startTime: '11:00' })]),
+          save([entry({ endTime: '12:00', breakMinutes: 0 }), entry({ startTime: '13:00' })]),
         )
       ).fieldErrors,
-    ).toHaveProperty(['entries[1].startTime'])
+    ).toHaveProperty(['entries[1].date'])
     expect((await fails(save([entry({ orderLineId: 'ol-1' })]))).fieldErrors).toHaveProperty([
       'entries[0].orderLineId',
     ])
     const saved = await save([
       entry(),
       entry({
+        date: '2026-12-02',
         category: 'training',
         orderLineId: null,
         startTime: '18:00',
@@ -275,7 +329,7 @@ describe('作業時間', () => {
         breakMinutes: 0,
       }),
     ])
-    expect(saved).toMatchObject({ status: 'open', totalHours: '9.50', days: 1, editable: true })
+    expect(saved).toMatchObject({ status: 'open', totalHours: '9.50', days: 2, editable: true })
   })
 
   it('提出 → 差し戻し → 再提出 → 承認 → 承認者が差し戻すと本人に通知', async () => {
@@ -411,6 +465,7 @@ describe('作業時間', () => {
       entries: [
         parse({}),
         parse({
+          date: '2026-12-02',
           category: 'training',
           orderLineId: null,
           startTime: '18:00',
@@ -524,8 +579,16 @@ describe('作業時間', () => {
     loginAs('viewer')
     const me = 'e-E0005'
     const before = (await worktimeApi.mine('2026-12')).paidLeave!
-    const leave = (date: string, category: WorkEntryInput['category']) =>
-      entry({ date, category, orderLineId: null, startTime: '', endTime: '', breakMinutes: '' })
+    const leave = (date: string, kind: WorkEntryInput['leave']) =>
+      entry({
+        date,
+        leave: kind,
+        category: '',
+        orderLineId: null,
+        startTime: '',
+        endTime: '',
+        breakMinutes: '',
+      })
     const save = (entries: WorkEntryInput[]) =>
       worktimeApi.save(me, '2026-12', {
         version: null,
@@ -535,13 +598,44 @@ describe('作業時間', () => {
       'entries[0].category',
     ])
     expect(
-      (await fails(save([leave('2026-12-01', 'paid_leave'), entry({ orderLineId: 'ol-1' })])))
-        .fieldErrors,
+      (
+        await fails(
+          worktimeApi.save(me, '2026-12', {
+            version: null,
+            entries: [
+              ...workMonthFormSchema.parse({ entries: [leave('2026-12-01', 'paid_leave')] })
+                .entries,
+              ...workMonthFormSchema.parse({ entries: [entry({ orderLineId: 'ol-1' })] }).entries,
+            ],
+          }),
+        )
+      ).fieldErrors,
     ).toHaveProperty(['entries[1].category'])
+    // 作業は一日 1 行
+    expect(
+      (
+        await fails(
+          worktimeApi.save(me, '2026-12', {
+            version: null,
+            entries: workMonthFormSchema.parse({
+              entries: [
+                entry({ orderLineId: 'ol-1', endTime: '12:00', breakMinutes: 0 }),
+                entry({ orderLineId: 'ol-1', startTime: '13:00', breakMinutes: 0 }),
+              ],
+            }).entries,
+          }),
+        )
+      ).fieldErrors,
+    ).toHaveProperty(['entries[1].date'])
     const saved = await save([
       leave('2026-12-01', 'paid_leave'),
-      leave('2026-12-02', 'half_paid_leave'),
-      entry({ date: '2026-12-02', orderLineId: 'ol-1', startTime: '13:00', breakMinutes: 0 }),
+      entry({
+        date: '2026-12-02',
+        leave: 'half_paid_leave',
+        orderLineId: 'ol-1',
+        startTime: '13:00',
+        breakMinutes: 0,
+      }),
     ])
     expect(saved).toMatchObject({ leaveDays: '1.5', totalHours: '5.00', days: 1 })
     expect(saved.paidLeave!.pending).toBe((Number(before.pending) + 1.5).toFixed(1))

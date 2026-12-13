@@ -265,8 +265,9 @@ function entriesOf(
       (isLeave(prev.category) && isLeave(cur.e.category))
     )
       return mockError(request, MESSAGES.worktimeLeaveConflict, 400, field(cur.i, 'category'))
-    if (prev.endTime && cur.e.startTime && cur.e.startTime < prev.endTime)
-      return mockError(request, MESSAGES.worktimeOverlap, 400, field(cur.i, 'startTime'))
+    // 作業は一日 1 行（休暇は前に並ぶので、作業同士は隣り合う）
+    if (!isLeave(prev.category))
+      return mockError(request, MESSAGES.worktimeOneWorkPerDay, 400, field(cur.i, 'date'))
   }
   // 年休の残日数（他の月の入力済みの年休を含めて足りること）
   const short = leaveShortage(

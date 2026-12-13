@@ -74,26 +74,26 @@ class WorkTimeApiTest extends ApiTestSupport {
                 .andExpect(jsonPath("$.assignments[0].item").value("SE（開発支援）"));
         var line = mine(viewer)[0];
 
-        // 一日に複数行（案件 + 社内作業）、日付・開始時刻の順に並べ替え、作業時間は終了 − 開始 − 休憩
+        // 案件と社内作業、日付の順に並べ替え、作業時間は終了 − 開始 − 休憩
         save(
                         viewer,
                         me,
                         "null",
                         entry("2026-12-02", line, "09:00", "18:00", 60),
                         entry("2026-12-01", line, "09:00", "12:00", 0),
-                        entry("2026-12-01", null, "13:00", "17:45", 15))
+                        entry("2026-12-03", null, "13:00", "17:45", 15))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.totalHours").value("15.50"))
-                .andExpect(jsonPath("$.days").value(2))
+                .andExpect(jsonPath("$.days").value(3))
                 .andExpect(jsonPath("$.entries[0].date").value("2026-12-01"))
                 .andExpect(jsonPath("$.entries[0].hours").value("3.00"))
                 .andExpect(jsonPath("$.entries[0].orderNumber").isString())
-                .andExpect(jsonPath("$.entries[1].category").value("internal"))
-                .andExpect(jsonPath("$.entries[1].hours").value("4.50"))
-                .andExpect(jsonPath("$.entries[2].hours").value("8.00"))
+                .andExpect(jsonPath("$.entries[1].hours").value("8.00"))
+                .andExpect(jsonPath("$.entries[2].category").value("internal"))
+                .andExpect(jsonPath("$.entries[2].hours").value("4.50"))
                 .andExpect(jsonPath("$.version").value(1));
 
-        // 検査：15 分単位・終了 > 開始・休憩・対象月・担当していない明細・時間の重なり（行の項目に表示）
+        // 検査：15 分単位・終了 > 開始・休憩・対象月・担当していない明細・作業は一日 1 行（行の項目に表示）
         record Case(String entry, String field, String code) {}
         var bpLine = mine(login("bp", "viewer123"))[0];
         for (var c : List.of(
@@ -126,10 +126,10 @@ class WorkTimeApiTest extends ApiTestSupport {
                         me,
                         1,
                         entry("2026-12-03", line, "09:00", "18:00", 60),
-                        entry("2026-12-03", null, "17:00", "19:00", 0))
+                        entry("2026-12-03", null, "19:00", "20:00", 0))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.code").value("error.worktimeOverlap"))
-                .andExpect(jsonPath("$.fieldErrors['entries[1].startTime']").isString());
+                .andExpect(jsonPath("$.code").value("error.worktimeOneWorkPerDay"))
+                .andExpect(jsonPath("$.fieldErrors['entries[1].date']").isString());
         // 古い version は 409
         save(viewer, me, 0, entry("2026-12-03", line, "09:00", "18:00", 60))
                 .andExpect(status().isConflict())

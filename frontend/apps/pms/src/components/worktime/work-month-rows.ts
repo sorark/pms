@@ -1,13 +1,16 @@
 import {
   breakMinutesOf,
+  hasWork,
   hhmm,
   isBlankEntry,
+  isFullDayLeave,
   isLeave,
   MAX_WORK_ENTRIES,
   overtimeMinutesOf,
-  WORK_CATEGORIES,
+  WORK_KINDS,
   type WorkAssignment,
-  type WorkCategory,
+  type WorkKind,
+  type WorkEntry,
   type WorkEntryInput,
   type WorkMonth,
 } from '@/types/worktime'
@@ -71,6 +74,7 @@ export const blankEntry = (date: string, ctx: RowContext): WorkEntryInput => {
   return {
     date,
     category: holiday ? '' : assignments.length ? 'order' : 'internal',
+    leave: '',
     orderLineId: !holiday && assignments.length === 1 ? assignments[0].orderLineId : '',
     startTime: '',
     endTime: '',
@@ -80,22 +84,40 @@ export const blankEntry = (date: string, ctx: RowContext): WorkEntryInput => {
   }
 }
 
-/** 画面の行：その月の毎日を並べ、入力済みの日はその明細、未入力の日は空行 */
+/**
+ * 画面の行：その月の毎日を 1 行ずつ並べ、入力済みの日は休暇と作業を 1 行にまとめる（未入力の日は空行）。
+ * 以前のデータで同じ日に作業が複数あるときは 2 つ目以降を別の行にする（保存時に后台がエラーにする）
+ */
 export const monthRows = (wm: WorkMonth): WorkEntryInput[] => {
   const ctx = rowContext(wm)
   return daysOf(wm.month).flatMap((date) => {
     const entries = wm.entries.filter((e) => e.date === date)
-    if (!entries.length) return [blankEntry(date, ctx)]
-    return entries.map((e) => ({
-      date: e.date,
-      category: e.category,
-      orderLineId: e.orderLineId ?? '',
-      startTime: e.startTime ? hhmm(e.startTime) : '',
-      endTime: e.endTime ? hhmm(e.endTime) : '',
-      breakMinutes: isLeave(e.category) ? '' : String(e.breakMinutes),
-      note: e.note ?? '',
-      shift: String(e.shift),
-    }))
+    const leave = entries.find((e) => isLeave(e.category))
+    const works = entries.filter((e) => !isLeave(e.category))
+    const blank = blankEntry(date, ctx)
+    if (!entries.length) return [blank]
+    const workRow = (e: WorkEntry | undefined): WorkEntryInput => ({
+      ...blank,
+      category: e
+        ? (e.category as WorkEntryInput['category'])
+        : isFullDayLeave(leave?.category)
+          ? ''
+          : blank.category,
+      leave: '',
+      orderLineId: e ? (e.orderLineId ?? '') : blank.orderLineId,
+      startTime: e?.startTime ? hhmm(e.startTime) : '',
+      endTime: e?.endTime ? hhmm(e.endTime) : '',
+      breakMinutes: e ? String(e.breakMinutes) : '',
+      note: e?.note ?? '',
+      shift: String(e?.shift ?? 0),
+    })
+    const [first, ...rest] = works
+    const row = workRow(first)
+    if (leave) {
+      row.leave = leave.category as WorkEntryInput['leave']
+      if (!first) row.note = leave.note ?? ''
+    }
+    return [row, ...rest.map(workRow)]
   })
 }
 
@@ -113,7 +135,7 @@ const timeOf = (v: unknown) => {
 }
 
 /**
- * 作業報告書などから読み取った行を画面の行に反映する：同じ日の空行を置き換え、入力済みの日は行を追加する。
+ * 作業報告書などから読み取った行を画面の行に反映する：同じ日の空行を置き換える（作業を入力済みの日はそのまま）。
  * 対象月以外の日付・時刻のない行は使わない。休憩が読めないときは休憩時間帯から計算する
  */
 export function mergeReadRows(
@@ -130,12 +152,11 @@ export function mergeReadRows(
     const endTime = timeOf(r.endTime)
     if (!date.startsWith(`${month}-`) || !startTime || !endTime || endTime <= startTime) continue
     const base = blankEntry(date, ctx)
-    const category =
-      WORK_CATEGORIES.includes(r.category as WorkCategory) && !isLeave(r.category as string)
-        ? (r.category as WorkCategory)
-        : ctx.assignments.length
-          ? 'order'
-          : 'internal'
+    const category: WorkKind = WORK_KINDS.includes(r.category as WorkKind)
+      ? (r.category as WorkKind)
+      : ctx.assignments.length
+        ? 'order'
+        : 'internal'
     const breakMinutes = Number(r.breakMinutes)
     const entry: WorkEntryInput = {
       ...base,
@@ -150,9 +171,13 @@ export function mergeReadRows(
           : String(breakMinutesOf(startTime, endTime, validBreaks(shiftOf(ctx.shifts, 0)))),
       note: typeof r.note === 'string' ? r.note.slice(0, 200) : '',
     }
-    const blank = rows.findIndex((e) => e.date === date && isBlankEntry(e))
-    if (blank >= 0) rows[blank] = entry
-    else rows.push(entry)
+    // 1 日 1 行：空行は置き換え、半休だけの行には作業を入れる。作業を入力済みの日は変えない
+    const at = rows.findIndex((e) => e.date === date)
+    if (at < 0) rows.push(entry)
+    else if (isBlankEntry(rows[at])) rows[at] = entry
+    else if (!hasWork(rows[at]) && !isFullDayLeave(rows[at].leave))
+      rows[at] = { ...entry, leave: rows[at].leave, note: entry.note || rows[at].note }
+    else continue
     count++
   }
   return { rows: rows.sort(byDate).slice(0, MAX_WORK_ENTRIES), count }
@@ -170,7 +195,8 @@ export function rowTimes(
   shifts: RowShift[],
   holidays: ReadonlySet<string>,
 ) {
-  if (!entry || isLeave(entry.category) || !entry.startTime || !entry.endTime) return null
+  if (!entry || !hasWork(entry) || !entry.startTime || !entry.endTime) return null
+  if (!/^\d{2}:\d{2}$/.test(entry.startTime) || !/^\d{2}:\d{2}$/.test(entry.endTime)) return null
   if (entry.endTime <= entry.startTime) return null
   const work =
     toMinutes(entry.endTime) - toMinutes(entry.startTime) - Number(entry.breakMinutes || 0)

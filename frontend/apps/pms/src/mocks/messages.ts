@@ -601,10 +601,10 @@ export const MESSAGES = {
     ja: '本人が担当で、期間にこの日を含む受注明細を選択してください',
     en: 'Select an order line you are assigned to whose period includes this date',
   },
-  worktimeOverlap: {
-    'zh-CN': '与同一天的其他行时间重叠',
-    ja: '同じ日のほかの行と時間が重なっています',
-    en: 'The time overlaps with another entry on the same day',
+  worktimeOneWorkPerDay: {
+    'zh-CN': '作业每天只能录入 1 行',
+    ja: '作業は 1 日に 1 行だけ入力できます',
+    en: 'Only one work entry can be entered per day',
   },
   worktimeReportLine: {
     'zh-CN': '受注明细不存在',

@@ -571,11 +571,10 @@ public class WorkTimeService {
                             && cur.entry().category().isLeave()))
                 throw ApiException.badRequest("error.worktimeLeaveConflict")
                         .withField("entries[" + cur.index() + "].category");
-            // 同じ日の時間帯が重なっていないこと（後の行に表示）
-            if (prev.entry().startTime() != null
-                    && cur.entry().startTime().isBefore(prev.entry().endTime()))
-                throw ApiException.badRequest("error.worktimeOverlap")
-                        .withField("entries[" + cur.index() + "].startTime");
+            // 作業は一日 1 行（休暇は前に並ぶので、作業同士は隣り合う。後の行に表示）
+            if (!prev.entry().category().isLeave())
+                throw ApiException.badRequest("error.worktimeOneWorkPerDay")
+                        .withField("entries[" + cur.index() + "].date");
         }
         // 年休の残日数（他の月の入力済みの年休を含めて足りること）
         var paid = result.stream()

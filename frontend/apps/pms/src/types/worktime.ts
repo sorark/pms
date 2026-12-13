@@ -9,6 +9,7 @@ export const WORK_KINDS = ['order', 'standby', 'training', 'internal', 'other'] 
 export const LEAVE_KINDS = ['paid_leave', 'half_paid_leave', 'special_leave', 'absence'] as const
 export const WORK_CATEGORIES = [...WORK_KINDS, ...LEAVE_KINDS] as const
 export type WorkCategory = (typeof WORK_CATEGORIES)[number]
+export type WorkKind = (typeof WORK_KINDS)[number]
 export type LeaveKind = (typeof LEAVE_KINDS)[number]
 export const isLeave = (c?: string | null): c is LeaveKind => LEAVE_KINDS.includes(c as LeaveKind)
 /** 一日を休む休暇（作業・他の休暇と併用できない）。半休は作業と併用できる */
@@ -51,11 +52,22 @@ export const hhmm = (time: string) => time.slice(0, 5)
 
 /** 時刻・備考・休暇のどれも入力していない行（画面に並べた日付の空行）：検査せず、保存しない */
 export const isBlankEntry = (v: {
-  category?: string
+  leave?: string
   startTime?: string
   endTime?: string
   note?: string | null
-}) => !isLeave(v.category) && !v.startTime && !v.endTime && !v.note?.trim()
+}) => !v.leave && !v.startTime && !v.endTime && !v.note?.trim()
+
+/**
+ * 画面の行に作業があるか：終日の休暇でなく、休暇なし（空行以外）か半休で時刻を入れたとき。
+ * 半休だけの行（時刻なし）は休暇だけを保存する
+ */
+export const hasWork = (v: { leave?: string; startTime?: string; endTime?: string }) =>
+  !isFullDayLeave(v.leave) && (!v.leave || !!v.startTime || !!v.endTime)
+
+/** 時刻（HH:mm、15 分単位） */
+export const isQuarterTime = (v: string) =>
+  /^([01]\d|2[0-3]):[0-5]\d$/.test(v) && Number(v.slice(3, 5)) % 15 === 0
 
 /** 休憩時間帯のうち開始〜終了にかかる分（後台 WorkHours.breakMinutes と同じ）：休憩の初期値 */
 export const breakMinutesOf = (
@@ -74,14 +86,17 @@ export const breakMinutesOf = (
   )
 
 /**
- * 明細の 1 行。规则与后台 WorkEntryRequest 一致（15 分単位・終了 > 開始・休憩 < 作業時間、受注明細は区分が order のとき必須）。
- * 空行（isBlankEntry）は検査しない。対象月・担当している明細・時間の重なりは后台で検査し、該当する行の項目に表示する
+ * 画面の 1 行（1 日 1 行）：作業（作業区分・受注明細・時刻・休憩・シフト）と休暇（年休・半休など）。
+ * 保存時は休暇と作業を別々の明細にする（后台は作業 1 日 1 件、休暇 1 日 1 件）。
+ * 作業の規則は后台 WorkEntryRequest と一致（15 分単位・終了 > 開始・休憩 < 作業時間、受注明細は区分が order のとき必須）。
+ * 空行（isBlankEntry）は検査しない。対象月・担当している明細は后台で検査し、該当する行の項目に表示する
  */
 export const workEntrySchema = z
   .object({
     date: z.string().min(1, zodMsg('validation.required')),
-    // 休日の空行は区分なし（''）
-    category: z.enum(WORK_CATEGORIES).or(z.literal('')),
+    // 休日の空行・終日の休暇は区分なし（''）
+    category: z.enum(WORK_KINDS).or(z.literal('')),
+    leave: z.enum(LEAVE_KINDS).or(z.literal('')),
     orderLineId: z.string().nullable().optional(),
     startTime: z.string(),
     endTime: z.string(),
@@ -95,38 +110,53 @@ export const workEntrySchema = z
       .max(MAX_WORK_SHIFTS - 1),
   })
   .superRefine((v, ctx) => {
-    if (isBlankEntry(v)) return
+    if (isBlankEntry(v) || !hasWork(v)) return
     if (!v.category)
       ctx.addIssue({ code: 'custom', path: ['category'], ...zodMsg('validation.required') })
-    if (isLeave(v.category)) return
-    if (!v.startTime)
-      ctx.addIssue({ code: 'custom', path: ['startTime'], ...zodMsg('validation.required') })
-    if (!v.endTime)
-      ctx.addIssue({ code: 'custom', path: ['endTime'], ...zodMsg('validation.required') })
+    for (const key of ['startTime', 'endTime'] as const) {
+      if (!v[key]) ctx.addIssue({ code: 'custom', path: [key], ...zodMsg('validation.required') })
+      else if (!isQuarterTime(v[key]))
+        ctx.addIssue({ code: 'custom', path: [key], ...zodMsg('worktime.timeFormat') })
+    }
     if (v.category === 'order' && !v.orderLineId)
       ctx.addIssue({ code: 'custom', path: ['orderLineId'], ...zodMsg('validation.required') })
-    if (v.startTime && v.endTime && v.endTime <= v.startTime)
+    if (!isQuarterTime(v.startTime) || !isQuarterTime(v.endTime)) return
+    if (v.endTime <= v.startTime)
       ctx.addIssue({ code: 'custom', path: ['endTime'], ...zodMsg('worktime.timeOrder') })
-    else if (
-      v.startTime &&
-      v.endTime &&
-      minutes(v.endTime) - minutes(v.startTime) <= v.breakMinutes
-    )
+    else if (minutes(v.endTime) - minutes(v.startTime) <= v.breakMinutes)
       ctx.addIssue({ code: 'custom', path: ['breakMinutes'], ...zodMsg('worktime.breakTooLong') })
   })
 
-const toEntryRequest = (v: z.output<typeof workEntrySchema>): Schemas['WorkEntryRequest'] => {
-  const leave = isLeave(v.category)
-  return {
-    date: v.date,
-    category: v.category as WorkCategory,
-    orderLineId: v.category === 'order' ? v.orderLineId || null : null,
-    startTime: leave ? null : v.startTime,
-    endTime: leave ? null : v.endTime,
-    breakMinutes: leave ? null : v.breakMinutes,
-    note: v.note.trim() || null,
-    shift: v.shift,
-  }
+type EntryOutput = z.output<typeof workEntrySchema>
+
+/** 画面の 1 行 → 保存する明細（休暇、作業の順）。作業がなければ備考は休暇に付ける */
+const toEntryRequests = (v: EntryOutput): Schemas['WorkEntryRequest'][] => {
+  const work = hasWork(v)
+  const note = v.note.trim() || null
+  const entries: Schemas['WorkEntryRequest'][] = []
+  if (v.leave)
+    entries.push({
+      date: v.date,
+      category: v.leave,
+      orderLineId: null,
+      startTime: null,
+      endTime: null,
+      breakMinutes: null,
+      note: work ? null : note,
+      shift: null,
+    })
+  if (work)
+    entries.push({
+      date: v.date,
+      category: v.category as WorkCategory,
+      orderLineId: v.category === 'order' ? v.orderLineId || null : null,
+      startTime: v.startTime,
+      endTime: v.endTime,
+      breakMinutes: v.breakMinutes,
+      note,
+      shift: v.shift,
+    })
+  return entries
 }
 
 const minutes = (hhmm: string) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5))
@@ -134,9 +164,19 @@ const minutes = (hhmm: string) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.sl
 export const MAX_WORK_ENTRIES = 300
 export const MAX_WORK_FILES = 20
 
-/** 画面の行のうち保存する行（空行を除く）の位置：后台のエラー（entries[k]）を画面の行に対応させる */
-export const savedEntryIndexes = (entries: WorkEntryInput[]) =>
-  entries.flatMap((e, i) => (isBlankEntry(e) ? [] : [i]))
+/**
+ * 保存する明細（entries[k]）が画面のどの行のものか：后台のエラーを画面の行に対応させる。
+ * leave は休暇の明細（エラーの category は画面の「休暇」列）
+ */
+export const savedEntryTargets = (rows: WorkEntryInput[]) =>
+  rows.flatMap((r, row) =>
+    isBlankEntry(r)
+      ? []
+      : [
+          ...(r.leave ? [{ row, leave: true }] : []),
+          ...(hasWork(r) ? [{ row, leave: false }] : []),
+        ],
+  )
 
 /** 休憩時間帯（15 分単位の選択肢、終了 > 開始）。画面は 2 枠で、両方空の枠は保存しない */
 export const workBreakSchema = z
@@ -233,7 +273,7 @@ export const workMonthFormSchema = z.object({
     .optional(),
   entries: z
     .array(workEntrySchema)
-    .transform((rows) => rows.filter((r) => !isBlankEntry(r)).map(toEntryRequest))
+    .transform((rows) => rows.filter((r) => !isBlankEntry(r)).flatMap(toEntryRequests))
     .pipe(
       z
         .array(z.custom<Schemas['WorkEntryRequest']>())
