@@ -18,6 +18,7 @@ import { roleRuleHandlers } from '@/mocks/role-rule-handlers'
 import { bankHandlers, bankNames } from '@/mocks/bank-handlers'
 import { partnerHandlers } from '@/mocks/partner-handlers'
 import { orderHandlers } from '@/mocks/order-handlers'
+import { costRateHandlers } from '@/mocks/cost-rate-handlers'
 import { projectHandlers } from '@/mocks/project-handlers'
 import { purchaseHandlers } from '@/mocks/purchase-handlers'
 import { supplierBillHandlers } from '@/mocks/supplier-bill-handlers'
@@ -329,6 +330,7 @@ export const handlers = [
   ...bankHandlers,
   ...partnerHandlers,
   ...projectHandlers,
+  ...costRateHandlers,
   ...orderHandlers,
   ...purchaseHandlers,
   ...supplierBillHandlers,

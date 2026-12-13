@@ -33,6 +33,11 @@ const FIELD_KEYS = [
   'endDate',
   'orderCount',
   'note',
+  // 修改历史（予算）
+  'budgetSales',
+  'budgetCost',
+  'budgetHours',
+  'budgetCurrency',
 ] as const
 
 /** プロジェクト画面共用的显示：字段名、種別・状態の標籤与颜色 */

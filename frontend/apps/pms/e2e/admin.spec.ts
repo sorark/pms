@@ -748,6 +748,42 @@ test('プロジェクト：一覧・詳細に受注を表示、社内プロジ�
   await page.getByRole('link', { name: /さくらシステムズ 基幹システム/ }).click()
   await expect(page.getByTestId('project-orders')).toBeVisible()
   await expect(page.getByTestId('project-work')).toHaveCount(0)
+  await expect(page.getByTestId('project-budget')).toHaveCount(0)
+})
+
+test('予算・実績：人事が原価単価を登録 → 部門長がプロジェクトの予算と労務費を確認し、予算を変更', async ({
+  page,
+}) => {
+  // 人事管理：社員（正社員）の原価単価
+  await login(page, 'hr', 'viewer123')
+  await page.goto('/employees/e-E0005')
+  const rates = page.getByTestId('employee-cost-rates')
+  await expect(rates.getByRole('row').filter({ hasText: '2026-10' })).toContainText('3,800')
+  await expect(rates.getByRole('row').filter({ hasText: '2026-04 〜 2026-09' })).toBeVisible()
+  await rates.getByRole('button', { name: '登记单价' }).click()
+  const dialog = page.getByRole('dialog')
+  await dialog.getByLabel('时间单价').fill('4000')
+  await dialog.getByRole('button', { name: '确定' }).click()
+  await expect(dialog).toBeHidden()
+  await expect(rates.getByText('4,000')).toBeVisible()
+  // BP には原価単価の欄がない
+  await page.goto('/employees/e-B0001')
+  await expect(page.getByText('山本 直樹').first()).toBeVisible()
+  await expect(page.getByTestId('employee-cost-rates')).toHaveCount(0)
+
+  // 部門長：予算と実績（労務費 = 承認済みの作業時間 × 単価）
+  await switchUser(page, 'bucho')
+  await page.goto('/projects/pj-1')
+  const budget = page.getByTestId('project-budget')
+  const summary = budget.getByTestId('project-budget-summary')
+  await expect(summary.getByRole('row', { name: /売上/ })).toContainText('24,000,000')
+  await expect(summary.getByRole('row', { name: /工数/ })).toContainText('4.5%')
+  await expect(budget.getByText('543,400').first()).toBeVisible()
+  await budget.getByRole('button', { name: '设定预算' }).click()
+  await dialog.getByLabel('売上').fill('30000000')
+  await dialog.getByRole('button', { name: '确定' }).click()
+  await expect(dialog).toBeHidden()
+  await expect(summary.getByRole('row', { name: /売上/ })).toContainText('30,000,000')
 })
 
 test('発注：事業部長が受注詳細から発注を作成（明細は受注明細と対応、粗利を表示）→ 承認申請 → 承認で発注済み・送付記録、一般社員には表示されない', async ({

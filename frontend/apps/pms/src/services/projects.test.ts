@@ -1,10 +1,12 @@
 import { useAuthStore } from '@sorark/raku/core'
 import { emptyFormValues, newLine } from '@/components/order/form-values'
+import { costRatesApi } from '@/services/cost-rates'
 import { ordersApi } from '@/services/orders'
 import { profitsApi } from '@/services/profits'
 import { projectsApi } from '@/services/projects'
+import { costRateFormSchema } from '@/types/cost-rate'
 import { orderFormSchema } from '@/types/order'
-import { projectFormSchema, type ProjectFormInput } from '@/types/project'
+import { projectBudgetFormSchema, projectFormSchema, type ProjectFormInput } from '@/types/project'
 
 function loginAs(username: string) {
   useAuthStore.getState().setAuth(`mock-token-u-${username}`, {
@@ -108,5 +110,57 @@ describe('プロジェクトの実績（MSW）', () => {
     expect(actuals.work).not.toBeNull()
     expect(actuals.expenses?.length).toBeGreaterThan(0)
     expect(actuals.expenseTotals?.length).toBeGreaterThan(0)
+  })
+})
+
+describe('原価単価・予算と実績（MSW）', () => {
+  const TANAKA = 'e-E0005'
+  it('単価は履歴（適用終了月は次の単価の前月）、BP は登録できない、権限がなければ見られない', async () => {
+    loginAs('hr')
+    const rates = await costRatesApi.list(TANAKA)
+    expect(rates.map((r) => [r.startMonth, r.endMonth, r.hourlyRate])).toEqual([
+      ['2026-10', null, '3800'],
+      ['2026-04', '2026-09', '3500'],
+    ])
+    const form = (startMonth: string, hourlyRate: string) =>
+      costRateFormSchema.parse({ startMonth, hourlyRate, note: '' })
+    await expect(costRatesApi.create(TANAKA, form('2026-10', '4000'))).rejects.toMatchObject({
+      status: 409,
+      fieldErrors: { startMonth: expect.any(String) },
+    })
+    const created = await costRatesApi.create(TANAKA, form('2027-04', '4000'))
+    expect((await costRatesApi.list(TANAKA))[1].endMonth).toBe('2027-03')
+    await costRatesApi.remove(TANAKA, created.id, created.version)
+    await expect(costRatesApi.create('e-B0001', form('2026-04', '4000'))).rejects.toMatchObject({
+      status: 400,
+    })
+    loginAs('bucho')
+    await expect(costRatesApi.list(TANAKA)).rejects.toMatchObject({ status: 403 })
+  })
+
+  it('予算と実績：労務費 = 承認済みの時間 × その月の単価、消化率、予算の更新', async () => {
+    loginAs('bucho')
+    const b = await projectsApi.budget('pj-1')
+    expect(b).toMatchObject({
+      budgetSales: '24000000',
+      budgetProfit: '8000000',
+      unratedHours: '0.00',
+    })
+    const nov = b.months.find((m) => m.month === '2026-11')
+    expect(nov?.actual).toMatchObject({ hours: '143.00', laborCost: '543400' })
+    expect(b.hoursRate).toBe('4.5')
+
+    const updated = await projectsApi.updateBudget(
+      'pj-1',
+      projectBudgetFormSchema.parse({ sales: '30000000', cost: '', hours: '', version: b.version }),
+    )
+    expect(updated).toMatchObject({ budgetSales: '30000000', budgetCost: null, costRate: null })
+    expect(updated.version).toBe(b.version + 1)
+    await expect(
+      projectsApi.updateBudget('pj-1', projectBudgetFormSchema.parse({ version: b.version })),
+    ).rejects.toMatchObject({ status: 409 })
+
+    loginAs('member')
+    await expect(projectsApi.budget('pj-1')).rejects.toMatchObject({ status: 403 })
   })
 })

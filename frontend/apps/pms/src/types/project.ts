@@ -1,5 +1,10 @@
 import { z } from 'zod'
-import type { AssertEqual, PageParams } from '@sorark/raku/core'
+import {
+  optionalAmountSchema,
+  refineAmountScale,
+  type AssertEqual,
+  type PageParams,
+} from '@sorark/raku/core'
 import { tr, zodMsg } from '@sorark/raku/i18n'
 import type { Schemas } from '@/api'
 import { nameSchema } from './dept'
@@ -80,3 +85,26 @@ export interface ProjectQuery extends Partial<PageParams> {
 /** 「番号 名称」 */
 export const projectLabel = (p?: { code?: string | null; name: string } | null) =>
   p ? [p.code, p.name].filter(Boolean).join(' ') : '-'
+
+/** 予算と実績（粗利の参照権限）。金額・割合は後台で計算する */
+export type ProjectBudget = Schemas['ProjectBudget']
+
+/** 予算の設定。规则与后台 ProjectBudgetRequest 一致（空 = 未設定） */
+export const projectBudgetFormSchema = z
+  .object({
+    sales: optionalAmountSchema(),
+    cost: optionalAmountSchema(),
+    hours: optionalAmountSchema(),
+    currency: z.string().nullable().optional(),
+    /** プロジェクトの版本号 */
+    version: z.number(),
+  })
+  .superRefine(refineAmountScale('sales', 'currency'))
+  .superRefine(refineAmountScale('cost', 'currency'))
+
+export type ProjectBudgetFormInput = z.input<typeof projectBudgetFormSchema>
+export type ProjectBudgetFormValues = z.output<typeof projectBudgetFormSchema>
+
+export const _projectBudgetContract: [
+  AssertEqual<ProjectBudgetFormValues, Schemas['ProjectBudgetRequest']>,
+] = [true]
