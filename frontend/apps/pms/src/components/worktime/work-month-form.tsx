@@ -126,13 +126,16 @@ export function WorkMonthForm({ wm, onDone }: { wm: WorkMonth; onDone: () => voi
       { name: 'note', label: f.note, kind: 'text' },
     ],
     apply: async (read, { form, file }) => {
-      const { rows, count } = mergeReadRows(
-        form.getValues('entries') as WorkEntryInput[],
-        read,
-        wm.month,
-        assignments,
-      )
-      form.setValue('entries', rows, { shouldDirty: true })
+      const current = form.getValues('entries') as WorkEntryInput[]
+      const { rows, count } = mergeReadRows(current, read, wm.month, assignments)
+      if (rows.length === current.length) {
+        // 行数不变时只更新读取到的行（整体替换会使所有行重新生成，行多时很慢）
+        rows.forEach((row, i) => {
+          if (row !== current[i]) form.setValue(`entries.${i}`, row, { shouldDirty: true })
+        })
+      } else {
+        form.setValue('entries', rows, { shouldDirty: true })
+      }
       if (file) {
         const files = (form.getValues('files') ?? []) as FileInfo[]
         if (!files.some((x) => x.name === file.name && x.size === file.size)) {
