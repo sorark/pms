@@ -877,8 +877,6 @@ const en = {
       'Adds rows with the standard hours to workdays (excluding holidays) without entries. Breaks follow the break periods (for the first assigned order line)',
     addRow: 'Add row',
     empty: 'No work hours have been entered for this month',
-    noAssignment:
-      'You are not assigned to any order line this month, so you can only enter internal work (standby, training, internal development, other)',
     submit: 'Submit',
     submitTitle: 'Submit work hours',
     submitDescription:

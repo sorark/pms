@@ -58,6 +58,8 @@ export function WorkMonthView({
   const { t } = useTranslation()
   const { data: wm, isPending, error } = useWorkMonth(month, employeeId)
   const [editing, setEditing] = useState(false)
+  // 入力中は上のカードに標準作業時間・休憩時間帯の入力欄を出す（作業表フォームから portal で描画）
+  const [standardSlot, setStandardSlot] = useState<HTMLDivElement | null>(null)
 
   const nav = (
     <div className="flex items-center gap-1">
@@ -96,6 +98,7 @@ export function WorkMonthView({
         wm={wm}
         nav={nav}
         editing={editing}
+        standardSlot={setStandardSlot}
         onEdit={() => setEditing(true)}
         proxy={!!employeeId}
       />
@@ -103,6 +106,7 @@ export function WorkMonthView({
         <WorkMonthForm
           key={`${wm.employeeId}-${wm.month}-${wm.version}`}
           wm={wm}
+          standardSlot={standardSlot}
           onDone={() => setEditing(false)}
         />
       ) : (
@@ -118,10 +122,12 @@ function Header({
   editing,
   onEdit,
   proxy,
+  standardSlot,
 }: {
   wm: WorkMonth
   nav: React.ReactNode
   editing: boolean
+  standardSlot: (el: HTMLDivElement | null) => void
   onEdit: () => void
   proxy: boolean
 }) {
@@ -219,14 +225,17 @@ function Header({
                 t('worktime.paidLeavePending', { pending: Number(wm.paidLeave.pending) })}
             </span>
           )}
-          <span>
-            {t('worktime.standardSummary', {
-              start: hhmm(wm.standardStart),
-              end: hhmm(wm.standardEnd),
-              breaks: breaks || t('worktime.noBreaks'),
-            })}
-          </span>
+          {!editing && (
+            <span>
+              {t('worktime.standardSummary', {
+                start: hhmm(wm.standardStart),
+                end: hhmm(wm.standardEnd),
+                breaks: breaks || t('worktime.noBreaks'),
+              })}
+            </span>
+          )}
         </div>
+        {editing && <div ref={standardSlot} />}
         {notice && (
           <p className="rounded-md border border-warning/50 bg-warning/10 px-3 py-2 text-sm">
             {notice}
@@ -236,9 +245,6 @@ function Header({
           <p className="text-sm text-muted-foreground">
             {t('worktime.proxyNotice', { name: wm.employeeName })}
           </p>
-        )}
-        {wm.assignments.length === 0 && wm.editable && (
-          <p className="text-sm text-muted-foreground">{t('worktime.noAssignment')}</p>
         )}
         {wm.updatedAt && <UpdatedInfo at={wm.updatedAt} by={wm.updatedByName} />}
       </CardContent>

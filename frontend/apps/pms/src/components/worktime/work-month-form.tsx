@@ -1,5 +1,6 @@
 import { CalendarPlusIcon } from 'lucide-react'
 import { useEffect, useId } from 'react'
+import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import { Controller, get, useFormContext, useWatch, type UseFormReturn } from 'react-hook-form'
 import { toast } from 'sonner'
@@ -75,7 +76,16 @@ const standardEntry = (date: string, ctx: RowContext, form: Form): WorkEntryInpu
  * 明細の入力（その月の毎日を並べた表、空行は保存しない）。時刻・休憩は 15 分単位の選択肢。
  * 上に標準作業時間（この時間外が残業）と休憩時間帯：時刻を選ぶと休憩を休憩時間帯から計算する（その後は手で変えられる）
  */
-export function WorkMonthForm({ wm, onDone }: { wm: WorkMonth; onDone: () => void }) {
+export function WorkMonthForm({
+  wm,
+  standardSlot,
+  onDone,
+}: {
+  wm: WorkMonth
+  /** 標準作業時間・休憩時間帯の入力欄を描画する場所（上のカード）。ないときはフォームの下部に出す */
+  standardSlot?: HTMLElement | null
+  onDone: () => void
+}) {
   const { t } = useTranslation()
   const { f, workOptions, leaveOptions, dateLabel } = useWorktimeLabels()
   const { save } = useWorkMonthActions()
@@ -203,14 +213,6 @@ export function WorkMonthForm({ wm, onDone }: { wm: WorkMonth; onDone: () => voi
 
   const fields: FieldConfig<WorkMonthFormInput>[] = [
     {
-      // 標準作業時間・休憩時間帯（2 枠）を 1 行に。右端に平日一括入力（表の上）
-      name: 'standardStart',
-      label: f.standard,
-      span: 2,
-      description: `${t('worktime.standardHint')}。${t('worktime.breaksHint')}`,
-      render: () => <StandardTimes wm={wm} />,
-    },
-    {
       name: 'entries',
       label: t('worktime.title'),
       type: 'list',
@@ -280,7 +282,9 @@ export function WorkMonthForm({ wm, onDone }: { wm: WorkMonth; onDone: () => voi
             toast.success(t('worktime.saved'))
             onDone()
           }}
-          footer={(form) => <Footer form={form} onCancel={onDone} />}
+          footer={(form) => (
+            <Footer form={form} wm={wm} standardSlot={standardSlot} onCancel={onDone} />
+          )}
         />
       </CardContent>
     </Card>
@@ -317,20 +321,34 @@ function useRowAutofill(form: Form) {
   }, [form])
 }
 
-function Footer({ form, onCancel }: { form: Form; onCancel: () => void }) {
+function Footer({
+  form,
+  wm,
+  standardSlot,
+  onCancel,
+}: {
+  form: Form
+  wm: WorkMonth
+  standardSlot?: HTMLElement | null
+  onCancel: () => void
+}) {
   const { t } = useTranslation()
   useRowAutofill(form)
   return (
-    <div className="sticky bottom-0 z-10 -mx-6 flex flex-wrap items-center gap-2 rounded-b-xl border-t bg-card px-6 py-3">
-      <div className="ml-auto flex gap-2">
-        <Button type="button" variant="outline" onClick={onCancel}>
-          {t('common.cancel')}
-        </Button>
-        <Button type="submit" disabled={form.formState.isSubmitting}>
-          {t('common.save')}
-        </Button>
+    <>
+      {/* フォームの context の中で描画し、表示は上のカードへ */}
+      {standardSlot && createPortal(<StandardTimes wm={wm} />, standardSlot)}
+      <div className="sticky bottom-0 z-10 -mx-6 flex flex-wrap items-center gap-2 rounded-b-xl border-t bg-card px-6 py-3">
+        <div className="ml-auto flex gap-2">
+          <Button type="button" variant="outline" onClick={onCancel}>
+            {t('common.cancel')}
+          </Button>
+          <Button type="submit" disabled={form.formState.isSubmitting}>
+            {t('common.save')}
+          </Button>
+        </div>
       </div>
-    </div>
+    </>
   )
 }
 
@@ -365,7 +383,7 @@ function TimeSelect({
             options={timeOptions}
             placeholder={clearable ? '—' : undefined}
             emptyLabel={clearable ? '—' : undefined}
-            className={cn('w-28', invalid && 'border-destructive')}
+            className={cn('w-24', invalid && 'border-destructive')}
           />
         )}
       />
@@ -391,34 +409,31 @@ function StandardTimes({ wm }: { wm: WorkMonth }) {
     .map((n) => (get(errors, n) as { message?: string } | undefined)?.message)
     .filter((m): m is string => !!m)
   return (
-    <div className="space-y-2">
-      <div className="flex flex-wrap items-start gap-x-8 gap-y-3">
+    <div className="space-y-2 border-t pt-3" data-testid="worktime-standard">
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
         <div className="flex items-center gap-2">
+          <span className="text-sm font-medium">{f.standard}</span>
           <TimeSelect name="standardStart" label={t('worktime.standardStart')} />
           <span className="text-muted-foreground">〜</span>
           <TimeSelect name="standardEnd" label={t('worktime.standardEnd')} />
         </div>
-        <div className="flex items-start gap-3">
-          <span className="inline-flex h-9 items-center text-sm text-muted-foreground">
-            {f.breaks}
-          </span>
-          <div className="space-y-2">
-            {Array.from({ length: MAX_WORK_BREAKS }, (_, i) => (
-              <div key={i} className="flex items-center gap-2">
-                <TimeSelect
-                  name={`breaks.${i}.start`}
-                  label={`${f.breaks} ${i + 1} ${f.startTime}`}
-                  clearable
-                />
-                <span className="text-muted-foreground">〜</span>
-                <TimeSelect
-                  name={`breaks.${i}.end`}
-                  label={`${f.breaks} ${i + 1} ${f.endTime}`}
-                  clearable
-                />
-              </div>
-            ))}
-          </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-sm font-medium">{f.breaks}</span>
+          {Array.from({ length: MAX_WORK_BREAKS }, (_, i) => (
+            <div key={i} className="flex items-center gap-2">
+              <TimeSelect
+                name={`breaks.${i}.start`}
+                label={`${f.breaks} ${i + 1} ${f.startTime}`}
+                clearable
+              />
+              <span className="text-muted-foreground">〜</span>
+              <TimeSelect
+                name={`breaks.${i}.end`}
+                label={`${f.breaks} ${i + 1} ${f.endTime}`}
+                clearable
+              />
+            </div>
+          ))}
         </div>
         <Button
           type="button"
@@ -431,6 +446,9 @@ function StandardTimes({ wm }: { wm: WorkMonth }) {
           {t('worktime.fillWeekdays')}
         </Button>
       </div>
+      <p className="text-sm text-muted-foreground">
+        {t('worktime.standardHint')}。{t('worktime.breaksHint')}
+      </p>
       {messages.length > 0 && (
         <p className="text-sm text-destructive">{[...new Set(messages)].join('・')}</p>
       )}
