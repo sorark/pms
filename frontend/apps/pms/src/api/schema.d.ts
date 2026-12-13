@@ -2380,17 +2380,23 @@ export interface components {
             /** Format: int32 */
             breakMinutes?: number | null;
             note?: string | null;
+            /** Format: int32 */
+            shift?: number | null;
         };
         WorkMonthRequest: {
             /** Format: int64 */
             version?: number | null;
-            /** Format: time-local */
-            standardStart?: string | null;
-            /** Format: time-local */
-            standardEnd?: string | null;
-            breaks?: components["schemas"]["WorkBreakRequest"][] | null;
+            shifts?: components["schemas"]["WorkShiftRequest"][] | null;
             entries: components["schemas"]["WorkEntryRequest"][];
             files?: string[] | null;
+        };
+        WorkShiftRequest: {
+            name?: string | null;
+            /** Format: time-local */
+            start: string;
+            /** Format: time-local */
+            end: string;
+            breaks?: components["schemas"]["WorkBreakRequest"][] | null;
         };
         FileResponse: {
             /** Format: uuid */
@@ -2475,6 +2481,8 @@ export interface components {
              */
             holidayHours: string;
             note?: string | null;
+            /** Format: int32 */
+            shift: number;
         };
         WorkHoliday: {
             /** Format: date */
@@ -2531,11 +2539,7 @@ export interface components {
              * @example 12345.67
              */
             leaveDays: string;
-            /** Format: time-local */
-            standardStart: string;
-            /** Format: time-local */
-            standardEnd: string;
-            breaks: components["schemas"]["WorkBreakResponse"][];
+            shifts: components["schemas"]["WorkShiftResponse"][];
             holidays: components["schemas"]["WorkHoliday"][];
             leaveAllowed: boolean;
             paidLeave?: components["schemas"]["PaidLeaveBalance"] | null;
@@ -2550,6 +2554,14 @@ export interface components {
             /** Format: date-time */
             updatedAt?: string | null;
             updatedByName?: string | null;
+        };
+        WorkShiftResponse: {
+            name?: string | null;
+            /** Format: time-local */
+            start: string;
+            /** Format: time-local */
+            end: string;
+            breaks: components["schemas"]["WorkBreakResponse"][];
         };
         WorkResubmitRequest: {
             /** Format: int64 */

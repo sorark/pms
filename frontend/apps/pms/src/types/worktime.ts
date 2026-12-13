@@ -34,6 +34,9 @@ export interface WorkMonthPayload {
   version: number
 }
 
+/** シフト表の行数の上限（シフト勤務の案件用） */
+export const MAX_WORK_SHIFTS = 3
+
 /** 一日の時刻の選択肢（15 分単位、HH:mm） */
 export const TIME_OPTIONS = Array.from({ length: 96 }, (_, i) => {
   const h = String(Math.floor(i / 4)).padStart(2, '0')
@@ -84,6 +87,12 @@ export const workEntrySchema = z
     endTime: z.string(),
     breakMinutes: z.coerce.number().int().min(0).max(1440),
     note: z.string().max(200, zodMsg('validation.maxLength', { count: 200 })),
+    /** シフト表の何番目（0 から）。残業・休憩の自動計算に使う */
+    shift: z.coerce
+      .number()
+      .int()
+      .min(0)
+      .max(MAX_WORK_SHIFTS - 1),
   })
   .superRefine((v, ctx) => {
     if (isBlankEntry(v)) return
@@ -116,6 +125,7 @@ const toEntryRequest = (v: z.output<typeof workEntrySchema>): Schemas['WorkEntry
     endTime: leave ? null : v.endTime,
     breakMinutes: leave ? null : v.breakMinutes,
     note: v.note.trim() || null,
+    shift: v.shift,
   }
 }
 
@@ -173,58 +183,68 @@ export function overtimeMinutesOf(
   return Math.min(Math.max(outside - outsideBreaks, 0), Math.max(workMinutes, 0))
 }
 
-/** 標準作業時間（この時間外の作業が残業）と休憩時間帯。规则与后台一致（终了 > 开始、休憩は重ならない） */
-export const workMonthFormSchema = z
+/** 休憩時間帯の並び：2 枠、重なり不可、両方空の枠は保存しない */
+const workBreaksSchema = z
+  .array(workBreakSchema)
+  .max(MAX_WORK_BREAKS, zodMsg('worktime.breaksMax', { count: MAX_WORK_BREAKS }))
+  .superRefine((rows, ctx) => {
+    const sorted = rows
+      .map((r, i) => ({ ...r, i }))
+      .filter((r) => r.start && r.end)
+      .sort((a, b) => a.start.localeCompare(b.start))
+    for (let k = 1; k < sorted.length; k++)
+      if (sorted[k].start < sorted[k - 1].end)
+        ctx.addIssue({
+          code: 'custom',
+          path: [sorted[k].i, 'start'],
+          ...zodMsg('worktime.breakOverlap'),
+        })
+  })
+  .transform((rows): Schemas['WorkBreakRequest'][] | null => rows.filter((r) => r.start && r.end))
+
+/**
+ * シフト表の 1 行：名称（任意）・標準作業時間（この時間外の作業が残業）・休憩時間帯 2 枠。
+ * 规则与后台 WorkShiftRequest 一致（终了 > 开始、休憩は重ならない）
+ */
+export const workShiftSchema = z
   .object({
-    version: z.number().nullable().optional(),
-    standardStart: z
+    name: z
       .string()
-      .min(1, zodMsg('validation.required'))
-      .transform((v): string | null => v)
+      .max(20, zodMsg('validation.maxLength', { count: 20 }))
+      .transform((v): string | null => v.trim() || null)
       .optional(),
-    standardEnd: z
-      .string()
-      .min(1, zodMsg('validation.required'))
-      .transform((v): string | null => v)
-      .optional(),
-    breaks: z
-      .array(workBreakSchema)
-      .max(MAX_WORK_BREAKS, zodMsg('worktime.breaksMax', { count: MAX_WORK_BREAKS }))
-      .superRefine((rows, ctx) => {
-        const sorted = rows
-          .map((r, i) => ({ ...r, i }))
-          .filter((r) => r.start && r.end)
-          .sort((a, b) => a.start.localeCompare(b.start))
-        for (let k = 1; k < sorted.length; k++)
-          if (sorted[k].start < sorted[k - 1].end)
-            ctx.addIssue({
-              code: 'custom',
-              path: [sorted[k].i, 'start'],
-              ...zodMsg('worktime.breakOverlap'),
-            })
-      })
-      .transform((rows): Schemas['WorkBreakRequest'][] | null =>
-        rows.filter((r) => r.start && r.end),
-      )
-      .optional(),
-    entries: z
-      .array(workEntrySchema)
-      .transform((rows) => rows.filter((r) => !isBlankEntry(r)).map(toEntryRequest))
-      .pipe(
-        z
-          .array(z.custom<Schemas['WorkEntryRequest']>())
-          .max(MAX_WORK_ENTRIES, zodMsg('worktime.entriesMax', { count: MAX_WORK_ENTRIES })),
-      ),
-    files: z
-      .array(z.custom<FileInfo>())
-      .max(MAX_WORK_FILES, zodMsg('order.filesMax', { count: MAX_WORK_FILES }))
-      .transform((files): string[] | null => files.map((f) => f.id))
-      .optional(),
+    start: z.string().min(1, zodMsg('validation.required')),
+    end: z.string().min(1, zodMsg('validation.required')),
+    breaks: workBreaksSchema.optional(),
   })
   .superRefine((v, ctx) => {
-    if (v.standardStart && v.standardEnd && v.standardEnd <= v.standardStart)
-      ctx.addIssue({ code: 'custom', path: ['standardEnd'], ...zodMsg('worktime.timeOrder') })
+    if (v.start && v.end && v.end <= v.start)
+      ctx.addIssue({ code: 'custom', path: ['end'], ...zodMsg('worktime.timeOrder') })
   })
+export type WorkShiftInput = z.input<typeof workShiftSchema>
+
+export const workMonthFormSchema = z.object({
+  version: z.number().nullable().optional(),
+  shifts: z
+    .array(workShiftSchema)
+    .min(1)
+    .max(MAX_WORK_SHIFTS, zodMsg('worktime.shiftsMax', { count: MAX_WORK_SHIFTS }))
+    .transform((v): Schemas['WorkShiftRequest'][] | null => v)
+    .optional(),
+  entries: z
+    .array(workEntrySchema)
+    .transform((rows) => rows.filter((r) => !isBlankEntry(r)).map(toEntryRequest))
+    .pipe(
+      z
+        .array(z.custom<Schemas['WorkEntryRequest']>())
+        .max(MAX_WORK_ENTRIES, zodMsg('worktime.entriesMax', { count: MAX_WORK_ENTRIES })),
+    ),
+  files: z
+    .array(z.custom<FileInfo>())
+    .max(MAX_WORK_FILES, zodMsg('order.filesMax', { count: MAX_WORK_FILES }))
+    .transform((files): string[] | null => files.map((f) => f.id))
+    .optional(),
+})
 export type WorkMonthFormInput = z.input<typeof workMonthFormSchema>
 export type WorkMonthFormValues = z.output<typeof workMonthFormSchema>
 export type WorkEntryInput = z.input<typeof workEntrySchema>
@@ -246,8 +266,9 @@ export const _worktimeContract: [
   AssertEqual<WorkMonthState, WorkMonth['status']>,
   AssertEqual<WorkMonthFormValues['entries'][number], Schemas['WorkEntryRequest']>,
   AssertEqual<WorkMonthFormValues, Schemas['WorkMonthRequest']>,
+  AssertEqual<z.output<typeof workShiftSchema>, Schemas['WorkShiftRequest']>,
   AssertEqual<WorkReopenValues, Schemas['WorkReopenRequest']>,
-] = [true, true, true, true, true]
+] = [true, true, true, true, true, true]
 
 export interface WorkMonthQuery extends Partial<PageParams> {
   /** 対象月 yyyy-MM（省略時は今月） */

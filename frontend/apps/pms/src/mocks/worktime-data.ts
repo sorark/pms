@@ -19,6 +19,16 @@ export interface StoredWorkEntry {
   overtimeHours: string
   holidayHours: string
   note: string | null
+  /** シフト表の何番目 */
+  shift: number
+}
+
+/** シフト（标准作业时间・休憩时间段，HH:mm） */
+export interface MockShift {
+  name: string | null
+  start: string
+  end: string
+  breaks: Period[]
 }
 
 /** 作業表（社員 × 対象月、后台 work_month） */
@@ -36,9 +46,7 @@ export interface MockWorkMonth {
   holidayHours: string
   /** 休暇の日数（半休 0.5） */
   leaveDays: string
-  standardStart: string
-  standardEnd: string
-  breaks: Period[]
+  shifts: MockShift[]
   version: number
   approvedAt: string | null
   approvedByName: string | null
@@ -75,6 +83,9 @@ export const totalsOf = (entries: StoredWorkEntry[]) => ({
 
 export const DEFAULT_STANDARD = { start: '09:00', end: '18:00' }
 export const DEFAULT_BREAKS: Period[] = [{ start: '12:00', end: '13:00' }]
+export const DEFAULT_SHIFTS: MockShift[] = [
+  { name: null, ...DEFAULT_STANDARD, breaks: DEFAULT_BREAKS },
+]
 
 /** 承認済みの作業時間を引く関数（受注明細、要員を指定するとその人の分）。承認済みの作業がなければ null */
 export type ApprovedHoursOf = (
@@ -180,6 +191,7 @@ export function seedWorkMonths(
           overtimeHours: '0.00',
           holidayHours: '0.00',
           note,
+          shift: 0,
         })
       if (tanaka && d === 20) {
         leave('paid_leave', '私用')
@@ -204,6 +216,7 @@ export function seedWorkMonths(
         ),
         holidayHours: '0.00',
         note: d === 2 ? '定例会議' : tanaka && d === 10 ? 'リリース対応' : null,
+        shift: 0,
       })
     }
     const approved = tanaka
@@ -216,9 +229,7 @@ export function seedWorkMonths(
       files: [],
       entries,
       ...totalsOf(entries),
-      standardStart: DEFAULT_STANDARD.start,
-      standardEnd: DEFAULT_STANDARD.end,
-      breaks: DEFAULT_BREAKS,
+      shifts: DEFAULT_SHIFTS,
       version: approved ? 1 : 0,
       approvedAt: approved ? '2026-12-01T00:00:00Z' : null,
       approvedByName: approved ? '鈴木 一郎' : null,

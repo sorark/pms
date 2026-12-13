@@ -803,6 +803,7 @@ const ja = {
       leaveDays: '休暇',
       standard: '標準作業時間',
       breaks: '休憩時間帯',
+      shift: 'シフト',
     },
     categories: {
       order: '受注作業',
@@ -881,6 +882,15 @@ const ja = {
     breaksHint:
       'この時間帯は作業時間に含めません。開始・終了を選ぶと毎日の休憩を自動計算します（手で変更もできます）',
     breaksMax: '休憩時間帯は {{count}} 件までです',
+    shifts: 'シフト表',
+    shiftsHint:
+      '各シフトの標準作業時間外の作業は残業になります。シフト勤務の案件はシフトを {{count}} つまで設定でき、行ごとにシフトを選びます',
+    shiftName: '名称',
+    shiftLabel: 'シフト {{n}}',
+    breakN: '休憩 {{n}}',
+    addShift: 'シフトを追加',
+    removeShift: 'シフト {{n}} を削除',
+    shiftsMax: 'シフトは {{count}} つまでです',
     breakOverlap: '休憩時間帯が重なっています',
     standardSummary: '標準作業時間 {{start}}〜{{end}}・休憩 {{breaks}}',
     noBreaks: 'なし',

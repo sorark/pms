@@ -12,7 +12,6 @@ import com.sorark.pms.worktime.WorkTimeDtos.PaidLeaveBalance;
 import com.sorark.pms.worktime.WorkTimeDtos.WorkApproval;
 import com.sorark.pms.worktime.WorkTimeDtos.WorkAssignment;
 import com.sorark.pms.worktime.WorkTimeDtos.WorkBreakRequest;
-import com.sorark.pms.worktime.WorkTimeDtos.WorkBreakResponse;
 import com.sorark.pms.worktime.WorkTimeDtos.WorkEntryRequest;
 import com.sorark.pms.worktime.WorkTimeDtos.WorkEntryResponse;
 import com.sorark.pms.worktime.WorkTimeDtos.WorkHoliday;
@@ -22,6 +21,7 @@ import com.sorark.pms.worktime.WorkTimeDtos.WorkMonthRequest;
 import com.sorark.pms.worktime.WorkTimeDtos.WorkMonthResponse;
 import com.sorark.pms.worktime.WorkTimeDtos.WorkMonthRow;
 import com.sorark.pms.worktime.WorkTimeDtos.WorkReopenRequest;
+import com.sorark.pms.worktime.WorkTimeDtos.WorkShiftResponse;
 import com.sorark.raku.core.api.PageResult;
 import com.sorark.raku.core.error.ApiException;
 import com.sorark.raku.core.error.OptimisticLock;
@@ -282,8 +282,8 @@ public class WorkTimeService {
             WorkMonthRequest request,
             List<WorkEntryRequest> requests,
             List<UUID> fileIds) {
-        var standard = standard(employee, ym, m, request);
-        var entries = entries(employee, ym, requests, standard);
+        var shifts = shifts(employee, ym, m, request);
+        var entries = entries(employee, ym, requests, shifts);
         if (fileIds != null) {
             var known = m == null ? Set.<UUID>of() : Set.copyOf(m.getFileIds());
             var added =
@@ -295,7 +295,7 @@ public class WorkTimeService {
                 throw ApiException.badRequest("error.fileNotFound").withField("files");
         }
         if (m == null) m = repository.save(new WorkMonth(employee.getId(), ym.atDay(1)));
-        m.setStandard(standard.start(), standard.end(), standard.breaks());
+        m.replaceShifts(shifts);
         m.replaceEntries(entries);
         if (fileIds != null) m.replaceFiles(fileIds.stream().distinct().toList());
         repository.flush();
@@ -449,47 +449,44 @@ public class WorkTimeService {
 
     // ---------------------------------------------------------------- 明細の検査・計算
 
-    /** 標準作業時間と休憩時間帯 */
-    record Standard(LocalTime start, LocalTime end, List<WorkBreak> breaks) {}
-
-    /** 保存する標準作業時間：請求の値（検査する）、省略時は今の設定、新規は前月の設定、それもなければ既定値 */
-    private Standard standard(Employee employee, YearMonth ym, WorkMonth m, WorkMonthRequest request) {
-        var base = m != null
-                ? m
-                : repository
-                        .findByEmployeeIdAndMonth(
-                                employee.getId(), ym.minusMonths(1).atDay(1))
-                        .orElse(null);
-        var start = request != null && request.standardStart() != null
-                ? request.standardStart()
-                : base == null ? WorkMonth.DEFAULT_START : base.getStandardStart();
-        var end = request != null && request.standardEnd() != null
-                ? request.standardEnd()
-                : base == null ? WorkMonth.DEFAULT_END : base.getStandardEnd();
-        if (!quarter(start) || !quarter(end) || !end.isAfter(start))
-            throw ApiException.badRequest("error.worktimeStandard").withField("standardEnd");
-        List<WorkBreak> breaks;
-        if (request != null && request.breaks() != null) {
-            breaks = request.breaks().stream()
-                    .sorted(Comparator.comparing(WorkBreakRequest::start))
-                    .map(b -> new WorkBreak(b.start(), b.end()))
-                    .toList();
-            for (int i = 0; i < breaks.size(); i++) {
-                var b = breaks.get(i);
+    /** 保存するシフト表：請求の値（検査する）、省略時は今の設定、新規は前月の設定、それもなければ既定値 */
+    private List<WorkShift> shifts(Employee employee, YearMonth ym, WorkMonth m, WorkMonthRequest request) {
+        if (request == null || request.shifts() == null) {
+            var base = m != null
+                    ? m
+                    : repository
+                            .findByEmployeeIdAndMonth(
+                                    employee.getId(), ym.minusMonths(1).atDay(1))
+                            .orElse(null);
+            return base == null ? WorkMonth.DEFAULT_SHIFTS : base.getShifts();
+        }
+        var result = new ArrayList<WorkShift>();
+        for (int i = 0; i < request.shifts().size(); i++) {
+            var r = request.shifts().get(i);
+            var field = "shifts[" + i + "].";
+            if (!quarter(r.start()) || !quarter(r.end()) || !r.end().isAfter(r.start()))
+                throw ApiException.badRequest("error.worktimeStandard").withField(field + "end");
+            var breaks = (r.breaks() == null ? List.<WorkBreakRequest>of() : r.breaks())
+                    .stream()
+                            .sorted(Comparator.comparing(WorkBreakRequest::start))
+                            .map(b -> new WorkBreak(b.start(), b.end()))
+                            .toList();
+            for (int k = 0; k < breaks.size(); k++) {
+                var b = breaks.get(k);
                 if (!quarter(b.start())
                         || !quarter(b.end())
                         || !b.end().isAfter(b.start())
-                        || (i > 0 && b.start().isBefore(breaks.get(i - 1).end())))
-                    throw ApiException.badRequest("error.worktimeBreakPeriod").withField("breaks");
+                        || (k > 0 && b.start().isBefore(breaks.get(k - 1).end())))
+                    throw ApiException.badRequest("error.worktimeBreakPeriod").withField(field + "breaks");
             }
-        } else {
-            breaks = base == null ? WorkMonth.DEFAULT_BREAKS : base.getBreaks();
+            var name = r.name() == null || r.name().isBlank() ? null : r.name().strip();
+            result.add(WorkShift.of(name, r.start(), r.end(), breaks));
         }
-        return new Standard(start, end, breaks);
+        return result;
     }
 
     private List<WorkEntry> entries(
-            Employee employee, YearMonth ym, List<WorkEntryRequest> requests, Standard standard) {
+            Employee employee, YearMonth ym, List<WorkEntryRequest> requests, List<WorkShift> shifts) {
         var assignments = assignments(employee.getId(), ym).stream()
                 .collect(Collectors.toMap(WorkAssignment::orderLineId, a -> a, (a, b) -> a));
         var holidays = calendar.holidays(ym.atDay(1), ym.atEndOfMonth());
@@ -510,7 +507,7 @@ public class WorkTimeService {
                     throw ApiException.badRequest("error.worktimeLeaveHoliday").withField(field + "category");
                 var zero = BigDecimal.ZERO.setScale(2);
                 result.add(new Indexed(
-                        i, new WorkEntry(r.date(), r.category(), null, null, null, 0, zero, zero, zero, note)));
+                        i, new WorkEntry(r.date(), r.category(), null, null, null, 0, zero, zero, zero, note, 0)));
                 continue;
             }
             if (r.startTime() == null)
@@ -538,10 +535,14 @@ public class WorkTimeService {
                     throw ApiException.badRequest("error.worktimeOrderLine").withField(field + "orderLineId");
                 lineId = r.orderLineId();
             }
+            var shiftNo = r.shift() == null ? 0 : r.shift();
+            if (shiftNo >= shifts.size())
+                throw ApiException.badRequest("error.worktimeShift").withField(field + "shift");
+            var shift = shifts.get(shiftNo);
             var overtime = holiday
                     ? 0
                     : WorkHours.overtimeMinutes(
-                            r.startTime(), r.endTime(), minutes, standard.start(), standard.end(), standard.breaks());
+                            r.startTime(), r.endTime(), minutes, shift.start(), shift.end(), shift.breakList());
             result.add(new Indexed(
                     i,
                     new WorkEntry(
@@ -554,7 +555,8 @@ public class WorkTimeService {
                             hours(minutes),
                             hours(overtime),
                             hours(holiday ? minutes : 0),
-                            note)));
+                            note,
+                            shiftNo)));
         }
         result.sort(Comparator.comparing((Indexed x) -> x.entry().date())
                 .thenComparing(x -> x.entry().startTime(), Comparator.nullsFirst(Comparator.naturalOrder())));
@@ -666,7 +668,7 @@ public class WorkTimeService {
         var total = m == null ? zero : m.getTotalHours();
         var overtime = m == null ? zero : m.getOvertimeHours();
         var holidayHours = m == null ? zero : m.getHolidayHours();
-        var standard = m == null ? standard(employee, ym, null, null) : null;
+        var shifts = m == null ? shifts(employee, ym, null, null) : m.getShifts();
         var balance = leaves.balance(employee);
         var orderHours = entries.stream()
                 .filter(e -> e.category() == WorkCategory.ORDER)
@@ -702,12 +704,7 @@ public class WorkTimeService {
                 overtime,
                 holidayHours,
                 m == null ? BigDecimal.ZERO.setScale(1) : m.getLeaveDays(),
-                m == null ? standard.start() : m.getStandardStart(),
-                m == null ? standard.end() : m.getStandardEnd(),
-                (m == null ? standard.breaks() : m.getBreaks())
-                        .stream()
-                                .map(b -> new WorkBreakResponse(b.start(), b.end()))
-                                .toList(),
+                shifts.stream().map(WorkShiftResponse::from).toList(),
                 calendar.holidays(ym.atDay(1), ym.atEndOfMonth()).entrySet().stream()
                         .map(h -> new WorkHoliday(h.getKey(), h.getValue()))
                         .toList(),
@@ -728,7 +725,8 @@ public class WorkTimeService {
                                     e.hours(),
                                     e.overtimeHours(),
                                     e.holidayHours(),
-                                    e.note());
+                                    e.note(),
+                                    e.shift());
                         })
                         .toList(),
                 fileList(m),

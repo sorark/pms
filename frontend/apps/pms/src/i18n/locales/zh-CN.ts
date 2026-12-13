@@ -791,6 +791,7 @@ const zhCN = {
       leaveDays: '休假',
       standard: '标准作业时间',
       breaks: '休憩时间段',
+      shift: '班次',
     },
     categories: {
       order: '受注作业',
@@ -867,6 +868,15 @@ const zhCN = {
     breaksHint:
       '落在这些时间段里的时间不算作业时间。选择开始・结束时间后自动计算每天的休憩，也可以手动修改',
     breaksMax: '休憩时间段最多 {{count}} 个',
+    shifts: 'シフト表',
+    shiftsHint:
+      '各班次的标准作业时间以外的作业算残業。シフト出勤的项目可以设定多个班次（最多 {{count}} 个），在每一行选择班次',
+    shiftName: '名称',
+    shiftLabel: '班次 {{n}}',
+    breakN: '休憩 {{n}}',
+    addShift: '添加班次',
+    removeShift: '删除班次 {{n}}',
+    shiftsMax: '班次最多 {{count}} 个',
     breakOverlap: '休憩时间段不能重叠',
     standardSummary: '标准作业时间 {{start}}〜{{end}}・休憩 {{breaks}}',
     noBreaks: '无',

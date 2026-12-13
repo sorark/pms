@@ -41,6 +41,7 @@ const FIELD_KEYS = [
   'leaveDays',
   'standard',
   'breaks',
+  'shift',
 ] as const
 
 /** 作業時間の画面で共用する表示：項目名・作業区分・状態・日付・時間 */
@@ -74,6 +75,9 @@ export function useWorktimeLabels() {
   const hoursText = (h: string) => String(Number(h))
   /** 2.5 → 2.5 日 */
   const daysText = (d: string) => t('worktime.daysUnit', { count: Number(d) })
+  /** シフトの表示名：名称がなければ「シフト 1」 */
+  const shiftTitle = (name: string | null | undefined, index: number) =>
+    name?.trim() || t('worktime.shiftLabel', { n: index + 1 })
   return {
     f,
     stateMap,
@@ -85,6 +89,7 @@ export function useWorktimeLabels() {
     targetLabel,
     hoursText,
     daysText,
+    shiftTitle,
   }
 }
 

@@ -1269,6 +1269,39 @@ test('休暇：本人が作業時間で年休を設定（時刻は入力不可�
   await expect(page.getByRole('row').filter({ hasText: 'B0001' })).toHaveCount(0)
 })
 
+test('シフト表：シフトを追加して行ごとに選ぶと、そのシフトの標準作業時間で残業を計算', async ({
+  page,
+}) => {
+  await login(page, 'viewer', 'viewer123')
+  await page.goto('/worktime?month=2026-12')
+  await expect(page.getByTestId('worktime-month')).toHaveText('2026-12')
+  await page.getByRole('button', { name: '录入・修改' }).click()
+  // シフトが 1 つのときは行のシフトを選べない
+  const rowShift = page.getByRole('combobox', { name: '班次（第 2 行）' })
+  await expect(rowShift).toBeDisabled()
+  await page.getByRole('button', { name: '添加班次' }).click()
+  await expect(page.getByTestId('worktime-shift-row')).toHaveCount(2)
+  await page.getByRole('textbox', { name: '班次 2 名称' }).fill('遅番')
+  const pick = async (name: string, option: string) => {
+    await page.getByRole('combobox', { name, exact: true }).click()
+    await page.getByRole('option', { name: option, exact: true }).click()
+  }
+  await pick('班次 2 标准开始', '13:00')
+  await pick('班次 2 标准结束', '22:00')
+  // 2 日は遅番で 13:00〜23:00：22:00 以降の 1 時間だけ残業
+  await expect(rowShift).toBeEnabled()
+  await rowShift.click()
+  await page.getByRole('option', { name: '遅番', exact: true }).click()
+  await pick('开始（第 2 行）', '13:00')
+  await pick('结束（第 2 行）', '23:00')
+  await expect(page.getByTestId('work-hours-cell').nth(1)).toHaveText('10')
+  await expect(page.getByTestId('overtime-cell').nth(1)).toHaveText('1')
+  await page.getByRole('button', { name: '保存' }).click()
+  await expect(page.getByText('作业时间已保存')).toBeVisible()
+  await expect(page.getByTestId('worktime-shifts')).toContainText('遅番：标准作业时间 13:00〜22:00')
+  await expect(page.getByRole('row').filter({ hasText: '遅番' })).toContainText('13:00〜23:00')
+})
+
 test('会社カレンダー：土日以外の休日を年ごとに表示、総務は追加・修正できる', async ({ page }) => {
   await login(page, 'sysops', 'viewer123')
   await nav(page).getByRole('button', { name: '基础数据' }).click()

@@ -12,18 +12,37 @@ import {
   type WorkMonth,
 } from '@/types/worktime'
 
-/** 行を作るときに使う作業表の情報：担当の受注明細・その月の休日（土日以外）・休憩時間帯 */
+/** シフト（画面で入力中のもの、HH:mm）：標準作業時間と休憩時間帯 */
+export interface RowShift {
+  start?: string | null
+  end?: string | null
+  breaks?: { start: string; end: string }[] | null
+}
+
+/** 行を作るときに使う作業表の情報：担当の受注明細・その月の休日（土日以外）・シフト表 */
 export interface RowContext {
   assignments: WorkAssignment[]
   holidays: ReadonlySet<string>
-  breaks: { start: string; end: string }[]
+  shifts: RowShift[]
 }
 
 export const rowContext = (wm: WorkMonth): RowContext => ({
   assignments: wm.assignments,
   holidays: new Set(wm.holidays.map((h) => h.date)),
-  breaks: wm.breaks.map((b) => ({ start: hhmm(b.start), end: hhmm(b.end) })),
+  shifts: wm.shifts.map((s) => ({
+    start: hhmm(s.start),
+    end: hhmm(s.end),
+    breaks: s.breaks.map((b) => ({ start: hhmm(b.start), end: hhmm(b.end) })),
+  })),
 })
+
+/** 行のシフト（範囲外は 1 つ目） */
+export const shiftOf = (shifts: RowShift[], no: unknown): RowShift =>
+  shifts[Number(no) || 0] ?? shifts[0] ?? {}
+
+/** シフトの有効な休憩時間帯（未入力・終了 ≤ 開始の枠は除く） */
+export const validBreaks = (shift: RowShift) =>
+  (shift.breaks ?? []).filter((b) => b.start && b.end && b.end > b.start)
 
 /** 土日 */
 export const isWeekend = (date: string) => {
@@ -57,6 +76,7 @@ export const blankEntry = (date: string, ctx: RowContext): WorkEntryInput => {
     endTime: '',
     breakMinutes: '',
     note: '',
+    shift: '0',
   }
 }
 
@@ -74,6 +94,7 @@ export const monthRows = (wm: WorkMonth): WorkEntryInput[] => {
       endTime: e.endTime ? hhmm(e.endTime) : '',
       breakMinutes: isLeave(e.category) ? '' : String(e.breakMinutes),
       note: e.note ?? '',
+      shift: String(e.shift),
     }))
   })
 }
@@ -126,7 +147,7 @@ export function mergeReadRows(
       breakMinutes:
         r.breakMinutes != null && Number.isInteger(breakMinutes) && breakMinutes >= 0
           ? String(breakMinutes)
-          : String(breakMinutesOf(startTime, endTime, ctx.breaks)),
+          : String(breakMinutesOf(startTime, endTime, validBreaks(shiftOf(ctx.shifts, 0)))),
       note: typeof r.note === 'string' ? r.note.slice(0, 200) : '',
     }
     const blank = rows.findIndex((e) => e.date === date && isBlankEntry(e))
@@ -140,20 +161,13 @@ export function mergeReadRows(
 /** 時刻（HH:mm）→ 分 */
 const toMinutes = (v: string) => Number(v.slice(0, 2)) * 60 + Number(v.slice(3, 5))
 
-/** 標準作業時間・休憩時間帯（画面で入力中のもの） */
-export interface RowStandard {
-  start?: string | null
-  end?: string | null
-  breaks?: { start: string; end: string }[] | null
-}
-
 /**
- * 行の勤務時間・残業（分）：時刻が揃った作業の行だけ（休暇・未入力は null）。休日の作業は残業ではなく休日出勤。
+ * 行の勤務時間・残業（分）：時刻が揃った作業の行だけ（休暇・未入力は null）。残業は行のシフトの標準作業時間の外、休日の作業は残業ではなく休日出勤。
  * 画面の表示用（保存する値は后台で計算、計算は后台 WorkHours と同じ）
  */
 export function rowTimes(
   entry: WorkEntryInput | undefined,
-  standard: RowStandard,
+  shifts: RowShift[],
   holidays: ReadonlySet<string>,
 ) {
   if (!entry || isLeave(entry.category) || !entry.startTime || !entry.endTime) return null
@@ -162,6 +176,7 @@ export function rowTimes(
     toMinutes(entry.endTime) - toMinutes(entry.startTime) - Number(entry.breakMinutes || 0)
   if (work <= 0) return null
   const holiday = isHoliday(entry.date, holidays)
+  const standard = shiftOf(shifts, entry.shift)
   const overtime =
     holiday || !standard.start || !standard.end
       ? 0
@@ -170,7 +185,7 @@ export function rowTimes(
           entry.endTime,
           work,
           { start: standard.start, end: standard.end },
-          (standard.breaks ?? []).filter((b) => b.start && b.end && b.end > b.start),
+          validBreaks(standard),
         )
   return { work, overtime, holiday }
 }
@@ -178,7 +193,7 @@ export function rowTimes(
 /** 入力中の合計：勤務日数（平日）・休日出勤日数・勤務時間（休日を含む全作業）・残業（分） */
 export function liveTotals(
   entries: WorkEntryInput[],
-  standard: RowStandard,
+  shifts: RowShift[],
   holidays: ReadonlySet<string>,
 ) {
   const workDays = new Set<string>()
@@ -186,7 +201,7 @@ export function liveTotals(
   let work = 0
   let overtime = 0
   for (const e of entries) {
-    const r = rowTimes(e, standard, holidays)
+    const r = rowTimes(e, shifts, holidays)
     if (!r) continue
     ;(r.holiday ? holidayDays : workDays).add(e.date)
     work += r.work

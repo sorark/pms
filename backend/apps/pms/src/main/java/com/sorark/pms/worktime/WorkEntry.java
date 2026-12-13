@@ -11,7 +11,7 @@ import java.util.UUID;
 
 /**
  * 作業時間の明細（集合表 work_entry の一行）。時間は Service で計算した値：hours = 終了 − 開始 − 休憩、
- * overtimeHours = 標準作業時間の外の作業（休日は 0）、holidayHours = 休日（土日・会社の休日）の作業。休暇の行は時刻なし・0。
+ * overtimeHours = 適用するシフトの標準作業時間の外の作業（休日は 0）、holidayHours = 休日（土日・会社の休日）の作業。休暇の行は時刻なし・0。
  */
 @Embeddable
 public record WorkEntry(
@@ -28,4 +28,6 @@ public record WorkEntry(
         @Column(nullable = false, precision = 5, scale = 2) BigDecimal hours,
         @Column(nullable = false, precision = 5, scale = 2) BigDecimal overtimeHours,
         @Column(nullable = false, precision = 5, scale = 2) BigDecimal holidayHours,
-        @Column(length = 200) String note) {}
+        @Column(length = 200) String note,
+        /** 適用するシフト（作業表のシフト表の番号、0 始まり）。残業・休憩はこのシフトで計算する */
+        @Column(name = "shift_no", nullable = false) int shift) {}

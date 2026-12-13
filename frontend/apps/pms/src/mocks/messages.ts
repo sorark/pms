@@ -686,6 +686,11 @@ export const MESSAGES = {
     ja: '休憩時間帯は終了を開始より後に、15 分単位で、重ならないようにしてください',
     en: 'Breaks must end after they start, be in 15-minute units and not overlap',
   },
+  worktimeShift: {
+    'zh-CN': '所选的班次不存在',
+    ja: '選択したシフトがありません',
+    en: 'The selected shift does not exist',
+  },
   worktimeLeaveNotEligible: {
     'zh-CN': '只有正社员・契约社员可以录入休假',
     ja: '休暇を入力できるのは正社員・契約社員だけです',

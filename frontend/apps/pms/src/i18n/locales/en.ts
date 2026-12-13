@@ -833,6 +833,7 @@ const en = {
       leaveDays: 'Leave',
       standard: 'Standard hours',
       breaks: 'Break periods',
+      shift: 'Shift',
     },
     categories: {
       order: 'Order work',
@@ -919,6 +920,15 @@ const en = {
     breaksHint:
       'Time in these periods is not counted as work. Daily breaks are calculated when you choose start and end times and can be changed',
     breaksMax: 'Up to {{count}} break periods',
+    shifts: 'Shift table',
+    shiftsHint:
+      "Work outside each shift's standard hours is overtime. Shift-based projects can have up to {{count}} shifts; choose the shift on each row",
+    shiftName: 'Name',
+    shiftLabel: 'Shift {{n}}',
+    breakN: 'Break {{n}}',
+    addShift: 'Add shift',
+    removeShift: 'Remove shift {{n}}',
+    shiftsMax: 'Up to {{count}} shifts',
     breakOverlap: 'Break periods overlap',
     standardSummary: 'Standard hours {{start}}–{{end}}, breaks {{breaks}}',
     noBreaks: 'none',

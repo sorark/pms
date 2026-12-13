@@ -38,24 +38,39 @@ public final class WorkTimeDtos {
             Integer breakMinutes,
 
             @Schema(nullable = true) @Size(max = 200, message = "{validation.size}")
-            String note) {}
+            String note,
+
+            /** 適用するシフト（シフト表の番号、0 始まり）。省略時は 0 */
+            @Schema(nullable = true)
+            @Min(value = 0, message = "{validation.range}")
+            @Max(value = 2, message = "{validation.range}")
+            Integer shift) {}
 
     /** 休憩時間帯（15 分単位、終了 > 開始） */
     public record WorkBreakRequest(
             @NotNull(message = "{validation.required}") LocalTime start,
             @NotNull(message = "{validation.required}") LocalTime end) {}
 
+    /** シフト（標準作業時間と休憩時間帯 2 つまで、15 分単位）。名称は任意（早番・遅番など） */
+    public record WorkShiftRequest(
+            @Schema(nullable = true) @Size(max = 20, message = "{validation.size}")
+            String name,
+
+            @NotNull(message = "{validation.required}") LocalTime start,
+            @NotNull(message = "{validation.required}") LocalTime end,
+
+            @Schema(nullable = true) @Size(max = 2, message = "{validation.size}")
+            List<@Valid @NotNull WorkBreakRequest> breaks) {}
+
     /**
      * 作業表の保存（その月の明細を丸ごと入れ替える）。version は初回保存時は空。
-     * 標準作業時間・休憩時間帯は省略すると今の設定（初回は前月の設定、なければ 9:00〜18:00・12:00〜13:00）
+     * シフト表は省略すると今の設定（初回は前月の設定、なければ 9:00〜18:00・休憩 12:00〜13:00）
      */
     public record WorkMonthRequest(
             @Schema(nullable = true) Long version,
-            @Schema(nullable = true) LocalTime standardStart,
-            @Schema(nullable = true) LocalTime standardEnd,
 
-            @Schema(nullable = true) @Size(max = 2, message = "{validation.size}")
-            List<@Valid @NotNull WorkBreakRequest> breaks,
+            @Schema(nullable = true) @Size(min = 1, max = 3, message = "{validation.size}")
+            List<@Valid @NotNull WorkShiftRequest> shifts,
 
             @NotNull(message = "{validation.required}") @Size(max = 300, message = "{validation.size}")
             List<@Valid WorkEntryRequest> entries,
@@ -85,10 +100,27 @@ public final class WorkTimeDtos {
             BigDecimal overtimeHours,
             /** 休日（土日・会社の休日）の作業 */
             BigDecimal holidayHours,
-            @Schema(nullable = true) String note) {}
+            @Schema(nullable = true) String note,
+            /** 適用したシフト（シフト表の番号、0 始まり） */
+            int shift) {}
 
     /** 休憩時間帯 */
     public record WorkBreakResponse(LocalTime start, LocalTime end) {}
+
+    /** シフト */
+    public record WorkShiftResponse(
+            @Schema(nullable = true) String name, LocalTime start, LocalTime end, List<WorkBreakResponse> breaks) {
+
+        static WorkShiftResponse from(WorkShift s) {
+            return new WorkShiftResponse(
+                    s.name(),
+                    s.start(),
+                    s.end(),
+                    s.breakList().stream()
+                            .map(b -> new WorkBreakResponse(b.start(), b.end()))
+                            .toList());
+        }
+    }
 
     /** 会社カレンダーの休日（土日以外） */
     public record WorkHoliday(LocalDate date, String name) {}
@@ -134,9 +166,8 @@ public final class WorkTimeDtos {
             BigDecimal holidayHours,
             /** 休暇の日数（半休は 0.5） */
             BigDecimal leaveDays,
-            LocalTime standardStart,
-            LocalTime standardEnd,
-            List<WorkBreakResponse> breaks,
+            /** シフト表（標準作業時間と休憩時間帯） */
+            List<WorkShiftResponse> shifts,
             /** その月の会社の休日（土日以外） */
             List<WorkHoliday> holidays,
             /** 休暇を入力できるか（正社員・契約社員） */

@@ -133,9 +133,19 @@ function Header({
   proxy: boolean
 }) {
   const { t } = useTranslation()
-  const { f, stateMap, hoursText, daysText } = useWorktimeLabels()
+  const { f, stateMap, hoursText, daysText, shiftTitle } = useWorktimeLabels()
   const hours = (h: string) => t('worktime.hoursUnit', { hours: hoursText(h) })
-  const breaks = wm.breaks.map((b) => `${hhmm(b.start)}〜${hhmm(b.end)}`).join('、')
+  // シフト表：1 つで名称がなければ従来どおり 1 行、複数あれば「シフト名 標準作業時間…」を並べる
+  const shiftLines = wm.shifts.map((s, i) => {
+    const summary = t('worktime.standardSummary', {
+      start: hhmm(s.start),
+      end: hhmm(s.end),
+      breaks:
+        s.breaks.map((b) => `${hhmm(b.start)}〜${hhmm(b.end)}`).join('、') ||
+        t('worktime.noBreaks'),
+    })
+    return wm.shifts.length > 1 || s.name ? `${shiftTitle(s.name, i)}：${summary}` : summary
+  })
   const notice =
     wm.status === 'pending'
       ? t('worktime.pendingNotice')
@@ -227,13 +237,11 @@ function Header({
                   : []),
               ]}
             />
-            <p className="text-sm text-muted-foreground">
-              {t('worktime.standardSummary', {
-                start: hhmm(wm.standardStart),
-                end: hhmm(wm.standardEnd),
-                breaks: breaks || t('worktime.noBreaks'),
-              })}
-            </p>
+            <div className="text-sm text-muted-foreground" data-testid="worktime-shifts">
+              {shiftLines.map((line) => (
+                <p key={line}>{line}</p>
+              ))}
+            </div>
           </>
         )}
         {editing && <div ref={standardSlot} />}
@@ -360,8 +368,9 @@ type EntryRow = WorkEntry | { date: string; blank: true }
 /** 明細の一覧：その月の毎日を並べ、作業のない日は「—」。土日は日付を赤字にする */
 export function Entries({ wm }: { wm: WorkMonth }) {
   const { t } = useTranslation()
-  const { f, dateLabel, targetLabel, hoursText } = useWorktimeLabels()
+  const { f, dateLabel, targetLabel, hoursText, shiftTitle } = useWorktimeLabels()
   const holidays = new Set(wm.holidays.map((h) => h.date))
+  const multiShift = wm.shifts.length > 1
   const holidayNames = new Map(wm.holidays.map((h) => [h.date, h.name]))
   /** 0 は空欄 */
   const hoursOrBlank = (h: string) => (Number(h) ? hoursText(h) : '')
@@ -395,6 +404,19 @@ export function Entries({ wm }: { wm: WorkMonth }) {
         return e ? targetLabel(e) : <span className="text-muted-foreground">—</span>
       },
     },
+    // シフトが複数のときだけ
+    ...(multiShift
+      ? [
+          {
+            id: 'shift',
+            header: f.shift,
+            cell: ({ row }) => {
+              const e = entry(row.original)
+              return e && !isLeave(e.category) ? shiftTitle(wm.shifts[e.shift]?.name, e.shift) : ''
+            },
+          } satisfies DataTableColumnDef<EntryRow>,
+        ]
+      : []),
     {
       id: 'time',
       header: `${f.startTime}〜${f.endTime}`,

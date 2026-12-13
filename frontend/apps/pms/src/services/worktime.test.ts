@@ -36,6 +36,7 @@ const entry = (patch: Partial<WorkEntryInput> = {}): WorkEntryInput => ({
   endTime: '18:00',
   breakMinutes: 60,
   note: '',
+  shift: '0',
   ...patch,
 })
 const parse = (patch: Partial<WorkEntryInput>) =>
@@ -76,7 +77,7 @@ describe('作業時間', () => {
     const ctx = (...lines: string[]) => ({
       assignments: lines.map(a),
       holidays: new Set(['2026-12-29']),
-      breaks: [{ start: '12:00', end: '13:00' }],
+      shifts: [{ start: '09:00', end: '18:00', breaks: [{ start: '12:00', end: '13:00' }] }],
     })
     const rows = [
       { ...blankEntry('2026-12-01', ctx('l1')) },
@@ -120,21 +121,48 @@ describe('作業時間', () => {
     expect(blankEntry('2026-12-29', ctx('l1'))).toMatchObject({ category: '', orderLineId: '' })
   })
 
-  it('休憩時間帯は 2 枠、空の枠は保存しない；残業は標準作業時間の外から休憩時間帯を除く', () => {
-    const breaks = (rows: { start: string; end: string }[]) =>
-      workMonthFormSchema.safeParse({ entries: [], breaks: rows })
-    const ok = breaks([
-      { start: '12:00', end: '13:00' },
-      { start: '', end: '' },
-    ])
-    expect(ok.data?.breaks).toEqual([{ start: '12:00', end: '13:00' }])
-    expect(
-      breaks([
+  it('シフト表は 3 行まで、休憩時間帯は 2 枠で空の枠は保存しない；残業は標準作業時間の外から休憩時間帯を除く', () => {
+    const shift = (breaks: { start: string; end: string }[], name = '') => ({
+      name,
+      start: '09:00',
+      end: '18:00',
+      breaks,
+    })
+    const parse = (shifts: ReturnType<typeof shift>[]) =>
+      workMonthFormSchema.safeParse({ entries: [], shifts })
+    const ok = parse([
+      shift([
         { start: '12:00', end: '13:00' },
-        { start: '18:00', end: '' },
+        { start: '', end: '' },
+      ]),
+      shift([], ' 遅番 '),
+    ])
+    expect(ok.data?.shifts).toEqual([
+      { name: null, start: '09:00', end: '18:00', breaks: [{ start: '12:00', end: '13:00' }] },
+      { name: '遅番', start: '09:00', end: '18:00', breaks: [] },
+    ])
+    expect(
+      parse([
+        shift([
+          { start: '12:00', end: '13:00' },
+          { start: '18:00', end: '' },
+        ]),
       ]).error?.issues.map((i) => i.path.join('.')),
-    ).toEqual(['breaks.1.end'])
-    expect(breaks([{}, {}, {}].map(() => ({ start: '12:00', end: '13:00' }))).success).toBe(false)
+    ).toEqual(['shifts.0.breaks.1.end'])
+    expect(
+      parse([
+        shift([
+          { start: '12:00', end: '13:00' },
+          { start: '12:30', end: '13:30' },
+        ]),
+      ]).error?.issues.map((i) => i.path.join('.')),
+    ).toEqual(['shifts.0.breaks.1.start'])
+    expect(
+      parse([{ ...shift([]), start: '18:00', end: '09:00' }]).error?.issues.map((i) =>
+        i.path.join('.'),
+      ),
+    ).toEqual(['shifts.0.end'])
+    expect(parse([shift([]), shift([]), shift([]), shift([])]).success).toBe(false)
     const standard = { start: '09:00', end: '18:00' }
     const lunchAndEvening = [
       { start: '12:00', end: '13:00' },
@@ -147,7 +175,11 @@ describe('作業時間', () => {
   })
 
   it('入力中の合計：勤務日数・休日出勤日数・勤務時間（休日を含む）・残業、休暇と空行は数えない', () => {
-    const standard = { start: '09:00', end: '18:00', breaks: [{ start: '12:00', end: '13:00' }] }
+    const shifts = [
+      { start: '09:00', end: '18:00', breaks: [{ start: '12:00', end: '13:00' }] },
+      // 遅番 13:00〜22:00
+      { start: '13:00', end: '22:00', breaks: [{ start: '17:00', end: '18:00' }] },
+    ]
     const totals = liveTotals(
       [
         entry({ date: '2026-12-01', endTime: '20:00', breakMinutes: 60 }),
@@ -167,12 +199,14 @@ describe('作業時間', () => {
         }),
         entry({ date: '2026-12-03', startTime: '', endTime: '' }),
         entry({ date: '2026-12-05', startTime: '10:00', endTime: '14:00', breakMinutes: 0 }),
+        // 遅番の日：13:00〜23:00 は 22:00 以降の 1 時間だけ残業
+        entry({ date: '2026-12-04', startTime: '13:00', endTime: '23:00', shift: '1' }),
       ],
-      standard,
+      shifts,
       new Set(),
     )
-    // 12/1：10 時間（残業 2）+ 1 時間（残業 1）、12/5（土）：4 時間は休日出勤
-    expect(totals).toEqual({ workDays: 1, holidayDays: 1, work: 15 * 60, overtime: 3 * 60 })
+    // 12/1：10 時間（残業 2）+ 1 時間（残業 1）、12/4：9 時間（残業 1）、12/5（土）：4 時間は休日出勤
+    expect(totals).toEqual({ workDays: 2, holidayDays: 1, work: 24 * 60, overtime: 4 * 60 })
   })
 
   it('空行（時刻・作業内容なし）は検査せず保存しない；保存する行の位置で后台のエラーを対応させる', () => {
@@ -421,42 +455,69 @@ describe('作業時間', () => {
     const me = 'e-E0005'
     const saved = await worktimeApi.save(me, '2026-12', {
       version: null,
-      standardStart: '09:00',
-      standardEnd: '18:00',
-      breaks: [
-        { start: '12:00', end: '13:00' },
-        { start: '18:00', end: '18:30' },
+      shifts: [
+        {
+          start: '09:00',
+          end: '18:00',
+          breaks: [
+            { start: '12:00', end: '13:00' },
+            { start: '18:00', end: '18:30' },
+          ],
+        },
+        { name: '遅番', start: '13:00', end: '22:00', breaks: [] },
       ],
       entries: workMonthFormSchema.parse({
         entries: [
           entry({ orderLineId: 'ol-1', endTime: '20:00', breakMinutes: 90 }),
           entry({ date: '2026-12-05', orderLineId: 'ol-1', endTime: '13:00', breakMinutes: 0 }),
           entry({ date: '2026-12-29', orderLineId: 'ol-1', endTime: '12:00', breakMinutes: 0 }),
+          // 遅番：13:00〜23:00（休憩なし）は 22:00 以降の 1 時間が残業
+          entry({
+            date: '2026-12-02',
+            orderLineId: 'ol-1',
+            startTime: '13:00',
+            endTime: '23:00',
+            breakMinutes: 0,
+            shift: '1',
+          }),
         ],
       }).entries,
     })
     expect(saved).toMatchObject({
-      totalHours: '16.50',
-      overtimeHours: '1.50',
+      totalHours: '26.50',
+      overtimeHours: '2.50',
       holidayHours: '7.00',
-      regularHours: '8.00',
+      regularHours: '17.00',
     })
+    expect(saved.entries.find((e) => e.date === '2026-12-02')?.shift).toBe(1)
     expect(saved.holidays.map((h) => h.date)).toContain('2026-12-29')
     // 標準作業時間は翌月に引き継ぐ
     const next = await worktimeApi.mine('2027-01')
-    expect(next.breaks).toHaveLength(2)
+    expect(next.shifts).toHaveLength(2)
+    expect(next.shifts[0].breaks).toHaveLength(2)
     expect(
       (
         await fails(
           worktimeApi.save(me, '2026-12', {
             version: saved.version,
-            standardStart: '18:00',
-            standardEnd: '09:00',
+            shifts: [{ start: '18:00', end: '09:00' }],
             entries: [],
           }),
         )
       ).fieldErrors,
-    ).toHaveProperty(['standardEnd'])
+    ).toHaveProperty(['shifts[0].end'])
+    // 存在しないシフト
+    expect(
+      (
+        await fails(
+          worktimeApi.save(me, '2026-12', {
+            version: saved.version,
+            shifts: [{ start: '09:00', end: '18:00' }],
+            entries: [{ ...saved.entries[0], shift: 1 }],
+          }),
+        )
+      ).fieldErrors,
+    ).toHaveProperty(['entries[0].shift'])
   })
 
   it('休暇：年休・半休は承認後に残日数から引く、休日・BP は不可、終日の休暇と作業は同じ日に入れられない', async () => {

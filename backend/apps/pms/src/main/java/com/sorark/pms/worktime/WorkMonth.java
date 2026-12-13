@@ -74,13 +74,6 @@ public class WorkMonth extends AuditableEntity {
     @Column(nullable = false, precision = 4, scale = 1)
     private BigDecimal leaveDays = BigDecimal.ZERO.setScale(1);
 
-    /** 標準作業時間（この時間外の作業が残業）。案件ごとに違うので作業表ごとに設定する */
-    @Column(nullable = false)
-    private LocalTime standardStart = DEFAULT_START;
-
-    @Column(nullable = false)
-    private LocalTime standardEnd = DEFAULT_END;
-
     private Instant approvedAt;
 
     private UUID approvedBy;
@@ -91,12 +84,12 @@ public class WorkMonth extends AuditableEntity {
     @BatchSize(size = 100)
     private List<WorkEntry> entries = new ArrayList<>();
 
-    /** 休憩時間帯（開始時刻の順） */
+    /** シフト表（標準作業時間と休憩時間帯。案件ごとに違うので作業表ごとに設定する、3 つまで） */
     @ElementCollection
-    @CollectionTable(name = "work_month_break", joinColumns = @JoinColumn(name = "month_id"))
+    @CollectionTable(name = "work_month_shift", joinColumns = @JoinColumn(name = "month_id"))
     @OrderColumn(name = "sort_order")
     @BatchSize(size = 100)
-    private List<WorkBreak> breaks = new ArrayList<>(DEFAULT_BREAKS);
+    private List<WorkShift> shifts = new ArrayList<>(DEFAULT_SHIFTS);
 
     /** 添付（作業報告書など） */
     @ElementCollection
@@ -106,9 +99,15 @@ public class WorkMonth extends AuditableEntity {
     @BatchSize(size = 100)
     private List<UUID> fileIds = new ArrayList<>();
 
-    static final LocalTime DEFAULT_START = LocalTime.of(9, 0);
-    static final LocalTime DEFAULT_END = LocalTime.of(18, 0);
-    static final List<WorkBreak> DEFAULT_BREAKS = List.of(new WorkBreak(LocalTime.of(12, 0), LocalTime.of(13, 0)));
+    /** 既定のシフト：9:00〜18:00、休憩 12:00〜13:00 */
+    static final List<WorkShift> DEFAULT_SHIFTS = List.of(WorkShift.of(
+            null,
+            LocalTime.of(9, 0),
+            LocalTime.of(18, 0),
+            List.of(new WorkBreak(LocalTime.of(12, 0), LocalTime.of(13, 0)))));
+
+    /** シフトの上限 */
+    public static final int MAX_SHIFTS = 3;
 
     protected WorkMonth() {}
 
@@ -117,12 +116,10 @@ public class WorkMonth extends AuditableEntity {
         this.month = month;
     }
 
-    /** 標準作業時間・休憩時間帯を変える（明細の再計算は呼び出し側） */
-    void setStandard(LocalTime start, LocalTime end, List<WorkBreak> breaks) {
-        this.standardStart = start;
-        this.standardEnd = end;
-        this.breaks.clear();
-        this.breaks.addAll(breaks);
+    /** シフト表を変える（明細の再計算は呼び出し側） */
+    void replaceShifts(List<WorkShift> shifts) {
+        this.shifts.clear();
+        this.shifts.addAll(shifts);
     }
 
     /** 明細を入れ替える（検査・計算済み、日付・開始時刻の順）。合計もここで計算する */
@@ -195,16 +192,8 @@ public class WorkMonth extends AuditableEntity {
         return leaveDays;
     }
 
-    public LocalTime getStandardStart() {
-        return standardStart;
-    }
-
-    public LocalTime getStandardEnd() {
-        return standardEnd;
-    }
-
-    public List<WorkBreak> getBreaks() {
-        return List.copyOf(breaks);
+    public List<WorkShift> getShifts() {
+        return List.copyOf(shifts);
     }
 
     public Instant getApprovedAt() {
