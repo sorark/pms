@@ -200,6 +200,8 @@ export interface FieldConfig<T extends FieldValues = FieldValues> {
    * card 每行一张卡片。手机上都显示为卡片
    */
   listLayout?: 'table' | 'card'
+  /** list 类型（表格布局）：最大高度（如 '60vh'），超出时在表格内部滚动、表头固定 */
+  listMaxHeight?: string
   /** list 类型：最少 / 最多行数（只控制能否删除 / 添加，校验仍写在 zod 中） */
   minItems?: number
   maxItems?: number

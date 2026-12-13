@@ -220,9 +220,21 @@ export function ListField({ form, config, values, schema, requiredMark }: ListFi
     )
   } else if (layout === 'table') {
     body = (
-      <div className="rounded-md border">
+      <div
+        className={cn(
+          'rounded-md border',
+          // 内部滚动、表头固定（行多的表，如一个月的每一天）
+          config.listMaxHeight && 'overflow-auto [&_[data-slot=table-container]]:overflow-visible',
+        )}
+        style={config.listMaxHeight ? { maxHeight: config.listMaxHeight } : undefined}
+      >
         <Table>
-          <TableHeader>
+          <TableHeader
+            className={cn(
+              config.listMaxHeight &&
+                'sticky top-0 z-10 bg-muted shadow-[0_1px_0_var(--color-border)]',
+            )}
+          >
             <TableRow className="bg-muted/50 hover:bg-muted/50">
               <TableHead className="w-10 text-center">#</TableHead>
               {shape.columns.map((f) => (

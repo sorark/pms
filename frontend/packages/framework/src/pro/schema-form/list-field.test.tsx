@@ -36,6 +36,8 @@ function setup(
     /** 区分を折りたたみの組に置く */
     kindInMore?: boolean
     defaults?: Values['lines']
+    /** 表の最大高さ（内部スクロール） */
+    maxHeight?: string
     onSubmit?: (v: Values) => unknown
   } = {},
 ) {
@@ -47,6 +49,7 @@ function setup(
       label: '明細',
       type: 'list',
       listLayout: options.layout,
+      listMaxHeight: options.maxHeight,
       newItem,
       itemGroups: options.groups
         ? [
@@ -266,5 +269,14 @@ describe('SchemaForm list（明細行）', () => {
       '160',
       '-',
     ])
+  })
+
+  it('listMaxHeight：表は内部スクロール、表頭固定', () => {
+    setup({ maxHeight: '300px', defaults: [newItem()] })
+    const table = screen.getAllByRole('table')[0]
+    const scroller = table.closest('[style]') as HTMLElement
+    expect(scroller.style.maxHeight).toBe('300px')
+    expect(scroller.className).toContain('overflow-auto')
+    expect(within(table).getAllByRole('rowgroup')[0].className).toContain('sticky')
   })
 })
