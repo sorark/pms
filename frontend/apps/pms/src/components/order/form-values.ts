@@ -20,6 +20,7 @@ export const newLine = (): OrderLineInput => ({
 /** 编辑：表单初始值取自受注（明細 ID を持たせて、保存しても同じ明細として扱う） */
 export function toFormValues(o: Order): OrderFormInput {
   return {
+    projectId: o.projectId,
     partnerId: o.partnerId,
     title: o.title,
     contractType: o.contractType,
@@ -53,10 +54,11 @@ export function toFormValues(o: Order): OrderFormInput {
   }
 }
 
-/** 新建：表单初始值（見込み・準委任、明細 1 行）。顧客を指定して開いた場合はその顧客 */
+/** 新建：表单初始值（見込み・準委任、明細 1 行）。顧客・プロジェクトを指定して開いた場合はそれ */
 export const emptyFormValues = (
-  defaults: { partnerId?: string; currency?: string } = {},
+  defaults: { projectId?: string; partnerId?: string; currency?: string } = {},
 ): OrderFormInput => ({
+  projectId: defaults.projectId ?? '',
   partnerId: defaults.partnerId ?? '',
   title: '',
   contractType: 'quasi_mandate',

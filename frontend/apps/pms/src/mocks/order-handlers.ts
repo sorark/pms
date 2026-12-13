@@ -31,6 +31,7 @@ async function amountScaleError(
 
 /** 业务规则检查（与后台 OrderService.validate 相同）。current 为空表示新建 */
 async function validate(request: Request, d: OrderFormValues, currency: string, current?: Order) {
+  if (!d.projectId) return mockError(request, MESSAGES.required, 400, 'projectId')
   if (!current || current.partnerId !== d.partnerId) {
     const partner = db.partners.find((p) => p.id === d.partnerId)
     if (!partner) return mockError(request, MESSAGES.partnerNotFound, 400, 'partnerId')
@@ -44,6 +45,15 @@ async function validate(request: Request, d: OrderFormValues, currency: string, 
     return mockError(request, MESSAGES.orderEndBeforeStart, 400, 'endDate')
   if (NEEDS_ORDER_DATE.includes(d.status) && !d.orderDate)
     return mockError(request, MESSAGES.orderDateRequired, 400, 'orderDate')
+  // プロジェクト：顧客などの検査の後（与后台相同）。社内は不可、顧客はプロジェクトの顧客と同じ
+  if (!current || current.projectId !== d.projectId || current.partnerId !== d.partnerId) {
+    const project = db.projects.find((p) => p.id === d.projectId)
+    if (!project) return mockError(request, MESSAGES.projectNotFound, 400, 'projectId')
+    if (project.type === 'internal')
+      return mockError(request, MESSAGES.orderProjectInternal, 400, 'projectId')
+    if (project.partnerId !== d.partnerId)
+      return mockError(request, MESSAGES.orderProjectPartner, 400, 'partnerId')
+  }
 
   const known = new Set(current?.lines.map((l) => l.employeeId) ?? [])
   for (const [i, l] of d.lines.entries()) {
@@ -113,11 +123,14 @@ function toOrder(d: OrderFormValues, currency: string, current?: Order) {
     }
   })
   const partner = db.partners.find((p) => p.id === d.partnerId)
+  const project = db.projects.find((p) => p.id === d.projectId)
   const dept = db.depts.find((x) => x.id === d.deptId)
   const files = (d.files ?? [])
     .map((id) => system.state.files.get(id)?.info)
     .filter((f) => f !== undefined)
   return {
+    projectId: d.projectId,
+    project: project ? { code: project.number, name: project.name } : null,
     partnerId: d.partnerId,
     partner: partner ? { code: partner.code, name: partner.name } : null,
     title: d.title,
@@ -159,7 +172,8 @@ export const orderHandlers = [
       (contractType && !(CONTRACT_TYPES as readonly string[]).includes(contractType))
     )
       return mockError(request, MESSAGES.badRequest, 400)
-    const [partnerId, deptId, ownerId, from, to] = [
+    const [projectId, partnerId, deptId, ownerId, from, to] = [
+      'projectId',
       'partnerId',
       'deptId',
       'ownerId',
@@ -183,6 +197,7 @@ export const orderHandlers = [
           ]
             .filter((v): v is string => !!v)
             .some((v) => v.toLowerCase().includes(keyword))) &&
+        (!projectId || o.projectId === projectId) &&
         (!partnerId || o.partnerId === partnerId) &&
         (!status || o.status === status) &&
         (!contractType || o.contractType === contractType) &&

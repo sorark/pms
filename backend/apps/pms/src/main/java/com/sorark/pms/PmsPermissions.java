@@ -23,6 +23,10 @@ public class PmsPermissions implements PermissionProvider {
     /** 取引先の振込口座（支払先）の参照・登録・変更 */
     public static final String PARTNER_BANK = "partner:bank";
 
+    /** プロジェクト（案件）：受注の上位 */
+    public static final String PROJECT_VIEW = "project:view";
+
+    public static final String PROJECT_EDIT = "project:edit";
     public static final String ORDER_VIEW = "order:view";
     public static final String ORDER_EDIT = "order:edit";
 
@@ -82,6 +86,11 @@ public class PmsPermissions implements PermissionProvider {
                         item(PARTNER_VIEW, "permission.view"),
                         item(PARTNER_EDIT, "permission.edit"),
                         item(PARTNER_BANK, "permission.partnerBank")),
+                PermissionGroup.of(
+                        "project",
+                        "permission.project",
+                        item(PROJECT_VIEW, "permission.view"),
+                        item(PROJECT_EDIT, "permission.edit")),
                 PermissionGroup.of(
                         "order",
                         "permission.order",

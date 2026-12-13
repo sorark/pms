@@ -16,6 +16,7 @@ import {
   CircleUserRoundIcon,
   DatabaseIcon,
   FileSignatureIcon,
+  FolderKanbanIcon,
   PackageCheckIcon,
   IdCardIcon,
   InboxIcon,
@@ -63,6 +64,12 @@ export const menu: MenuItem<MenuKey>[] = [
     title: 'menu.sales',
     icon: FileSignatureIcon,
     children: [
+      {
+        title: 'menu.projects',
+        to: '/projects',
+        icon: FolderKanbanIcon,
+        permission: 'project:view',
+      },
       { title: 'menu.orders', to: '/orders', icon: FileSignatureIcon, permission: 'order:view' },
       {
         title: 'menu.invoices',

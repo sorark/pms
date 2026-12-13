@@ -197,6 +197,41 @@ export const MESSAGES = {
   },
   required: { 'zh-CN': '必填', ja: '必須項目です', en: 'Required' },
   fileNotFound: { 'zh-CN': '文件不存在', ja: 'ファイルが存在しません', en: 'File not found' },
+  projectNotFound: {
+    'zh-CN': '项目不存在',
+    ja: 'プロジェクトが存在しません',
+    en: 'The project does not exist',
+  },
+  partnerHasProjects: {
+    'zh-CN': '存在项目，不能删除',
+    ja: 'プロジェクトがあるため削除できません',
+    en: 'This partner has projects and cannot be deleted',
+  },
+  deptHasProjects: {
+    'zh-CN': '存在项目，不能删除',
+    ja: 'プロジェクトがあるため削除できません',
+    en: 'This department has projects and cannot be deleted',
+  },
+  projectHasOrders: {
+    'zh-CN': '存在受注，不能删除',
+    ja: '受注があるため削除できません',
+    en: 'This project has orders and cannot be deleted',
+  },
+  projectInternalHasOrders: {
+    'zh-CN': '有受注的项目不能改为社内项目',
+    ja: '受注のあるプロジェクトは社内にできません',
+    en: 'A project with orders cannot be changed to an internal project',
+  },
+  orderProjectInternal: {
+    'zh-CN': '社内项目不能登记受注',
+    ja: '社内プロジェクトには受注を登録できません',
+    en: 'Orders cannot be registered to an internal project',
+  },
+  orderProjectPartner: {
+    'zh-CN': '与项目的顾客不同',
+    ja: 'プロジェクトの顧客と異なります',
+    en: 'The customer differs from the project customer',
+  },
   orderNotFound: {
     'zh-CN': '受注不存在',
     ja: '受注が存在しません',

@@ -42,9 +42,10 @@ class RoleRuleApiTest extends ApiTestSupport {
                 .andExpect(jsonPath("$.permissions", not(hasItem("employee:bank"))));
         mvc.perform(get("/api/auth/me").header(HttpHeaders.AUTHORIZATION, login("keiri", "viewer123")))
                 .andExpect(jsonPath("$.permissions", hasItem("employee:bank")));
-        // 一般社員は受注・取引先の参照と AI 助手の利用のみ
+        // 一般社員は受注・取引先・プロジェクトの参照と AI 助手の利用のみ
         mvc.perform(get("/api/auth/me").header(HttpHeaders.AUTHORIZATION, login("member", "viewer123")))
-                .andExpect(jsonPath("$.permissions", contains("order:view", "partner:view", "system:ai:use")));
+                .andExpect(jsonPath(
+                        "$.permissions", contains("order:view", "partner:view", "project:view", "system:ai:use")));
 
         // 用户画面：自动分配的ロールと来源（ルールの条件）
         var admin = adminToken();

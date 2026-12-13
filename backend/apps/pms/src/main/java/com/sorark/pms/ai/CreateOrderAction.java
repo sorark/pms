@@ -75,6 +75,10 @@ public class CreateOrderAction implements AiAction<CreateOrderAction.Params> {
             @JsonPropertyDescription("Note") String note) {}
 
     public record Params(
+            @JsonPropertyDescription(
+                    "Project number (P2026-0001) the order belongs to. Every order belongs to a project of the same customer")
+            String projectNumber,
+
             @JsonPropertyDescription("Customer (partner) code")
             String partnerCode,
 
@@ -135,6 +139,7 @@ public class CreateOrderAction implements AiAction<CreateOrderAction.Params> {
     public AiProposal<Params> propose(Params p) {
         var r = request(p);
         var changes = new ArrayList<AiChange>();
+        changes.add(new AiChange(support.field("project"), null, support.lookup.name("project", r.projectId())));
         changes.add(new AiChange(support.field("customerName"), null, support.lookup.name("partner", r.partnerId())));
         changes.add(new AiChange(support.field("title"), null, r.title()));
         changes.add(new AiChange(
@@ -177,6 +182,7 @@ public class CreateOrderAction implements AiAction<CreateOrderAction.Params> {
 
     /** 参数 → 请求（编码换成 ID，枚举解析）。不合法时抛出英文说明（propose 时转告 AI） */
     private OrderRequest request(Params p) {
+        if (ActionSupport.blank(p.projectNumber())) throw new IllegalArgumentException("projectNumber is required");
         if (ActionSupport.blank(p.partnerCode())) throw new IllegalArgumentException("partnerCode is required");
         if (ActionSupport.blank(p.title())) throw new IllegalArgumentException("title is required");
         if (ActionSupport.blank(p.contractType())) throw new IllegalArgumentException("contractType is required");
@@ -190,6 +196,7 @@ public class CreateOrderAction implements AiAction<CreateOrderAction.Params> {
                 : ActionSupport.parseEnum(OrderStatus.class, p.status(), "status");
         if ((status == OrderStatus.ORDERED || status == OrderStatus.COMPLETED) && p.orderDate() == null)
             throw new IllegalArgumentException("orderDate is required when the status is ordered or completed");
+        var projectId = support.lookup.project(p.projectNumber());
         var partnerId = support.lookup.partner(p.partnerCode());
         var deptId = support.lookup.dept(requireCode("deptCode", p.deptCode()));
         var ownerId = support.lookup.employee(requireCode("ownerCode", p.ownerCode()));
@@ -219,6 +226,7 @@ public class CreateOrderAction implements AiAction<CreateOrderAction.Params> {
                     ActionSupport.blank(l.note()) ? null : l.note().strip()));
         }
         return new OrderRequest(
+                projectId,
                 partnerId,
                 p.title().strip(),
                 ActionSupport.parseEnum(ContractType.class, p.contractType(), "contractType"),

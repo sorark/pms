@@ -26,9 +26,9 @@ public final class ProfitDtos {
     /**
      * 部署別・受注別の行。
      *
-     * @param id 部署 ID / 受注 ID（受注のない請求・仕入は null）
-     * @param code 部署コード / 受注番号
-     * @param name 部署名 / 受注の件名
+     * @param id 部署 ID / 受注 ID / プロジェクト ID（受注のない請求・仕入は null）
+     * @param code 部署コード / 受注番号 / プロジェクト番号
+     * @param name 部署名 / 受注の件名 / プロジェクト名
      */
     public record ProfitRow(
             @Schema(nullable = true) UUID id,
@@ -45,7 +45,7 @@ public final class ProfitDtos {
     /**
      * @param from 期間の開始月（yyyy-MM）
      * @param to 期間の終了月（yyyy-MM）
-     * @param groupBy dept / order
+     * @param groupBy dept / order / project
      * @param rows 粗利の多い順
      */
     public record ProfitSummary(
@@ -61,8 +61,9 @@ public final class ProfitDtos {
      *
      * @param from 開始月 yyyy-MM（省略時は終了月の 11 か月前）
      * @param to 終了月 yyyy-MM（省略時は今月）
-     * @param groupBy dept（既定）/ order
+     * @param groupBy dept（既定）/ order / project
      * @param deptId 部署（下位部署を含む）
+     * @param projectId プロジェクト（そのプロジェクトの受注の売上・原価だけ）
      */
-    public record ProfitQuery(String from, String to, String groupBy, UUID deptId) {}
+    public record ProfitQuery(String from, String to, String groupBy, UUID deptId, UUID projectId) {}
 }

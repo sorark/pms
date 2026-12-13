@@ -33,7 +33,7 @@ class OrderApiTest extends ApiTestSupport {
         return JsonPath.<List<String>>read(list, "$[*].id").getFirst();
     }
 
-    private record Refs(String customer, String supplier, String dept, String owner, String member) {}
+    private record Refs(String customer, String supplier, String dept, String owner, String member, String project) {}
 
     private Refs refs(String token) throws Exception {
         return new Refs(
@@ -41,15 +41,22 @@ class OrderApiTest extends ApiTestSupport {
                 partnerId("テックパートナーズ", token),
                 idOf("/api/depts", "SS1", token),
                 idOf("/api/employees/options?keyword=E0003", "E0003", token),
-                idOf("/api/employees/options?keyword=B0001", "B0001", token));
+                idOf("/api/employees/options?keyword=B0001", "B0001", token),
+                // さくらシステムズのプロジェクト（演示数据の最初のプロジェクト）
+                JsonPath.<List<String>>read(
+                                body(get("/api/projects")
+                                        .param("keyword", "さくら")
+                                        .header(HttpHeaders.AUTHORIZATION, adminToken())),
+                                "$.list[*].id")
+                        .getFirst());
     }
 
     /** 受注の JSON。lines は明細の JSON 配列、extra は追加・上書きする項目 */
     private static String order(Refs r, String lines, String extra) {
         return """
-                {"partnerId":"%s","title":"テスト案件","contractType":"quasi_mandate","status":"ordered",
+                {"projectId":"%s","partnerId":"%s","title":"テスト案件","contractType":"quasi_mandate","status":"ordered",
                  "orderDate":"2026-03-01","startDate":"2026-04-01","endDate":"2026-09-30",
-                 "deptId":"%s","ownerId":"%s","lines":%s%s}""".formatted(r.customer(), r.dept(), r.owner(), lines, extra);
+                 "deptId":"%s","ownerId":"%s","lines":%s%s}""".formatted(r.project(), r.customer(), r.dept(), r.owner(), lines, extra);
     }
 
     private static String line(String item, String extra) {

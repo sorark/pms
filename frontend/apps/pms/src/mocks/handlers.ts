@@ -18,6 +18,7 @@ import { roleRuleHandlers } from '@/mocks/role-rule-handlers'
 import { bankHandlers, bankNames } from '@/mocks/bank-handlers'
 import { partnerHandlers } from '@/mocks/partner-handlers'
 import { orderHandlers } from '@/mocks/order-handlers'
+import { projectHandlers } from '@/mocks/project-handlers'
 import { purchaseHandlers } from '@/mocks/purchase-handlers'
 import { supplierBillHandlers } from '@/mocks/supplier-bill-handlers'
 import { supplierPaymentHandlers } from '@/mocks/supplier-payment-handlers'
@@ -239,6 +240,8 @@ export const handlers = [
       return mockError(request, MESSAGES.deptInRoleRule, 409)
     if (db.orders.some((o) => o.deptId === before.id))
       return mockError(request, MESSAGES.deptHasOrders, 409)
+    if (db.projects.some((p) => p.deptId === before.id))
+      return mockError(request, MESSAGES.deptHasProjects, 409)
     if (db.purchases.some((o) => o.deptId === before.id))
       return mockError(request, MESSAGES.deptHasPurchases, 409)
     db.depts = db.depts.filter((d) => d.id !== before.id)
@@ -325,6 +328,7 @@ export const handlers = [
   ...roleRuleHandlers,
   ...bankHandlers,
   ...partnerHandlers,
+  ...projectHandlers,
   ...orderHandlers,
   ...purchaseHandlers,
   ...supplierBillHandlers,

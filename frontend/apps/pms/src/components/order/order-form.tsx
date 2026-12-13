@@ -1,5 +1,6 @@
+import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { FieldValues } from 'react-hook-form'
+import { useWatch, type FieldValues, type UseFormReturn } from 'react-hook-form'
 import { currencyOptions, useMoneySettings, type FileInfo } from '@sorark/raku/core'
 import { useLocale } from '@sorark/raku/i18n'
 import {
@@ -14,6 +15,7 @@ import { Card, CardContent } from '@sorark/raku/ui/card'
 import { employeeRemoteOptions } from '@/services/employees'
 import { useDepts } from '@/services/organization'
 import { customerRemoteOptions } from '@/services/partners'
+import { orderProjectRemoteOptions, projectHooks } from '@/services/projects'
 import { deptOptions } from '@/types/dept'
 import {
   MAX_LINES,
@@ -99,6 +101,15 @@ function useFormFields(): FieldConfig<OrderFormInput>[] {
   return [
     {
       section: basic,
+      name: 'projectId',
+      label: f.project,
+      type: 'combobox',
+      remote: orderProjectRemoteOptions,
+      description: t('order.hints.project'),
+      span: 2,
+    },
+    {
+      section: basic,
       name: 'partnerId',
       label: f.partner,
       type: 'combobox',
@@ -179,6 +190,30 @@ function useFormFields(): FieldConfig<OrderFormInput>[] {
   ]
 }
 
+/**
+ * プロジェクトを選んだら顧客をプロジェクトの顧客に合わせ（受注の顧客はプロジェクトの顧客と同じ）、
+ * 部署・営業担当が空ならプロジェクトの部署・責任者を入れる
+ */
+function ProjectDefaults({
+  form,
+}: {
+  form: UseFormReturn<OrderFormInput, unknown, OrderFormValues>
+}) {
+  const { control, getValues, setValue } = form
+  const projectId = useWatch({ control, name: 'projectId' })
+  const { data: project } = projectHooks.useDetail(projectId || undefined)
+  useEffect(() => {
+    if (!project || project.id !== projectId) return
+    const v = getValues()
+    const opts = { shouldDirty: true, shouldValidate: false }
+    if (project.partnerId && v.partnerId !== project.partnerId)
+      setValue('partnerId', project.partnerId, opts)
+    if (!v.deptId) setValue('deptId', project.deptId, opts)
+    if (!v.ownerId) setValue('ownerId', project.managerId, opts)
+  }, [project, projectId, getValues, setValue])
+  return null
+}
+
 /** 受注的新建 / 编辑表单（独立页面中使用）。明細は行ごとのカード */
 export function OrderForm({
   defaultValues,
@@ -205,6 +240,7 @@ export function OrderForm({
           confirmLeave
           footer={(form) => (
             <div className="sticky bottom-0 z-10 -mx-6 grid grid-cols-2 gap-2 rounded-b-xl border-t bg-card px-6 py-3 sm:flex sm:justify-end">
+              <ProjectDefaults form={form} />
               <Button type="button" variant="outline" onClick={onCancel}>
                 {t('common.cancel')}
               </Button>

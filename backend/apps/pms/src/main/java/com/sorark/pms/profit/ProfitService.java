@@ -22,6 +22,7 @@ import java.util.Comparator;
 import java.util.Currency;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Set;
 import java.util.TreeSet;
 import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -57,6 +58,8 @@ public class ProfitService {
         this.clock = clock;
     }
 
+    private static final Set<String> GROUP_BY = Set.of("dept", "order", "project");
+
     private record Range(YearMonth from, YearMonth to) {}
 
     private record Raw(
@@ -65,24 +68,27 @@ public class ProfitService {
     public ProfitSummary summary(ProfitQuery q) {
         var range = range(q);
         var groupBy = q.groupBy() == null || q.groupBy().isBlank() ? "dept" : q.groupBy();
-        if (!groupBy.equals("dept") && !groupBy.equals("order")) throw ApiException.badRequest("error.badRequest");
-        var deptFilter = q.deptId() == null ? "" : " and dept_id in (:deptIds)";
+        if (!GROUP_BY.contains(groupBy)) throw ApiException.badRequest("error.badRequest");
+        var deptFilter = (q.deptId() == null ? "" : " and dept_id in (:deptIds)")
+                + (q.projectId() == null ? "" : " and project_id = :projectId");
         // 原生 SQL は逻辑删除を自動で除かない。受注・発注は請求・仕入があると削除できないので結合側は絞らない
         var base = """
                 with lines as (
                     select i.billing_month as month, i.currency, so.dept_id, i.order_id as sales_order_id,
-                           i.subtotal as sales, 0::numeric as cost
+                           so.project_id, i.subtotal as sales, 0::numeric as cost
                     from invoice i left join sales_order so on so.id = i.order_id
                     where i.status = 'ISSUED' and i.deleted_at is null
                       and i.billing_month between :from and :to
                     union all
-                    select b.billing_month, b.currency, po.dept_id, po.sales_order_id, 0::numeric, b.subtotal
+                    select b.billing_month, b.currency, po.dept_id, po.sales_order_id, pso.project_id,
+                           0::numeric, b.subtotal
                     from supplier_bill b join purchase_order po on po.id = b.purchase_order_id
+                    left join sales_order pso on pso.id = po.sales_order_id
                     where b.status = 'CONFIRMED' and b.deleted_at is null
                       and b.billing_month between :from and :to
                     union all
                     select date_trunc('month', l.expense_date)::date, c.currency, so.dept_id, l.order_id,
-                           0::numeric, l.amount
+                           so.project_id, 0::numeric, l.amount
                     from expense_line l
                     join expense_claim c on c.id = l.claim_id
                     join sales_order so on so.id = l.order_id
@@ -93,17 +99,26 @@ public class ProfitService {
                 select to_char(month, 'YYYY-MM') as k, null::uuid as id, null as code, null as name, currency,
                        sum(sales) as sales, sum(cost) as cost
                 from filtered group by month, currency order by month, currency""";
-        var rowSql = base + (groupBy.equals("dept") ? """
-                        select null as k, d.id, d.code, d.name, f.currency, sum(f.sales) as sales, sum(f.cost) as cost
-                        from filtered f left join dept d on d.id = f.dept_id
-                        group by d.id, d.code, d.name, f.currency""" : """
-                        select null as k, so.id, so.number as code, so.title as name, f.currency,
-                               sum(f.sales) as sales, sum(f.cost) as cost
-                        from filtered f left join sales_order so on so.id = f.sales_order_id
-                        group by so.id, so.number, so.title, f.currency""");
+        var rowSql = base
+                + switch (groupBy) {
+                    case "dept" -> """
+                            select null as k, d.id, d.code, d.name, f.currency, sum(f.sales) as sales, sum(f.cost) as cost
+                            from filtered f left join dept d on d.id = f.dept_id
+                            group by d.id, d.code, d.name, f.currency""";
+                    case "project" -> """
+                            select null as k, p.id, p.number as code, p.name, f.currency,
+                                   sum(f.sales) as sales, sum(f.cost) as cost
+                            from filtered f left join project p on p.id = f.project_id
+                            group by p.id, p.number, p.name, f.currency""";
+                    default -> """
+                            select null as k, so.id, so.number as code, so.title as name, f.currency,
+                                   sum(f.sales) as sales, sum(f.cost) as cost
+                            from filtered f left join sales_order so on so.id = f.sales_order_id
+                            group by so.id, so.number, so.title, f.currency""";
+                };
 
-        var monthRows = query(monthSql, range, q.deptId());
-        var rows = query(rowSql, range, q.deptId()).stream()
+        var monthRows = query(monthSql, range, q);
+        var rows = query(rowSql, range, q).stream()
                 .map(r -> {
                     var c = Currency.getInstance(r.currency());
                     return new ProfitRow(r.id(), r.code(), r.name(), c, amounts(r.sales(), r.cost(), c));
@@ -143,12 +158,13 @@ public class ProfitService {
         return new ProfitSummary(range.from().toString(), range.to().toString(), groupBy, months, rows, totalList);
     }
 
-    private List<Raw> query(String sql, Range range, UUID deptId) {
+    private List<Raw> query(String sql, Range range, ProfitQuery q) {
         var spec = jdbc.sql(sql)
                 .param("from", range.from().atDay(1))
                 .param("to", range.to().atDay(1))
                 .param("toEnd", range.to().atEndOfMonth());
-        if (deptId != null) spec = spec.param("deptIds", depts.selfAndDescendants(deptId));
+        if (q.deptId() != null) spec = spec.param("deptIds", depts.selfAndDescendants(q.deptId()));
+        if (q.projectId() != null) spec = spec.param("projectId", q.projectId());
         return spec.query(Raw.class).list();
     }
 

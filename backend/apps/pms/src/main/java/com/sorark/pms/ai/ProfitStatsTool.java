@@ -84,7 +84,8 @@ public class ProfitStatsTool implements AiTool<ProfitStatsTool.Params> {
                 p.from() == null ? null : YearMonth.from(p.from()).toString(),
                 p.to() == null ? null : YearMonth.from(p.to()).toString(),
                 groupBy.equals("order") ? "order" : "dept",
-                deptId);
+                deptId,
+                null);
         var summary = profits.summary(query);
         var currency = currencies.defaultCurrency();
         var categories = new ArrayList<String>();

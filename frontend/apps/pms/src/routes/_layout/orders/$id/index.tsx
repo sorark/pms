@@ -30,6 +30,7 @@ import { useOrderLabels } from '@/components/order/use-order-labels'
 import { orderHooks } from '@/services/orders'
 import type { ContractType, Order, OrderLine, OrderStatus } from '@/types/order'
 import { partnerLabel } from '@/types/partner'
+import { projectLabel } from '@/types/project'
 
 const TABS = ['basic', 'history'] as const
 
@@ -158,6 +159,21 @@ function BasicInfo({ order: o }: { order: Order }) {
   const basic: DescriptionItem[] = [
     { label: f.number, value: o.number },
     { label: f.status, value: <EnumTag value={o.status} map={statusMap} /> },
+    {
+      label: f.project,
+      value: o.project ? (
+        <Link
+          to="/projects/$id"
+          params={{ id: o.projectId }}
+          className="text-primary hover:underline"
+        >
+          {projectLabel(o.project)}
+        </Link>
+      ) : (
+        '-'
+      ),
+      span: 2,
+    },
     {
       label: f.partner,
       value: o.partner ? (
@@ -334,6 +350,7 @@ function History({ order }: { order: Order }) {
   const labels: ChangeLabels = {
     fields: {
       ...f,
+      projectId: f.project,
       partnerId: f.partner,
       deptId: f.dept,
       ownerId: f.owner,

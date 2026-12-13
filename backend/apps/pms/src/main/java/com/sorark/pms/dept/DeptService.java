@@ -4,6 +4,7 @@ import com.sorark.pms.dept.DeptDtos.DeptRequest;
 import com.sorark.pms.dept.DeptDtos.DeptResponse;
 import com.sorark.pms.employee.EmployeeRepository;
 import com.sorark.pms.order.SalesOrderRepository;
+import com.sorark.pms.project.ProjectRepository;
 import com.sorark.pms.purchase.PurchaseOrderRepository;
 import com.sorark.pms.rolerule.RoleRuleRepository;
 import com.sorark.raku.core.error.ApiException;
@@ -26,6 +27,7 @@ public class DeptService {
     private final EmployeeRepository employees;
     private final RoleRuleRepository roleRules;
     private final SalesOrderRepository orders;
+    private final ProjectRepository projects;
     private final PurchaseOrderRepository purchases;
     private final UserNames userNames;
 
@@ -34,12 +36,14 @@ public class DeptService {
             EmployeeRepository employees,
             RoleRuleRepository roleRules,
             SalesOrderRepository orders,
+            ProjectRepository projects,
             PurchaseOrderRepository purchases,
             UserNames userNames) {
         this.repository = repository;
         this.employees = employees;
         this.roleRules = roleRules;
         this.orders = orders;
+        this.projects = projects;
         this.purchases = purchases;
         this.userNames = userNames;
     }
@@ -101,6 +105,7 @@ public class DeptService {
         if (employees.existsByDeptId(id)) throw ApiException.conflict("error.deptHasEmployees");
         if (roleRules.existsByDeptId(id)) throw ApiException.conflict("error.deptInRoleRule");
         if (orders.existsByDeptId(id)) throw ApiException.conflict("error.deptHasOrders");
+        if (projects.existsByDeptId(id)) throw ApiException.conflict("error.deptHasProjects");
         if (purchases.existsByDeptId(id)) throw ApiException.conflict("error.deptHasPurchases");
         repository.delete(dept);
     }

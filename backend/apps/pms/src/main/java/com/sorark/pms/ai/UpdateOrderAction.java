@@ -169,6 +169,7 @@ public class UpdateOrderAction implements AiAction<UpdateOrderAction.Params> {
         var updated = orders.update(
                 p.id(),
                 support.validated(new OrderRequest(
+                        o.projectId(),
                         o.partnerId(),
                         ActionSupport.blank(p.title()) ? o.title() : p.title().strip(),
                         o.contractType(),
