@@ -1,8 +1,8 @@
 import { CalendarPlusIcon } from 'lucide-react'
-import { useEffect, useId } from 'react'
+import { useEffect, useId, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
-import { Controller, get, useFormContext, useWatch, type UseFormReturn } from 'react-hook-form'
+import { Controller, get, useFormContext, type UseFormReturn } from 'react-hook-form'
 import { toast } from 'sonner'
 import { ApiError, cn, uploadFile, type FileInfo } from '@sorark/raku/core'
 import {
@@ -25,7 +25,6 @@ import {
   MAX_WORK_BREAKS,
   MAX_WORK_ENTRIES,
   MAX_WORK_FILES,
-  overtimeMinutesOf,
   savedEntryIndexes,
   TIME_OPTIONS,
   workMonthFormSchema,
@@ -39,9 +38,11 @@ import {
   byDate,
   daysOf,
   isHoliday,
+  liveTotals,
   mergeReadRows,
   monthRows,
   rowContext,
+  rowTimes,
   type RowContext,
 } from './work-month-rows'
 
@@ -89,6 +90,7 @@ export function WorkMonthForm({
   const { t } = useTranslation()
   const { f, workOptions, leaveOptions, dateLabel } = useWorktimeLabels()
   const { save } = useWorkMonthActions()
+  const [totalsSlot, setTotalsSlot] = useState<HTMLDivElement | null>(null)
   const assignments = wm.assignments
   const holidays = new Set(wm.holidays.map((h) => h.date))
   const holidayNames = new Map(wm.holidays.map((h) => [h.date, h.name]))
@@ -162,12 +164,18 @@ export function WorkMonthForm({
       disabled: (row) => isLeave(row.category),
       width: '6.5rem',
     },
+    // 表示だけ（保存する値は后台で計算）：勤務時間 = 終了 − 開始 − 休憩、残業 = 標準作業時間の外
     {
-      // 表示だけ（保存する残業は后台で計算）：標準作業時間の外の時間
+      name: 'workHours',
+      label: t('worktime.workHours'),
+      width: '5rem',
+      render: (field) => <RowTimeCell name={field.name} holidays={holidays} kind="work" />,
+    },
+    {
       name: 'overtime',
       label: f.overtimeHours,
       width: '4.5rem',
-      render: (field) => <OvertimeCell name={field.name} holidays={holidays} />,
+      render: (field) => <RowTimeCell name={field.name} holidays={holidays} kind="overtime" />,
     },
     { name: 'note', label: f.note, width: '12rem' },
   ]
@@ -255,6 +263,8 @@ export function WorkMonthForm({
   return (
     <Card className="pb-0">
       <CardContent>
+        {/* 入力中の合計（フォームの中で計算して、表の上に表示） */}
+        <div ref={setTotalsSlot} />
         <SchemaForm
           schema={workMonthFormSchema}
           fields={fields}
@@ -283,7 +293,13 @@ export function WorkMonthForm({
             onDone()
           }}
           footer={(form) => (
-            <Footer form={form} wm={wm} standardSlot={standardSlot} onCancel={onDone} />
+            <Footer
+              form={form}
+              wm={wm}
+              standardSlot={standardSlot}
+              totalsSlot={totalsSlot}
+              onCancel={onDone}
+            />
           )}
         />
       </CardContent>
@@ -325,11 +341,13 @@ function Footer({
   form,
   wm,
   standardSlot,
+  totalsSlot,
   onCancel,
 }: {
   form: Form
   wm: WorkMonth
   standardSlot?: HTMLElement | null
+  totalsSlot?: HTMLElement | null
   onCancel: () => void
 }) {
   const { t } = useTranslation()
@@ -338,6 +356,7 @@ function Footer({
     <>
       {/* フォームの context の中で描画し、表示は上のカードへ */}
       {standardSlot && createPortal(<StandardTimes wm={wm} />, standardSlot)}
+      {totalsSlot && createPortal(<LiveTotals wm={wm} />, totalsSlot)}
       <div className="sticky bottom-0 z-10 -mx-6 flex flex-wrap items-center gap-2 rounded-b-xl border-t bg-card px-6 py-3">
         <div className="ml-auto flex gap-2">
           <Button type="button" variant="outline" onClick={onCancel}>
@@ -476,37 +495,84 @@ function fillWeekdays(wm: WorkMonth, form: Form) {
   })
 }
 
-/** 行の残業（時間）：平日だけ、標準作業時間の外（休憩時間帯を除く）。0 は表示しない */
-function OvertimeCell({ name, holidays }: { name: string; holidays: ReadonlySet<string> }) {
-  const row = name.replace(/\.overtime$/, '')
-  const [entry, start, end, breaks] = useWatch<WorkMonthFormInput>({
-    name: [row as 'entries.0', 'standardStart', 'standardEnd', 'breaks'],
-  }) as [WorkEntryInput | undefined, string | null, string | null, WorkMonthFormInput['breaks']]
-  let text = ''
-  if (
-    entry &&
-    !isLeave(entry.category) &&
-    entry.startTime &&
-    entry.endTime &&
-    entry.endTime > entry.startTime &&
-    start &&
-    end &&
-    !isHoliday(entry.date, holidays)
-  ) {
-    const toMin = (v: string) => Number(v.slice(0, 2)) * 60 + Number(v.slice(3, 5))
-    const work = toMin(entry.endTime) - toMin(entry.startTime) - Number(entry.breakMinutes || 0)
-    const minutes = overtimeMinutesOf(
-      entry.startTime,
-      entry.endTime,
-      work,
-      { start, end },
-      (breaks ?? []).filter((b) => b.start && b.end && b.end > b.start),
-    )
-    if (minutes > 0) text = String(minutes / 60)
-  }
+const hoursOf = (minutes: number) => String(Math.round((minutes / 60) * 100) / 100)
+
+/** 行の勤務時間・残業（時間）。休暇・未入力の行と 0 は表示しない */
+function RowTimeCell({
+  name,
+  holidays,
+  kind,
+}: {
+  name: string
+  holidays: ReadonlySet<string>
+  kind: 'work' | 'overtime'
+}) {
+  const row = name.replace(/\.(workHours|overtime)$/, '')
+  const form = useFormContext<WorkMonthFormInput>()
+  // 本行・標準作業時間・休憩時間帯の変更で再計算する。useWatch は watch のコールバック内の setValue（休憩の自動計算）を
+  // 受け取らないので、watch で購読する
+  const [, setTick] = useState(0)
+  useEffect(() => {
+    const { unsubscribe } = form.watch((_, { name: changed }) => {
+      if (
+        !changed ||
+        changed === 'entries' ||
+        changed.startsWith(`${row}.`) ||
+        changed.startsWith('standard') ||
+        changed.startsWith('breaks')
+      )
+        setTick((n) => n + 1)
+    })
+    return unsubscribe
+  }, [form, row])
+  const entry = form.getValues(row as 'entries.0') as WorkEntryInput | undefined
+  const { standardStart: start, standardEnd: end, breaks } = form.getValues()
+  const times = rowTimes(entry, { start, end, breaks }, holidays)
+  const minutes = times?.[kind] ?? 0
   return (
-    <span className="inline-flex h-9 items-center text-sm tabular-nums" data-testid="overtime-cell">
-      {text}
+    <span
+      className="inline-flex h-9 items-center text-sm tabular-nums"
+      data-testid={kind === 'work' ? 'work-hours-cell' : 'overtime-cell'}
+    >
+      {minutes > 0 ? hoursOf(minutes) : ''}
     </span>
+  )
+}
+
+/** 入力中の合計：勤務日数・休日出勤日数・勤務時間・残業（入力に合わせて再計算） */
+function LiveTotals({ wm }: { wm: WorkMonth }) {
+  const { t } = useTranslation()
+  const form = useFormContext<WorkMonthFormInput>()
+  // どの項目の変更（休憩の自動計算・一括入力・AI 読み取りを含む）でも再計算する
+  const [, setTick] = useState(0)
+  useEffect(() => {
+    const { unsubscribe } = form.watch(() => setTick((n) => n + 1))
+    return unsubscribe
+  }, [form])
+  const { entries, standardStart: start, standardEnd: end, breaks } = form.getValues()
+  const holidays = rowContext(wm).holidays
+  const totals = liveTotals(entries ?? [], { start, end, breaks }, holidays)
+  const items = [
+    [t('worktime.liveWorkDays'), t('worktime.daysUnit', { count: totals.workDays })],
+    [t('worktime.liveHolidayDays'), t('worktime.daysUnit', { count: totals.holidayDays })],
+    [t('worktime.workHours'), t('worktime.hoursUnit', { hours: hoursOf(totals.work) })],
+    [
+      t('worktime.fields.overtimeHours'),
+      t('worktime.hoursUnit', { hours: hoursOf(totals.overtime) }),
+    ],
+  ]
+  return (
+    <dl
+      className="mb-4 grid grid-cols-2 gap-3 rounded-md border bg-muted/40 px-4 py-3 md:grid-cols-4"
+      data-testid="worktime-live-totals"
+      aria-live="polite"
+    >
+      {items.map(([label, value]) => (
+        <div key={label}>
+          <dt className="text-xs text-muted-foreground">{label}</dt>
+          <dd className="text-lg font-semibold tabular-nums">{value}</dd>
+        </div>
+      ))}
+    </dl>
   )
 }

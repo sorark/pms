@@ -1237,6 +1237,12 @@ test('休暇：本人が作業時間で年休を設定（時刻は入力不可�
   await page.getByRole('combobox', { name: '结束（第 2 行）', exact: true }).click()
   await page.getByRole('option', { name: '20:00', exact: true }).click()
   await expect(page.getByTestId('overtime-cell').nth(1)).toHaveText('2')
+  await expect(page.getByTestId('work-hours-cell').nth(1)).toHaveText('10')
+  // 表の上の合計も入力に合わせて変わる（1 日は年休なので数えない）
+  const totals = page.getByTestId('worktime-live-totals')
+  await expect(totals).toContainText('勤務日数1 天')
+  await expect(totals).toContainText('勤務時間10 小时')
+  await expect(totals).toContainText('残業2 小时')
   await page.getByRole('combobox', { name: '作业区分（第 1 行）' }).click()
   await page.getByRole('option', { name: '年休', exact: true }).click()
   await expect(page.getByRole('combobox', { name: '开始（第 1 行）', exact: true })).toBeDisabled()
