@@ -11,7 +11,9 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import jakarta.persistence.Version;
+import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.Currency;
 import java.util.UUID;
 import org.hibernate.annotations.SoftDelete;
 import org.hibernate.annotations.SoftDeleteType;
@@ -72,6 +74,19 @@ public class Project extends AuditableEntity {
     @Column(length = 1000)
     private String note;
 
+    /** 予算（プロジェクト全体で 1 つ。未設定は null）：売上・原価（税抜）・工数（時間） */
+    @Column(precision = 15, scale = 2)
+    private BigDecimal budgetSales;
+
+    @Column(precision = 15, scale = 2)
+    private BigDecimal budgetCost;
+
+    @Column(precision = 9, scale = 2)
+    private BigDecimal budgetHours;
+
+    @Column(length = 3)
+    private Currency budgetCurrency;
+
     protected Project() {}
 
     public Project(String number, Content c) {
@@ -89,6 +104,13 @@ public class Project extends AuditableEntity {
         this.startDate = c.startDate();
         this.endDate = c.endDate();
         this.note = c.note();
+    }
+
+    public void updateBudget(BigDecimal sales, BigDecimal cost, BigDecimal hours, Currency currency) {
+        this.budgetSales = sales;
+        this.budgetCost = cost;
+        this.budgetHours = hours;
+        this.budgetCurrency = sales == null && cost == null ? null : currency;
     }
 
     public UUID getId() {
@@ -137,5 +159,21 @@ public class Project extends AuditableEntity {
 
     public String getNote() {
         return note;
+    }
+
+    public BigDecimal getBudgetSales() {
+        return budgetSales;
+    }
+
+    public BigDecimal getBudgetCost() {
+        return budgetCost;
+    }
+
+    public BigDecimal getBudgetHours() {
+        return budgetHours;
+    }
+
+    public Currency getBudgetCurrency() {
+        return budgetCurrency;
     }
 }

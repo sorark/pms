@@ -29,7 +29,10 @@ public class ProjectController {
     private final ProjectService service;
     private final ProjectActualsService actuals;
 
-    public ProjectController(ProjectService service, ProjectActualsService actuals) {
+    private final ProjectBudgetService budgets;
+
+    public ProjectController(ProjectService service, ProjectActualsService actuals, ProjectBudgetService budgets) {
+        this.budgets = budgets;
         this.service = service;
         this.actuals = actuals;
     }
@@ -51,6 +54,21 @@ public class ProjectController {
     @PreAuthorize("hasAuthority('project:view')")
     public ProjectActualsService.ProjectActuals actuals(@PathVariable UUID id) {
         return actuals.of(id);
+    }
+
+    /** 予算と実績（粗利の参照権限が必要） */
+    @GetMapping("/{id}/budget")
+    @PreAuthorize("hasAuthority('project:view') and hasAuthority('profit:view')")
+    public ProjectBudgetService.ProjectBudget budget(@PathVariable UUID id) {
+        return budgets.of(id);
+    }
+
+    @PutMapping("/{id}/budget")
+    @PreAuthorize("hasAuthority('project:edit') and hasAuthority('profit:view')")
+    @AuditLog(value = "project.budget", target = "project")
+    public ProjectBudgetService.ProjectBudget updateBudget(
+            @PathVariable UUID id, @Valid @RequestBody ProjectBudgetService.ProjectBudgetRequest request) {
+        return budgets.update(id, request);
     }
 
     @PostMapping

@@ -18,6 +18,9 @@ public class PmsPermissions implements PermissionProvider {
     /** 振込口座の参照・登録・変更（敏感な情報のため社員の閲覧・編集とは別） */
     public static final String EMPLOYEE_BANK = "employee:bank";
 
+    /** 社員の原価単価（プロジェクトの労務費の計算に使う）の参照・編集 */
+    public static final String EMPLOYEE_COST = "employee:cost";
+
     public static final String PARTNER_VIEW = "partner:view";
     public static final String PARTNER_EDIT = "partner:edit";
     /** 取引先の振込口座（支払先）の参照・登録・変更 */
@@ -79,7 +82,8 @@ public class PmsPermissions implements PermissionProvider {
                         "permission.employee",
                         item(EMPLOYEE_VIEW, "permission.view"),
                         item(EMPLOYEE_EDIT, "permission.edit"),
-                        item(EMPLOYEE_BANK, "permission.employeeBank")),
+                        item(EMPLOYEE_BANK, "permission.employeeBank"),
+                        item(EMPLOYEE_COST, "permission.employeeCost")),
                 PermissionGroup.of(
                         "partner",
                         "permission.partner",
