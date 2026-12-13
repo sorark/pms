@@ -41,6 +41,7 @@ import { seedHolidays, type MockLeaveGrant } from '@/mocks/attendance-data'
 import { approveWorkMonth } from '@/mocks/worktime-handlers'
 import { WORKTIME_APPROVAL_TYPE, type WorkMonthPayload } from '@/types/worktime'
 import { seedExpenses } from '@/mocks/expense-data'
+import { seedCostRates, seedProjectBudgets } from '@/mocks/cost-rate-data'
 import { approveExpense } from '@/mocks/expense-handlers'
 import { EXPENSE_APPROVAL_TYPE, type ExpensePayload } from '@/types/expense'
 
@@ -99,6 +100,10 @@ export const system = createSystemMocks({
         {
           code: 'employee:bank',
           label: { 'zh-CN': '振込口座', ja: '振込口座', en: 'Bank account' },
+        },
+        {
+          code: 'employee:cost',
+          label: { 'zh-CN': '原价单价', ja: '原価単価', en: 'Cost rate' },
         },
       ],
     },
@@ -279,6 +284,7 @@ export const system = createSystemMocks({
         'position:edit',
         'leave:view',
         'leave:edit',
+        'employee:cost',
         'system:user:view',
       ],
     },
@@ -956,6 +962,10 @@ function seed() {
     leaveGrants: [] as MockLeaveGrant[],
     workMonths: seedWorkMonths(employees, orders, partners, new Set(holidays.map((h) => h.date))),
     expenses: seedExpenses(employees, orders),
+    /** 社員の原価単価 */
+    costRates: seedCostRates(employees),
+    /** プロジェクトの予算（プロジェクト ID → 予算） */
+    projectBudgets: seedProjectBudgets(),
   }
 }
 

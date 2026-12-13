@@ -164,6 +164,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/projects/{id}/budget": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["budget"];
+        put: operations["updateBudget"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/positions/{id}": {
         parameters: {
             query?: never;
@@ -436,7 +452,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/depts/{id}": {
+    "/api/employees/{employeeId}/cost-rates/{id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -447,6 +463,22 @@ export interface paths {
         put: operations["update_15"];
         post?: never;
         delete: operations["delete_17"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/depts/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["update_16"];
+        post?: never;
+        delete: operations["delete_18"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1284,7 +1316,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/depts": {
+    "/api/employees/{employeeId}/cost-rates": {
         parameters: {
             query?: never;
             header?: never;
@@ -1294,6 +1326,22 @@ export interface paths {
         get: operations["list_16"];
         put?: never;
         post: operations["create_15"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/depts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list_17"];
+        put?: never;
+        post: operations["create_16"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1531,7 +1579,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_17"];
+        get: operations["list_18"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1643,7 +1691,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_18"];
+        get: operations["list_19"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1915,7 +1963,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_19"];
+        get: operations["list_20"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1979,7 +2027,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_20"];
+        get: operations["list_21"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2027,7 +2075,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_21"];
+        get: operations["list_22"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2142,7 +2190,7 @@ export interface paths {
         get: operations["get_19"];
         put?: never;
         post?: never;
-        delete: operations["delete_18"];
+        delete: operations["delete_19"];
         options?: never;
         head?: never;
         patch?: never;
@@ -3350,6 +3398,116 @@ export interface components {
             updatedAt: string;
             updatedByName?: string | null;
         };
+        ProjectBudgetRequest: {
+            /**
+             * Format: decimal
+             * @example 12345.67
+             */
+            sales?: string | null;
+            /**
+             * Format: decimal
+             * @example 12345.67
+             */
+            cost?: string | null;
+            /**
+             * Format: decimal
+             * @example 12345.67
+             */
+            hours?: string | null;
+            /** @example JPY */
+            currency?: string | null;
+            /** Format: int64 */
+            version: number;
+        };
+        Actual: {
+            /**
+             * Format: decimal
+             * @example 12345.67
+             */
+            sales: string;
+            /**
+             * Format: decimal
+             * @example 12345.67
+             */
+            purchaseCost: string;
+            /**
+             * Format: decimal
+             * @example 12345.67
+             */
+            expenseCost: string;
+            /**
+             * Format: decimal
+             * @example 12345.67
+             */
+            laborCost: string;
+            /**
+             * Format: decimal
+             * @example 12345.67
+             */
+            cost: string;
+            /**
+             * Format: decimal
+             * @example 12345.67
+             */
+            profit: string;
+            /**
+             * Format: decimal
+             * @example 12345.67
+             */
+            hours: string;
+        };
+        MonthActual: {
+            month: string;
+            actual: components["schemas"]["Actual"];
+        };
+        ProjectBudget: {
+            /** Format: int64 */
+            version: number;
+            /** @example JPY */
+            currency: string;
+            /**
+             * Format: decimal
+             * @example 12345.67
+             */
+            budgetSales?: string | null;
+            /**
+             * Format: decimal
+             * @example 12345.67
+             */
+            budgetCost?: string | null;
+            /**
+             * Format: decimal
+             * @example 12345.67
+             */
+            budgetProfit?: string | null;
+            /**
+             * Format: decimal
+             * @example 12345.67
+             */
+            budgetHours?: string | null;
+            actual: components["schemas"]["Actual"];
+            /**
+             * Format: decimal
+             * @example 12345.67
+             */
+            salesRate?: string | null;
+            /**
+             * Format: decimal
+             * @example 12345.67
+             */
+            costRate?: string | null;
+            /**
+             * Format: decimal
+             * @example 12345.67
+             */
+            hoursRate?: string | null;
+            /**
+             * Format: decimal
+             * @example 12345.67
+             */
+            unratedHours: string;
+            months: components["schemas"]["MonthActual"][];
+        };
         PositionRequest: {
             code: string;
             name: string;
@@ -4406,6 +4564,40 @@ export interface components {
             /** Format: date-time */
             createdAt: string;
             createdByName?: string | null;
+            /** Format: date-time */
+            updatedAt: string;
+            updatedByName?: string | null;
+        };
+        CostRateRequest: {
+            startMonth: string;
+            /**
+             * Format: decimal
+             * @example 12345.67
+             */
+            hourlyRate: string;
+            /** @example JPY */
+            currency?: string | null;
+            note?: string | null;
+            /** Format: int64 */
+            version?: number | null;
+        };
+        CostRateResponse: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            employeeId: string;
+            startMonth: string;
+            endMonth?: string | null;
+            /**
+             * Format: decimal
+             * @example 12345.67
+             */
+            hourlyRate: string;
+            /** @example JPY */
+            currency: string;
+            note?: string | null;
+            /** Format: int64 */
+            version: number;
             /** Format: date-time */
             updatedAt: string;
             updatedByName?: string | null;
@@ -6174,6 +6366,54 @@ export interface operations {
             };
         };
     };
+    budget: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ProjectBudget"];
+                };
+            };
+        };
+    };
+    updateBudget: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProjectBudgetRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ProjectBudget"];
+                };
+            };
+        };
+    };
     update_7: {
         parameters: {
             query?: never;
@@ -7067,6 +7307,56 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
+                employeeId: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CostRateRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CostRateResponse"];
+                };
+            };
+        };
+    };
+    delete_17: {
+        parameters: {
+            query: {
+                version: number;
+            };
+            header?: never;
+            path: {
+                employeeId: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    update_16: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
                 id: string;
             };
             cookie?: never;
@@ -7088,7 +7378,7 @@ export interface operations {
             };
         };
     };
-    delete_17: {
+    delete_18: {
         parameters: {
             query: {
                 version: number;
@@ -8917,6 +9207,54 @@ export interface operations {
         parameters: {
             query?: never;
             header?: never;
+            path: {
+                employeeId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CostRateResponse"][];
+                };
+            };
+        };
+    };
+    create_15: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                employeeId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CostRateRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CostRateResponse"];
+                };
+            };
+        };
+    };
+    list_17: {
+        parameters: {
+            query?: never;
+            header?: never;
             path?: never;
             cookie?: never;
         };
@@ -8933,7 +9271,7 @@ export interface operations {
             };
         };
     };
-    create_15: {
+    create_16: {
         parameters: {
             query?: never;
             header?: never;
@@ -9309,7 +9647,7 @@ export interface operations {
             };
         };
     };
-    list_17: {
+    list_18: {
         parameters: {
             query?: {
                 page?: number;
@@ -9470,7 +9808,7 @@ export interface operations {
             };
         };
     };
-    list_18: {
+    list_19: {
         parameters: {
             query?: {
                 page?: number;
@@ -9857,7 +10195,7 @@ export interface operations {
             };
         };
     };
-    list_19: {
+    list_20: {
         parameters: {
             query?: {
                 page?: number;
@@ -9941,7 +10279,7 @@ export interface operations {
             };
         };
     };
-    list_20: {
+    list_21: {
         parameters: {
             query?: {
                 page?: number;
@@ -10008,7 +10346,7 @@ export interface operations {
             };
         };
     };
-    list_21: {
+    list_22: {
         parameters: {
             query?: {
                 page?: number;
@@ -10187,7 +10525,7 @@ export interface operations {
             };
         };
     };
-    delete_18: {
+    delete_19: {
         parameters: {
             query?: never;
             header?: never;

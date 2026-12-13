@@ -6,7 +6,6 @@ import { z } from 'zod'
 import { requirePermission, useAccess } from '@sorark/raku/core'
 import {
   Access,
-  Amount,
   ConfirmButton,
   Descriptions,
   EnumTag,
@@ -21,9 +20,9 @@ import { Skeleton } from '@sorark/raku/ui/skeleton'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@sorark/raku/ui/tabs'
 import { ProjectOrders } from '@/components/order/partner-orders'
 import { ProjectActualsCards } from '@/components/project/project-actuals'
+import { ProjectBudgetCard } from '@/components/project/project-budget'
 import { ProjectFormDialog } from '@/components/project/project-form'
 import { useProjectLabels } from '@/components/project/use-project-labels'
-import { useProfits } from '@/services/profits'
 import { projectHooks } from '@/services/projects'
 import { partnerLabel } from '@/types/partner'
 import type { Project, ProjectStatus, ProjectType } from '@/types/project'
@@ -40,7 +39,7 @@ export const Route = createFileRoute('/_layout/projects/$id')({
   component: ProjectDetailPage,
 })
 
-/** プロジェクト詳細：基本情報・受注・粗利（profit:view のある人）・修改历史 */
+/** プロジェクト詳細：基本情報・予算と実績（profit:view のある人）・受注・作業時間と経費・修改历史 */
 function ProjectDetailPage() {
   const { t } = useTranslation()
   const { id } = Route.useParams()
@@ -70,7 +69,7 @@ function ProjectDetailPage() {
     <div className="space-y-4">
       <BasicInfo project={p} />
       <Access permission="profit:view">
-        <ProjectProfit project={p} />
+        <ProjectBudgetCard project={p} />
       </Access>
       <Access permission="order:view">
         <ProjectOrders project={p} />
@@ -191,58 +190,6 @@ function BasicInfo({ project: p }: { project: Project }) {
   return (
     <SectionCard title={t('project.sections.basic')}>
       <Descriptions items={items} columns={2} />
-    </SectionCard>
-  )
-}
-
-/** 粗利：直近 12 か月（月度粗利と同じ集計、売上 = 確定請求書、原価 = 確定仕入・経費） */
-function ProjectProfit({ project: p }: { project: Project }) {
-  const { t } = useTranslation()
-  const { data } = useProfits({ projectId: p.id, groupBy: 'order' })
-  const keys = ['sales', 'cost', 'profit'] as const
-  return (
-    <SectionCard
-      title={t('project.profit.title')}
-      description={data ? t('project.profit.description', { from: data.from, to: data.to }) : ''}
-      testId="project-profit"
-      extra={
-        <Button asChild variant="outline" size="sm">
-          <Link to="/profits" search={{ projectId: p.id, groupBy: 'order' }}>
-            {t('project.profit.detail')}
-          </Link>
-        </Button>
-      }
-    >
-      {!data ? (
-        <Skeleton className="h-16" />
-      ) : data.totals.length === 0 ? (
-        <p className="text-sm text-muted-foreground">{t('profit.empty')}</p>
-      ) : (
-        <div className="space-y-3">
-          {data.totals.map((x) => (
-            <dl key={x.currency} className="grid grid-cols-2 gap-3 md:grid-cols-4">
-              {keys.map((k) => (
-                <div key={k} className="space-y-1">
-                  <dt className="text-xs text-muted-foreground">{t(`profit.fields.${k}`)}</dt>
-                  <dd>
-                    <Amount
-                      value={x.amounts[k]}
-                      currency={x.currency}
-                      className="text-lg tabular-nums"
-                    />
-                  </dd>
-                </div>
-              ))}
-              <div className="space-y-1">
-                <dt className="text-xs text-muted-foreground">{t('profit.fields.rate')}</dt>
-                <dd className="text-lg tabular-nums">
-                  {x.amounts.rate == null ? '-' : `${x.amounts.rate}%`}
-                </dd>
-              </div>
-            </dl>
-          ))}
-        </div>
-      )}
     </SectionCard>
   )
 }

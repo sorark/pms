@@ -137,7 +137,12 @@ class ProjectApiTest extends ApiTestSupport {
         mvc.perform(json(
                         put("/api/projects/" + withOrders),
                         bucho,
-                        project("internal", null, dept, manager, ",\"version\":0")))
+                        project(
+                                "internal",
+                                null,
+                                dept,
+                                manager,
+                                ",\"version\":" + JsonPath.<Integer>read(p1, "$.version"))))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.fieldErrors.type").exists());
         mvc.perform(delete("/api/projects/" + id).param("version", "1").header(HttpHeaders.AUTHORIZATION, bucho))

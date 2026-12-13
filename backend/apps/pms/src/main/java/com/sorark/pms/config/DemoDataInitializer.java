@@ -11,6 +11,8 @@ import com.sorark.pms.company.CompanyDtos.CompanyBankAccountDto;
 import com.sorark.pms.company.CompanyDtos.CompanyRequest;
 import com.sorark.pms.company.CompanyDtos.PayerAccountDto;
 import com.sorark.pms.company.CompanyService;
+import com.sorark.pms.costrate.EmployeeCostRate;
+import com.sorark.pms.costrate.EmployeeCostRateRepository;
 import com.sorark.pms.dept.Dept;
 import com.sorark.pms.dept.DeptRepository;
 import com.sorark.pms.employee.BankAccountDtos.BankAccountRequest;
@@ -57,6 +59,7 @@ import com.sorark.pms.payment.PaymentMethod;
 import com.sorark.pms.payment.PaymentService;
 import com.sorark.pms.position.Position;
 import com.sorark.pms.position.PositionRepository;
+import com.sorark.pms.project.ProjectBudgetService;
 import com.sorark.pms.project.ProjectDtos.ProjectRequest;
 import com.sorark.pms.project.ProjectService;
 import com.sorark.pms.project.ProjectStatus;
@@ -360,6 +363,8 @@ public class DemoDataInitializer implements ApplicationRunner {
     private final LeaveService leaves;
     private final CalendarService calendar;
     private final ExpenseService expenses;
+    private final ProjectBudgetService budgets;
+    private final EmployeeCostRateRepository costRates;
     private final String viewerPassword;
 
     public DemoDataInitializer(
@@ -386,6 +391,8 @@ public class DemoDataInitializer implements ApplicationRunner {
             LeaveService leaves,
             CalendarService calendar,
             ExpenseService expenses,
+            ProjectBudgetService budgets,
+            EmployeeCostRateRepository costRates,
             @Value("${app.demo-data.viewer-password}") String viewerPassword) {
         this.depts = depts;
         this.positions = positions;
@@ -410,6 +417,8 @@ public class DemoDataInitializer implements ApplicationRunner {
         this.leaves = leaves;
         this.calendar = calendar;
         this.expenses = expenses;
+        this.budgets = budgets;
+        this.costRates = costRates;
         this.viewerPassword = viewerPassword;
     }
 
@@ -482,6 +491,7 @@ public class DemoDataInitializer implements ApplicationRunner {
                 PmsPermissions.POSITION_EDIT,
                 PmsPermissions.LEAVE_VIEW,
                 PmsPermissions.LEAVE_EDIT,
+                PmsPermissions.EMPLOYEE_COST,
                 SystemPermissions.USER_VIEW);
         var billing = role(
                 "billing",
@@ -587,6 +597,7 @@ public class DemoDataInitializer implements ApplicationRunner {
         leaves.grantAll();
         demoWorkTime(employeeIds, accounts.get("E0003").getId());
         demoExpenses(employeeIds, accounts.get("E0003").getId(), firstOrder);
+        demoCostRates(employeeIds);
         log.info(
                 "Demo data created: {} departments, 8 positions, {} employees, role rules, accounts hr / viewer / bucho / sysops / member / keiri / bp",
                 dept.size(),
@@ -918,6 +929,27 @@ public class DemoDataInitializer implements ApplicationRunner {
                 works.name(), works.id());
     }
 
+    /**
+     * 演示用の原価単価：正社員・契約社員に 2026-04 から役職に応じた時間単価、田中（E0005）は 2026-10 から昇給。
+     * BP・個人事業主は発注で原価を計上するので登録しない
+     */
+    private void demoCostRates(Map<String, UUID> employeeIds) {
+        var april = LocalDate.of(2026, 4, 1);
+        var yen = java.util.Currency.getInstance("JPY");
+        for (var d : EMPLOYEES) {
+            if (!d.type().employed()) continue;
+            var rate = switch (d.code()) {
+                case "E0001", "E0002" -> 6000;
+                case "E0003", "E0004", "E0011" -> 5000;
+                default -> 3500;
+            };
+            costRates.save(new EmployeeCostRate(
+                    employeeIds.get(d.code()), april, java.math.BigDecimal.valueOf(rate), yen, null));
+        }
+        costRates.save(new EmployeeCostRate(
+                employeeIds.get("E0005"), LocalDate.of(2026, 10, 1), java.math.BigDecimal.valueOf(3800), yen, "昇給"));
+    }
+
     /** 演示用の受注：契約形態・状態・精算条件の各パターン（番号は登録順に J{年}-0001〜） */
     private UUID demoOrders(Map<String, UUID> partnerIds, Map<String, UUID> employeeIds, Map<String, UUID> dept) {
         var sakura = partnerIds.get("株式会社さくらシステムズ");
@@ -934,6 +966,15 @@ public class DemoDataInitializer implements ApplicationRunner {
                 "2026-04-01",
                 null,
                 "開発支援（準委任）と年間保守");
+        // 予算（プロジェクト全体）：売上 2,400 万・原価 1,600 万・工数 3,200 時間
+        budgets.update(
+                sakuraCore,
+                new ProjectBudgetService.ProjectBudgetRequest(
+                        java.math.BigDecimal.valueOf(24_000_000),
+                        java.math.BigDecimal.valueOf(16_000_000),
+                        java.math.BigDecimal.valueOf(3200),
+                        null,
+                        0L));
         var totoLogistics = project(
                 "東都物産 物流システム改修",
                 ProjectType.DEVELOPMENT,

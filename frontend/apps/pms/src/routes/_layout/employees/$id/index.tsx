@@ -30,6 +30,7 @@ import { Card, CardContent, CardHeader } from '@sorark/raku/ui/card'
 import { Skeleton } from '@sorark/raku/ui/skeleton'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@sorark/raku/ui/tabs'
 import { EmployeeBankAccount } from '@/components/employee/employee-bank-account'
+import { EmployeeCostRates } from '@/components/employee/employee-cost-rates'
 import { EmployeeNotFound } from '@/components/employee/employee-not-found'
 import { useEmployeeLabels } from '@/components/employee/use-employee-labels'
 import { employeeHooks, useCreateAccount } from '@/services/employees'
@@ -180,7 +181,7 @@ function EmployeeDetailPage() {
   )
 }
 
-/** 基本信息与振込口座 */
+/** 基本信息・振込口座・原価単価 */
 function Basic({ employee }: { employee: Employee }) {
   return (
     <>
@@ -189,6 +190,12 @@ function Basic({ employee }: { employee: Employee }) {
       {isInternal(employee.type) && (
         <Access permission="employee:bank">
           <EmployeeBankAccount employee={employee} />
+        </Access>
+      )}
+      {/* 原価単価：プロジェクトの労務費に使う。正社員・契約社員だけ（BP・個人事業主の原価は発注で計上） */}
+      {isInternal(employee.type) && (
+        <Access permission="employee:cost">
+          <EmployeeCostRates employee={employee} />
         </Access>
       )}
     </>

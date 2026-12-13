@@ -212,6 +212,21 @@ export const MESSAGES = {
     ja: '作業時間・経費精算で使われているため削除できません',
     en: 'This project is used by work time or expenses and cannot be deleted',
   },
+  costRateExists: {
+    'zh-CN': '该月已有适用开始的单价',
+    ja: 'この月から適用する単価はすでに登録されています',
+    en: 'A cost rate already starts in this month',
+  },
+  costRateNotFound: {
+    'zh-CN': '找不到该原价单价',
+    ja: '原価単価が見つかりません',
+    en: 'The cost rate was not found',
+  },
+  costRateNotEligible: {
+    'zh-CN': '只有正社员・契约社员可以设定原价单价（BP・个人事业主的原价通过发注计入）',
+    ja: '原価単価は正社員・契約社員だけ設定できます（BP・個人事業主の原価は発注で計上します）',
+    en: 'Cost rates can only be set for regular and contract employees (BP and freelancers are costed through purchase orders)',
+  },
   projectNotFound: {
     'zh-CN': '项目不存在',
     ja: 'プロジェクトが存在しません',

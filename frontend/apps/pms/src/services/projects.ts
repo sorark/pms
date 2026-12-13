@@ -1,8 +1,16 @@
 import { createCrudHooks, http, type PageResult } from '@sorark/raku/core'
 import type { Option, RemoteOptions } from '@sorark/raku/pro'
-import { useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { toast } from 'sonner'
+import { tr } from '@sorark/raku/i18n'
 import type { Schemas } from '@/api'
-import type { Project, ProjectFormValues, ProjectQuery } from '@/types/project'
+import type {
+  Project,
+  ProjectBudget,
+  ProjectBudgetFormValues,
+  ProjectFormValues,
+  ProjectQuery,
+} from '@/types/project'
 
 /** プロジェクトの実績（作業時間・経費。権限のない部分は null） */
 export type ProjectActuals = Schemas['ProjectActuals']
@@ -16,6 +24,26 @@ export const projectsApi = {
   remove: (id: string, version: number) =>
     http.delete<void>(`/projects/${id}`, { searchParams: { version } }),
   actuals: (id: string) => http.get<ProjectActuals>(`/projects/${id}/actuals`),
+  /** 予算と実績（project:view かつ profit:view） */
+  budget: (id: string) => http.get<ProjectBudget>(`/projects/${id}/budget`),
+  updateBudget: (id: string, data: ProjectBudgetFormValues) =>
+    http.put<ProjectBudget>(`/projects/${id}/budget`, data),
+}
+
+export const useProjectBudget = (id: string) =>
+  useQuery({ queryKey: ['projects', id, 'budget'], queryFn: () => projectsApi.budget(id) })
+
+/** 予算の更新（プロジェクトの版本号が変わるので詳細も読み直す） */
+export function useUpdateProjectBudget(id: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (data: ProjectBudgetFormValues) => projectsApi.updateBudget(id, data),
+    onSuccess: (data) => {
+      toast.success(tr('common.saveSuccess'))
+      queryClient.setQueryData(['projects', id, 'budget'], data)
+      void queryClient.invalidateQueries({ queryKey: ['projects'] })
+    },
+  })
 }
 
 export const useProjectActuals = (id: string) =>
