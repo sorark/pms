@@ -39,6 +39,11 @@ export interface DataTableProps<TData extends RowData> {
   pagination?: PaginationValue
   onPaginationChange?: (value: PaginationValue) => void
   pageSizeOptions?: number[]
+  /**
+   * 是否分页，默认 true。行数有限、需要一览全部的表（如一个月的每一天）设为 false：
+   * 显示全部行，不显示分页栏（不能与服务端分页同时使用）
+   */
+  paginate?: boolean
   /** 受控排序（服务端排序时传入） */
   sorting?: SortingState
   onSortingChange?: (sorting: SortingState) => void
@@ -73,6 +78,7 @@ export function DataTable<TData extends RowData>({
   pagination,
   onPaginationChange,
   pageSizeOptions,
+  paginate = true,
   sorting: sortingProp,
   onSortingChange,
   selectable,
@@ -98,8 +104,9 @@ export function DataTable<TData extends RowData>({
   const [innerPagination, setInnerPagination] = useState({ pageIndex: 0, pageSize: 10 })
 
   const sorting = sortingProp ?? innerSorting
-  const paginationState =
-    serverSide && pagination
+  const paginationState = !paginate
+    ? { pageIndex: 0, pageSize: Math.max(data.length, 1) }
+    : serverSide && pagination
       ? { pageIndex: pagination.page - 1, pageSize: pagination.pageSize }
       : innerPagination
 
@@ -242,11 +249,13 @@ export function DataTable<TData extends RowData>({
           </Table>
         </div>
       )}
-      <DataTablePagination
-        table={table}
-        total={total ?? data.length}
-        pageSizeOptions={pageSizeOptions}
-      />
+      {paginate && (
+        <DataTablePagination
+          table={table}
+          total={total ?? data.length}
+          pageSizeOptions={pageSizeOptions}
+        />
+      )}
     </div>
   )
 }

@@ -55,6 +55,9 @@ export const ClientSide: Story = {}
 
 export const Selectable: Story = { args: { selectable: true } }
 
+/** 不分页：显示全部行（行数有限、需要一览的表，如一个月的每一天） */
+export const NoPagination: Story = { args: { paginate: false } }
+
 export const Loading: Story = { args: { data: [], loading: true } }
 
 export const Empty: Story = { args: { data: [] } }
