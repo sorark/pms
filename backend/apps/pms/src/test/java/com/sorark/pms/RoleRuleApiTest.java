@@ -54,15 +54,15 @@ class RoleRuleApiTest extends ApiTestSupport {
                 .andExpect(jsonPath("$.list[0].roleIds", hasSize(0)))
                 .andExpect(jsonPath(
                         "$.list[0].autoRoles[*].source",
-                        contains("権限ルール：正社員／契約社員", "権限ルール：部長以上", "権限ルール：人事部（下位部署を含む）")));
+                        contains("権限ルール：正社員／契約社員", "権限ルール：部長以上", "権限ルール：部長以上", "権限ルール：人事部（下位部署を含む）")));
 
         // 一覧：条件の文章と対象人数（ログインユーザーが紐付いた在籍中の社員）
         mvc.perform(get("/api/role-rules")
                         .header(HttpHeaders.AUTHORIZATION, login("sysops", "viewer123"))
                         .header(HttpHeaders.ACCEPT_LANGUAGE, "zh-CN"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$", hasSize(12)))
-                .andExpect(jsonPath("$[0].roleName").value("一般社員"))
+                .andExpect(jsonPath("$", hasSize(16)))
+                .andExpect(jsonPath("$[0].roleName").value("基本利用"))
                 .andExpect(jsonPath("$[0].conditionLabel").value("正式员工／合同员工"))
                 .andExpect(jsonPath("$[0].employeeTypes", contains("regular", "contract")))
                 .andExpect(jsonPath("$[0].memberCount").value(6))
@@ -136,12 +136,19 @@ class RoleRuleApiTest extends ApiTestSupport {
         // 使用中の部署・ロールは削除できない
         mvc.perform(delete("/api/depts/" + ss).param("version", "0").header(HttpHeaders.AUTHORIZATION, adminToken()))
                 .andExpect(status().isConflict());
-        // 取締役：社員はいないが「取締役以上 → 経営層」のルールで使用中
-        mvc.perform(delete("/api/positions/" + idOf("/api/positions", "P20", sysops))
+        // 本部長：社員はいないがルールで使用中
+        var p30 = idOf("/api/positions", "P30", sysops);
+        String p30Rule = JsonPath.read(body(json(post("/api/role-rules"), sysops, """
+                        {"positionId":"%s","includeChildren":false,"positionAndAbove":true,"roleId":"%s"}""".formatted(p30, viewer))), "$.id");
+        mvc.perform(delete("/api/positions/" + p30)
                         .param("version", "0")
                         .header(HttpHeaders.AUTHORIZATION, adminToken()))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("error.positionInRoleRule"));
+        mvc.perform(delete("/api/role-rules/" + p30Rule)
+                        .param("version", "0")
+                        .header(HttpHeaders.AUTHORIZATION, sysops))
+                .andExpect(status().isNoContent());
         mvc.perform(delete("/api/system/roles/" + viewer)
                         .param("version", "0")
                         .header(HttpHeaders.AUTHORIZATION, adminToken()))
@@ -162,7 +169,7 @@ class RoleRuleApiTest extends ApiTestSupport {
         mvc.perform(delete("/api/role-rules/" + id).param("version", "1").header(HttpHeaders.AUTHORIZATION, sysops))
                 .andExpect(status().isNoContent());
         mvc.perform(get("/api/role-rules").header(HttpHeaders.AUTHORIZATION, sysops))
-                .andExpect(jsonPath("$", hasSize(12)));
+                .andExpect(jsonPath("$", hasSize(16)));
     }
 
     @Test

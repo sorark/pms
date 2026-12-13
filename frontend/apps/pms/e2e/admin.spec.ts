@@ -125,7 +125,7 @@ test('新建社员时同时创建登录用户', async ({ page }) => {
   // 创建新用户时不能再关联已有用户
   await expect(account.getByRole('combobox', { name: '关联已有用户' })).toHaveCount(0)
   await account.getByLabel('用户名').fill('viewer')
-  await account.getByLabel('閲覧者').check()
+  await account.getByLabel('社員閲覧').check()
   await page.getByRole('button', { name: '保存' }).click()
   // 用户名重复：显示在用户名下，社员也没有保存
   await expect(account.getByText('用户名已存在')).toBeVisible()
@@ -263,7 +263,7 @@ test('从社员画面创建登录用户，用新用户登录', async ({ page }) 
   // 用户名默认取公司邮箱的 @ 前部分
   await expect(dialog.getByLabel('用户名')).toHaveValue('sho.watanabe')
   await expect(dialog.getByLabel(/密码/)).toHaveCount(0)
-  await dialog.getByLabel('閲覧者').check()
+  await dialog.getByLabel('社員閲覧').check()
   await dialog.getByRole('button', { name: '确定' }).click()
   await expect(page.getByText('已创建登录用户')).toBeVisible()
   await expect(page.getByText('sho.watanabe', { exact: true })).toBeVisible()
@@ -450,9 +450,9 @@ test('角色管理の自動付与：総務部のシステム運用担当が条�
   await login(page, 'sysops', 'viewer123')
   await nav(page).getByRole('button', { name: '系统管理' }).click()
   await nav(page).getByRole('link', { name: '角色管理' }).click()
-  const hrRow = page.getByRole('row', { name: /人事担当/ })
+  const hrRow = page.getByRole('row', { name: /人事管理/ })
   await expect(hrRow.getByTestId('auto-assign')).toContainText('人事部（含下级部门）')
-  await expect(page.getByRole('row', { name: /閲覧者/ })).toContainText('仅手动分配')
+  await expect(page.getByRole('row', { name: /社員閲覧/ })).toContainText('仅手动分配')
 
   // 対象者：人事部の条件 → 佐藤 花子
   await hrRow.getByRole('button', { name: '查看「人事部（含下级部门）」的适用对象' }).click()
@@ -460,9 +460,9 @@ test('角色管理の自動付与：総務部のシステム運用担当が条�
   await expect(members.getByText('佐藤 花子')).toBeVisible()
   await page.keyboard.press('Escape')
 
-  // 閲覧者に条件を追加：条件なしはエラー、条件を入れると対象者を試算
-  await page.getByRole('button', { name: '「閲覧者」的自动分配设置' }).click()
-  const settings = page.getByRole('dialog', { name: '「閲覧者」的自动分配' })
+  // 社員閲覧に条件を追加：条件なしはエラー、条件を入れると対象者を試算
+  await page.getByRole('button', { name: '「社員閲覧」的自动分配设置' }).click()
+  const settings = page.getByRole('dialog', { name: '「社員閲覧」的自动分配' })
   await expect(settings.getByText('还没有条件')).toBeVisible()
   await settings.getByRole('button', { name: '添加条件' }).click()
   const form = page.getByRole('dialog', { name: '添加条件' })
@@ -481,9 +481,9 @@ test('角色管理の自動付与：総務部のシステム運用担当が条�
   await expect(settings.getByTestId('role-rule')).toContainText('課長及以上・正式员工')
   await expect(settings.getByTestId('role-rule')).toContainText('管理職は社員を閲覧')
   await page.keyboard.press('Escape')
-  await expect(page.getByRole('row', { name: /閲覧者/ }).getByTestId('auto-assign')).toContainText(
-    '課長及以上・正式员工',
-  )
+  await expect(
+    page.getByRole('row', { name: /社員閲覧/ }).getByTestId('auto-assign'),
+  ).toContainText('課長及以上・正式员工')
 })
 
 test('取引先：事業部長が登録（コード自動採番）・担当者を追加、一般社員は参照のみ', async ({
