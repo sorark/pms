@@ -443,107 +443,108 @@ public class DemoDataInitializer implements ApplicationRunner {
                             .getId());
         }
 
-        // 角色：viewer 以外は権限ルールで自動付与する
-        var staff = roles.save(new Role(
-                "staff",
-                "一般社員",
-                "正社員・契約社員の共通権限（権限ルールで付与）",
-                // 全员可以使用 AI 助手（AI 能查询的内容仍由各业务权限决定）
-                Set.of(PmsPermissions.PARTNER_VIEW, PmsPermissions.ORDER_VIEW, AiPermissions.USE)));
-        var deptHead = roles.save(new Role(
-                "dept_head",
-                "部門長",
-                "部長以上（発注の承認・月度粗利。権限ルールで付与）",
-                Set.of(
-                        PmsPermissions.EMPLOYEE_VIEW,
-                        PmsPermissions.PURCHASE_VIEW,
-                        PmsPermissions.PURCHASE_APPROVE,
-                        PmsPermissions.PROFIT_VIEW,
-                        PmsPermissions.WORKTIME_VIEW,
-                        PmsPermissions.WORKTIME_APPROVE,
-                        PmsPermissions.EXPENSE_VIEW,
-                        PmsPermissions.EXPENSE_APPROVE)));
-        var hr = roles.save(new Role(
-                "hr",
-                "人事担当",
-                "社員・部署・役職・年休を管理できる（人事部に権限ルールで付与）",
-                Set.of(
-                        PmsPermissions.EMPLOYEE_VIEW,
-                        PmsPermissions.EMPLOYEE_EDIT,
-                        PmsPermissions.DEPT_EDIT,
-                        PmsPermissions.POSITION_EDIT,
-                        PmsPermissions.LEAVE_VIEW,
-                        PmsPermissions.LEAVE_EDIT,
-                        SystemPermissions.USER_VIEW)));
-        var accounting = roles.save(new Role(
-                "accounting",
-                "経理担当",
-                "社員・取引先の振込口座の参照・変更、変更申請の承認、請求書の確定申請の承認・取消、入金・消込、仕入の確定・支払・全銀データ、月度粗利、自社情報（財務経理部に権限ルールで付与）",
-                Set.of(
-                        PmsPermissions.EMPLOYEE_VIEW,
-                        PmsPermissions.EMPLOYEE_BANK,
-                        PmsPermissions.PARTNER_BANK,
-                        PmsPermissions.INVOICE_VIEW,
-                        PmsPermissions.INVOICE_EDIT,
-                        PmsPermissions.INVOICE_ISSUE,
-                        PmsPermissions.PAYMENT_EDIT,
-                        PmsPermissions.COMPANY_EDIT,
-                        PmsPermissions.PURCHASE_VIEW,
-                        PmsPermissions.PAYABLE_VIEW,
-                        PmsPermissions.PAYABLE_EDIT,
-                        PmsPermissions.PROFIT_VIEW,
-                        PmsPermissions.WORKTIME_VIEW,
-                        PmsPermissions.EXPENSE_VIEW,
-                        PmsPermissions.EXPENSE_PAY)));
-        var sysops = roles.save(new Role(
-                "sysops",
-                "システム運用担当",
-                "ユーザー・ロール・権限ルール・操作ログ・ジョブ・会社カレンダーの管理（総務部に権限ルールで付与）",
-                Set.of(
-                        SystemPermissions.USER_VIEW,
-                        SystemPermissions.USER_EDIT,
-                        SystemPermissions.ROLE_VIEW,
-                        SystemPermissions.ROLE_EDIT,
-                        SystemPermissions.AUDIT_VIEW,
-                        SystemPermissions.JOB_VIEW,
-                        SystemPermissions.JOB_EDIT,
-                        SystemPermissions.APPROVAL_VIEW,
-                        PmsPermissions.CALENDAR_EDIT)));
-        var executive = roles.save(new Role(
-                "executive",
-                "経営層",
-                "取締役以上（権限ルールで付与）",
-                Set.of(PmsPermissions.EMPLOYEE_VIEW, PmsPermissions.PROFIT_VIEW)));
-        var viewer = roles.save(new Role("viewer", "閲覧者", "社員を閲覧のみ（手動で付与）", Set.of(PmsPermissions.EMPLOYEE_VIEW)));
-
-        rule(null, false, null, false, EnumSet.of(EmployeeType.REGULAR, EmployeeType.CONTRACT), staff, "全正社員・契約社員");
-        rule(null, false, position.get("P50"), true, null, deptHead, null);
-        rule(null, false, position.get("P20"), true, null, executive, null);
-        rule(dept.get("HR"), true, null, false, null, hr, null);
-        rule(dept.get("FIN"), true, null, false, null, accounting, null);
-        rule(dept.get("GA"), true, null, false, null, sysops, null);
-        // 取引先：一般社員は参照、事業推進部・総務部・財務経理部と事業部長以上は登録・編集
-        var partnerEditor = roles.save(new Role(
-                "partner_editor",
-                "取引先管理",
-                "取引先の登録・編集（権限ルールで付与）",
-                Set.of(PmsPermissions.PARTNER_VIEW, PmsPermissions.PARTNER_EDIT)));
-        for (var code : List.of("BD", "GA", "FIN")) rule(dept.get(code), true, null, false, null, partnerEditor, null);
-        rule(null, false, position.get("P40"), true, null, partnerEditor, null);
-        // 受注：全社員が参照（staff）、事業本部の課長以上と事業推進部は登録・編集
-        var orderEditor = roles.save(new Role(
+        // ロールは機能（できること）で分ける。役職名・部署名は使わない。
+        // 誰に付けるかは権限ルール（部署 × 役職 × 社員種別）で決める。viewer だけ手動
+        var basic = role(
+                "basic",
+                "基本利用",
+                "取引先・受注の参照、AI 助手（AI が見られる内容は各業務の権限による）",
+                PmsPermissions.PARTNER_VIEW,
+                PmsPermissions.ORDER_VIEW,
+                AiPermissions.USE);
+        var approver = role(
+                "approver",
+                "申請承認",
+                "作業時間・経費精算・発注の承認（一覧の参照を含む）",
+                PmsPermissions.EMPLOYEE_VIEW,
+                PmsPermissions.WORKTIME_VIEW,
+                PmsPermissions.WORKTIME_APPROVE,
+                PmsPermissions.EXPENSE_VIEW,
+                PmsPermissions.EXPENSE_APPROVE,
+                PmsPermissions.PURCHASE_VIEW,
+                PmsPermissions.PURCHASE_APPROVE);
+        var analytics = role("analytics", "経営分析", "月度粗利の参照", PmsPermissions.EMPLOYEE_VIEW, PmsPermissions.PROFIT_VIEW);
+        var personnel = role(
+                "personnel",
+                "人事管理",
+                "社員・部署・役職・年休の管理、姓名等の変更申請の承認",
+                PmsPermissions.EMPLOYEE_VIEW,
+                PmsPermissions.EMPLOYEE_EDIT,
+                PmsPermissions.DEPT_EDIT,
+                PmsPermissions.POSITION_EDIT,
+                PmsPermissions.LEAVE_VIEW,
+                PmsPermissions.LEAVE_EDIT,
+                SystemPermissions.USER_VIEW);
+        var billing = role(
+                "billing",
+                "請求・入金",
+                "請求書の作成・確定申請の承認・取消、入金・消込（作業時間の参照を含む）",
+                PmsPermissions.INVOICE_VIEW,
+                PmsPermissions.INVOICE_EDIT,
+                PmsPermissions.INVOICE_ISSUE,
+                PmsPermissions.PAYMENT_EDIT,
+                PmsPermissions.WORKTIME_VIEW);
+        var payment = role(
+                "payment",
+                "支払",
+                "仕入の確定・支払・全銀データ、経費精算の確認・支払",
+                PmsPermissions.PURCHASE_VIEW,
+                PmsPermissions.PAYABLE_VIEW,
+                PmsPermissions.PAYABLE_EDIT,
+                PmsPermissions.EXPENSE_VIEW,
+                PmsPermissions.EXPENSE_PAY);
+        var bank = role(
+                "bank",
+                "口座管理",
+                "社員・取引先の振込口座の参照・変更、口座変更申請の承認、自社情報（振込元）",
+                PmsPermissions.EMPLOYEE_VIEW,
+                PmsPermissions.EMPLOYEE_BANK,
+                PmsPermissions.PARTNER_BANK,
+                PmsPermissions.COMPANY_EDIT);
+        var systemAdmin = role(
+                "system_admin",
+                "システム管理",
+                "ユーザー・ロール・権限ルール・操作ログ・ジョブ・申請一覧の管理",
+                SystemPermissions.USER_VIEW,
+                SystemPermissions.USER_EDIT,
+                SystemPermissions.ROLE_VIEW,
+                SystemPermissions.ROLE_EDIT,
+                SystemPermissions.AUDIT_VIEW,
+                SystemPermissions.JOB_VIEW,
+                SystemPermissions.JOB_EDIT,
+                SystemPermissions.APPROVAL_VIEW);
+        var calendar = role("calendar", "会社カレンダー", "会社の休日の登録・祝日の取り込み", PmsPermissions.CALENDAR_EDIT);
+        var partnerEditor =
+                role("partner_editor", "取引先管理", "取引先の登録・編集", PmsPermissions.PARTNER_VIEW, PmsPermissions.PARTNER_EDIT);
+        var orderEditor = role(
                 "order_editor",
                 "受注管理",
-                "受注・発注の登録・編集、請求書の作成（下書き）・確定申請（権限ルールで付与）",
-                Set.of(
-                        PmsPermissions.ORDER_VIEW,
-                        PmsPermissions.ORDER_EDIT,
-                        PmsPermissions.INVOICE_VIEW,
-                        PmsPermissions.INVOICE_EDIT,
-                        PmsPermissions.PURCHASE_VIEW,
-                        PmsPermissions.PURCHASE_EDIT,
-                        PmsPermissions.WORKTIME_VIEW,
-                        PmsPermissions.WORKTIME_EDIT)));
+                "受注・発注の登録・編集、請求書の作成（下書き）・確定申請、作業時間の参照・代理入力",
+                PmsPermissions.ORDER_VIEW,
+                PmsPermissions.ORDER_EDIT,
+                PmsPermissions.INVOICE_VIEW,
+                PmsPermissions.INVOICE_EDIT,
+                PmsPermissions.PURCHASE_VIEW,
+                PmsPermissions.PURCHASE_EDIT,
+                PmsPermissions.WORKTIME_VIEW,
+                PmsPermissions.WORKTIME_EDIT);
+        var viewer = role("viewer", "社員閲覧", "社員の参照のみ（手動で付与）", PmsPermissions.EMPLOYEE_VIEW);
+
+        // 権限ルール：全員 → 基本利用、部長以上 → 承認・経営分析、管理本部の各部 → その部の機能
+        rule(null, false, null, false, EnumSet.of(EmployeeType.REGULAR, EmployeeType.CONTRACT), basic, "全正社員・契約社員");
+        rule(null, false, position.get("P50"), true, null, approver, null);
+        rule(null, false, position.get("P50"), true, null, analytics, null);
+        rule(dept.get("HR"), true, null, false, null, personnel, null);
+        rule(dept.get("FIN"), true, null, false, null, billing, null);
+        rule(dept.get("FIN"), true, null, false, null, payment, null);
+        rule(dept.get("FIN"), true, null, false, null, bank, null);
+        rule(dept.get("FIN"), true, null, false, null, analytics, null);
+        rule(dept.get("GA"), true, null, false, null, systemAdmin, null);
+        rule(dept.get("GA"), true, null, false, null, calendar, null);
+        // 取引先：事業推進部・総務部・財務経理部と事業部長以上は登録・編集
+        for (var code : List.of("BD", "GA", "FIN")) rule(dept.get(code), true, null, false, null, partnerEditor, null);
+        rule(null, false, position.get("P40"), true, null, partnerEditor, null);
+        // 受注：事業本部の課長以上と事業推進部は登録・編集
         rule(dept.get("BIZ"), true, position.get("P60"), true, null, orderEditor, null);
         rule(dept.get("BD"), true, null, false, null, orderEditor, null);
 
@@ -1375,6 +1376,10 @@ public class DemoDataInitializer implements ApplicationRunner {
         var u = new SysUser(username, passwordPolicy.encode(viewerPassword), name, UserStatus.ACTIVE);
         u.update(name, username + "@example.com", null, roleIds, UserStatus.ACTIVE);
         return users.save(u);
+    }
+
+    private Role role(String code, String name, String description, String... permissions) {
+        return roles.save(new Role(code, name, description, Set.of(permissions)));
     }
 
     private void rule(

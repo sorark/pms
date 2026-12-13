@@ -176,7 +176,8 @@ export function RolesPage({ extraColumns = [], rowActions }: RolesPageProps = {}
         </Access>
       }
     >
-      <DataTable columns={columns} data={roles ?? EMPTY} loading={isFetching} />
+      {/* 角色一次取得全部，一览全部不分页 */}
+      <DataTable columns={columns} data={roles ?? EMPTY} loading={isFetching} paginate={false} />
 
       {editing === 'new' && (
         <ModalForm

@@ -28,7 +28,7 @@ const form = (patch: Record<string, unknown>) =>
   })
 
 describe('権限ルール（mock）', () => {
-  it('演示规则：人事部 → 人事担当、財務経理部 → 経理担当，用户画面显示来源', async () => {
+  it('演示规则：人事部 → 人事管理、財務経理部 → 口座管理，用户画面显示来源', async () => {
     loginAs('hr')
     const hr = await authApi.me()
     expect(hr.permissions).toContain('employee:edit')
@@ -42,6 +42,7 @@ describe('権限ルール（mock）', () => {
     expect(list[0].autoRoles.map((a) => a.source)).toEqual([
       '権限ルール：正社員／契約社員',
       '権限ルール：部長以上',
+      '権限ルール：部長以上',
       '権限ルール：人事部（下位部署を含む）',
     ])
   })
@@ -49,9 +50,9 @@ describe('権限ルール（mock）', () => {
   it('一览：条件文章与对象人数；没有 system:role:view 时 403', async () => {
     loginAs('sysops')
     const rules = await roleRulesApi.list()
-    expect(rules).toHaveLength(12)
+    expect(rules).toHaveLength(16)
     expect(rules[0]).toMatchObject({
-      roleName: '一般社員',
+      roleName: '基本利用',
       conditionLabel: '正式员工／合同员工',
       memberCount: 6,
     })
@@ -106,6 +107,6 @@ describe('権限ルール（mock）', () => {
       roleRulesApi.update(created.id, form({ positionId: 'p-P60', version: 0 })),
     ).rejects.toMatchObject({ status: 409 })
     await roleRulesApi.remove(created.id, 1)
-    expect(await roleRulesApi.list()).toHaveLength(12)
+    expect(await roleRulesApi.list()).toHaveLength(16)
   })
 })
