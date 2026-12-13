@@ -38,6 +38,8 @@ function setup(
     defaults?: Values['lines']
     /** 表の最大高さ（内部スクロール） */
     maxHeight?: string
+    /** 行は預め並べたもの：複製は次の行へ（備考は残す）、削除不可 */
+    fixedRows?: boolean
     onSubmit?: (v: Values) => unknown
   } = {},
 ) {
@@ -51,6 +53,14 @@ function setup(
       listLayout: options.layout,
       listMaxHeight: options.maxHeight,
       newItem,
+      ...(options.fixedRows
+        ? {
+            copyMode: 'next' as const,
+            copyExclude: ['note'],
+            removable: false,
+            addable: false,
+          }
+        : {}),
       itemGroups: options.groups
         ? [
             { name: 'cond', label: '条件' },
@@ -130,6 +140,32 @@ describe('SchemaForm list（明細行）', () => {
       '開発支援',
       '保守',
     ])
+  })
+
+  it('copyMode next：把本行的值复制到下一行（copyExclude 与 id 保留），最后一行不能复制；removable false 不显示删除', async () => {
+    const { onSubmit, user } = setup({
+      fixedRows: true,
+      defaults: [
+        { item: '開発', kind: 'time', hours: '8', note: '1 日' },
+        { id: 'line-2', item: '', kind: 'fixed', hours: '', note: '2 日' },
+      ],
+    })
+    await user.type(screen.getByLabelText('件名'), '案件C')
+    expect(screen.queryByRole('button', { name: /删除第/ })).toBeNull()
+    expect(screen.getByRole('button', { name: '把第 2 行复制到下一行' })).toBeDisabled()
+    await user.click(screen.getByRole('button', { name: '把第 1 行复制到下一行' }))
+    expect(screen.getByLabelText('品目（第 2 行）')).toHaveValue('開発')
+    expect(screen.getByLabelText('時間数（第 2 行）')).toHaveValue('8')
+    expect(screen.getByLabelText('備考（第 2 行）')).toHaveValue('2 日')
+    await user.click(screen.getByRole('button', { name: '提交' }))
+    await vi.waitFor(() => expect(onSubmit).toHaveBeenCalled())
+    expect(onSubmit.mock.calls[0][0].lines[1]).toEqual({
+      id: 'line-2',
+      item: '開発',
+      kind: 'time',
+      hours: '8',
+      note: '2 日',
+    })
   })
 
   it('复制的行不带 id（作为新行保存）', async () => {

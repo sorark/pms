@@ -64,6 +64,7 @@ const en = {
       row: 'Row {{row}}',
       cell: '{{label}} (row {{row}})',
       copy: 'Copy row {{row}}',
+      copyNext: 'Copy row {{row}} to the next row',
       remove: 'Delete row {{row}}',
       empty: 'No rows yet. Click "Add" to add one',
       expand: 'Show details of row {{row}}',

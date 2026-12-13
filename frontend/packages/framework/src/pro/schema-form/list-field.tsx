@@ -80,6 +80,8 @@ interface RowContext {
   initial: FieldValues
   required: (f: ListItemField) => boolean
   copy: (i: number) => void
+  copyMode: 'insert' | 'next'
+  removable: boolean
   remove: (i: number) => void
   toggle: (rowId: string, open: boolean) => void
 }
@@ -158,10 +160,22 @@ export function ListField({ form, config, values, schema, requiredMark }: ListFi
     (f: ListItemField) => requiredMark && (f.required ?? isRequired(itemSchema, f as FieldConfig)),
     [requiredMark, itemSchema],
   )
+  const copyMode = config.copyMode ?? 'insert'
+  const copyExclude = config.copyExclude
   const copyRow = useCallback(
-    (i: number) =>
-      latest.current.insert(i + 1, copyOf((form.getValues(`${name}.${i}`) as FieldValues) ?? {})),
-    [form, name],
+    (i: number) => {
+      const source = copyOf((form.getValues(`${name}.${i}`) as FieldValues) ?? {})
+      if (copyMode === 'insert') return latest.current.insert(i + 1, source)
+      // 复制到下一行：保留下一行的 copyExclude 项目（如日期）与 id
+      const target = (form.getValues(`${name}.${i + 1}`) as FieldValues | undefined) ?? {}
+      const kept = Object.fromEntries(
+        [...(copyExclude ?? []), 'id']
+          .filter((k) => k in target)
+          .map((k) => [k, target[k]] as const),
+      )
+      form.setValue(`${name}.${i + 1}`, { ...source, ...kept }, { shouldDirty: true })
+    },
+    [form, name, copyMode, copyExclude],
   )
   const removeRow = useCallback((i: number) => latest.current.remove(i), [])
   const toggleRow = useCallback(
@@ -179,6 +193,8 @@ export function ListField({ form, config, values, schema, requiredMark }: ListFi
       initial,
       required,
       copy: copyRow,
+      copyMode,
+      removable: config.removable !== false,
       remove: removeRow,
       toggle: toggleRow,
     }),
@@ -192,6 +208,8 @@ export function ListField({ form, config, values, schema, requiredMark }: ListFi
       initial,
       required,
       copyRow,
+      copyMode,
+      config.removable,
       removeRow,
       toggleRow,
     ],
@@ -205,7 +223,7 @@ export function ListField({ form, config, values, schema, requiredMark }: ListFi
       index={i}
       rowId={row.id}
       expanded={expanded[row.id]}
-      canCopy={rows.length < maxItems}
+      canCopy={copyMode === 'next' ? i < rows.length - 1 : rows.length < maxItems}
       canRemove={rows.length > minItems}
       outer={outer}
     />
@@ -249,7 +267,15 @@ export function ListField({ form, config, values, schema, requiredMark }: ListFi
                 </TableHead>
               ))}
               {shape.actionsColumn && (
-                <TableHead className={shape.hasToggle && !disabled ? 'w-28' : 'w-20'} />
+                <TableHead
+                  className={
+                    shape.hasToggle && !disabled
+                      ? 'w-28'
+                      : config.removable === false
+                        ? 'w-12'
+                        : 'w-20'
+                  }
+                />
               )}
             </TableRow>
           </TableHeader>
@@ -392,24 +418,30 @@ const ListRow = memo(function ListRow({
           type="button"
           variant="ghost"
           size="icon-sm"
-          aria-label={t('form.list.copy', { row: i + 1 })}
-          title={t('form.list.copy', { row: i + 1 })}
+          aria-label={t(ctx.copyMode === 'next' ? 'form.list.copyNext' : 'form.list.copy', {
+            row: i + 1,
+          })}
+          title={t(ctx.copyMode === 'next' ? 'form.list.copyNext' : 'form.list.copy', {
+            row: i + 1,
+          })}
           disabled={!canCopy}
           onClick={() => ctx.copy(i)}
         >
           <CopyIcon />
         </Button>
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon-sm"
-          aria-label={t('form.list.remove', { row: i + 1 })}
-          title={t('form.list.remove', { row: i + 1 })}
-          disabled={!canRemove}
-          onClick={() => ctx.remove(i)}
-        >
-          <Trash2Icon className="text-destructive" />
-        </Button>
+        {ctx.removable && (
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            aria-label={t('form.list.remove', { row: i + 1 })}
+            title={t('form.list.remove', { row: i + 1 })}
+            disabled={!canRemove}
+            onClick={() => ctx.remove(i)}
+          >
+            <Trash2Icon className="text-destructive" />
+          </Button>
+        )}
       </div>
     )
 

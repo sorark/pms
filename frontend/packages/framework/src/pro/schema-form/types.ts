@@ -212,6 +212,15 @@ export interface FieldConfig<T extends FieldValues = FieldValues> {
    */
   addable?: boolean
   /**
+   * list 类型：复制按钮的动作。insert（默认）在下面插入一行副本；next 把本行的值复制到下一行（覆盖，
+   * copyExclude 的项目保留下一行原来的值），用于行由画面预先列出的表（如一天一行时复制到下一天）。最后一行不能复制
+   */
+  copyMode?: 'insert' | 'next'
+  /** list 类型：copyMode 为 next 时不复制的项目（如日期） */
+  copyExclude?: string[]
+  /** list 类型：是否显示删除按钮，默认 true。行由画面预先列出、不能删除时设为 false */
+  removable?: boolean
+  /**
    * list 类型：「AI 读取」——从粘贴的文字或文件（图片、PDF、Excel）中由 AI 读取多行（如作业报告书的每一天、
    * 名片列表）。后台未启用 AI 或没有权限时不显示。只填入表单，保存前由用户确认
    */
