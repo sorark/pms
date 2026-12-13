@@ -9,7 +9,10 @@ import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.UUID;
 
-/** 作業時間の明細（集合表 work_entry の一行）。hours は Service で計算した値（終了 − 開始 − 休憩）。 */
+/**
+ * 作業時間の明細（集合表 work_entry の一行）。時間は Service で計算した値：hours = 終了 − 開始 − 休憩、
+ * overtimeHours = 標準作業時間の外の作業（休日は 0）、holidayHours = 休日（土日・会社の休日）の作業。休暇の行は時刻なし・0。
+ */
 @Embeddable
 public record WorkEntry(
         @Column(name = "work_date", nullable = false) LocalDate date,
@@ -19,8 +22,10 @@ public record WorkEntry(
         /** 受注明細（sales_order_line.line_id）。区分が ORDER のときだけ */
         UUID orderLineId,
 
-        @Column(nullable = false) LocalTime startTime,
-        @Column(nullable = false) LocalTime endTime,
+        LocalTime startTime,
+        LocalTime endTime,
         @Column(nullable = false) int breakMinutes,
         @Column(nullable = false, precision = 5, scale = 2) BigDecimal hours,
+        @Column(nullable = false, precision = 5, scale = 2) BigDecimal overtimeHours,
+        @Column(nullable = false, precision = 5, scale = 2) BigDecimal holidayHours,
         @Column(length = 200) String note) {}

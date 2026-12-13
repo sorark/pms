@@ -1,6 +1,8 @@
 import { useTranslation } from 'react-i18next'
 import type { StatusMap } from '@sorark/raku/pro'
 import {
+  LEAVE_KINDS,
+  WORK_KINDS,
   WORK_CATEGORIES,
   WORK_MONTH_STATES,
   type WorkCategory,
@@ -33,6 +35,12 @@ const FIELD_KEYS = [
   'approvedBy',
   'orderHours',
   'utilization',
+  'regularHours',
+  'overtimeHours',
+  'holidayHours',
+  'leaveDays',
+  'standard',
+  'breaks',
 ] as const
 
 /** 作業時間の画面で共用する表示：項目名・作業区分・状態・日付・時間 */
@@ -47,6 +55,9 @@ export function useWorktimeLabels() {
   ) as StatusMap<WorkMonthState>
   const categoryLabel = (c: WorkCategory) => t(`worktime.categories.${c}`)
   const categoryOptions = WORK_CATEGORIES.map((c) => ({ value: c, label: categoryLabel(c) }))
+  /** 作業の区分だけ / 休暇を含む（休暇を入力できる人） */
+  const workOptions = WORK_KINDS.map((c) => ({ value: c, label: categoryLabel(c) }))
+  const leaveOptions = LEAVE_KINDS.map((c) => ({ value: c, label: categoryLabel(c) }))
   const dayFormat = new Intl.DateTimeFormat(i18n.language, {
     month: '2-digit',
     day: '2-digit',
@@ -61,11 +72,20 @@ export function useWorktimeLabels() {
       : categoryLabel(e.category)
   /** 8.00 → 8、7.50 → 7.5 */
   const hoursText = (h: string) => String(Number(h))
-  return { f, stateMap, categoryLabel, categoryOptions, dateLabel, targetLabel, hoursText }
+  /** 2.5 → 2.5 日 */
+  const daysText = (d: string) => t('worktime.daysUnit', { count: Number(d) })
+  return {
+    f,
+    stateMap,
+    categoryLabel,
+    categoryOptions,
+    workOptions,
+    leaveOptions,
+    dateLabel,
+    targetLabel,
+    hoursText,
+    daysText,
+  }
 }
 
-/** 土日 */
-export const isWeekend = (date: string) => {
-  const d = new Date(`${date}T00:00:00`).getDay()
-  return d === 0 || d === 6
-}
+export { isWeekend } from './work-month-rows'

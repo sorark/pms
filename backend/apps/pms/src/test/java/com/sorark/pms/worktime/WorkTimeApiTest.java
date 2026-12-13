@@ -300,7 +300,7 @@ class WorkTimeApiTest extends ApiTestSupport {
         assertThat(JsonPath.<List<String>>read(list, "$.list[?(@.employeeCode=='E0005')].status"))
                 .containsExactly("approved");
         assertThat(JsonPath.<List<Integer>>read(list, "$.list[?(@.employeeCode=='E0005')].days"))
-                .containsExactly(21);
+                .containsExactly(18);
         assertThat(JsonPath.<List<String>>read(list, "$.list[?(@.employeeCode=='B0001')].status"))
                 .containsExactly("open");
         mvc.perform(get("/api/work-months")
@@ -309,7 +309,7 @@ class WorkTimeApiTest extends ApiTestSupport {
                         .header(HttpHeaders.AUTHORIZATION, bucho))
                 .andExpect(jsonPath("$.total").value(1))
                 .andExpect(jsonPath("$.list[0].employeeCode").value("E0005"))
-                .andExpect(jsonPath("$.list[0].totalHours").value("168.00"));
+                .andExpect(jsonPath("$.list[0].totalHours").value("143.00"));
         mvc.perform(get("/api/work-months").param("month", "2026/11").header(HttpHeaders.AUTHORIZATION, bucho))
                 .andExpect(status().isBadRequest());
 

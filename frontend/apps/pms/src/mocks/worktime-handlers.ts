@@ -5,16 +5,23 @@ import { mockInvoicePdf } from '@/mocks/invoice-pdf'
 import { MESSAGES } from '@/mocks/messages'
 import {
   assignmentsOf,
+  DEFAULT_BREAKS,
+  DEFAULT_STANDARD,
   hoursOf,
   monthEnd,
   toMinutes,
   totalOf,
+  totalsOf,
   utilizationOf,
   type MockWorkMonth,
   type StoredWorkEntry,
 } from '@/mocks/worktime-data'
+import { isWeekend, leaveEligible, overtimeMinutes, type Period } from '@/mocks/attendance-data'
+import { leaveShortage, paidLeaveBalance } from '@/mocks/attendance-handlers'
 import type { Employee } from '@/types/employee'
 import {
+  isFullDayLeave,
+  isLeave,
   WORK_MONTH_STATES,
   WORKTIME_APPROVAL_TYPE,
   type OrderWorkActual,
@@ -55,12 +62,72 @@ function stateOf(m: MockWorkMonth | undefined): WorkMonthState {
   return a.status === 'returned' ? 'returned' : 'pending'
 }
 
+const prevMonth = (month: string) => {
+  const [y, mo] = month.split('-').map(Number)
+  return mo === 1 ? `${y - 1}-12` : `${y}-${String(mo - 1).padStart(2, '0')}`
+}
+/** 標準作業時間の引き継ぎ元：その月、なければ前月 */
+const baseOf = (employeeId: string, month: string) =>
+  findMonth(employeeId, month) ?? findMonth(employeeId, prevMonth(month))
+
+/** その月の会社カレンダーの休日（土日以外） */
+const holidaysOf = (month: string) =>
+  db.holidays
+    .filter((h) => h.date.startsWith(`${month}-`))
+    .sort((a, b) => a.date.localeCompare(b.date))
+    .map(({ date, name }) => ({ date, name }))
+
+interface Standard {
+  standardStart: string
+  standardEnd: string
+  breaks: Period[]
+}
+
+/** 保存する標準作業時間（与后台 WorkTimeService.standard 一致）：請求の値、省略時は今の設定、新規は前月、それもなければ既定値 */
+function standardOf(
+  request: Request,
+  employeeId: string,
+  month: string,
+  body: WorkMonthFormValues,
+): Standard | Response {
+  const base = baseOf(employeeId, month)
+  const quarter = (t: string) => toMinutes(t) % 15 === 0
+  const start = body.standardStart?.slice(0, 5) ?? base?.standardStart ?? DEFAULT_STANDARD.start
+  const end = body.standardEnd?.slice(0, 5) ?? base?.standardEnd ?? DEFAULT_STANDARD.end
+  if (!quarter(start) || !quarter(end) || end <= start)
+    return mockError(request, MESSAGES.worktimeStandard, 400, 'standardEnd')
+  let breaks: Period[]
+  if (body.breaks) {
+    breaks = body.breaks
+      .map((b) => ({ start: b.start.slice(0, 5), end: b.end.slice(0, 5) }))
+      .sort((a, b) => a.start.localeCompare(b.start))
+    for (const [i, b] of breaks.entries()) {
+      if (
+        !quarter(b.start) ||
+        !quarter(b.end) ||
+        b.end <= b.start ||
+        (i > 0 && b.start < breaks[i - 1].end)
+      )
+        return mockError(request, MESSAGES.worktimeBreakPeriod, 400, 'breaks')
+    }
+  } else {
+    breaks = base?.breaks ?? DEFAULT_BREAKS
+  }
+  return { standardStart: start, standardEnd: end, breaks }
+}
+
 function present(request: Request, e: Employee, month: string): WorkMonth {
   const m = findMonth(e.id, month)
   const state = stateOf(m)
   const approval = m && system.activeApproval(WORKTIME_APPROVAL_TYPE, subject(m.id))
   const lines = db.orders.flatMap((o) => o.lines.map((l) => ({ l, o })))
   const entries = m?.entries ?? []
+  const standard = m ?? baseOf(e.id, month)
+  const total = m?.totalHours ?? '0.00'
+  const overtime = m?.overtimeHours ?? '0.00'
+  const holidayHours = m?.holidayHours ?? '0.00'
+  const minutesOf = (h: string) => Math.round(Number(h) * 60)
+  const regular = hoursOf(minutesOf(total) - minutesOf(overtime) - minutesOf(holidayHours))
   return {
     id: m?.id ?? null,
     version: m?.version ?? 0,
@@ -70,9 +137,19 @@ function present(request: Request, e: Employee, month: string): WorkMonth {
     month,
     status: state,
     approval: approval ? { id: approval.id, status: state, version: approval.version } : null,
-    totalHours: m?.totalHours ?? '0.00',
+    totalHours: total,
     ...utilizationOf(entries),
-    days: new Set(entries.map((x) => x.date)).size,
+    days: new Set(entries.filter((x) => !isLeave(x.category)).map((x) => x.date)).size,
+    regularHours: regular,
+    overtimeHours: overtime,
+    holidayHours,
+    leaveDays: m?.leaveDays ?? '0.0',
+    standardStart: standard?.standardStart ?? DEFAULT_STANDARD.start,
+    standardEnd: standard?.standardEnd ?? DEFAULT_STANDARD.end,
+    breaks: standard?.breaks ?? DEFAULT_BREAKS,
+    holidays: holidaysOf(month),
+    leaveAllowed: leaveEligible(e),
+    paidLeave: paidLeaveBalance(e),
     entries: entries.map((x) => {
       const found = lines.find(({ l }) => l.id === x.orderLineId)
       return { ...x, orderNumber: found?.o.number ?? null, item: found?.l.item ?? null }
@@ -91,26 +168,55 @@ function present(request: Request, e: Employee, month: string): WorkMonth {
 /** 明細の検査（与后台 WorkTimeService.entries 一致）。エラーは該当行の項目に表示 */
 function entriesOf(
   request: Request,
-  employeeId: string,
+  employee: Employee,
   month: string,
   body: WorkMonthFormValues,
+  standard: Standard,
 ): StoredWorkEntry[] | Response {
-  const assignments = assignmentsOf(db.orders, db.partners, employeeId, month)
+  const assignments = assignmentsOf(db.orders, db.partners, employee.id, month)
+  const holidays = new Set(holidaysOf(month).map((h) => h.date))
   const field = (i: number, name: string) => `entries[${i}].${name}`
   const quarter = (t: string) => toMinutes(t) % 15 === 0
   const result: { i: number; e: StoredWorkEntry }[] = []
   for (const [i, r] of body.entries.entries()) {
     if (r.date.slice(0, 7) !== month)
       return mockError(request, MESSAGES.worktimeDateOutOfMonth, 400, field(i, 'date'))
+    const holiday = isWeekend(r.date) || holidays.has(r.date)
+    const note = r.note?.trim() || null
+    if (isLeave(r.category)) {
+      if (!leaveEligible(employee))
+        return mockError(request, MESSAGES.worktimeLeaveNotEligible, 400, field(i, 'category'))
+      if (holiday)
+        return mockError(request, MESSAGES.worktimeLeaveHoliday, 400, field(i, 'category'))
+      result.push({
+        i,
+        e: {
+          date: r.date,
+          category: r.category,
+          orderLineId: null,
+          startTime: null,
+          endTime: null,
+          breakMinutes: 0,
+          hours: '0.00',
+          overtimeHours: '0.00',
+          holidayHours: '0.00',
+          note,
+        },
+      })
+      continue
+    }
+    if (!r.startTime) return mockError(request, MESSAGES.required, 400, field(i, 'startTime'))
+    if (!r.endTime) return mockError(request, MESSAGES.required, 400, field(i, 'endTime'))
+    const breakMinutes = r.breakMinutes ?? 0
     if (!quarter(r.startTime))
       return mockError(request, MESSAGES.worktimeQuarter, 400, field(i, 'startTime'))
     if (!quarter(r.endTime))
       return mockError(request, MESSAGES.worktimeQuarter, 400, field(i, 'endTime'))
-    if (r.breakMinutes % 15 !== 0)
+    if (breakMinutes % 15 !== 0)
       return mockError(request, MESSAGES.worktimeQuarter, 400, field(i, 'breakMinutes'))
     if (r.endTime <= r.startTime)
       return mockError(request, MESSAGES.worktimeTimeOrder, 400, field(i, 'endTime'))
-    const minutes = toMinutes(r.endTime) - toMinutes(r.startTime) - r.breakMinutes
+    const minutes = toMinutes(r.endTime) - toMinutes(r.startTime) - breakMinutes
     if (minutes <= 0)
       return mockError(request, MESSAGES.worktimeBreak, 400, field(i, 'breakMinutes'))
     let lineId: string | null = null
@@ -121,29 +227,61 @@ function entriesOf(
         return mockError(request, MESSAGES.worktimeOrderLine, 400, field(i, 'orderLineId'))
       lineId = r.orderLineId
     }
+    const startTime = r.startTime.slice(0, 5)
+    const endTime = r.endTime.slice(0, 5)
+    const overtime = holiday
+      ? 0
+      : overtimeMinutes(
+          startTime,
+          endTime,
+          minutes,
+          { start: standard.standardStart, end: standard.standardEnd },
+          standard.breaks,
+        )
     result.push({
       i,
       e: {
         date: r.date,
         category: r.category,
         orderLineId: lineId,
-        startTime: r.startTime.slice(0, 5),
-        endTime: r.endTime.slice(0, 5),
-        breakMinutes: r.breakMinutes,
+        startTime,
+        endTime,
+        breakMinutes,
         hours: hoursOf(minutes),
-        note: r.note?.trim() || null,
+        overtimeHours: hoursOf(overtime),
+        holidayHours: hoursOf(holiday ? minutes : 0),
+        note,
       },
     })
   }
   result.sort(
-    (a, b) => a.e.date.localeCompare(b.e.date) || a.e.startTime.localeCompare(b.e.startTime),
+    (a, b) =>
+      a.e.date.localeCompare(b.e.date) || (a.e.startTime ?? '').localeCompare(b.e.startTime ?? ''),
   )
   for (let k = 1; k < result.length; k++) {
     const prev = result[k - 1].e
     const cur = result[k]
-    if (prev.date === cur.e.date && cur.e.startTime < prev.endTime)
+    if (prev.date !== cur.e.date) continue
+    // 終日の休暇の日は他の行を入れられない。休暇は一日 1 つ
+    if (
+      isFullDayLeave(prev.category) ||
+      isFullDayLeave(cur.e.category) ||
+      (isLeave(prev.category) && isLeave(cur.e.category))
+    )
+      return mockError(request, MESSAGES.worktimeLeaveConflict, 400, field(cur.i, 'category'))
+    if (prev.endTime && cur.e.startTime && cur.e.startTime < prev.endTime)
       return mockError(request, MESSAGES.worktimeOverlap, 400, field(cur.i, 'startTime'))
   }
+  // 年休の残日数（他の月の入力済みの年休を含めて足りること）
+  const short = leaveShortage(
+    employee,
+    month,
+    result
+      .filter((x) => x.e.category === 'paid_leave' || x.e.category === 'half_paid_leave')
+      .map((x) => ({ index: x.i, date: x.e.date, category: x.e.category })),
+  )
+  if (short >= 0)
+    return mockError(request, MESSAGES.leaveInsufficient, 400, field(short, 'category'))
   return result.map((x) => x.e)
 }
 
@@ -156,6 +294,12 @@ function newMonth(employeeId: string, month: string): MockWorkMonth {
     entries: [],
     files: [],
     totalHours: '0.00',
+    overtimeHours: '0.00',
+    holidayHours: '0.00',
+    leaveDays: '0.0',
+    standardStart: DEFAULT_STANDARD.start,
+    standardEnd: DEFAULT_STANDARD.end,
+    breaks: DEFAULT_BREAKS,
     version: 0,
     approvedAt: null,
     approvedByName: null,
@@ -209,6 +353,7 @@ export const worktimeHandlers = [
       const e = employeeOf(m.employeeId)!
       for (const x of m.entries) {
         if (!x.orderLineId || !lineIds.has(x.orderLineId)) continue
+        if (!x.startTime || !x.endTime) continue
         const key = `${m.month}|${x.orderLineId}|${m.employeeId}`
         const row = rows.get(key) ?? {
           month: m.month,
@@ -265,7 +410,10 @@ export const worktimeHandlers = [
           monthId: m?.id ?? null,
           totalHours: m?.totalHours ?? '0.00',
           ...utilizationOf(m?.entries ?? []),
-          days: new Set(m?.entries.map((x) => x.date)).size,
+          days: new Set(m?.entries.filter((x) => !isLeave(x.category)).map((x) => x.date)).size,
+          overtimeHours: m?.overtimeHours ?? '0.00',
+          holidayHours: m?.holidayHours ?? '0.00',
+          leaveDays: m?.leaveDays ?? '0.0',
           status: stateOf(m),
         }
       })
@@ -350,7 +498,9 @@ export const worktimeHandlers = [
       const conflict = checkVersion(request, { version: 0 }, body)
       if (conflict) return conflict
     }
-    const entries = entriesOf(request, employee.id, month, body)
+    const standard = standardOf(request, employee.id, month, body)
+    if (standard instanceof Response) return standard
+    const entries = entriesOf(request, employee, month, body, standard)
     if (entries instanceof Response) return entries
     // 添付：新しく指定したファイルはアップロード済みであること（与后台一致）
     const known = new Set(existing?.files.map((f) => f.id) ?? [])
@@ -364,7 +514,8 @@ export const worktimeHandlers = [
     Object.assign(m, {
       entries,
       files,
-      totalHours: totalOf(entries),
+      ...standard,
+      ...totalsOf(entries),
       version: existing ? m.version + 1 : 0,
       ...system.touched(request),
     })

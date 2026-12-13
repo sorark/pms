@@ -1,5 +1,7 @@
 import {
   BadgeIcon,
+  CalendarDaysIcon,
+  CalendarHeartIcon,
   BanknoteIcon,
   CalendarClockIcon,
   ClockIcon,
@@ -117,6 +119,7 @@ export const menu: MenuItem<MenuKey>[] = [
       { title: 'menu.employees', to: '/employees', icon: IdCardIcon, permission: 'employee:view' },
       { title: 'menu.depts', to: '/depts', icon: BuildingIcon },
       { title: 'menu.positions', to: '/positions', icon: BadgeIcon },
+      { title: 'menu.leaves', to: '/leaves', icon: CalendarHeartIcon, permission: 'leave:view' },
     ],
   },
   // 销售与采购共用的主数据
@@ -126,6 +129,7 @@ export const menu: MenuItem<MenuKey>[] = [
     children: [
       { title: 'menu.partners', to: '/partners', icon: HandshakeIcon, permission: 'partner:view' },
       { title: 'menu.company', to: '/company', icon: LandmarkIcon, permission: 'company:edit' },
+      { title: 'menu.calendar', to: '/calendar', icon: CalendarDaysIcon },
     ],
   },
   // 框架提供的系统管理：用户、角色、操作日志

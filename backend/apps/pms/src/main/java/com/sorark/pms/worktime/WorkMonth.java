@@ -18,6 +18,7 @@ import jakarta.persistence.Version;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -62,6 +63,24 @@ public class WorkMonth extends AuditableEntity {
     @Column(nullable = false, precision = 6, scale = 2)
     private BigDecimal totalHours = BigDecimal.ZERO.setScale(2);
 
+    /** 残業（標準作業時間の外の作業）・休日出勤の合計 */
+    @Column(nullable = false, precision = 6, scale = 2)
+    private BigDecimal overtimeHours = BigDecimal.ZERO.setScale(2);
+
+    @Column(nullable = false, precision = 6, scale = 2)
+    private BigDecimal holidayHours = BigDecimal.ZERO.setScale(2);
+
+    /** 休暇の日数（半休は 0.5） */
+    @Column(nullable = false, precision = 4, scale = 1)
+    private BigDecimal leaveDays = BigDecimal.ZERO.setScale(1);
+
+    /** 標準作業時間（この時間外の作業が残業）。案件ごとに違うので作業表ごとに設定する */
+    @Column(nullable = false)
+    private LocalTime standardStart = DEFAULT_START;
+
+    @Column(nullable = false)
+    private LocalTime standardEnd = DEFAULT_END;
+
     private Instant approvedAt;
 
     private UUID approvedBy;
@@ -72,6 +91,13 @@ public class WorkMonth extends AuditableEntity {
     @BatchSize(size = 100)
     private List<WorkEntry> entries = new ArrayList<>();
 
+    /** 休憩時間帯（開始時刻の順） */
+    @ElementCollection
+    @CollectionTable(name = "work_month_break", joinColumns = @JoinColumn(name = "month_id"))
+    @OrderColumn(name = "sort_order")
+    @BatchSize(size = 100)
+    private List<WorkBreak> breaks = new ArrayList<>(DEFAULT_BREAKS);
+
     /** 添付（作業報告書など） */
     @ElementCollection
     @CollectionTable(name = "work_month_file", joinColumns = @JoinColumn(name = "month_id"))
@@ -80,6 +106,10 @@ public class WorkMonth extends AuditableEntity {
     @BatchSize(size = 100)
     private List<UUID> fileIds = new ArrayList<>();
 
+    static final LocalTime DEFAULT_START = LocalTime.of(9, 0);
+    static final LocalTime DEFAULT_END = LocalTime.of(18, 0);
+    static final List<WorkBreak> DEFAULT_BREAKS = List.of(new WorkBreak(LocalTime.of(12, 0), LocalTime.of(13, 0)));
+
     protected WorkMonth() {}
 
     public WorkMonth(UUID employeeId, LocalDate month) {
@@ -87,11 +117,29 @@ public class WorkMonth extends AuditableEntity {
         this.month = month;
     }
 
-    /** 明細を入れ替える（検査・計算済み、日付・開始時刻の順） */
-    void replaceEntries(List<WorkEntry> entries, BigDecimal totalHours) {
+    /** 標準作業時間・休憩時間帯を変える（明細の再計算は呼び出し側） */
+    void setStandard(LocalTime start, LocalTime end, List<WorkBreak> breaks) {
+        this.standardStart = start;
+        this.standardEnd = end;
+        this.breaks.clear();
+        this.breaks.addAll(breaks);
+    }
+
+    /** 明細を入れ替える（検査・計算済み、日付・開始時刻の順）。合計もここで計算する */
+    void replaceEntries(List<WorkEntry> entries) {
         this.entries.clear();
         this.entries.addAll(entries);
-        this.totalHours = totalHours;
+        this.totalHours = sum(entries.stream().map(WorkEntry::hours).toList());
+        this.overtimeHours = sum(entries.stream().map(WorkEntry::overtimeHours).toList());
+        this.holidayHours = sum(entries.stream().map(WorkEntry::holidayHours).toList());
+        this.leaveDays = entries.stream()
+                .map(e -> e.category().leaveDays())
+                .reduce(BigDecimal.ZERO, BigDecimal::add)
+                .setScale(1);
+    }
+
+    private static BigDecimal sum(List<BigDecimal> values) {
+        return values.stream().reduce(BigDecimal.ZERO.setScale(2), BigDecimal::add);
     }
 
     void replaceFiles(List<UUID> fileIds) {
@@ -133,6 +181,30 @@ public class WorkMonth extends AuditableEntity {
 
     public BigDecimal getTotalHours() {
         return totalHours;
+    }
+
+    public BigDecimal getOvertimeHours() {
+        return overtimeHours;
+    }
+
+    public BigDecimal getHolidayHours() {
+        return holidayHours;
+    }
+
+    public BigDecimal getLeaveDays() {
+        return leaveDays;
+    }
+
+    public LocalTime getStandardStart() {
+        return standardStart;
+    }
+
+    public LocalTime getStandardEnd() {
+        return standardEnd;
+    }
+
+    public List<WorkBreak> getBreaks() {
+        return List.copyOf(breaks);
     }
 
     public Instant getApprovedAt() {

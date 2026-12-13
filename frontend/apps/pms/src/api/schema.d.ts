@@ -292,6 +292,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/leaves/grants/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["updateGrant"];
+        post?: never;
+        delete: operations["deleteGrant"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/invoices/{id}": {
         parameters: {
             query?: never;
@@ -324,6 +340,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/holidays/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["update_11"];
+        post?: never;
+        delete: operations["delete_12"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/expenses/{id}": {
         parameters: {
             query?: never;
@@ -332,9 +364,9 @@ export interface paths {
             cookie?: never;
         };
         get: operations["get_11"];
-        put: operations["update_11"];
+        put: operations["update_12"];
         post?: never;
-        delete: operations["delete_12"];
+        delete: operations["delete_13"];
         options?: never;
         head?: never;
         patch?: never;
@@ -364,9 +396,9 @@ export interface paths {
             cookie?: never;
         };
         get: operations["get_12"];
-        put: operations["update_12"];
+        put: operations["update_13"];
         post?: never;
-        delete: operations["delete_13"];
+        delete: operations["delete_14"];
         options?: never;
         head?: never;
         patch?: never;
@@ -382,7 +414,7 @@ export interface paths {
         get: operations["get_13"];
         put: operations["save_2"];
         post?: never;
-        delete: operations["delete_14"];
+        delete: operations["delete_15"];
         options?: never;
         head?: never;
         patch?: never;
@@ -396,9 +428,9 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put: operations["update_13"];
+        put: operations["update_14"];
         post?: never;
-        delete: operations["delete_15"];
+        delete: operations["delete_16"];
         options?: never;
         head?: never;
         patch?: never;
@@ -900,6 +932,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/leaves/{employeeId}/grants": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["addGrant"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/jobs/{id}/cancel": {
         parameters: {
             query?: never;
@@ -1012,7 +1060,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/files": {
+    "/api/holidays": {
         parameters: {
             query?: never;
             header?: never;
@@ -1020,6 +1068,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["list_11"];
+        put?: never;
+        post: operations["create_11"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/files": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list_12"];
         put?: never;
         post: operations["upload"];
         delete?: never;
@@ -1035,9 +1099,9 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_12"];
+        get: operations["list_13"];
         put?: never;
-        post: operations["create_11"];
+        post: operations["create_12"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1131,9 +1195,9 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_13"];
+        get: operations["list_14"];
         put?: never;
-        post: operations["create_12"];
+        post: operations["create_13"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1163,9 +1227,9 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_14"];
+        get: operations["list_15"];
         put?: never;
-        post: operations["create_13"];
+        post: operations["create_14"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1403,7 +1467,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_15"];
+        get: operations["list_16"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1515,7 +1579,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_16"];
+        get: operations["list_17"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1771,7 +1835,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_17"];
+        get: operations["list_18"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1828,6 +1892,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/leaves": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list_19"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/leaves/{employeeId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_16"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/leaves/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["mine_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/jobs": {
         parameters: {
             query?: never;
@@ -1835,7 +1947,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_18"];
+        get: operations["list_20"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1851,7 +1963,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_16"];
+        get: operations["get_17"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1947,10 +2059,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_17"];
+        get: operations["get_18"];
         put?: never;
         post?: never;
-        delete: operations["delete_16"];
+        delete: operations["delete_17"];
         options?: never;
         head?: never;
         patch?: never;
@@ -2091,7 +2203,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_18"];
+        get: operations["get_19"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2139,7 +2251,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["mine_1"];
+        get: operations["mine_2"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2216,24 +2328,35 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        WorkBreakRequest: {
+            /** Format: time-local */
+            start: string;
+            /** Format: time-local */
+            end: string;
+        };
         WorkEntryRequest: {
             /** Format: date */
             date: string;
             /** @enum {string} */
-            category: "order" | "standby" | "training" | "internal" | "other";
+            category: "order" | "standby" | "training" | "internal" | "other" | "paid_leave" | "half_paid_leave" | "special_leave" | "absence";
             /** Format: uuid */
             orderLineId?: string | null;
             /** Format: time-local */
-            startTime: string;
+            startTime?: string | null;
             /** Format: time-local */
-            endTime: string;
+            endTime?: string | null;
             /** Format: int32 */
-            breakMinutes: number;
+            breakMinutes?: number | null;
             note?: string | null;
         };
         WorkMonthRequest: {
             /** Format: int64 */
             version?: number | null;
+            /** Format: time-local */
+            standardStart?: string | null;
+            /** Format: time-local */
+            standardEnd?: string | null;
+            breaks?: components["schemas"]["WorkBreakRequest"][] | null;
             entries: components["schemas"]["WorkEntryRequest"][];
             files?: string[] | null;
         };
@@ -2248,6 +2371,18 @@ export interface components {
             uploadedBy?: string | null;
             /** Format: date-time */
             createdAt: string;
+        };
+        PaidLeaveBalance: {
+            /**
+             * Format: decimal
+             * @example 12345.67
+             */
+            remaining: string;
+            /**
+             * Format: decimal
+             * @example 12345.67
+             */
+            pending: string;
         };
         WorkApproval: {
             /** Format: uuid */
@@ -2271,19 +2406,25 @@ export interface components {
             /** Format: date */
             endDate: string;
         };
+        WorkBreakResponse: {
+            /** Format: time-local */
+            start: string;
+            /** Format: time-local */
+            end: string;
+        };
         WorkEntryResponse: {
             /** Format: date */
             date: string;
             /** @enum {string} */
-            category: "order" | "standby" | "training" | "internal" | "other";
+            category: "order" | "standby" | "training" | "internal" | "other" | "paid_leave" | "half_paid_leave" | "special_leave" | "absence";
             /** Format: uuid */
             orderLineId?: string | null;
             orderNumber?: string | null;
             item?: string | null;
             /** Format: time-local */
-            startTime: string;
+            startTime?: string | null;
             /** Format: time-local */
-            endTime: string;
+            endTime?: string | null;
             /** Format: int32 */
             breakMinutes: number;
             /**
@@ -2291,7 +2432,22 @@ export interface components {
              * @example 12345.67
              */
             hours: string;
+            /**
+             * Format: decimal
+             * @example 12345.67
+             */
+            overtimeHours: string;
+            /**
+             * Format: decimal
+             * @example 12345.67
+             */
+            holidayHours: string;
             note?: string | null;
+        };
+        WorkHoliday: {
+            /** Format: date */
+            date: string;
+            name: string;
         };
         WorkMonthResponse: {
             /** Format: uuid */
@@ -2323,6 +2479,34 @@ export interface components {
             utilization?: string | null;
             /** Format: int32 */
             days: number;
+            /**
+             * Format: decimal
+             * @example 12345.67
+             */
+            regularHours: string;
+            /**
+             * Format: decimal
+             * @example 12345.67
+             */
+            overtimeHours: string;
+            /**
+             * Format: decimal
+             * @example 12345.67
+             */
+            holidayHours: string;
+            /**
+             * Format: decimal
+             * @example 12345.67
+             */
+            leaveDays: string;
+            /** Format: time-local */
+            standardStart: string;
+            /** Format: time-local */
+            standardEnd: string;
+            breaks: components["schemas"]["WorkBreakResponse"][];
+            holidays: components["schemas"]["WorkHoliday"][];
+            leaveAllowed: boolean;
+            paidLeave?: components["schemas"]["PaidLeaveBalance"] | null;
             entries: components["schemas"]["WorkEntryResponse"][];
             files: components["schemas"]["FileResponse"][];
             assignments: components["schemas"]["WorkAssignment"][];
@@ -3510,6 +3694,102 @@ export interface components {
             accountHolder: string;
             reason?: string | null;
         };
+        LeaveGrantRequest: {
+            /** Format: date */
+            grantDate: string;
+            /**
+             * Format: decimal
+             * @example 12345.67
+             */
+            days: string;
+            note?: string | null;
+            /** Format: int64 */
+            version?: number | null;
+        };
+        LeaveBalance: {
+            /**
+             * Format: decimal
+             * @example 12345.67
+             */
+            granted: string;
+            /**
+             * Format: decimal
+             * @example 12345.67
+             */
+            used: string;
+            /**
+             * Format: decimal
+             * @example 12345.67
+             */
+            remaining: string;
+            /**
+             * Format: decimal
+             * @example 12345.67
+             */
+            pending: string;
+        };
+        LeaveDetail: {
+            /** Format: uuid */
+            employeeId: string;
+            employeeCode: string;
+            employeeName: string;
+            /** Format: date */
+            hireDate: string;
+            eligible: boolean;
+            balance: components["schemas"]["LeaveBalance"];
+            /** Format: date */
+            nextGrantDate?: string | null;
+            /**
+             * Format: decimal
+             * @example 12345.67
+             */
+            nextGrantDays?: string | null;
+            grants: components["schemas"]["LeaveGrantResponse"][];
+            usages: components["schemas"]["LeaveUsage"][];
+            editable: boolean;
+        };
+        LeaveGrantResponse: {
+            /** Format: uuid */
+            id: string;
+            /** Format: date */
+            grantDate: string;
+            /** Format: date */
+            expireDate: string;
+            /**
+             * Format: decimal
+             * @example 12345.67
+             */
+            days: string;
+            /**
+             * Format: decimal
+             * @example 12345.67
+             */
+            usedDays: string;
+            /**
+             * Format: decimal
+             * @example 12345.67
+             */
+            remainingDays: string;
+            /** @enum {string} */
+            kind: "auto" | "manual";
+            note?: string | null;
+            expired: boolean;
+            /** Format: int64 */
+            version: number;
+        };
+        LeaveUsage: {
+            /** Format: date */
+            date: string;
+            /** @enum {string} */
+            category: "order" | "standby" | "training" | "internal" | "other" | "paid_leave" | "half_paid_leave" | "special_leave" | "absence";
+            /**
+             * Format: decimal
+             * @example 12345.67
+             */
+            days: string;
+            approved: boolean;
+            month: string;
+        };
         InvoiceLineRequest: {
             /** Format: uuid */
             id?: string | null;
@@ -3729,6 +4009,25 @@ export interface components {
         IssueResubmitRequest: {
             /** Format: int64 */
             version: number;
+        };
+        HolidayRequest: {
+            /** Format: date */
+            date: string;
+            name: string;
+            /** Format: int64 */
+            version?: number | null;
+        };
+        HolidayResponse: {
+            /** Format: uuid */
+            id: string;
+            /** Format: date */
+            date: string;
+            name: string;
+            /** Format: int64 */
+            version: number;
+            /** Format: date-time */
+            updatedAt: string;
+            updatedByName?: string | null;
         };
         ExpenseLineRequest: {
             /** Format: date */
@@ -4419,6 +4718,21 @@ export interface components {
             utilization?: string | null;
             /** Format: int32 */
             days: number;
+            /**
+             * Format: decimal
+             * @example 12345.67
+             */
+            overtimeHours: string;
+            /**
+             * Format: decimal
+             * @example 12345.67
+             */
+            holidayHours: string;
+            /**
+             * Format: decimal
+             * @example 12345.67
+             */
+            leaveDays: string;
             /** @enum {string} */
             status: "open" | "pending" | "returned" | "approved";
         };
@@ -4870,6 +5184,34 @@ export interface components {
         UnreadCount: {
             /** Format: int64 */
             count: number;
+        };
+        LeaveRow: {
+            /** Format: uuid */
+            employeeId: string;
+            employeeCode: string;
+            employeeName: string;
+            /** @enum {string} */
+            employeeType: "regular" | "contract" | "freelance" | "partner";
+            deptName?: string | null;
+            /** Format: date */
+            hireDate: string;
+            balance: components["schemas"]["LeaveBalance"];
+            /** Format: date */
+            nextGrantDate?: string | null;
+            /**
+             * Format: decimal
+             * @example 12345.67
+             */
+            nextGrantDays?: string | null;
+        };
+        PageResultLeaveRow: {
+            list: components["schemas"]["LeaveRow"][];
+            /** Format: int64 */
+            total: number;
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            pageSize: number;
         };
         PageResultJobResponse: {
             list: components["schemas"]["JobResponse"][];
@@ -5973,6 +6315,56 @@ export interface operations {
             };
         };
     };
+    updateGrant: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LeaveGrantRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["LeaveDetail"];
+                };
+            };
+        };
+    };
+    deleteGrant: {
+        parameters: {
+            query: {
+                version: number;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["LeaveDetail"];
+                };
+            };
+        };
+    };
     get_10: {
         parameters: {
             query?: never;
@@ -6069,6 +6461,54 @@ export interface operations {
             };
         };
     };
+    update_11: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HolidayRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["HolidayResponse"];
+                };
+            };
+        };
+    };
+    delete_12: {
+        parameters: {
+            query: {
+                version: number;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     get_11: {
         parameters: {
             query?: never;
@@ -6091,7 +6531,7 @@ export interface operations {
             };
         };
     };
-    update_11: {
+    update_12: {
         parameters: {
             query?: never;
             header?: never;
@@ -6117,7 +6557,7 @@ export interface operations {
             };
         };
     };
-    delete_12: {
+    delete_13: {
         parameters: {
             query: {
                 version: number;
@@ -6187,7 +6627,7 @@ export interface operations {
             };
         };
     };
-    update_12: {
+    update_13: {
         parameters: {
             query?: never;
             header?: never;
@@ -6213,7 +6653,7 @@ export interface operations {
             };
         };
     };
-    delete_13: {
+    delete_14: {
         parameters: {
             query: {
                 version: number;
@@ -6283,7 +6723,7 @@ export interface operations {
             };
         };
     };
-    delete_14: {
+    delete_15: {
         parameters: {
             query: {
                 version: number;
@@ -6305,7 +6745,7 @@ export interface operations {
             };
         };
     };
-    update_13: {
+    update_14: {
         parameters: {
             query?: never;
             header?: never;
@@ -6331,7 +6771,7 @@ export interface operations {
             };
         };
     };
-    delete_15: {
+    delete_16: {
         parameters: {
             query: {
                 version: number;
@@ -7439,6 +7879,32 @@ export interface operations {
             };
         };
     };
+    addGrant: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                employeeId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LeaveGrantRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["LeaveDetail"];
+                };
+            };
+        };
+    };
     cancel: {
         parameters: {
             query?: never;
@@ -7667,6 +8133,52 @@ export interface operations {
     list_11: {
         parameters: {
             query: {
+                year: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["HolidayResponse"][];
+                };
+            };
+        };
+    };
+    create_11: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HolidayRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["HolidayResponse"];
+                };
+            };
+        };
+    };
+    list_12: {
+        parameters: {
+            query: {
                 ids: string[];
             };
             header?: never;
@@ -7713,7 +8225,7 @@ export interface operations {
             };
         };
     };
-    list_12: {
+    list_13: {
         parameters: {
             query?: {
                 page?: number;
@@ -7743,7 +8255,7 @@ export interface operations {
             };
         };
     };
-    create_11: {
+    create_12: {
         parameters: {
             query?: never;
             header?: never;
@@ -7895,7 +8407,7 @@ export interface operations {
             };
         };
     };
-    list_13: {
+    list_14: {
         parameters: {
             query?: {
                 page?: number;
@@ -7925,7 +8437,7 @@ export interface operations {
             };
         };
     };
-    create_12: {
+    create_13: {
         parameters: {
             query?: never;
             header?: never;
@@ -7975,7 +8487,7 @@ export interface operations {
             };
         };
     };
-    list_14: {
+    list_15: {
         parameters: {
             query?: never;
             header?: never;
@@ -7995,7 +8507,7 @@ export interface operations {
             };
         };
     };
-    create_13: {
+    create_14: {
         parameters: {
             query?: never;
             header?: never;
@@ -8371,7 +8883,7 @@ export interface operations {
             };
         };
     };
-    list_15: {
+    list_16: {
         parameters: {
             query?: {
                 page?: number;
@@ -8532,7 +9044,7 @@ export interface operations {
             };
         };
     };
-    list_16: {
+    list_17: {
         parameters: {
             query?: {
                 page?: number;
@@ -8896,7 +9408,7 @@ export interface operations {
             };
         };
     };
-    list_17: {
+    list_18: {
         parameters: {
             query?: {
                 page?: number;
@@ -8980,7 +9492,74 @@ export interface operations {
             };
         };
     };
-    list_18: {
+    list_19: {
+        parameters: {
+            query?: {
+                page?: number;
+                pageSize?: number;
+                deptId?: string;
+                keyword?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageResultLeaveRow"];
+                };
+            };
+        };
+    };
+    get_16: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                employeeId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["LeaveDetail"];
+                };
+            };
+        };
+    };
+    mine_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["LeaveDetail"];
+                };
+            };
+        };
+    };
+    list_20: {
         parameters: {
             query?: {
                 page?: number;
@@ -9007,7 +9586,7 @@ export interface operations {
             };
         };
     };
-    get_16: {
+    get_17: {
         parameters: {
             query?: never;
             header?: never;
@@ -9137,7 +9716,7 @@ export interface operations {
             };
         };
     };
-    get_17: {
+    get_18: {
         parameters: {
             query?: never;
             header?: never;
@@ -9159,7 +9738,7 @@ export interface operations {
             };
         };
     };
-    delete_16: {
+    delete_17: {
         parameters: {
             query?: never;
             header?: never;
@@ -9358,7 +9937,7 @@ export interface operations {
             };
         };
     };
-    get_18: {
+    get_19: {
         parameters: {
             query?: never;
             header?: never;
@@ -9426,7 +10005,7 @@ export interface operations {
             };
         };
     };
-    mine_1: {
+    mine_2: {
         parameters: {
             query?: {
                 page?: number;

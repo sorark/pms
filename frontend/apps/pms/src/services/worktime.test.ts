@@ -5,6 +5,7 @@ import { purchaseOrdersApi } from '@/services/purchase-orders'
 import { supplierBillsApi } from '@/services/supplier-bills'
 import { blankEntry, mergeReadRows } from '@/components/worktime/work-month-rows'
 import { worktimeApi } from '@/services/worktime'
+import { leaveApi } from '@/services/leave'
 import {
   savedEntryIndexes,
   workEntrySchema,
@@ -71,9 +72,19 @@ describe('作業時間', () => {
       startDate: '2026-01-01',
       endDate: '2027-01-01',
     })
+    const ctx = (...lines: string[]) => ({
+      assignments: lines.map(a),
+      holidays: new Set(['2026-12-29']),
+      breaks: [{ start: '12:00', end: '13:00' }],
+    })
     const rows = [
-      { ...blankEntry('2026-12-01', [a('l1')]) },
-      { ...blankEntry('2026-12-02', [a('l1')]), startTime: '09:00', endTime: '12:00' },
+      { ...blankEntry('2026-12-01', ctx('l1')) },
+      {
+        ...blankEntry('2026-12-02', ctx('l1')),
+        startTime: '09:00',
+        endTime: '12:00',
+        breakMinutes: '60',
+      },
     ]
     const { rows: merged, count } = mergeReadRows(
       rows,
@@ -90,7 +101,7 @@ describe('作業時間', () => {
         { date: '2026-12-03', startTime: '' },
       ],
       '2026-12',
-      [a('l1')],
+      ctx('l1'),
     )
     expect(count).toBe(2)
     expect(merged.map((r) => [r.date, r.startTime, r.endTime, r.breakMinutes, r.category])).toEqual(
@@ -102,7 +113,10 @@ describe('作業時間', () => {
     )
     // 担当が 1 つなら受注明細を自動で選ぶ、複数なら選んでもらう
     expect(merged[0].orderLineId).toBe('l1')
-    expect(blankEntry('2026-12-01', [a('l1'), a('l2')]).orderLineId).toBe('')
+    expect(blankEntry('2026-12-01', ctx('l1', 'l2')).orderLineId).toBe('')
+    // 休日（土日・会社カレンダー）は作業区分・休憩を入れない
+    expect(blankEntry('2026-12-05', ctx('l1'))).toMatchObject({ category: '', breakMinutes: '' })
+    expect(blankEntry('2026-12-29', ctx('l1'))).toMatchObject({ category: '', orderLineId: '' })
   })
 
   it('空行（時刻・作業内容なし）は検査せず保存しない；保存する行の位置で后台のエラーを対応させる', () => {
@@ -124,8 +138,12 @@ describe('作業時間', () => {
     expect(m).toMatchObject({
       employeeCode: 'E0005',
       status: 'approved',
-      totalHours: '168.00',
-      days: 21,
+      totalHours: '143.00',
+      regularHours: '141.00',
+      overtimeHours: '2.00',
+      holidayHours: '0.00',
+      leaveDays: '1.5',
+      days: 18,
       editable: false,
       reopenable: false,
       approvedByName: '鈴木 一郎',
@@ -142,7 +160,7 @@ describe('作業時間', () => {
     const save = (entries: WorkEntryInput[]) =>
       worktimeApi.save(BP, '2026-12', {
         version: null,
-        entries: entries.map((e) => workEntrySchema.parse(e)),
+        entries: workMonthFormSchema.parse({ entries }).entries,
       })
     expect((await fails(save([entry({ date: '2026-11-30' })]))).fieldErrors).toHaveProperty([
       'entries[0].date',
@@ -239,7 +257,7 @@ describe('作業時間', () => {
     // 経理：閲覧のみ
     loginAs('keiri')
     const list = await worktimeApi.list({ month: '2026-11', keyword: 'B0001' })
-    expect(list.list[0]).toMatchObject({ status: 'open', totalHours: '80.00', days: 10 })
+    expect(list.list[0]).toMatchObject({ status: 'open', totalHours: '72.00', days: 9 })
     const m = await worktimeApi.ofEmployee(BP, '2026-11')
     expect(m.editable).toBe(false)
     expect(
@@ -263,7 +281,7 @@ describe('作業時間', () => {
     loginAs('keiri')
     const november = (await invoicesApi.list({ month: '2026-11' })).list[0]
     const invoice = await invoicesApi.detail(november.id)
-    expect(invoice.lines[0]).toMatchObject({ workHours: null, approvedHours: '168' })
+    expect(invoice.lines[0]).toMatchObject({ workHours: null, approvedHours: '143' })
     expect(invoice.lines[1].approvedHours).toBeNull()
 
     await approveDecember('viewer', 'e-E0005', 'ol-1')
@@ -282,8 +300,8 @@ describe('作業時間', () => {
     expect(rows.map((r) => `${r.month} ${r.employeeCode} ${r.approved} ${r.hours}`)).toEqual([
       '2026-12 B0001 true 16.00',
       '2026-12 E0005 true 16.00',
-      '2026-11 B0001 false 80.00',
-      '2026-11 E0005 true 168.00',
+      '2026-11 B0001 false 72.00',
+      '2026-11 E0005 true 143.00',
     ])
     loginAs('member')
     expect((await fails(worktimeApi.orderActuals(november.orderId!))).status).toBe(403)
@@ -292,7 +310,7 @@ describe('作業時間', () => {
   it('稼働率（受注作業 ÷ 合計）と作業報告書 PDF', async () => {
     loginAs('bucho')
     const [row] = (await worktimeApi.list({ month: '2026-11', keyword: 'E0005' })).list
-    expect(row).toMatchObject({ orderHours: '168.00', utilization: '100.0' })
+    expect(row).toMatchObject({ orderHours: '143.00', utilization: '100.0' })
     const empty = (await worktimeApi.list({ month: '2026-11', keyword: 'E0001' })).list[0]
     expect(empty).toMatchObject({ orderHours: '0.00', utilization: null })
 
@@ -340,5 +358,126 @@ describe('作業時間', () => {
       type: 'worktime.unsubmitted',
       link: '/worktime?month=2026-11',
     })
+  })
+
+  it('残業・休日出勤：標準作業時間の外は残業、休日（土日・会社カレンダー）は全部休日出勤', async () => {
+    loginAs('viewer')
+    const me = 'e-E0005'
+    const saved = await worktimeApi.save(me, '2026-12', {
+      version: null,
+      standardStart: '09:00',
+      standardEnd: '18:00',
+      breaks: [
+        { start: '12:00', end: '13:00' },
+        { start: '18:00', end: '18:30' },
+      ],
+      entries: workMonthFormSchema.parse({
+        entries: [
+          entry({ orderLineId: 'ol-1', endTime: '20:00', breakMinutes: 90 }),
+          entry({ date: '2026-12-05', orderLineId: 'ol-1', endTime: '13:00', breakMinutes: 0 }),
+          entry({ date: '2026-12-29', orderLineId: 'ol-1', endTime: '12:00', breakMinutes: 0 }),
+        ],
+      }).entries,
+    })
+    expect(saved).toMatchObject({
+      totalHours: '16.50',
+      overtimeHours: '1.50',
+      holidayHours: '7.00',
+      regularHours: '8.00',
+    })
+    expect(saved.holidays.map((h) => h.date)).toContain('2026-12-29')
+    // 標準作業時間は翌月に引き継ぐ
+    const next = await worktimeApi.mine('2027-01')
+    expect(next.breaks).toHaveLength(2)
+    expect(
+      (
+        await fails(
+          worktimeApi.save(me, '2026-12', {
+            version: saved.version,
+            standardStart: '18:00',
+            standardEnd: '09:00',
+            entries: [],
+          }),
+        )
+      ).fieldErrors,
+    ).toHaveProperty(['standardEnd'])
+  })
+
+  it('休暇：年休・半休は承認後に残日数から引く、休日・BP は不可、終日の休暇と作業は同じ日に入れられない', async () => {
+    loginAs('viewer')
+    const me = 'e-E0005'
+    const before = (await worktimeApi.mine('2026-12')).paidLeave!
+    const leave = (date: string, category: WorkEntryInput['category']) =>
+      entry({ date, category, orderLineId: null, startTime: '', endTime: '', breakMinutes: '' })
+    const save = (entries: WorkEntryInput[]) =>
+      worktimeApi.save(me, '2026-12', {
+        version: null,
+        entries: workMonthFormSchema.parse({ entries }).entries,
+      })
+    expect((await fails(save([leave('2026-12-05', 'paid_leave')]))).fieldErrors).toHaveProperty([
+      'entries[0].category',
+    ])
+    expect(
+      (await fails(save([leave('2026-12-01', 'paid_leave'), entry({ orderLineId: 'ol-1' })])))
+        .fieldErrors,
+    ).toHaveProperty(['entries[1].category'])
+    const saved = await save([
+      leave('2026-12-01', 'paid_leave'),
+      leave('2026-12-02', 'half_paid_leave'),
+      entry({ date: '2026-12-02', orderLineId: 'ol-1', startTime: '13:00', breakMinutes: 0 }),
+    ])
+    expect(saved).toMatchObject({ leaveDays: '1.5', totalHours: '5.00', days: 1 })
+    expect(saved.paidLeave!.pending).toBe((Number(before.pending) + 1.5).toFixed(1))
+    expect(saved.paidLeave!.remaining).toBe(before.remaining)
+
+    const request = await worktimeApi.submit(me, '2026-12', saved.version)
+    loginAs('bucho')
+    const detail = await approvalsApi.detail(request.id)
+    await approvalsApi.act(request.id, 'approve', { version: detail.request.version })
+    loginAs('viewer')
+    const approved = await leaveApi.detail(me)
+    expect(approved.balance.remaining).toBe((Number(before.remaining) - 1.5).toFixed(1))
+
+    // BP は休暇を入力できない
+    loginAs('bp')
+    expect(
+      (
+        await fails(
+          worktimeApi.save(BP, '2026-12', {
+            version: null,
+            entries: workMonthFormSchema.parse({ entries: [leave('2026-12-01', 'paid_leave')] })
+              .entries,
+          }),
+        )
+      ).fieldErrors,
+    ).toHaveProperty(['entries[0].category'])
+    expect((await worktimeApi.mine('2026-12')).leaveAllowed).toBe(false)
+  })
+
+  it('年休の付与：入社日から自動付与、人事が追加・調整、自動付与は削除できない', async () => {
+    loginAs('member')
+    expect((await fails(leaveApi.list({}))).status).toBe(403)
+    loginAs('hr')
+    const { list } = await leaveApi.list({ keyword: 'E0005' })
+    expect(list[0].employeeCode).toBe('E0005')
+    const detail = await leaveApi.detail('e-E0005')
+    expect(detail.grants.every((g) => g.kind === 'auto')).toBe(true)
+    const auto = detail.grants[0]
+    expect((await fails(leaveApi.deleteGrant(auto.id, auto.version))).status).toBe(409)
+    const added = await leaveApi.addGrant('e-E0005', {
+      grantDate: '2026-12-01',
+      days: '3',
+      note: '特別付与',
+    })
+    expect(Number(added.balance.granted)).toBe(Number(detail.balance.granted) + 3)
+    expect(
+      (await fails(leaveApi.addGrant('e-E0005', { grantDate: '2026-12-01', days: '1.3' })))
+        .fieldErrors,
+    ).toHaveProperty(['days'])
+    const manual = added.grants.find((g) => g.kind === 'manual')!
+    const removed = await leaveApi.deleteGrant(manual.id, manual.version)
+    expect(removed.balance.granted).toBe(detail.balance.granted)
+    // BP は対象外
+    expect((await leaveApi.detail(BP)).eligible).toBe(false)
   })
 })

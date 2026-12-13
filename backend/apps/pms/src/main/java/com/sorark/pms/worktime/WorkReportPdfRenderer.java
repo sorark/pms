@@ -33,7 +33,11 @@ class WorkReportPdfRenderer {
             WorkCategory.STANDBY, "待機",
             WorkCategory.TRAINING, "研修",
             WorkCategory.INTERNAL, "社内開発",
-            WorkCategory.OTHER, "その他");
+            WorkCategory.OTHER, "その他",
+            WorkCategory.PAID_LEAVE, "年休",
+            WorkCategory.HALF_PAID_LEAVE, "半休",
+            WorkCategory.SPECIAL_LEAVE, "特別休暇",
+            WorkCategory.ABSENCE, "欠勤");
 
     /** 顧客宛ての作業報告書の対象（受注明細）。社内用は null */
     record Target(
@@ -250,7 +254,7 @@ class WorkReportPdfRenderer {
         }
 
         private static String time(LocalTime t) {
-            return t.toString().substring(0, 5);
+            return t == null ? "-" : t.toString().substring(0, 5);
         }
 
         private static String plain(BigDecimal v) {

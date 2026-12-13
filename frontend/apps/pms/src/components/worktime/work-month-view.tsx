@@ -33,11 +33,11 @@ import {
 import { Skeleton } from '@sorark/raku/ui/skeleton'
 import { shiftMonth } from '@/components/invoice/form-values'
 import { openWorkReport, useWorkMonth, useWorkMonthActions } from '@/services/worktime'
-import { hhmm, workReopenSchema, type WorkEntry, type WorkMonth } from '@/types/worktime'
+import { hhmm, isLeave, workReopenSchema, type WorkEntry, type WorkMonth } from '@/types/worktime'
 import { FileList } from '@/components/file-list'
-import { isWeekend, useWorktimeLabels } from './use-worktime-labels'
+import { useWorktimeLabels } from './use-worktime-labels'
 import { WorkMonthForm } from './work-month-form'
-import { daysOf } from './work-month-rows'
+import { daysOf, isHoliday } from './work-month-rows'
 
 /**
  * 作業表（社員 × 月）の表示と入力・提出。employeeId を省略すると自分の作業表（マイ作業時間）、
@@ -126,7 +126,8 @@ function Header({
   proxy: boolean
 }) {
   const { t } = useTranslation()
-  const { stateMap, hoursText } = useWorktimeLabels()
+  const { stateMap, hoursText, daysText } = useWorktimeLabels()
+  const breaks = wm.breaks.map((b) => `${hhmm(b.start)}〜${hhmm(b.end)}`).join('、')
   const notice =
     wm.status === 'pending'
       ? t('worktime.pendingNotice')
@@ -159,6 +160,13 @@ function Header({
           </span>
           {!editing && (
             <div className="ml-auto flex flex-wrap gap-2">
+              {wm.paidLeave && (
+                <Button asChild variant="ghost">
+                  <Link to="/leaves/$employeeId" params={{ employeeId: wm.employeeId }}>
+                    {t('worktime.leaveDetail')}
+                  </Link>
+                </Button>
+              )}
               {wm.approval && (
                 <Button asChild variant="outline">
                   <Link to="/approvals/$id" params={{ id: wm.approval.id }}>
@@ -189,6 +197,35 @@ function Header({
               {wm.reopenable && <ReopenButton wm={wm} />}
             </div>
           )}
+        </div>
+        <div
+          className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground"
+          data-testid="worktime-breakdown"
+        >
+          <span>
+            {t('worktime.summaryBreakdown', {
+              regular: hoursText(wm.regularHours),
+              overtime: hoursText(wm.overtimeHours),
+              holiday: hoursText(wm.holidayHours),
+            })}
+          </span>
+          {Number(wm.leaveDays) > 0 && (
+            <span>{t('worktime.summaryLeave', { days: daysText(wm.leaveDays) })}</span>
+          )}
+          {wm.paidLeave && (
+            <span data-testid="worktime-paid-leave">
+              {t('worktime.paidLeave', { remaining: Number(wm.paidLeave.remaining) })}
+              {Number(wm.paidLeave.pending) > 0 &&
+                t('worktime.paidLeavePending', { pending: Number(wm.paidLeave.pending) })}
+            </span>
+          )}
+          <span>
+            {t('worktime.standardSummary', {
+              start: hhmm(wm.standardStart),
+              end: hhmm(wm.standardEnd),
+              breaks: breaks || t('worktime.noBreaks'),
+            })}
+          </span>
         </div>
         {notice && (
           <p className="rounded-md border border-warning/50 bg-warning/10 px-3 py-2 text-sm">
@@ -317,6 +354,10 @@ type EntryRow = WorkEntry | { date: string; blank: true }
 export function Entries({ wm }: { wm: WorkMonth }) {
   const { t } = useTranslation()
   const { f, dateLabel, targetLabel, hoursText } = useWorktimeLabels()
+  const holidays = new Set(wm.holidays.map((h) => h.date))
+  const holidayNames = new Map(wm.holidays.map((h) => [h.date, h.name]))
+  /** 0 は空欄 */
+  const hoursOrBlank = (h: string) => (Number(h) ? hoursText(h) : '')
   const rows = daysOf(wm.month).flatMap((date): EntryRow[] => {
     const entries = wm.entries.filter((e) => e.date === date)
     return entries.length ? entries : [{ date, blank: true }]
@@ -327,11 +368,17 @@ export function Entries({ wm }: { wm: WorkMonth }) {
       id: 'date',
       header: f.date,
       meta: { mobile: 'title' },
-      cell: ({ row }) => (
-        <span className={isWeekend(row.original.date) ? 'text-destructive' : undefined}>
-          {dateLabel(row.original.date)}
-        </span>
-      ),
+      cell: ({ row }) => {
+        const { date } = row.original
+        return (
+          <span className={isHoliday(date, holidays) ? 'text-destructive' : undefined}>
+            {dateLabel(date)}
+            {holidayNames.has(date) && (
+              <span className="ml-1 text-xs">{holidayNames.get(date)}</span>
+            )}
+          </span>
+        )
+      },
     },
     {
       id: 'target',
@@ -346,14 +393,17 @@ export function Entries({ wm }: { wm: WorkMonth }) {
       header: `${f.startTime}〜${f.endTime}`,
       cell: ({ row }) => {
         const e = entry(row.original)
-        return e ? `${hhmm(e.startTime)}〜${hhmm(e.endTime)}` : ''
+        return e?.startTime && e.endTime ? `${hhmm(e.startTime)}〜${hhmm(e.endTime)}` : ''
       },
     },
     {
       id: 'breakMinutes',
       header: f.breakMinutes,
       meta: { align: 'right' },
-      cell: ({ row }) => entry(row.original)?.breakMinutes ?? '',
+      cell: ({ row }) => {
+        const e = entry(row.original)
+        return e && !isLeave(e.category) ? e.breakMinutes : ''
+      },
     },
     {
       id: 'hours',
@@ -361,8 +411,20 @@ export function Entries({ wm }: { wm: WorkMonth }) {
       meta: { align: 'right' },
       cell: ({ row }) => {
         const e = entry(row.original)
-        return e ? hoursText(e.hours) : ''
+        return e && !isLeave(e.category) ? hoursText(e.hours) : ''
       },
+    },
+    {
+      id: 'overtimeHours',
+      header: f.overtimeHours,
+      meta: { align: 'right' },
+      cell: ({ row }) => hoursOrBlank(entry(row.original)?.overtimeHours ?? '0'),
+    },
+    {
+      id: 'holidayHours',
+      header: f.holidayHours,
+      meta: { align: 'right' },
+      cell: ({ row }) => hoursOrBlank(entry(row.original)?.holidayHours ?? '0'),
     },
     { id: 'note', header: f.note, cell: ({ row }) => entry(row.original)?.note ?? '' },
   ]
@@ -374,7 +436,10 @@ export function Entries({ wm }: { wm: WorkMonth }) {
           data={rows}
           // 一ヶ月分（最大 31 日 + 同じ日の複数行）は 1 ページで見せる
           paginate={false}
-          rowKey={(r) => ('blank' in r ? r.date : `${r.date}-${r.startTime}`)}
+          // 内部でスクロール（見出しは固定）、列の設定は出さない
+          maxHeight="70vh"
+          columnToggle={false}
+          rowKey={(r) => ('blank' in r ? r.date : `${r.date}-${r.category}-${r.startTime ?? ''}`)}
           emptyText={t('worktime.empty')}
         />
         {wm.files.length > 0 && (

@@ -96,6 +96,24 @@ function WorktimesPage() {
       cell: ({ row }) => hoursText(row.original.totalHours),
     },
     {
+      id: 'overtimeHours',
+      header: f.overtimeHours,
+      meta: { align: 'right' },
+      cell: ({ row }) => hoursText(row.original.overtimeHours),
+    },
+    {
+      id: 'holidayHours',
+      header: f.holidayHours,
+      meta: { align: 'right', mobile: 'hidden' },
+      cell: ({ row }) => hoursText(row.original.holidayHours),
+    },
+    {
+      id: 'leaveDays',
+      header: f.leaveDays,
+      meta: { align: 'right', mobile: 'hidden' },
+      cell: ({ row }) => (Number(row.original.leaveDays) ? Number(row.original.leaveDays) : '-'),
+    },
+    {
       id: 'utilization',
       header: () => <span title={t('worktime.utilizationHint')}>{f.utilization}</span>,
       meta: { align: 'right', title: f.utilization },

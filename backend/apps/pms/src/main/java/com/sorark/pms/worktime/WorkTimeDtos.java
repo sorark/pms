@@ -20,16 +20,19 @@ public final class WorkTimeDtos {
 
     private WorkTimeDtos() {}
 
-    /** 明細一行の入力。時刻・休憩は 15 分単位、作業時間は後台で計算する */
+    /**
+     * 明細一行の入力。時刻・休憩は 15 分単位、作業時間・残業・休日出勤は後台で計算する。
+     * 休暇（年休・半休・特別休暇・欠勤）は時刻・休憩なし（送られても無視）、作業の区分は開始・終了が必須
+     */
     public record WorkEntryRequest(
             @NotNull(message = "{validation.required}") LocalDate date,
             @NotNull(message = "{validation.required}") WorkCategory category,
             /** 受注明細（区分が order のとき必須。本人が担当要員で、期間内の明細だけ） */
             @Schema(nullable = true) UUID orderLineId,
-            @NotNull(message = "{validation.required}") LocalTime startTime,
-            @NotNull(message = "{validation.required}") LocalTime endTime,
+            @Schema(nullable = true) LocalTime startTime,
+            @Schema(nullable = true) LocalTime endTime,
 
-            @NotNull(message = "{validation.required}")
+            @Schema(nullable = true)
             @Min(value = 0, message = "{validation.range}")
             @Max(value = 1440, message = "{validation.range}")
             Integer breakMinutes,
@@ -37,9 +40,22 @@ public final class WorkTimeDtos {
             @Schema(nullable = true) @Size(max = 200, message = "{validation.size}")
             String note) {}
 
-    /** 作業表の保存（その月の明細を丸ごと入れ替える）。version は初回保存時は空 */
+    /** 休憩時間帯（15 分単位、終了 > 開始） */
+    public record WorkBreakRequest(
+            @NotNull(message = "{validation.required}") LocalTime start,
+            @NotNull(message = "{validation.required}") LocalTime end) {}
+
+    /**
+     * 作業表の保存（その月の明細を丸ごと入れ替える）。version は初回保存時は空。
+     * 標準作業時間・休憩時間帯は省略すると今の設定（初回は前月の設定、なければ 9:00〜18:00・12:00〜13:00）
+     */
     public record WorkMonthRequest(
             @Schema(nullable = true) Long version,
+            @Schema(nullable = true) LocalTime standardStart,
+            @Schema(nullable = true) LocalTime standardEnd,
+
+            @Schema(nullable = true) @Size(max = 5, message = "{validation.size}")
+            List<@Valid @NotNull WorkBreakRequest> breaks,
 
             @NotNull(message = "{validation.required}") @Size(max = 300, message = "{validation.size}")
             List<@Valid WorkEntryRequest> entries,
@@ -60,11 +76,25 @@ public final class WorkTimeDtos {
             /** 受注番号・明細の品目（区分が order のとき） */
             @Schema(nullable = true) String orderNumber,
             @Schema(nullable = true) String item,
-            LocalTime startTime,
-            LocalTime endTime,
+            /** 休暇の行は時刻なし */
+            @Schema(nullable = true) LocalTime startTime,
+            @Schema(nullable = true) LocalTime endTime,
             int breakMinutes,
             BigDecimal hours,
+            /** 標準作業時間の外の作業（休日は 0） */
+            BigDecimal overtimeHours,
+            /** 休日（土日・会社の休日）の作業 */
+            BigDecimal holidayHours,
             @Schema(nullable = true) String note) {}
+
+    /** 休憩時間帯 */
+    public record WorkBreakResponse(LocalTime start, LocalTime end) {}
+
+    /** 会社カレンダーの休日（土日以外） */
+    public record WorkHoliday(LocalDate date, String name) {}
+
+    /** 年休の残日数（年休の対象者だけ）。remaining は承認済みの取得を引いた日数、pending は未承認の作業表の年休 */
+    public record PaidLeaveBalance(BigDecimal remaining, BigDecimal pending) {}
 
     /** 作業対象に選べる受注明細（本人が担当要員で、期間がその月にかかる受注・完了の明細） */
     public record WorkAssignment(
@@ -98,6 +128,21 @@ public final class WorkTimeDtos {
             @Schema(nullable = true) BigDecimal utilization,
             /** 作業した日数 */
             int days,
+            /** 勤務（平日の標準作業時間内）・残業（平日の標準作業時間外）・休日出勤の時間。合計 = 勤務 + 残業 + 休日出勤 */
+            BigDecimal regularHours,
+            BigDecimal overtimeHours,
+            BigDecimal holidayHours,
+            /** 休暇の日数（半休は 0.5） */
+            BigDecimal leaveDays,
+            LocalTime standardStart,
+            LocalTime standardEnd,
+            List<WorkBreakResponse> breaks,
+            /** その月の会社の休日（土日以外） */
+            List<WorkHoliday> holidays,
+            /** 休暇を入力できるか（正社員・契約社員） */
+            boolean leaveAllowed,
+            /** 年休の残日数（年休の対象者だけ） */
+            @Schema(nullable = true) PaidLeaveBalance paidLeave,
             List<WorkEntryResponse> entries,
             /** 添付（作業報告書など） */
             List<FileResponse> files,
@@ -125,6 +170,10 @@ public final class WorkTimeDtos {
             /** 稼働率（受注作業の時間 ÷ 合計時間、%、小数 1 位）。作業がなければ null */
             @Schema(nullable = true) BigDecimal utilization,
             int days,
+            /** 残業・休日出勤の時間、休暇の日数 */
+            BigDecimal overtimeHours,
+            BigDecimal holidayHours,
+            BigDecimal leaveDays,
             WorkMonthState status) {}
 
     /** 作業時間一覧の条件。month は yyyy-MM（省略時は今月）、deptId は下位部署を含む */

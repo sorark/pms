@@ -6,6 +6,7 @@ import com.sorark.pms.bill.SupplierBillDtos.SupplierBillLineRequest;
 import com.sorark.pms.bill.SupplierBillDtos.SupplierBillRequest;
 import com.sorark.pms.bill.SupplierBillService;
 import com.sorark.pms.bill.TaxRounding;
+import com.sorark.pms.calendar.CalendarService;
 import com.sorark.pms.company.CompanyDtos.CompanyBankAccountDto;
 import com.sorark.pms.company.CompanyDtos.CompanyRequest;
 import com.sorark.pms.company.CompanyDtos.PayerAccountDto;
@@ -30,6 +31,7 @@ import com.sorark.pms.invoice.InvoiceDtos.InvoiceLineRequest;
 import com.sorark.pms.invoice.InvoiceDtos.InvoiceRequest;
 import com.sorark.pms.invoice.InvoiceDtos.InvoiceResponse;
 import com.sorark.pms.invoice.InvoiceService;
+import com.sorark.pms.leave.LeaveService;
 import com.sorark.pms.order.ContractType;
 import com.sorark.pms.order.OrderDtos.OrderLineRequest;
 import com.sorark.pms.order.OrderDtos.OrderRequest;
@@ -350,6 +352,8 @@ public class DemoDataInitializer implements ApplicationRunner {
     private final SupplierBillService bills;
     private final SupplierPaymentService supplierPayments;
     private final WorkTimeService workTimes;
+    private final LeaveService leaves;
+    private final CalendarService calendar;
     private final ExpenseService expenses;
     private final String viewerPassword;
 
@@ -373,6 +377,8 @@ public class DemoDataInitializer implements ApplicationRunner {
             SupplierBillService bills,
             SupplierPaymentService supplierPayments,
             WorkTimeService workTimes,
+            LeaveService leaves,
+            CalendarService calendar,
             ExpenseService expenses,
             @Value("${app.demo-data.viewer-password}") String viewerPassword) {
         this.depts = depts;
@@ -394,6 +400,8 @@ public class DemoDataInitializer implements ApplicationRunner {
         this.bills = bills;
         this.supplierPayments = supplierPayments;
         this.workTimes = workTimes;
+        this.leaves = leaves;
+        this.calendar = calendar;
         this.expenses = expenses;
         this.viewerPassword = viewerPassword;
     }
@@ -458,12 +466,14 @@ public class DemoDataInitializer implements ApplicationRunner {
         var hr = roles.save(new Role(
                 "hr",
                 "人事担当",
-                "社員・部署・役職を管理できる（人事部に権限ルールで付与）",
+                "社員・部署・役職・年休を管理できる（人事部に権限ルールで付与）",
                 Set.of(
                         PmsPermissions.EMPLOYEE_VIEW,
                         PmsPermissions.EMPLOYEE_EDIT,
                         PmsPermissions.DEPT_EDIT,
                         PmsPermissions.POSITION_EDIT,
+                        PmsPermissions.LEAVE_VIEW,
+                        PmsPermissions.LEAVE_EDIT,
                         SystemPermissions.USER_VIEW)));
         var accounting = roles.save(new Role(
                 "accounting",
@@ -488,7 +498,7 @@ public class DemoDataInitializer implements ApplicationRunner {
         var sysops = roles.save(new Role(
                 "sysops",
                 "システム運用担当",
-                "ユーザー・ロール・権限ルール・操作ログ・ジョブの管理（総務部に権限ルールで付与）",
+                "ユーザー・ロール・権限ルール・操作ログ・ジョブ・会社カレンダーの管理（総務部に権限ルールで付与）",
                 Set.of(
                         SystemPermissions.USER_VIEW,
                         SystemPermissions.USER_EDIT,
@@ -497,7 +507,8 @@ public class DemoDataInitializer implements ApplicationRunner {
                         SystemPermissions.AUDIT_VIEW,
                         SystemPermissions.JOB_VIEW,
                         SystemPermissions.JOB_EDIT,
-                        SystemPermissions.APPROVAL_VIEW)));
+                        SystemPermissions.APPROVAL_VIEW,
+                        PmsPermissions.CALENDAR_EDIT)));
         var executive = roles.save(new Role(
                 "executive",
                 "経営層",
@@ -561,6 +572,8 @@ public class DemoDataInitializer implements ApplicationRunner {
         demoCompany();
         var firstOrder = demoOrders(partnerIds, employeeIds, dept);
         demoInvoices(firstOrder);
+        // 年休の自動付与（入社日から）。作業表の年休は付与から差し引く
+        leaves.grantAll();
         demoWorkTime(employeeIds, accounts.get("E0003").getId());
         demoExpenses(employeeIds, accounts.get("E0003").getId(), firstOrder);
         log.info(
@@ -570,8 +583,9 @@ public class DemoDataInitializer implements ApplicationRunner {
     }
 
     /**
-     * 演示用の作業時間（2026-11）：田中（E0005、SE）は平日 9:00〜18:00 を入力して承認済み、
-     * 山本（B0001、BP）は前半だけ入力した未提出。受注明細は「基幹システム保守・開発支援」
+     * 演示用の作業時間（2026-11）：田中（E0005、SE）は平日（祝日を除く）9:00〜18:00 を入力して承認済み（20 日は年休、
+     * 27 日は午前半休で 13:00〜18:00、10 日は 20:00 まで残業）、山本（B0001、BP）は前半だけ入力した未提出。
+     * 受注明細は「基幹システム保守・開発支援」
      */
     private void demoWorkTime(Map<String, UUID> employeeIds, UUID approverId) {
         var month = YearMonth.of(2026, 11);
@@ -579,17 +593,26 @@ public class DemoDataInitializer implements ApplicationRunner {
             var employeeId = employeeIds.get(code);
             var line = workTimes.assignments(employeeId, month).getFirst().orderLineId();
             var entries = new ArrayList<WorkEntryRequest>();
+            var holidays = calendar.holidays(month.atDay(1), month.atEndOfMonth());
             for (var d = month.atDay(1); !d.isAfter(month.atEndOfMonth()); d = d.plusDays(1)) {
-                if (d.getDayOfWeek().getValue() >= 6) continue;
+                if (CalendarService.isWeekend(d) || holidays.containsKey(d)) continue;
                 if (code.equals("B0001") && d.getDayOfMonth() > 15) break;
+                var tanaka = code.equals("E0005");
+                if (tanaka && d.getDayOfMonth() == 20) {
+                    entries.add(new WorkEntryRequest(d, WorkCategory.PAID_LEAVE, null, null, null, null, "私用"));
+                    continue;
+                }
+                var half = tanaka && d.getDayOfMonth() == 27;
+                if (half)
+                    entries.add(new WorkEntryRequest(d, WorkCategory.HALF_PAID_LEAVE, null, null, null, null, null));
                 entries.add(new WorkEntryRequest(
                         d,
                         WorkCategory.ORDER,
                         line,
-                        LocalTime.of(9, 0),
-                        LocalTime.of(18, 0),
-                        60,
-                        d.getDayOfMonth() == 2 ? "定例会議" : null));
+                        LocalTime.of(half ? 13 : 9, 0),
+                        LocalTime.of(tanaka && d.getDayOfMonth() == 10 ? 20 : 18, 0),
+                        half ? 0 : 60,
+                        d.getDayOfMonth() == 2 ? "定例会議" : tanaka && d.getDayOfMonth() == 10 ? "リリース対応" : null));
             }
             workTimes.saveDirectly(employeeId, month, entries);
         }
