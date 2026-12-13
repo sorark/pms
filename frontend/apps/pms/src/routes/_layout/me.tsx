@@ -1,5 +1,11 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
-import { FileClockIcon, FilePenIcon, PencilIcon, UserRoundXIcon } from 'lucide-react'
+import {
+  CalendarDaysIcon,
+  FileClockIcon,
+  FilePenIcon,
+  PencilIcon,
+  UserRoundXIcon,
+} from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ApiError } from '@sorark/raku/core'
@@ -17,6 +23,7 @@ import { Skeleton } from '@sorark/raku/ui/skeleton'
 import { BankAccountChangeDialog, ProfileChangeDialog } from '@/components/employee/change-requests'
 import { useEmployeeLabels } from '@/components/employee/use-employee-labels'
 import { useActiveChangeRequest, type ChangeRequestKind } from '@/services/change-requests'
+import { useLeave } from '@/services/leave'
 import { useMyBankAccount, useMyEmployee, useUpdateMyContact } from '@/services/me'
 import { BANK_ACCOUNT_TYPES, type BankAccount } from '@/types/bank-account'
 import { myContactSchema, type MyEmployee } from '@/types/employee'
@@ -132,6 +139,7 @@ function Profile({ me }: { me: MyEmployee }) {
         ]}
       />
       <MyBankAccount me={me} />
+      <MyLeave me={me} />
       <ProfileChangeDialog me={me} open={requesting} onOpenChange={setRequesting} />
 
       <ModalForm
@@ -235,5 +243,69 @@ function MyBankAccount({ me }: { me: MyEmployee }) {
         onOpenChange={setRequesting}
       />
     </>
+  )
+}
+
+/** 30.0 → 30、2.5 → 2.5 */
+const days = (d: string) => String(Number(d))
+
+/** 年休（正社員・契約社員のみ）：残日数・申請中・次回付与・直近の失効。明細は年休画面へ */
+function MyLeave({ me }: { me: MyEmployee }) {
+  const { t } = useTranslation()
+  const { data: leave, isPending } = useLeave(me.id)
+  const f = (k: 'remaining' | 'pending' | 'used' | 'nextGrant') => t(`leave.fields.${k}`)
+
+  if (isPending) return <Skeleton className="h-40" />
+  if (!leave?.eligible) return null
+  const b = leave.balance
+  // 失効が近い付与（残りがあるもの）。古い付与から消化されるので、最も早く失効するもの
+  const expiring = leave.grants
+    .filter((g) => !g.expired && Number(g.remainingDays) > 0)
+    .sort((a, c) => a.expireDate.localeCompare(c.expireDate))[0]
+  const daysValue = (d: string) => t('leave.daysValue', { days: days(d) })
+
+  return (
+    <Section
+      title={t('me.leaveTitle')}
+      description={t('me.leaveDescription')}
+      testId="my-leave"
+      extra={
+        <Button variant="outline" size="sm" asChild>
+          <Link to="/leaves/$employeeId" params={{ employeeId: me.id }}>
+            <CalendarDaysIcon />
+            {t('me.leaveDetail')}
+          </Link>
+        </Button>
+      }
+      items={[
+        {
+          label: f('remaining'),
+          value: (
+            <span className="text-lg font-semibold tabular-nums">{daysValue(b.remaining)}</span>
+          ),
+        },
+        { label: f('pending'), value: daysValue(b.pending) },
+        { label: f('used'), value: daysValue(b.used) },
+        {
+          label: f('nextGrant'),
+          value: leave.nextGrantDate
+            ? t('leave.nextGrantText', {
+                date: leave.nextGrantDate,
+                days: days(leave.nextGrantDays ?? '0'),
+              })
+            : '-',
+        },
+        {
+          label: t('me.leaveExpiring'),
+          value: expiring
+            ? t('me.leaveExpiringText', {
+                date: expiring.expireDate,
+                days: days(expiring.remainingDays),
+              })
+            : '-',
+          span: 2,
+        },
+      ]}
+    />
   )
 }

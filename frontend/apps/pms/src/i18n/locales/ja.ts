@@ -185,6 +185,11 @@ const ja = {
     reasonPlaceholder: '例：結婚による改姓',
     submit: '申請する',
     requested: '申請しました。承認後に反映されます',
+    leaveTitle: '年次有給休暇',
+    leaveDescription: '作業時間の年休・半休は承認後に残日数から差し引かれます',
+    leaveDetail: '明細を見る',
+    leaveExpiring: '直近の失効',
+    leaveExpiringText: '{{date}} に {{days}} 日失効',
   },
   bankAccount: {
     title: '振込口座',

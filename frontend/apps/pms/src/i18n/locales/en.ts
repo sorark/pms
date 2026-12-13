@@ -195,6 +195,11 @@ const en = {
     reasonPlaceholder: 'e.g. Name change due to marriage',
     submit: 'Submit request',
     requested: 'Request submitted. It takes effect after approval',
+    leaveTitle: 'Paid leave',
+    leaveDescription: 'Paid leave and half days in your work time are deducted once approved',
+    leaveDetail: 'View details',
+    leaveExpiring: 'Expiring next',
+    leaveExpiringText: '{{days}} days expire on {{date}}',
   },
   bankAccount: {
     title: 'Bank account',
