@@ -1828,6 +1828,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/projects/{id}/actuals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["actuals"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/profits": {
         parameters: {
             query?: never;
@@ -2402,9 +2418,11 @@ export interface components {
             /** Format: date */
             date: string;
             /** @enum {string} */
-            category: "order" | "standby" | "training" | "internal" | "other" | "paid_leave" | "half_paid_leave" | "special_leave" | "absence";
+            category: "order" | "standby" | "training" | "internal" | "proposal" | "other" | "paid_leave" | "half_paid_leave" | "special_leave" | "absence";
             /** Format: uuid */
             orderLineId?: string | null;
+            /** Format: uuid */
+            projectId?: string | null;
             /** Format: time-local */
             startTime?: string | null;
             /** Format: time-local */
@@ -2486,11 +2504,15 @@ export interface components {
             /** Format: date */
             date: string;
             /** @enum {string} */
-            category: "order" | "standby" | "training" | "internal" | "other" | "paid_leave" | "half_paid_leave" | "special_leave" | "absence";
+            category: "order" | "standby" | "training" | "internal" | "proposal" | "other" | "paid_leave" | "half_paid_leave" | "special_leave" | "absence";
             /** Format: uuid */
             orderLineId?: string | null;
             orderNumber?: string | null;
             item?: string | null;
+            /** Format: uuid */
+            projectId?: string | null;
+            projectNumber?: string | null;
+            projectName?: string | null;
             /** Format: time-local */
             startTime?: string | null;
             /** Format: time-local */
@@ -2578,6 +2600,7 @@ export interface components {
             entries: components["schemas"]["WorkEntryResponse"][];
             files: components["schemas"]["FileResponse"][];
             assignments: components["schemas"]["WorkAssignment"][];
+            projects: components["schemas"]["WorkProject"][];
             editable: boolean;
             reopenable: boolean;
             /** Format: date-time */
@@ -2586,6 +2609,13 @@ export interface components {
             /** Format: date-time */
             updatedAt?: string | null;
             updatedByName?: string | null;
+        };
+        WorkProject: {
+            /** Format: uuid */
+            id: string;
+            number: string;
+            name: string;
+            internal: boolean;
         };
         WorkShiftResponse: {
             name?: string | null;
@@ -3916,7 +3946,7 @@ export interface components {
             /** Format: date */
             date: string;
             /** @enum {string} */
-            category: "order" | "standby" | "training" | "internal" | "other" | "paid_leave" | "half_paid_leave" | "special_leave" | "absence";
+            category: "order" | "standby" | "training" | "internal" | "proposal" | "other" | "paid_leave" | "half_paid_leave" | "special_leave" | "absence";
             /**
              * Format: decimal
              * @example 12345.67
@@ -4179,6 +4209,8 @@ export interface components {
             note?: string | null;
             /** Format: uuid */
             orderId?: string | null;
+            /** Format: uuid */
+            projectId?: string | null;
         };
         ExpenseRequest: {
             /** Format: int64 */
@@ -4215,6 +4247,10 @@ export interface components {
             orderId?: string | null;
             orderNumber?: string | null;
             orderTitle?: string | null;
+            /** Format: uuid */
+            projectId?: string | null;
+            projectNumber?: string | null;
+            projectName?: string | null;
         };
         ExpenseResponse: {
             /** Format: uuid */
@@ -5162,6 +5198,62 @@ export interface components {
             page: number;
             /** Format: int32 */
             pageSize: number;
+        };
+        AmountTotal: {
+            currency: string;
+            /**
+             * Format: decimal
+             * @example 12345.67
+             */
+            amount: string;
+        };
+        ExpenseRow: {
+            /** Format: uuid */
+            claimId: string;
+            number: string;
+            employeeCode: string;
+            employeeName: string;
+            /** Format: date */
+            expenseDate: string;
+            category: string;
+            description: string;
+            /**
+             * Format: decimal
+             * @example 12345.67
+             */
+            amount: string;
+            currency: string;
+            status: string;
+            orderNumber?: string | null;
+        };
+        ProjectActuals: {
+            work?: components["schemas"]["WorkRow"][] | null;
+            /**
+             * Format: decimal
+             * @example 12345.67
+             */
+            approvedHours?: string | null;
+            /**
+             * Format: decimal
+             * @example 12345.67
+             */
+            pendingHours?: string | null;
+            expenses?: components["schemas"]["ExpenseRow"][] | null;
+            expenseTotals?: components["schemas"]["AmountTotal"][] | null;
+        };
+        WorkRow: {
+            month: string;
+            /** Format: uuid */
+            employeeId: string;
+            employeeCode: string;
+            employeeName: string;
+            category: string;
+            approved: boolean;
+            /**
+             * Format: decimal
+             * @example 12345.67
+             */
+            hours: string;
         };
         ProfitAmounts: {
             /**
@@ -9646,6 +9738,28 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["MarginResponse"];
+                };
+            };
+        };
+    };
+    actuals: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ProjectActuals"];
                 };
             };
         };

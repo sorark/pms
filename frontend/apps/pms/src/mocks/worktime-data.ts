@@ -11,6 +11,8 @@ export interface StoredWorkEntry {
   date: string
   category: WorkCategory
   orderLineId: string | null
+  /** 社内開発・提案のプロジェクト（他の区分は空） */
+  projectId?: string | null
   /** 休暇の行は null */
   startTime: string | null
   endTime: string | null

@@ -20,6 +20,7 @@ import { Card, CardContent, CardDescription, CardHeader } from '@sorark/raku/ui/
 import { Skeleton } from '@sorark/raku/ui/skeleton'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@sorark/raku/ui/tabs'
 import { ProjectOrders } from '@/components/order/partner-orders'
+import { ProjectActualsCards } from '@/components/project/project-actuals'
 import { ProjectFormDialog } from '@/components/project/project-form'
 import { useProjectLabels } from '@/components/project/use-project-labels'
 import { useProfits } from '@/services/profits'
@@ -74,6 +75,7 @@ function ProjectDetailPage() {
       <Access permission="order:view">
         <ProjectOrders project={p} />
       </Access>
+      <ProjectActualsCards project={p} />
     </div>
   )
 

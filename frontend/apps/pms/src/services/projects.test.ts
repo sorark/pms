@@ -95,3 +95,18 @@ describe('プロジェクト API（MSW）', () => {
     expect(only.totals[0].amounts.sales).toBe('0')
   })
 })
+
+describe('プロジェクトの実績（MSW）', () => {
+  it('作業時間・経費は権限のある人だけに返り、受注経由の経費も集計される', async () => {
+    loginAs('member')
+    const hidden = await projectsApi.actuals('pj-1')
+    expect(hidden.work).toBeNull()
+    expect(hidden.expenses).toBeNull()
+
+    loginAs('bucho')
+    const actuals = await projectsApi.actuals('pj-1')
+    expect(actuals.work).not.toBeNull()
+    expect(actuals.expenses?.length).toBeGreaterThan(0)
+    expect(actuals.expenseTotals?.length).toBeGreaterThan(0)
+  })
+})

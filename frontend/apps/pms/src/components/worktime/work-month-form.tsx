@@ -32,6 +32,7 @@ import {
   isFullDayLeave,
   isQuarterTime,
   MAX_WORK_BREAKS,
+  needsProject,
   MAX_WORK_ENTRIES,
   MAX_WORK_FILES,
   MAX_WORK_SHIFTS,
@@ -41,6 +42,7 @@ import {
   type WorkEntryInput,
   type WorkMonth,
   type WorkMonthFormInput,
+  type WorkProject,
   type WorkShiftInput,
 } from '@/types/worktime'
 import { StatTiles } from './stat-tiles'
@@ -184,6 +186,14 @@ export function WorkMonthForm({
       options: lineOptions,
       hidden: (row) => row.category !== 'order',
       width: '16rem',
+    },
+    // 社内開発は社内プロジェクト、提案は顧客のプロジェクト（区分で選択肢が変わる）
+    {
+      name: 'projectId',
+      label: f.project,
+      hidden: (row) => !needsProject(row.category),
+      width: '14rem',
+      render: (field) => <ProjectSelect field={field} projects={wm.projects} />,
     },
     // シフト（シフト表の行）：選んだシフトで残業・休憩を計算する。シフトが 1 つのときは選ぶものがないので無効
     {
@@ -676,6 +686,35 @@ function RowTimeInput({
 }
 
 /** 行のシフト：シフト表の名称で選ぶ（シフト表の変更に追従する）。FormControl のラベル・id は props で受け取る */
+/** 社内開発・提案のプロジェクト：その行の区分に合うプロジェクトだけを選択肢にする */
+function ProjectSelect({
+  field,
+  projects,
+  ...props
+}: {
+  field: { name: string; value: unknown; onChange: (v: string) => void; onBlur: () => void }
+  projects: WorkProject[]
+} & Record<string, unknown>) {
+  const { control } = useFormContext<WorkMonthFormInput>()
+  const category = useWatch({
+    control,
+    name: field.name.replace(/\.projectId$/, '.category') as 'entries.0.category',
+  })
+  const options = projects
+    .filter((p) => p.internal === (category === 'internal'))
+    .map((p) => ({ value: p.id, code: p.number, label: p.name }))
+  return (
+    <OptionSelect
+      {...props}
+      value={String(field.value ?? '')}
+      onChange={(v) => field.onChange(v ?? '')}
+      onBlur={field.onBlur}
+      options={options}
+      className="w-full"
+    />
+  )
+}
+
 function ShiftSelect({
   field,
   shiftTitle,

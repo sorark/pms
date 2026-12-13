@@ -708,6 +708,9 @@ test('プロジェクト：一覧・詳細に受注を表示、社内プロジ�
   const orders = page.getByTestId('project-orders')
   await expect(orders.getByRole('link', { name: '基幹システム保守・開発支援' })).toBeVisible()
   await expect(orders.getByRole('link', { name: '基幹システム保守（年間）' })).toBeVisible()
+  // 実績：受注経由の作業時間・経費
+  await expect(page.getByTestId('project-work')).toBeVisible()
+  await expect(page.getByTestId('project-expenses')).toBeVisible()
   // 受注があるので削除できない
   await page.getByRole('button', { name: '删除' }).click()
   await page.getByRole('alertdialog').getByRole('button', { name: '确定' }).click()
@@ -742,6 +745,9 @@ test('プロジェクト：一覧・詳細に受注を表示、社内プロジ�
   await page.goto('/projects')
   await expect(page.getByText('共 7 条')).toBeVisible()
   await expect(page.getByRole('button', { name: '新建项目' })).toHaveCount(0)
+  await page.getByRole('link', { name: /さくらシステムズ 基幹システム/ }).click()
+  await expect(page.getByTestId('project-orders')).toBeVisible()
+  await expect(page.getByTestId('project-work')).toHaveCount(0)
 })
 
 test('発注：事業部長が受注詳細から発注を作成（明細は受注明細と対応、粗利を表示）→ 承認申請 → 承認で発注済み・送付記録、一般社員には表示されない', async ({

@@ -3,8 +3,8 @@ import type { AssertEqual, FileInfo, PageParams } from '@sorark/raku/core'
 import { zodMsg } from '@sorark/raku/i18n'
 import type { Schemas } from '@/api'
 
-/** 作業区分：受注明細の作業 / 待機 / 研修 / 社内開発 / その他 */
-export const WORK_KINDS = ['order', 'standby', 'training', 'internal', 'other'] as const
+/** 作業区分：受注明細の作業 / 待機 / 研修 / 社内開発 / 提案 / その他 */
+export const WORK_KINDS = ['order', 'standby', 'training', 'internal', 'proposal', 'other'] as const
 /** 休暇：年休 / 半休 / 特別休暇 / 欠勤（時刻なし・作業時間 0。正社員・契約社員だけ） */
 export const LEAVE_KINDS = ['paid_leave', 'half_paid_leave', 'special_leave', 'absence'] as const
 export const WORK_CATEGORIES = [...WORK_KINDS, ...LEAVE_KINDS] as const
@@ -12,6 +12,8 @@ export type WorkCategory = (typeof WORK_CATEGORIES)[number]
 export type WorkKind = (typeof WORK_KINDS)[number]
 export type LeaveKind = (typeof LEAVE_KINDS)[number]
 export const isLeave = (c?: string | null): c is LeaveKind => LEAVE_KINDS.includes(c as LeaveKind)
+/** プロジェクトを指定する区分（社内開発は社内プロジェクト、提案は顧客のプロジェクト。后台 WorkCategory.needsProject） */
+export const needsProject = (c?: string | null) => c === 'internal' || c === 'proposal'
 /** 一日を休む休暇（作業・他の休暇と併用できない）。半休は作業と併用できる */
 export const isFullDayLeave = (c?: string | null) => isLeave(c) && c !== 'half_paid_leave'
 /** 作業表の状態：未提出 / 承認中 / 差し戻し / 承認済み */
@@ -24,6 +26,8 @@ export const WORKTIME_APPROVAL_TYPE = 'worktime.month'
 export type WorkMonth = Schemas['WorkMonthResponse']
 export type WorkEntry = Schemas['WorkEntryResponse']
 export type WorkAssignment = Schemas['WorkAssignment']
+/** 社内開発・提案に選べるプロジェクト */
+export type WorkProject = Schemas['WorkProject']
 export type WorkMonthRow = Schemas['WorkMonthRow']
 /** 受注の作業実績（月 × 明細 × 要員、承認済みかどうか） */
 export type OrderWorkActual = Schemas['OrderActualRow']
@@ -98,6 +102,7 @@ export const workEntrySchema = z
     category: z.enum(WORK_KINDS).or(z.literal('')),
     leave: z.enum(LEAVE_KINDS).or(z.literal('')),
     orderLineId: z.string().nullable().optional(),
+    projectId: z.string().nullable().optional(),
     startTime: z.string(),
     endTime: z.string(),
     breakMinutes: z.coerce.number().int().min(0).max(1440),
@@ -120,6 +125,8 @@ export const workEntrySchema = z
     }
     if (v.category === 'order' && !v.orderLineId)
       ctx.addIssue({ code: 'custom', path: ['orderLineId'], ...zodMsg('validation.required') })
+    if (needsProject(v.category) && !v.projectId)
+      ctx.addIssue({ code: 'custom', path: ['projectId'], ...zodMsg('validation.required') })
     if (!isQuarterTime(v.startTime) || !isQuarterTime(v.endTime)) return
     if (v.endTime <= v.startTime)
       ctx.addIssue({ code: 'custom', path: ['endTime'], ...zodMsg('worktime.timeOrder') })
@@ -139,6 +146,7 @@ const toEntryRequests = (v: EntryOutput): Schemas['WorkEntryRequest'][] => {
       date: v.date,
       category: v.leave,
       orderLineId: null,
+      projectId: null,
       startTime: null,
       endTime: null,
       breakMinutes: null,
@@ -150,6 +158,7 @@ const toEntryRequests = (v: EntryOutput): Schemas['WorkEntryRequest'][] => {
       date: v.date,
       category: v.category as WorkCategory,
       orderLineId: v.category === 'order' ? v.orderLineId || null : null,
+      projectId: needsProject(v.category) ? v.projectId || null : null,
       startTime: v.startTime,
       endTime: v.endTime,
       breakMinutes: v.breakMinutes,

@@ -41,6 +41,7 @@ const LINE_KEYS = [
   'amount',
   'note',
   'order',
+  'project',
 ] as const
 
 /** 経費精算画面共用的显示：项目名、状態・区分の標籤与颜色 */

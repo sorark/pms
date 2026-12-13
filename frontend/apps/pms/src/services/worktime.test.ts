@@ -58,6 +58,10 @@ describe('作業時間', () => {
     const errors = (patch: Partial<WorkEntryInput>) =>
       workEntrySchema.safeParse(entry(patch)).error?.issues.map((i) => i.path.join('.')) ?? []
     expect(errors({ orderLineId: null })).toEqual(['orderLineId'])
+    // 社内開発・提案はプロジェクトが必須、待機・研修は不要
+    expect(errors({ category: 'proposal', orderLineId: null })).toEqual(['projectId'])
+    expect(errors({ category: 'internal', orderLineId: null, projectId: 'pj-7' })).toEqual([])
+    expect(errors({ category: 'standby', orderLineId: null })).toEqual([])
     expect(errors({ category: 'training', orderLineId: null })).toEqual([])
     expect(errors({ endTime: '09:00' })).toEqual(['endTime'])
     expect(errors({ breakMinutes: 540 })).toEqual(['breakMinutes'])
@@ -78,6 +82,7 @@ describe('作業時間', () => {
     })
     const ctx = (...lines: string[]) => ({
       assignments: lines.map(a),
+      projects: [],
       holidays: new Set(['2026-12-29']),
       shifts: [{ start: '09:00', end: '18:00', breaks: [{ start: '12:00', end: '13:00' }] }],
     })

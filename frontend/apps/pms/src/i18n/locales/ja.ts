@@ -455,6 +455,18 @@ const ja = {
       number: '保存時に自動採番します（P年-連番）',
       type: '社内プロジェクトは顧客がなく、受注を登録できません',
     },
+    actuals: {
+      workTitle: '作業時間',
+      workDescription:
+        '受注明細の作業と社内開発・提案の作業（承認済み {{approved}} 時間、未承認 {{pending}} 時間）',
+      workEmpty: '作業時間はまだありません',
+      approved: '承認済み',
+      notApproved: '未承認',
+      expenseTitle: '経費',
+      expenseDescription: 'このプロジェクトに関連付けた経費（承認後）',
+      expenseEmpty: '経費はまだありません',
+      expenseTotal: '合計',
+    },
     profit: {
       title: '粗利',
       description: '{{from}}〜{{to}}：このプロジェクトの受注の売上・原価（月度粗利と同じ集計）',
@@ -786,6 +798,7 @@ const ja = {
       amount: '金額（税込）',
       note: '備考',
       order: '受注（粗利に計上）',
+      project: 'プロジェクト',
       add: '明細を追加',
     },
     categories: {
@@ -808,6 +821,8 @@ const ja = {
     sections: { basic: '基本情報', lines: '明細', other: '添付・備考' },
     hints: {
       order: '受注を選ぶと、経理確認後の経費が受注の月次粗利の原価に入ります',
+      project:
+        '受注以外でもプロジェクト（社内プロジェクトなど）に関連付けられます。受注を選んだときは受注のプロジェクトになります',
       number: '番号は保存時に自動で採番されます',
       approvedWaiting: '承認済みです。経理の確認待ちです',
       returnedToFix: '差し戻されました。修正して再申請してください',
@@ -837,6 +852,7 @@ const ja = {
       date: '日付',
       category: '作業区分',
       orderLine: '受注明細',
+      project: 'プロジェクト',
       startTime: '開始',
       endTime: '終了',
       breakMinutes: '休憩（分）',
@@ -864,6 +880,7 @@ const ja = {
       standby: '待機',
       training: '研修',
       internal: '社内開発',
+      proposal: '提案',
       other: 'その他',
       paid_leave: '年休',
       half_paid_leave: '半休',

@@ -34,6 +34,19 @@ export function ExpenseLines({ expense }: { expense: Expense }) {
         ),
     },
     {
+      id: 'project',
+      header: lf.project,
+      meta: { mobile: 'hidden' },
+      cell: ({ row }) =>
+        row.original.projectNumber ? (
+          <span>
+            {row.original.projectNumber} {row.original.projectName}
+          </span>
+        ) : (
+          '-'
+        ),
+    },
+    {
       id: 'note',
       header: lf.note,
       meta: { mobile: 'hidden' },
