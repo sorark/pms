@@ -1216,7 +1216,9 @@ test('作業時間：一ヶ月の毎日を並べた表に作業報告書を読�
   await page.getByRole('button', { name: '保存' }).click()
   await expect(page.getByText('作业时间已保存')).toBeVisible()
   // 8 時間 + 8.75 時間、空行は保存しない
-  await expect(page.getByTestId('worktime-summary')).toContainText('合计 16.75 小时・2 天')
+  const summary = page.getByTestId('worktime-summary')
+  await expect(summary).toContainText('合计时间16.75 小时')
+  await expect(summary).toContainText('作业天数2 天')
   await expect(page.getByText('report.xlsx')).toBeVisible()
   await expect(page.getByRole('button', { name: '提交', exact: true })).toBeEnabled()
 })
@@ -1248,7 +1250,7 @@ test('休暇：本人が作業時間で年休を設定（時刻は入力不可�
   await expect(page.getByRole('combobox', { name: '开始（第 1 行）', exact: true })).toBeDisabled()
   await page.getByRole('button', { name: '保存' }).click()
   await expect(page.getByText('作业时间已保存')).toBeVisible()
-  await expect(page.getByTestId('worktime-breakdown')).toContainText('年休')
+  await expect(page.getByTestId('worktime-summary')).toContainText('休假1 天')
   await expect(page.getByTestId('worktime-paid-leave')).toContainText('申请中 1 天')
 
   // 年休明細：取得記録に未承認の年休
@@ -1335,7 +1337,7 @@ test('作業実績：受注詳細に月・要員別の作業時間、請求書�
 test('作業報告書・稼働率：本人が承認済みの月の作業報告書（顧客提出用）を開く', async ({ page }) => {
   await login(page, 'viewer', 'viewer123')
   await page.goto('/worktime?month=2026-11')
-  await expect(page.getByTestId('worktime-summary')).toContainText('稼働率 100.0%')
+  await expect(page.getByTestId('worktime-summary')).toContainText('稼働率100.0%')
   await page.getByRole('button', { name: '作業報告書' }).click()
   await expect(page.getByRole('menuitem', { name: '社内用（全部作业）' })).toBeVisible()
   const popup = page.waitForEvent('popup')

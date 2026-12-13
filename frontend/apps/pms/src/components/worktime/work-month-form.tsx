@@ -32,6 +32,7 @@ import {
   type WorkMonth,
   type WorkMonthFormInput,
 } from '@/types/worktime'
+import { StatTiles } from './stat-tiles'
 import { useWorktimeLabels } from './use-worktime-labels'
 import {
   blankEntry,
@@ -552,27 +553,29 @@ function LiveTotals({ wm }: { wm: WorkMonth }) {
   const { entries, standardStart: start, standardEnd: end, breaks } = form.getValues()
   const holidays = rowContext(wm).holidays
   const totals = liveTotals(entries ?? [], { start, end, breaks }, holidays)
-  const items = [
-    [t('worktime.liveWorkDays'), t('worktime.daysUnit', { count: totals.workDays })],
-    [t('worktime.liveHolidayDays'), t('worktime.daysUnit', { count: totals.holidayDays })],
-    [t('worktime.workHours'), t('worktime.hoursUnit', { hours: hoursOf(totals.work) })],
-    [
-      t('worktime.fields.overtimeHours'),
-      t('worktime.hoursUnit', { hours: hoursOf(totals.overtime) }),
-    ],
-  ]
   return (
-    <dl
-      className="mb-4 grid grid-cols-2 gap-3 rounded-md border bg-muted/40 px-4 py-3 md:grid-cols-4"
-      data-testid="worktime-live-totals"
-      aria-live="polite"
-    >
-      {items.map(([label, value]) => (
-        <div key={label}>
-          <dt className="text-xs text-muted-foreground">{label}</dt>
-          <dd className="text-lg font-semibold tabular-nums">{value}</dd>
-        </div>
-      ))}
-    </dl>
+    <StatTiles
+      className="mb-4"
+      testId="worktime-live-totals"
+      live
+      items={[
+        {
+          label: t('worktime.liveWorkDays'),
+          value: t('worktime.daysUnit', { count: totals.workDays }),
+        },
+        {
+          label: t('worktime.liveHolidayDays'),
+          value: t('worktime.daysUnit', { count: totals.holidayDays }),
+        },
+        {
+          label: t('worktime.workHours'),
+          value: t('worktime.hoursUnit', { hours: hoursOf(totals.work) }),
+        },
+        {
+          label: t('worktime.fields.overtimeHours'),
+          value: t('worktime.hoursUnit', { hours: hoursOf(totals.overtime) }),
+        },
+      ]}
+    />
   )
 }
