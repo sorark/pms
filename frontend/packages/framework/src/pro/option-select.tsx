@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useCoarsePointer } from '../core/hooks/use-media-query'
 import { cn } from '../lib/utils'
@@ -9,6 +10,8 @@ import type { Option } from './schema-form/types'
 
 /** Radix Select 不允许空字符串作为选项值，内部用它表示「空」 */
 const EMPTY = '__empty'
+/** 选项多于此数时，关闭状态下只渲染选中的项 */
+const LAZY_MIN = 20
 
 export interface OptionSelectProps {
   value?: string
@@ -52,6 +55,9 @@ export function OptionSelect({
   const hint = placeholder ?? t('common.pleaseSelect')
   const width = codeWidth(options)
   const selected = options.find((o) => o.value === value)
+  // 关闭时只渲染选中的项（Radix 关闭时也渲染全部选项；明细行等一个画面有很多下拉框时很慢）
+  const [open, setOpen] = useState(false)
+  const items = open || options.length <= LAZY_MIN ? options : selected ? [selected] : []
 
   if (useNative) {
     return (
@@ -85,6 +91,8 @@ export function OptionSelect({
     <Select
       value={value ?? (emptyLabel !== undefined ? EMPTY : '')}
       onValueChange={(v) => onChange(v === EMPTY ? undefined : v)}
+      open={open}
+      onOpenChange={setOpen}
       disabled={disabled}
     >
       <SelectTrigger
@@ -100,7 +108,7 @@ export function OptionSelect({
       </SelectTrigger>
       <SelectContent>
         {emptyLabel !== undefined && <SelectItem value={EMPTY}>{emptyLabel}</SelectItem>}
-        {options.map((o) => (
+        {items.map((o) => (
           <SelectItem key={o.value} value={o.value} disabled={o.disabled}>
             <OptionLabel code={o.code} label={o.label} codeWidth={width} level={o.level} />
           </SelectItem>
