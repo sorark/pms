@@ -48,6 +48,9 @@ public final class OrderDtos {
             UUID id,
             /** 受注番号（J2026-0001） */
             String number,
+            UUID projectId,
+            /** 所属プロジェクト（番号・名称） */
+            @Schema(nullable = true) CodeName project,
             UUID partnerId,
             @Schema(nullable = true) CodeName partner,
             String title,
@@ -154,6 +157,9 @@ public final class OrderDtos {
      * 受注・完了の受注日、期間の前後、顧客区分、明細の期間・精算条件は Service で検査する
      */
     public record OrderRequest(
+            /** 所属プロジェクト（必須。社内プロジェクト不可、顧客はプロジェクトの顧客と同じ） */
+            @NotNull(message = "{validation.required}") UUID projectId,
+
             @NotNull(message = "{validation.required}") UUID partnerId,
 
             @NotBlank(message = "{validation.required}") @Size(max = 200, message = "{validation.size}")
@@ -189,6 +195,7 @@ public final class OrderDtos {
 
         OrderRequest normalized() {
             return new OrderRequest(
+                    projectId,
                     partnerId,
                     title.trim(),
                     contractType,
@@ -220,6 +227,7 @@ public final class OrderDtos {
             Integer page,
             Integer pageSize,
             String keyword,
+            UUID projectId,
             UUID partnerId,
             String status,
             String contractType,

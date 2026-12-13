@@ -13,6 +13,9 @@ import com.sorark.pms.order.OrderDtos.OrderRequest;
 import com.sorark.pms.order.OrderDtos.OrderResponse;
 import com.sorark.pms.partner.Partner;
 import com.sorark.pms.partner.PartnerRepository;
+import com.sorark.pms.project.ProjectRepository;
+import com.sorark.pms.project.ProjectService;
+import com.sorark.pms.project.ProjectType;
 import com.sorark.pms.purchase.PurchaseOrderRepository;
 import com.sorark.raku.core.api.PageResult;
 import com.sorark.raku.core.api.Pageables;
@@ -84,6 +87,8 @@ public class OrderService {
 
     private final AiConditionFilter aiConditions;
     private final PurchaseOrderRepository purchases;
+    private final ProjectService projects;
+    private final ProjectRepository projectRepository;
 
     public OrderService(
             SalesOrderRepository repository,
@@ -98,7 +103,9 @@ public class OrderService {
             RakuSystemProperties system,
             Clock clock,
             AiConditionFilter aiConditions,
-            PurchaseOrderRepository purchases) {
+            PurchaseOrderRepository purchases,
+            ProjectService projects,
+            ProjectRepository projectRepository) {
         this.repository = repository;
         this.invoices = invoices;
         this.partners = partners;
@@ -112,6 +119,8 @@ public class OrderService {
         this.clock = clock;
         this.aiConditions = aiConditions;
         this.purchases = purchases;
+        this.projects = projects;
+        this.projectRepository = projectRepository;
     }
 
     public PageResult<OrderResponse> list(OrderQuery q) {
@@ -179,6 +188,16 @@ public class OrderService {
             throw ApiException.badRequest("error.deptNotFound").withField("deptId");
         if ((current == null || !r.ownerId().equals(current.getOwnerId())) && !employees.existsById(r.ownerId()))
             throw ApiException.badRequest("error.employeeNotFound").withField("ownerId");
+        // プロジェクト：社内プロジェクトには受注を登録できない、顧客はプロジェクトの顧客と同じ（プロジェクトか顧客を変えたときだけ）
+        if (current == null
+                || !r.projectId().equals(current.getProjectId())
+                || !r.partnerId().equals(current.getPartnerId())) {
+            var project = projects.require(r.projectId(), "projectId");
+            if (project.getType() == ProjectType.INTERNAL)
+                throw ApiException.badRequest("error.orderProjectInternal").withField("projectId");
+            if (!r.partnerId().equals(project.getPartnerId()))
+                throw ApiException.badRequest("error.orderProjectPartner").withField("partnerId");
+        }
         if (r.endDate().isBefore(r.startDate()))
             throw ApiException.badRequest("error.orderEndBeforeStart").withField("endDate");
         if (ORDERED.contains(r.status()) && r.orderDate() == null)
@@ -277,6 +296,7 @@ public class OrderService {
         if (total.compareTo(MAX_AMOUNT) >= 0)
             throw ApiException.badRequest("error.orderAmountTooLarge").withField("lines");
         return new SalesOrder.Header(
+                r.projectId(),
                 r.partnerId(),
                 r.title(),
                 r.contractType(),
@@ -322,6 +342,10 @@ public class OrderService {
 
     /** 参照先（顧客・部署・社員・ファイル・更新者）を一次查询して响应を組み立てる */
     private Function<SalesOrder, OrderResponse> responses(Collection<SalesOrder> orders) {
+        var projectMap = codeNames(
+                projectRepository.findAllById(ids(orders, o -> List.of(o.getProjectId()))),
+                p -> p.getId(),
+                p -> new CodeName(p.getNumber(), p.getName()));
         var partnerMap = codeNames(
                 partners.findAllById(ids(orders, o -> List.of(o.getPartnerId()))),
                 Partner::getId,
@@ -372,6 +396,8 @@ public class OrderService {
             return new OrderResponse(
                     o.getId(),
                     o.getNumber(),
+                    o.getProjectId(),
+                    projectMap.get(o.getProjectId()),
                     o.getPartnerId(),
                     partnerMap.get(o.getPartnerId()),
                     o.getTitle(),
@@ -457,6 +483,7 @@ public class OrderService {
                         root.get("ownerId").in(owners));
             });
         }
+        if (q.projectId() != null) specs.add((root, query, cb) -> cb.equal(root.get("projectId"), q.projectId()));
         if (q.partnerId() != null) specs.add((root, query, cb) -> cb.equal(root.get("partnerId"), q.partnerId()));
         if (q.status() != null && !q.status().isBlank()) {
             var status = parse(q.status(), OrderStatus::from);

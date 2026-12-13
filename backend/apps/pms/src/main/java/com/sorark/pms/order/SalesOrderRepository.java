@@ -9,4 +9,6 @@ public interface SalesOrderRepository extends JpaRepository<SalesOrder, UUID>, J
     boolean existsByPartnerId(UUID partnerId);
 
     boolean existsByDeptId(UUID deptId);
+
+    boolean existsByProjectId(UUID projectId);
 }

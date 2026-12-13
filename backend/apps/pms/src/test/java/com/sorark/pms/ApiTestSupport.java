@@ -73,7 +73,7 @@ public abstract class ApiTestSupport {
     }
 
     /**
-     * 取引先の請求書・受注（と受注に対応する発注）をすべて削除する（受注・請求書がある取引先は削除できないため、取引先の削除を試すテストの準備）。
+     * 取引先の請求書・受注（と受注に対応する発注）・プロジェクトをすべて削除する（受注・請求書がある取引先は削除できないため、取引先の削除を試すテストの準備）。
      * 確定した請求書は画面からは削除できないので、テスト用に表から直接消す（テスト終了時に回滚）
      */
     protected void deleteOrdersOf(String partnerId) throws Exception {
@@ -130,6 +130,18 @@ public abstract class ApiTestSupport {
         for (int i = 0; i < ids.size(); i++)
             mvc.perform(delete("/api/orders/" + ids.get(i))
                             .param("version", String.valueOf(versions.get(i)))
+                            .header(HttpHeaders.AUTHORIZATION, admin))
+                    .andExpect(status().isNoContent());
+        // 取引先のプロジェクト（プロジェクトがある取引先は削除できない）。受注を消したのでプロジェクトも消せる
+        var projects = body(get("/api/projects")
+                .param("partnerId", partnerId)
+                .param("pageSize", "100")
+                .header(HttpHeaders.AUTHORIZATION, admin));
+        List<String> projectIds = JsonPath.read(projects, "$.list[*].id");
+        List<Integer> projectVersions = JsonPath.read(projects, "$.list[*].version");
+        for (int i = 0; i < projectIds.size(); i++)
+            mvc.perform(delete("/api/projects/" + projectIds.get(i))
+                            .param("version", String.valueOf(projectVersions.get(i)))
                             .header(HttpHeaders.AUTHORIZATION, admin))
                     .andExpect(status().isNoContent());
     }

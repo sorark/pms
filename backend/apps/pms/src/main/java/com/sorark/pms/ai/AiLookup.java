@@ -56,6 +56,11 @@ class AiLookup {
                 .orElse(null);
     }
 
+    /** プロジェクト番号（P2026-0001 形式）。空白为 null */
+    UUID project(String number) {
+        return find("project", "number", number, "project number");
+    }
+
     /** 受注番号（J2026-0001 形式）。空白为 null */
     UUID order(String number) {
         return find("sales_order", "number", number, "order number");

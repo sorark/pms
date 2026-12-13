@@ -34,6 +34,7 @@ public class SalesOrder extends AuditableEntity {
 
     /** 受注の内容（明細・添付以外）。Service で検査・計算した値 */
     public record Header(
+            UUID projectId,
             UUID partnerId,
             String title,
             ContractType contractType,
@@ -57,6 +58,10 @@ public class SalesOrder extends AuditableEntity {
 
     @Column(nullable = false, length = 20, updatable = false)
     private String number;
+
+    /** 所属プロジェクト（必須） */
+    @Column(nullable = false)
+    private UUID projectId;
 
     @Column(nullable = false)
     private UUID partnerId;
@@ -119,6 +124,7 @@ public class SalesOrder extends AuditableEntity {
     }
 
     public void update(Header h, List<SalesOrderLine> lines, List<UUID> fileIds) {
+        this.projectId = h.projectId();
         this.partnerId = h.partnerId();
         this.title = h.title();
         this.contractType = h.contractType();
@@ -146,6 +152,10 @@ public class SalesOrder extends AuditableEntity {
 
     public UUID getId() {
         return id;
+    }
+
+    public UUID getProjectId() {
+        return projectId;
     }
 
     public long getVersion() {

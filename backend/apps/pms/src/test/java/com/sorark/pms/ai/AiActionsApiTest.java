@@ -343,11 +343,16 @@ class AiActionsApiTest extends ApiTestSupport {
     @Test
     void createOrderWithLinesComputesTheAmount() throws Exception {
         var bucho = login("bucho", "viewer123");
+        // 受注は顧客（T001）のプロジェクトに属する
+        var project = jdbc.sql("select number from project where partner_id = :p order by number limit 1")
+                .param("p", id("partner", "code", "T001"))
+                .query(String.class)
+                .single();
         var args = """
-                {"partnerCode":"T001","title":"AI 创建的受注","contractType":"quasi_mandate","status":"prospect",
+                {"projectNumber":"%s","partnerCode":"T001","title":"AI 创建的受注","contractType":"quasi_mandate","status":"prospect",
                  "startDate":"2027-04-01","endDate":"2027-09-30","deptCode":"SS1","ownerCode":"E0003",
                  "lines":[{"item":"SE 派遣","employeeCode":"E0007","unit":"month","unitPrice":800000,"quantity":6},
-                          {"item":"设计","unit":"lot","unitPrice":300000,"quantity":1}]}""";
+                          {"item":"设计","unit":"lot","unitPrice":300000,"quantity":1}]}""".formatted(project);
         var response = propose(bucho, "create_order", args);
         assertThat((String) JsonPath.read(response, "$.proposals[0].title")).isEqualTo("新建受注「AI 创建的受注」");
         assertThat((List<String>) JsonPath.read(response, "$.proposals[0].changes[*].label"))

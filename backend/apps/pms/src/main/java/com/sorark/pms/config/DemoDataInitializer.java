@@ -57,6 +57,10 @@ import com.sorark.pms.payment.PaymentMethod;
 import com.sorark.pms.payment.PaymentService;
 import com.sorark.pms.position.Position;
 import com.sorark.pms.position.PositionRepository;
+import com.sorark.pms.project.ProjectDtos.ProjectRequest;
+import com.sorark.pms.project.ProjectService;
+import com.sorark.pms.project.ProjectStatus;
+import com.sorark.pms.project.ProjectType;
 import com.sorark.pms.purchase.PurchaseDtos.PurchaseLineRequest;
 import com.sorark.pms.purchase.PurchaseDtos.PurchaseRequest;
 import com.sorark.pms.purchase.PurchaseService;
@@ -344,6 +348,7 @@ public class DemoDataInitializer implements ApplicationRunner {
     private final PartnerService partners;
     private final PartnerBankAccountRepository partnerBankAccounts;
     private final OrderService orders;
+    private final ProjectService projects;
     private final InvoiceService invoices;
     private final CompanyService company;
     private final PaymentService payments;
@@ -369,6 +374,7 @@ public class DemoDataInitializer implements ApplicationRunner {
             PartnerService partners,
             PartnerBankAccountRepository partnerBankAccounts,
             OrderService orders,
+            ProjectService projects,
             InvoiceService invoices,
             CompanyService company,
             PaymentService payments,
@@ -392,6 +398,7 @@ public class DemoDataInitializer implements ApplicationRunner {
         this.partners = partners;
         this.partnerBankAccounts = partnerBankAccounts;
         this.orders = orders;
+        this.projects = projects;
         this.invoices = invoices;
         this.company = company;
         this.payments = payments;
@@ -448,8 +455,9 @@ public class DemoDataInitializer implements ApplicationRunner {
         var basic = role(
                 "basic",
                 "基本利用",
-                "取引先・受注の参照、AI 助手（AI が見られる内容は各業務の権限による）",
+                "取引先・プロジェクト・受注の参照、AI 助手（AI が見られる内容は各業務の権限による）",
                 PmsPermissions.PARTNER_VIEW,
+                PmsPermissions.PROJECT_VIEW,
                 PmsPermissions.ORDER_VIEW,
                 AiPermissions.USE);
         var approver = role(
@@ -519,7 +527,9 @@ public class DemoDataInitializer implements ApplicationRunner {
         var orderEditor = role(
                 "order_editor",
                 "受注管理",
-                "受注・発注の登録・編集、請求書の作成（下書き）・確定申請、作業時間の参照・代理入力",
+                "プロジェクト・受注・発注の登録・編集、請求書の作成（下書き）・確定申請、作業時間の参照・代理入力",
+                PmsPermissions.PROJECT_VIEW,
+                PmsPermissions.PROJECT_EDIT,
                 PmsPermissions.ORDER_VIEW,
                 PmsPermissions.ORDER_EDIT,
                 PmsPermissions.INVOICE_VIEW,
@@ -906,7 +916,80 @@ public class DemoDataInitializer implements ApplicationRunner {
         var sakura = partnerIds.get("株式会社さくらシステムズ");
         var toto = partnerIds.get("東都物産株式会社");
         var mirai = partnerIds.get("株式会社みらいデータ");
+        // プロジェクト：受注は必ずいずれかのプロジェクトに属する（SES の契約更新・保守など同じ案件の受注をまとめる）
+        var sakuraCore = project(
+                "さくらシステムズ 基幹システム",
+                ProjectType.SES,
+                ProjectStatus.ACTIVE,
+                sakura,
+                dept.get("SS1"),
+                employeeIds.get("E0003"),
+                "2026-04-01",
+                null,
+                "開発支援（準委任）と年間保守");
+        var totoLogistics = project(
+                "東都物産 物流システム改修",
+                ProjectType.DEVELOPMENT,
+                ProjectStatus.COMPLETED,
+                toto,
+                dept.get("SS2"),
+                employeeIds.get("E0004"),
+                "2025-10-01",
+                "2026-03-31",
+                null);
+        var miraiPlatform = project(
+                "みらいデータ 分析基盤構築",
+                ProjectType.DEVELOPMENT,
+                ProjectStatus.PROPOSAL,
+                mirai,
+                dept.get("DS"),
+                employeeIds.get("E0011"),
+                "2026-07-01",
+                "2026-12-31",
+                "見積提出済み");
+        var miraiEntry = project(
+                "みらいデータ データ入力支援",
+                ProjectType.SES,
+                ProjectStatus.ACTIVE,
+                mirai,
+                dept.get("DS"),
+                employeeIds.get("E0011"),
+                "2026-06-01",
+                null,
+                null);
+        var totoAi = project(
+                "東都物産 在庫需要予測 AI",
+                ProjectType.DEVELOPMENT,
+                ProjectStatus.LOST,
+                toto,
+                dept.get("AI"),
+                employeeIds.get("E0009"),
+                "2026-04-01",
+                "2026-06-30",
+                "他社に決定");
+        var totoSales = project(
+                "東都物産 販売管理システム",
+                ProjectType.SES,
+                ProjectStatus.ACTIVE,
+                toto,
+                dept.get("SS1"),
+                employeeIds.get("E0003"),
+                "2026-10-01",
+                null,
+                null);
+        // 社内プロジェクト（受注なし）
+        project(
+                "社内 工数管理システム開発",
+                ProjectType.INTERNAL,
+                ProjectStatus.ACTIVE,
+                null,
+                dept.get("SS1"),
+                employeeIds.get("E0003"),
+                "2026-04-01",
+                null,
+                "本システム（PMS）の開発");
         var first = orders.create(order(
+                sakuraCore,
                 sakura,
                 "基幹システム保守・開発支援",
                 ContractType.QUASI_MANDATE,
@@ -934,6 +1017,7 @@ public class DemoDataInitializer implements ApplicationRunner {
                                 range("4300", "5000"))),
                 "毎月末に作業報告書を提出"));
         orders.create(order(
+                sakuraCore,
                 sakura,
                 "基幹システム保守（年間）",
                 ContractType.OTHER,
@@ -947,6 +1031,7 @@ public class DemoDataInitializer implements ApplicationRunner {
                 List.of(line("システム保守（月額）", null, OrderUnit.LOT, "150000", "12", null)),
                 null));
         orders.create(order(
+                totoLogistics,
                 toto,
                 "物流システム改修",
                 ContractType.QUASI_MANDATE,
@@ -960,6 +1045,7 @@ public class DemoDataInitializer implements ApplicationRunner {
                 List.of(line("SE（改修）", employeeIds.get("E0007"), OrderUnit.MONTH, "750000", "6", null)),
                 null));
         orders.create(order(
+                miraiPlatform,
                 mirai,
                 "データ分析基盤構築",
                 ContractType.CONTRACT_WORK,
@@ -975,6 +1061,7 @@ public class DemoDataInitializer implements ApplicationRunner {
                         line("設計・開発・テスト", null, OrderUnit.LOT, "12000000", "1", null)),
                 "見積提出済み（6 月中に回答予定）"));
         var dispatch = orders.create(order(
+                miraiEntry,
                 mirai,
                 "データ入力支援（派遣）",
                 ContractType.DISPATCH,
@@ -988,6 +1075,7 @@ public class DemoDataInitializer implements ApplicationRunner {
                 List.of(line("データ入力オペレーター", employeeIds.get("B0002"), OrderUnit.HOUR, "4500", "960", null)),
                 null));
         orders.create(order(
+                totoAi,
                 toto,
                 "在庫需要予測 AI の検証",
                 ContractType.CONTRACT_WORK,
@@ -1002,6 +1090,7 @@ public class DemoDataInitializer implements ApplicationRunner {
                 "他社に決定"));
         // 中村（E0008、member）の作業時間の入力先
         orders.create(order(
+                totoSales,
                 toto,
                 "販売管理システム追加開発",
                 ContractType.QUASI_MANDATE,
@@ -1298,7 +1387,32 @@ public class DemoDataInitializer implements ApplicationRunner {
                 r.version());
     }
 
+    private UUID project(
+            String name,
+            ProjectType type,
+            ProjectStatus status,
+            UUID partnerId,
+            UUID deptId,
+            UUID managerId,
+            String start,
+            String end,
+            String note) {
+        return projects.create(new ProjectRequest(
+                        name,
+                        type,
+                        status,
+                        partnerId,
+                        deptId,
+                        managerId,
+                        LocalDate.parse(start),
+                        end == null ? null : LocalDate.parse(end),
+                        note,
+                        null))
+                .id();
+    }
+
     private static OrderRequest order(
+            UUID projectId,
             UUID partnerId,
             String title,
             ContractType type,
@@ -1312,6 +1426,7 @@ public class DemoDataInitializer implements ApplicationRunner {
             List<OrderLineRequest> lines,
             String note) {
         return new OrderRequest(
+                projectId,
                 partnerId,
                 title,
                 type,

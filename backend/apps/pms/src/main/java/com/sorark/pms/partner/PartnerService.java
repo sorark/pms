@@ -12,6 +12,7 @@ import com.sorark.pms.partner.PartnerDtos.PartnerQuery;
 import com.sorark.pms.partner.PartnerDtos.PartnerRequest;
 import com.sorark.pms.partner.PartnerDtos.PartnerResponse;
 import com.sorark.pms.payment.PaymentRepository;
+import com.sorark.pms.project.ProjectRepository;
 import com.sorark.pms.purchase.PurchaseOrderRepository;
 import com.sorark.raku.core.api.PageResult;
 import com.sorark.raku.core.api.Pageables;
@@ -50,6 +51,7 @@ public class PartnerService {
     private final PartnerBankAccountService bankAccounts;
     private final EmployeeRepository employees;
     private final SalesOrderRepository orders;
+    private final ProjectRepository projects;
     private final InvoiceRepository invoices;
     private final PaymentRepository payments;
     private final UserNames userNames;
@@ -63,6 +65,7 @@ public class PartnerService {
             PartnerBankAccountService bankAccounts,
             EmployeeRepository employees,
             SalesOrderRepository orders,
+            ProjectRepository projects,
             InvoiceRepository invoices,
             PaymentRepository payments,
             UserNames userNames,
@@ -73,6 +76,7 @@ public class PartnerService {
         this.bankAccounts = bankAccounts;
         this.employees = employees;
         this.orders = orders;
+        this.projects = projects;
         this.invoices = invoices;
         this.payments = payments;
         this.userNames = userNames;
@@ -156,6 +160,7 @@ public class PartnerService {
         OptimisticLock.check(version, partner.getVersion());
         if (employees.existsByPartnerId(id)) throw ApiException.conflict("error.partnerInUse");
         if (orders.existsByPartnerId(id)) throw ApiException.conflict("error.partnerHasOrders");
+        if (projects.existsByPartnerId(id)) throw ApiException.conflict("error.partnerHasProjects");
         if (invoices.existsByPartnerId(id)) throw ApiException.conflict("error.partnerHasInvoices");
         if (payments.existsByPartnerId(id)) throw ApiException.conflict("error.partnerHasPayments");
         if (purchases.existsByPartnerId(id)) throw ApiException.conflict("error.partnerHasPurchases");
