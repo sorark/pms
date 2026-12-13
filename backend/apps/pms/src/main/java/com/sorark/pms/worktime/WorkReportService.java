@@ -75,16 +75,18 @@ public class WorkReportService {
                             works);
                 })
                 .toList();
-        var total = days.stream()
-                .flatMap(d -> d.works().stream())
-                .map(ReportEntry::hours)
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        var works = days.stream().flatMap(d -> d.works().stream()).toList();
+        var total = works.stream().map(ReportEntry::hours).reduce(BigDecimal.ZERO, BigDecimal::add);
+        var overtime = works.stream().map(ReportEntry::overtimeHours).reduce(BigDecimal.ZERO, BigDecimal::add);
+        var holiday = works.stream().map(ReportEntry::holidayHours).reduce(BigDecimal.ZERO, BigDecimal::add);
         var report = new WorkReportPdfRenderer.Report(
                 month,
                 m.employeeName(),
                 target,
                 days,
                 total,
+                overtime,
+                holiday,
                 m.status() == WorkMonthState.APPROVED,
                 m.approvedByName(),
                 m.approvedAt() == null
@@ -102,6 +104,8 @@ public class WorkReportService {
                 e.endTime(),
                 e.breakMinutes(),
                 e.hours(),
+                e.overtimeHours(),
+                e.holidayHours(),
                 e.note());
     }
 

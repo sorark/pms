@@ -97,6 +97,9 @@ class WorkReportApiTest extends ApiTestSupport {
                         .getResponse()
                         .getContentAsByteArray());
         assertThat(internal).contains("11/20(金) 年休 私用", "休暇 1.5 日");
+        // 残業：案件の標準作業時間（シフト）の外。11/10 は 9:00〜20:00 で 2 時間。顧客宛てにも出す
+        assertThat(customer).contains("残業", "休日出勤", "11/10(火) 09:00 20:00 60分 10 2", "うち残業 2 時間");
+        assertThat(internal).contains("11/10(火) 09:00 20:00 60分 10 2", "うち残業 2 時間");
         // 存在しない受注明細
         mvc.perform(get("/api/work-months/" + id + "/report")
                         .param("orderLineId", UUID.randomUUID().toString())

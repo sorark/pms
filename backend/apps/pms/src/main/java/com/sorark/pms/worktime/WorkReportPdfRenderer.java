@@ -55,6 +55,8 @@ class WorkReportPdfRenderer {
             Target target,
             List<ReportDay> days,
             BigDecimal totalHours,
+            BigDecimal overtimeHours,
+            BigDecimal holidayHours,
             boolean approved,
             String approvedByName,
             LocalDate approvedOn) {}
@@ -75,6 +77,8 @@ class WorkReportPdfRenderer {
             LocalTime endTime,
             int breakMinutes,
             BigDecimal hours,
+            BigDecimal overtimeHours,
+            BigDecimal holidayHours,
             String note) {}
 
     private final PdfFonts fonts;
@@ -99,7 +103,7 @@ class WorkReportPdfRenderer {
 
     private static final class Page {
 
-        private static final float[] COLS = {0.13f, 0.09f, 0.08f, 0.08f, 0.08f, 0.08f, 0.46f};
+        private static final float[] COLS = {0.12f, 0.08f, 0.07f, 0.07f, 0.07f, 0.07f, 0.07f, 0.08f, 0.37f};
 
         private final PdfDocument pdf;
         private final PdfTable table;
@@ -188,7 +192,8 @@ class WorkReportPdfRenderer {
         }
 
         private void entries() {
-            var head = new String[] {"日付", "休暇", "開始", "終了", "休憩", "時間", "作業内容"};
+            // 残業はその行のシフト（案件ごとの標準作業時間）の外、休日出勤は休日の作業（后台で計算した値）
+            var head = new String[] {"日付", "休暇", "開始", "終了", "休憩", "時間", "残業", "休日出勤", "作業内容"};
             Runnable header = () -> rows.headerRow(head, COLS);
             pdf.ensure(rows.lineHeight() * 2);
             header.run();
@@ -210,6 +215,8 @@ class WorkReportPdfRenderer {
                                 Cell.right(""),
                                 Cell.right(""),
                                 Cell.right(""),
+                                Cell.right(""),
+                                Cell.right(""),
                                 Cell.left(note, null)
                             },
                             COLS);
@@ -225,6 +232,8 @@ class WorkReportPdfRenderer {
                                 Cell.right(time(e.endTime())),
                                 Cell.right(e.breakMinutes() == 0 ? "-" : e.breakMinutes() + "分"),
                                 Cell.right(plain(e.hours())),
+                                Cell.right(nonZero(e.overtimeHours())),
+                                Cell.right(nonZero(e.holidayHours())),
                                 Cell.left(content(e), null)
                             },
                             COLS);
@@ -268,6 +277,9 @@ class WorkReportPdfRenderer {
             if (leaveDays.signum() > 0)
                 rows.row(new Cell[] {Cell.head("休暇"), Cell.right(plain(leaveDays) + " 日")}, cols, x, w);
             rows.row(new Cell[] {Cell.head("合計時間"), Cell.rightBold(plain(r.totalHours()) + " 時間")}, cols, x, w);
+            rows.row(new Cell[] {Cell.head("うち残業"), Cell.right(plain(r.overtimeHours()) + " 時間")}, cols, x, w);
+            if (r.holidayHours().signum() > 0)
+                rows.row(new Cell[] {Cell.head("うち休日出勤"), Cell.right(plain(r.holidayHours()) + " 時間")}, cols, x, w);
         }
 
         /** 確認欄（右寄せ、top から下に描くだけで位置は進めない）：顧客宛ては「お客様確認」と「承認」、社内用は「承認」だけ */
@@ -295,6 +307,11 @@ class WorkReportPdfRenderer {
 
         private static String time(LocalTime t) {
             return t == null ? "-" : t.toString().substring(0, 5);
+        }
+
+        /** 0 は空欄 */
+        private static String nonZero(BigDecimal v) {
+            return v == null || v.signum() == 0 ? "" : plain(v);
         }
 
         private static String plain(BigDecimal v) {
