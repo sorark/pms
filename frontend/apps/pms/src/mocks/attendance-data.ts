@@ -56,6 +56,64 @@ const HOLIDAYS: [string, string][] = [
   ['2027-12-31', '年末年始休暇'],
 ]
 
+/**
+ * mock の「内閣府の CSV」（Shift_JIS ではなく文字列）：2027 年の一部と 2028 年の祝日。
+ * 2028 年の春分・秋分は計算値（官報の公表は 2027 年 2 月）
+ */
+export const MOCK_CAO_CSV = `国民の祝日・休日月日,国民の祝日・休日名称
+2027/1/1,元日
+2027/11/23,勤労感謝の日
+2028/1/1,元日
+2028/1/10,成人の日
+2028/2/11,建国記念の日
+2028/2/23,天皇誕生日
+2028/3/20,春分の日
+2028/4/29,昭和の日
+2028/5/3,憲法記念日
+2028/5/4,みどりの日
+2028/5/5,こどもの日
+2028/7/17,海の日
+2028/8/11,山の日
+2028/9/18,敬老の日
+2028/9/22,秋分の日
+2028/10/9,スポーツの日
+2028/11/3,文化の日
+2028/11/23,勤労感謝の日
+`
+
+/** 祝日 CSV の解析（与后台 HolidayImportService.parse 一致）。形式が違う行は行番号を返す */
+export function parseHolidayCsv(text: string): Map<string, string> | { line: number } {
+  const result = new Map<string, string>()
+  const lines = text.replace(/^\uFEFF/, '').split(/\r?\n/)
+  for (const [i, raw] of lines.entries()) {
+    const line = raw.trim()
+    if (!line) continue
+    const cols = line.split(',').map((c) =>
+      c
+        .trim()
+        .replace(/^"(.*)"$/, '$1')
+        .trim(),
+    )
+    const m = /^(\d{4})[/-](\d{1,2})[/-](\d{1,2})$/.exec(cols[0])
+    const date = m && `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`
+    const valid =
+      !!date &&
+      !Number.isNaN(Date.parse(`${date}T00:00:00Z`)) &&
+      new Date(`${date}T00:00:00Z`).toISOString().startsWith(date)
+    if (!valid) {
+      if (result.size === 0 && i === 0) continue
+      return { line: i + 1 }
+    }
+    const name = cols[1] ?? ''
+    if (!name || name.length > 50) return { line: i + 1 }
+    result.set(date, name)
+  }
+  return result.size ? result : { line: 1 }
+}
+
+/** 年末年始休暇（1/1 は元日として CSV にある） */
+export const YEAR_END_DAYS = ['12-29', '12-30', '12-31', '01-02', '01-03']
+
 export const seedHolidays = (): Holiday[] =>
   HOLIDAYS.map(([date, name], i) => {
     const { updatedAt, updatedByName } = seeded()

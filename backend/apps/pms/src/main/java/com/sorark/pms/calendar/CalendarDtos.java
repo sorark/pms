@@ -41,4 +41,10 @@ public final class CalendarDtos {
 
             /** 编辑时必填：读取时的版本号（乐观锁）；新建时为空 */
             @Schema(nullable = true) Long version) {}
+
+    /** 祝日の取り込み：年末年始（12/29〜1/3）も登録するか */
+    public record HolidayImportRequest(boolean yearEnd) {}
+
+    /** 取り込みの結果：登録した日数、登録済み・削除済みで登録しなかった日数、CSV の最後の日付 */
+    public record HolidayImportResult(int added, int skipped, LocalDate lastDate) {}
 }

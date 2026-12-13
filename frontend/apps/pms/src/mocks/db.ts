@@ -928,6 +928,8 @@ function seed() {
     /** 請求書・注文書の送付記録（新しいものが先頭） */
     deliveries: [] as MockDelivery[],
     holidays,
+    /** 削除した休日の日付（祝日の取り込みで再登録しない） */
+    deletedHolidayDates: new Set<string>(),
     /** 年休の付与（自動付与は参照時に登録する） */
     leaveGrants: [] as MockLeaveGrant[],
     workMonths: seedWorkMonths(employees, orders, partners, new Set(holidays.map((h) => h.date))),

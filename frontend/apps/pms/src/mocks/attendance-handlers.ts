@@ -4,6 +4,9 @@ import { db, system, today } from '@/mocks/db'
 import { MESSAGES } from '@/mocks/messages'
 import {
   allocate,
+  MOCK_CAO_CSV,
+  parseHolidayCsv,
+  YEAR_END_DAYS,
   ensureAutoGrants,
   leaveEligible,
   nextAutoGrant,
@@ -154,6 +157,39 @@ function checkGrant(request: Request, r: LeaveGrantValues) {
 
 const employeeOf = (id: unknown) => db.employees.find((e) => e.id === id)
 
+/** 今年以降の祝日（と年末年始）を登録する。登録済み・削除済みの日付は登録しない */
+function importHolidays(request: Request, csv: string, yearEnd: boolean) {
+  const parsed = parseHolidayCsv(csv)
+  if (!(parsed instanceof Map)) {
+    const m = MESSAGES.holidayCsvInvalid
+    const fill = (v: string) => v.replace('{0}', String(parsed.line))
+    return mockError(request, { 'zh-CN': fill(m['zh-CN']), ja: fill(m.ja), en: fill(m.en) }, 400)
+  }
+  const from = `${today().slice(0, 4)}-01-01`
+  const dates = [...parsed.keys()].sort()
+  const last = dates[dates.length - 1]
+  const candidates = new Map([...parsed].filter(([d]) => d >= from))
+  if (yearEnd)
+    for (let y = Number(from.slice(0, 4)); y <= Number(last.slice(0, 4)); y++)
+      for (const md of YEAR_END_DAYS)
+        if (!candidates.has(`${y}-${md}`)) candidates.set(`${y}-${md}`, '年末年始休暇')
+  let added = 0
+  for (const [date, name] of [...candidates].sort(([a], [b]) => a.localeCompare(b))) {
+    if (db.holidays.some((h) => h.date === date) || db.deletedHolidayDates.has(date)) continue
+    const { updatedAt, updatedByName } = system.touched(request)
+    db.holidays.push({
+      id: `hd-new-${db.nextId++}`,
+      date,
+      name,
+      version: 0,
+      updatedAt: updatedAt ?? new Date().toISOString(),
+      updatedByName: updatedByName ?? null,
+    })
+    added++
+  }
+  return HttpResponse.json({ added, skipped: candidates.size - added, lastDate: last })
+}
+
 export const attendanceHandlers = [
   // ---------------------------------------------------------------- 会社カレンダー
   http.get(`${API}/holidays`, ({ request }) => {
@@ -216,7 +252,34 @@ export const attendanceHandlers = [
     const conflict = checkVersion(request, h, versionParam(request))
     if (conflict) return conflict
     db.holidays.splice(db.holidays.indexOf(h), 1)
+    db.deletedHolidayDates.add(h.date)
     return new HttpResponse(null, { status: 204 })
+  }),
+
+  // 祝日の取り込み（mock は内蔵の CSV。与后台 HolidayImportService 一致）
+  http.post(`${API}/holidays/import`, async ({ request }) => {
+    const denied = system.authorize(request, 'calendar:edit')
+    if (denied) return denied
+    await delay(300)
+    const { yearEnd } = (await request.json()) as { yearEnd: boolean }
+    return importHolidays(request, MOCK_CAO_CSV, yearEnd)
+  }),
+  http.post(`${API}/holidays/import/file`, async ({ request }) => {
+    const denied = system.authorize(request, 'calendar:edit')
+    if (denied) return denied
+    await delay(300)
+    const form = await request.formData()
+    const file = form.get('file')
+    if (!(file instanceof File)) return mockError(request, MESSAGES.required, 400, 'file')
+    if (file.size > 1024 * 1024) return mockError(request, MESSAGES.holidayCsvTooLarge, 400, 'file')
+    const bytes = await file.arrayBuffer()
+    let text: string
+    try {
+      text = new TextDecoder('utf-8', { fatal: true }).decode(bytes)
+    } catch {
+      text = new TextDecoder('shift_jis').decode(bytes)
+    }
+    return importHolidays(request, text, form.get('yearEnd') !== 'false')
   }),
 
   // ---------------------------------------------------------------- 年休
