@@ -1,6 +1,7 @@
 import {
   createSystemMocks,
   labelValueFormFill,
+  tableFormFillRows,
   mockError,
   optionLabelSearch,
   seeded,
@@ -61,6 +62,7 @@ export const system = createSystemMocks({
   userOptionsPermission: '',
   // AI 填表：后台默认关闭（raku.ai.enabled）；mock 模式为了演示开启，用「项目名：值」的简单读取代替 AI
   aiFormFill: labelValueFormFill,
+  aiFormFillRows: tableFormFillRows,
   // AI 对话：同样只在 mock 模式下演示（按画面名称给出链接；客户的等级 / 状态可以生成修改提案）
   aiChat: (request, lang) => sampleChat(request, lang),
   aiActions: {

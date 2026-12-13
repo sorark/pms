@@ -101,4 +101,13 @@ public final class FormFillDtos {
             this(values, null, null);
         }
     }
+
+    /**
+     * 读取多行的结果。
+     *
+     * @param rows 读取到的记录（每条为项目名 → 值，没有读取到的项目不包含在内），按材料中的顺序
+     */
+    public record FormFillRowsResponse(
+            @Schema(additionalPropertiesSchema = Object.class)
+            List<Map<String, Object>> rows) {}
 }

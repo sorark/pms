@@ -974,6 +974,21 @@ public class DemoDataInitializer implements ApplicationRunner {
                 null,
                 List.of(line("PoC 一式", null, OrderUnit.LOT, "2500000", "1", null)),
                 "他社に決定"));
+        // 中村（E0008、member）の作業時間の入力先
+        orders.create(order(
+                toto,
+                "販売管理システム追加開発",
+                ContractType.QUASI_MANDATE,
+                OrderStatus.ORDERED,
+                "2026-09-15",
+                "2026-10-01",
+                "2027-03-31",
+                dept.get("SS1"),
+                employeeIds.get("E0003"),
+                "TT-26-077",
+                List.of(line(
+                        "SE（追加開発）", employeeIds.get("E0008"), OrderUnit.MONTH, "720000", "6", range("4500", "5100"))),
+                null));
         demoPurchases(partnerIds, employeeIds, dept, first, dispatch);
         return first.id();
     }

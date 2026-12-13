@@ -23,6 +23,8 @@ import com.sorark.raku.system.approval.ApprovalDtos.ApprovalRef;
 import com.sorark.raku.system.approval.ApprovalDtos.ApprovalResponse;
 import com.sorark.raku.system.approval.ApprovalService;
 import com.sorark.raku.system.approval.ApprovalStatus;
+import com.sorark.raku.system.file.FileDtos.FileResponse;
+import com.sorark.raku.system.file.FileService;
 import com.sorark.raku.system.notification.Notification;
 import com.sorark.raku.system.notification.NotificationService;
 import com.sorark.raku.system.user.UserNames;
@@ -40,6 +42,7 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 import org.springframework.context.annotation.Lazy;
@@ -76,6 +79,7 @@ public class WorkTimeService {
     private final UserNames userNames;
     private final JdbcClient jdbc;
     private final RakuSystemProperties system;
+    private final FileService files;
     private final Clock clock;
 
     public WorkTimeService(
@@ -87,6 +91,7 @@ public class WorkTimeService {
             UserNames userNames,
             JdbcClient jdbc,
             RakuSystemProperties system,
+            FileService files,
             Clock clock) {
         this.repository = repository;
         this.employees = employees;
@@ -96,6 +101,7 @@ public class WorkTimeService {
         this.userNames = userNames;
         this.jdbc = jdbc;
         this.system = system;
+        this.files = files;
         this.clock = clock;
     }
 
@@ -227,7 +233,7 @@ public class WorkTimeService {
         } else if (request.version() != null && request.version() != 0) {
             throw new ApiException(HttpStatus.CONFLICT, OptimisticLock.ERROR_CODE);
         }
-        write(employee, ym, m, request.entries());
+        write(employee, ym, m, request.entries(), request.files());
         return response(employee, ym);
     }
 
@@ -239,14 +245,28 @@ public class WorkTimeService {
                 employee,
                 ym,
                 repository.findByEmployeeIdAndMonth(employeeId, ym.atDay(1)).orElse(null),
-                entries);
+                entries,
+                null);
     }
 
-    private void write(Employee employee, YearMonth ym, WorkMonth m, List<WorkEntryRequest> requests) {
+    /** fileIds が null のときは添付を変えない */
+    private void write(
+            Employee employee, YearMonth ym, WorkMonth m, List<WorkEntryRequest> requests, List<UUID> fileIds) {
         var entries = entries(employee, ym, requests);
+        if (fileIds != null) {
+            var known = m == null ? Set.<UUID>of() : Set.copyOf(m.getFileIds());
+            var added =
+                    fileIds.stream().filter(f -> !known.contains(f)).distinct().toList();
+            if (!added.isEmpty()
+                    && files.list(added, SecurityContextHolder.getContext().getAuthentication())
+                                    .size()
+                            != added.size())
+                throw ApiException.badRequest("error.fileNotFound").withField("files");
+        }
         if (m == null) m = repository.save(new WorkMonth(employee.getId(), ym.atDay(1)));
         m.replaceEntries(
                 entries, entries.stream().map(WorkEntry::hours).reduce(BigDecimal.ZERO.setScale(2), BigDecimal::add));
+        if (fileIds != null) m.replaceFiles(fileIds.stream().distinct().toList());
         repository.flush();
     }
 
@@ -257,12 +277,13 @@ public class WorkTimeService {
         checkEdit(employee);
         var ym = month(month);
         var m = repository.findByEmployeeIdAndMonth(employeeId, ym.atDay(1)).orElse(null);
+        // 作業がひとつもない作業表は提出できない（まず入力・保存する）
         if (m == null) {
             if (version != null && version != 0) throw new ApiException(HttpStatus.CONFLICT, OptimisticLock.ERROR_CODE);
-            m = repository.saveAndFlush(new WorkMonth(employeeId, ym.atDay(1)));
-        } else {
-            OptimisticLock.check(version, m.getVersion());
+            throw ApiException.badRequest("error.worktimeEmpty");
         }
+        OptimisticLock.check(version, m.getVersion());
+        if (m.getEntries().isEmpty()) throw ApiException.badRequest("error.worktimeEmpty");
         return approvals.submit(WorkMonthApproval.TYPE, new WorkMonthPayload(m.getId(), m.getVersion()));
     }
 
@@ -272,6 +293,7 @@ public class WorkTimeService {
         var current = approvals.payload(approvalId, WorkMonthPayload.class);
         var m = find(current.workMonthId());
         checkEdit(employee(m.getEmployeeId()));
+        if (m.getEntries().isEmpty()) throw ApiException.badRequest("error.worktimeEmpty");
         return approvals.resubmit(approvalId, version, new WorkMonthPayload(m.getId(), m.getVersion()));
     }
 
@@ -503,6 +525,17 @@ public class WorkTimeService {
 
     // ---------------------------------------------------------------- 応答
 
+    /** 添付（保存した順、読めないファイルは除く） */
+    private List<FileResponse> fileList(WorkMonth m) {
+        if (m == null || m.getFileIds().isEmpty()) return List.of();
+        var byId = files.list(m.getFileIds(), SecurityContextHolder.getContext().getAuthentication()).stream()
+                .collect(Collectors.toMap(FileResponse::id, f -> f));
+        return m.getFileIds().stream()
+                .map(byId::get)
+                .filter(java.util.Objects::nonNull)
+                .toList();
+    }
+
     private WorkMonthResponse response(Employee employee, YearMonth ym) {
         var m = repository
                 .findByEmployeeIdAndMonth(employee.getId(), ym.atDay(1))
@@ -553,6 +586,7 @@ public class WorkTimeService {
                                     e.note());
                         })
                         .toList(),
+                fileList(m),
                 assignments(employee.getId(), ym),
                 canEdit && (state == WorkMonthState.OPEN || state == WorkMonthState.RETURNED),
                 state == WorkMonthState.APPROVED && permitted(PmsPermissions.WORKTIME_APPROVE),

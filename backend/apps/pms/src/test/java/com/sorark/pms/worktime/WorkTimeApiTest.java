@@ -2,6 +2,7 @@ package com.sorark.pms.worktime;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -12,6 +13,7 @@ import com.sorark.pms.ApiTestSupport;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpHeaders;
+import org.springframework.mock.web.MockMultipartFile;
 
 /**
  * 作業時間：本人（BP を含む）の入力・提出、承認者の承認・差し戻し、代理入力、一覧と権限。
@@ -138,6 +140,66 @@ class WorkTimeApiTest extends ApiTestSupport {
         save(bp, employeeId("B0001"), "null", entry("2026-12-01", bpLine, "10:00", "19:00", 60))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.totalHours").value("8.00"));
+    }
+
+    @Test
+    void emptyMonthCannotBeSubmittedAndReportsAreAttached() throws Exception {
+        // 中村（E0008、member）は演示数据の受注「販売管理システム追加開発」の担当
+        var member = login("member", "viewer123");
+        var me = employeeId("E0008");
+        mvc.perform(get("/api/work-months/mine").param("month", DEC).header(HttpHeaders.AUTHORIZATION, member))
+                .andExpect(jsonPath("$.assignments.length()").value(1))
+                .andExpect(jsonPath("$.assignments[0].item").value("SE（追加開発）"))
+                .andExpect(jsonPath("$.files.length()").value(0));
+        var line = mine(member)[0];
+
+        // 何も入力していない月・明細のない作業表は提出できない
+        var submit = post("/api/work-months/employees/" + me + "/approval").param("month", DEC);
+        mvc.perform(json(submit, member, "{\"version\":null}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("error.worktimeEmpty"));
+        int version = JsonPath.read(
+                save(member, me, "null")
+                        .andExpect(status().isOk())
+                        .andReturn()
+                        .getResponse()
+                        .getContentAsString(),
+                "$.version");
+        mvc.perform(json(submit, member, "{\"version\":" + version + "}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("error.worktimeEmpty"));
+
+        // 作業報告書を添付して保存（存在しないファイルは 400）
+        var file = JsonPath.<String>read(
+                mvc.perform(multipart("/api/files")
+                                .file(new MockMultipartFile(
+                                        "file", "report.pdf", "application/pdf", "%PDF-1.4".getBytes()))
+                                .header(HttpHeaders.AUTHORIZATION, member))
+                        .andExpect(status().isCreated())
+                        .andReturn()
+                        .getResponse()
+                        .getContentAsString(),
+                "$.id");
+        var entries = entry("2026-12-01", line, "09:00", "18:00", 60);
+        mvc.perform(json(
+                        put("/api/work-months/employees/" + me).param("month", DEC),
+                        member,
+                        "{\"version\":%d,\"entries\":[%s],\"files\":[\"%s\"]}"
+                                .formatted(version, entries, java.util.UUID.randomUUID())))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.fieldErrors.files").isString());
+        mvc.perform(json(
+                        put("/api/work-months/employees/" + me).param("month", DEC),
+                        member,
+                        "{\"version\":%d,\"entries\":[%s],\"files\":[\"%s\"]}".formatted(version, entries, file)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.files[0].id").value(file))
+                .andExpect(jsonPath("$.files[0].name").value("report.pdf"));
+        // 添付を省略して保存すると添付なし
+        save(member, me, version + 1, entries)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.files.length()").value(0));
+        mvc.perform(json(submit, member, "{\"version\":" + (version + 2) + "}")).andExpect(status().isCreated());
     }
 
     @Test

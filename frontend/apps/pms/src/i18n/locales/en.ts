@@ -27,7 +27,8 @@ const en = {
     payments: 'Payments',
     receivables: 'Receivables',
     profits: 'Gross profit',
-    myWorktime: 'Work hours',
+    worktime: 'Work hours',
+    myWorktime: 'My work hours',
     worktimes: 'Work hours list',
     expenses: 'Expense claims',
     company: 'Company info',
@@ -793,7 +794,7 @@ const en = {
     },
   },
   worktime: {
-    title: 'Work hours',
+    title: 'My work hours',
     description:
       'Enter your work hours for each day (in 15-minute units) and submit them to the approver at month end. Approved months cannot be changed',
     listTitle: 'Work hours list',
@@ -886,6 +887,15 @@ const en = {
       'You are entering work hours on behalf of {{name}} (the change history records who made the change)',
     timeOrder: 'The end time must be later than the start time',
     breakTooLong: 'The break is longer than the working time',
+    rowsHint:
+      'Every day of the month is listed. Days without times are not saved. To add another task on the same day, use Copy on the right of the row',
+    files: 'Attachments',
+    filesHint:
+      'Work reports etc. (PDF, Excel, images). Files read with AI are attached automatically',
+    aiContext: 'Work report / timesheet for {{month}} (start, end and break for each day)',
+    aiCategoryHint:
+      'Only when the material clearly says standby, training, internal development, etc. Leave empty for customer work',
+    submitEmpty: 'Enter and save your work hours first',
     entriesMax: 'Up to {{count}} rows',
     actuals: {
       title: 'Work actuals',

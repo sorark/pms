@@ -1,3 +1,4 @@
+import type { FileInfo } from '@sorark/raku/core'
 import { seeded } from '@sorark/raku/mocks'
 import type { Employee } from '@/types/employee'
 import type { Order } from '@/types/order'
@@ -24,6 +25,8 @@ export interface MockWorkMonth {
   month: string
   approved: boolean
   entries: StoredWorkEntry[]
+  /** 添付（作業報告書など） */
+  files: FileInfo[]
   totalHours: string
   version: number
   approvedAt: string | null
@@ -147,6 +150,7 @@ export function seedWorkMonths(
       employeeId,
       month,
       approved,
+      files: [],
       entries,
       totalHours: totalOf(entries),
       version: approved ? 1 : 0,

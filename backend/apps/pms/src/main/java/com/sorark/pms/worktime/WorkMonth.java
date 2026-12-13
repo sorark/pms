@@ -72,6 +72,14 @@ public class WorkMonth extends AuditableEntity {
     @BatchSize(size = 100)
     private List<WorkEntry> entries = new ArrayList<>();
 
+    /** 添付（作業報告書など） */
+    @ElementCollection
+    @CollectionTable(name = "work_month_file", joinColumns = @JoinColumn(name = "month_id"))
+    @OrderColumn(name = "sort_order")
+    @Column(name = "file_id")
+    @BatchSize(size = 100)
+    private List<UUID> fileIds = new ArrayList<>();
+
     protected WorkMonth() {}
 
     public WorkMonth(UUID employeeId, LocalDate month) {
@@ -84,6 +92,11 @@ public class WorkMonth extends AuditableEntity {
         this.entries.clear();
         this.entries.addAll(entries);
         this.totalHours = totalHours;
+    }
+
+    void replaceFiles(List<UUID> fileIds) {
+        this.fileIds.clear();
+        this.fileIds.addAll(fileIds);
     }
 
     void approve(Instant at, UUID by) {
@@ -132,5 +145,9 @@ public class WorkMonth extends AuditableEntity {
 
     public List<WorkEntry> getEntries() {
         return List.copyOf(entries);
+    }
+
+    public List<UUID> getFileIds() {
+        return List.copyOf(fileIds);
     }
 }

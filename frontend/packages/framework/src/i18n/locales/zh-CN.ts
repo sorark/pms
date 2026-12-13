@@ -79,7 +79,7 @@ const zhCN = {
     fill: 'AI 填入',
     fillTitle: '从文字或文件读取内容，填入表单',
     placeholder: '粘贴邮件、聊天记录、签名等文字',
-    attach: '附加图片 / PDF',
+    attach: '附加图片 / PDF / Excel',
     removeFile: '移除附件',
     read: '读取并填入',
     privacy:
@@ -88,6 +88,12 @@ const zhCN = {
     /** 项目名之间的分隔 */
     separator: '、',
     nothing: '没有找到可以填入的内容',
+    /** 明细行的「AI 读取」（SchemaForm list 类型的 aiRows） */
+    rows: 'AI 读取',
+    rowsTitle: '从文字或文件（PDF・图片・Excel）读取明细行',
+    rowsPlaceholder: '粘贴表格、作业报告书等文字，或附加文件',
+    rowsRead: '读取',
+    rowsDone: '已读取 {{count}} 行。请确认内容后再保存。',
     /** 自然语言筛选（SearchForm 的 aiSearch） */
     search: {
       condition: '{{label}}：{{value}}',

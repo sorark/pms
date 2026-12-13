@@ -76,7 +76,7 @@ const en = {
     fill: 'Fill with AI',
     fillTitle: 'Read text or a file and fill in the form',
     placeholder: 'Paste an email, chat message, signature, etc.',
-    attach: 'Attach image / PDF',
+    attach: 'Attach image / PDF / Excel',
     removeFile: 'Remove attachment',
     read: 'Read and fill',
     privacy:
@@ -85,6 +85,12 @@ const en = {
     /** 项目名之间的分隔 */
     separator: ', ',
     nothing: 'Nothing to fill in was found',
+    /** Detail rows read by AI (aiRows of the SchemaForm list type) */
+    rows: 'Read with AI',
+    rowsTitle: 'Read detail rows from text or a file (PDF, image, Excel)',
+    rowsPlaceholder: 'Paste a table, work report or other text, or attach a file',
+    rowsRead: 'Read',
+    rowsDone: 'Read {{count}} rows. Check them before saving.',
     /** 自然语言筛选（SearchForm 的 aiSearch） */
     search: {
       condition: '{{label}}: {{value}}',

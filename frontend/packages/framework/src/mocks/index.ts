@@ -69,6 +69,14 @@ export interface SystemMockOptions {
     file?: File,
   ) => Record<string, unknown> | Promise<Record<string, unknown>>
   /**
+   * AI 读取多行（与后台 /api/ai/form-fill/rows 对应，SchemaForm list 类型的 aiRows）：返回读取到的行（项目名 → 值）。
+   * 设置了 aiFormFill 时才可用。没有真实的 AI，可用 tableFormFillRows（读取以制表符 / 逗号分隔、首行为项目名的表）演示
+   */
+  aiFormFillRows?: (
+    request: AiFormFillRequest,
+    file?: File,
+  ) => Record<string, unknown>[] | Promise<Record<string, unknown>[]>
+  /**
    * AI 对话（与后台 raku-ai 的 /api/ai/chat 对应）：返回回答（纯文字，链接为 [文字](/路径)）。设置后显示顶栏的 AI 助手。
    * 没有真实的 AI，可用 screenGuideChat（按画面名称给出链接）演示
    */
@@ -135,7 +143,7 @@ export type {
   MockApprovalSubmit,
   MockApprovalType,
 } from './approvals'
-export { labelValueFormFill, optionLabelSearch, screenGuideChat } from './ai'
+export { labelValueFormFill, optionLabelSearch, screenGuideChat, tableFormFillRows } from './ai'
 
 const view: Localized = { 'zh-CN': '查看', ja: '閲覧', en: 'View' }
 const edit: Localized = { 'zh-CN': '编辑', ja: '編集', en: 'Edit' }
@@ -804,6 +812,26 @@ export function createSystemMocks(options: SystemMockOptions = {}) {
       const names = new Set(body.fields.map((f) => f.name))
       const values = Object.fromEntries(Object.entries(result).filter(([k]) => names.has(k)))
       return HttpResponse.json({ values })
+    }),
+    http.post(`${API}/ai/form-fill/rows`, async ({ request }) => {
+      if (!options.aiFormFill || !options.aiFormFillRows)
+        return mockError(request, 'aiUnavailable', 503)
+      const denied = authorize(request, aiPermission || undefined)
+      if (denied) return denied
+      const form = await request.formData()
+      const part = form.get('request')
+      const body = JSON.parse(
+        typeof part === 'string' ? part : ((await part?.text()) ?? '{}'),
+      ) as AiFormFillRequest
+      const file = form.get('file')
+      const attached = file instanceof File ? file : undefined
+      if (!body.text?.trim() && !attached) return mockError(request, 'aiFormFillEmpty', 400)
+      await delay(600)
+      const names = new Set(body.fields.map((f) => f.name))
+      const rows = (await options.aiFormFillRows(body, attached))
+        .map((r) => Object.fromEntries(Object.entries(r).filter(([k]) => names.has(k))))
+        .filter((r) => Object.keys(r).length)
+      return HttpResponse.json({ rows })
     }),
     http.post(`${API}/ai/search`, async ({ request }) => {
       if (!options.aiSearch) return mockError(request, 'aiUnavailable', 503)

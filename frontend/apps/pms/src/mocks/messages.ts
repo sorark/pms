@@ -566,6 +566,11 @@ export const MESSAGES = {
     ja: '「{0}」の名義に全銀データで使えない文字が含まれています',
     en: 'The account name of "{0}" contains characters that cannot be used in Zengin data',
   },
+  worktimeEmpty: {
+    'zh-CN': '请先录入并保存作业时间再申请',
+    ja: '作業時間を入力・保存してから申請してください',
+    en: 'Enter and save your work hours before submitting',
+  },
   worktimeNotFound: {
     'zh-CN': '作业时间不存在',
     ja: '作業時間が見つかりません',

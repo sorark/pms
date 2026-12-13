@@ -5,11 +5,12 @@ import { setupServer } from 'msw/node'
 import { z } from 'zod'
 import { aiApi, type AiFormFillRequest } from '../../core/ai'
 import { useAuthStore } from '../../core/stores/auth'
-import { createSystemMocks, labelValueFormFill } from '../../mocks'
+import { createSystemMocks, labelValueFormFill, tableFormFillRows } from '../../mocks'
 import { aiFieldsOf } from './ai-fields'
 import { SchemaForm } from './schema-form'
 
 const aiFormFill = vi.fn((req: AiFormFillRequest) => labelValueFormFill(req))
+const aiFormFillRows = vi.fn((req: AiFormFillRequest) => tableFormFillRows(req))
 const system = createSystemMocks({
   roles: [
     { code: 'ai-user', name: 'AI', permissions: ['system:ai:use'] },
@@ -20,6 +21,7 @@ const system = createSystemMocks({
     { username: 'plain', password: 'x', name: '普通用户', roles: ['plain'] },
   ],
   aiFormFill,
+  aiFormFillRows,
 })
 const server = setupServer(...system.handlers)
 beforeAll(() => server.listen())
@@ -28,12 +30,16 @@ beforeEach(() => {
   vi.spyOn(aiApi, 'formFill').mockImplementation(async (request) => ({
     values: await aiFormFill(request),
   }))
+  vi.spyOn(aiApi, 'fillRows').mockImplementation(async (request) => ({
+    rows: await aiFormFillRows(request),
+  }))
 })
 afterEach(() => {
   vi.restoreAllMocks()
   server.resetHandlers()
   system.reset()
   aiFormFill.mockClear()
+  aiFormFillRows.mockClear()
 })
 afterAll(() => server.close())
 
@@ -128,6 +134,92 @@ describe('AI 填入（SchemaForm aiFill）', () => {
     await waitFor(() => expect(aiFormFill).not.toHaveBeenCalled())
     await new Promise((r) => setTimeout(r, 50))
     expect(screen.queryByRole('button', { name: 'AI 填入' })).not.toBeInTheDocument()
+  })
+})
+
+describe('明细行的 AI 读取（list 类型的 aiRows）', () => {
+  const listSchema = z.object({
+    contacts: z.array(z.object({ name: z.string().min(1), phone: z.string(), main: z.boolean() })),
+  })
+  const itemFields = [
+    { name: 'name', label: '姓名' },
+    { name: 'phone', label: '电话', hidden: () => true },
+    { name: 'main', label: '主要', type: 'checkbox' as const },
+  ]
+
+  it('默认在末尾追加读取的行（新行的初始值 + 读取的值），不超过 maxItems', async () => {
+    login('ai')
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <SchemaForm
+          schema={listSchema}
+          defaultValues={{ contacts: [{ name: '既有', phone: '', main: true }] }}
+          fields={[
+            {
+              name: 'contacts',
+              label: '联系人',
+              type: 'list',
+              itemFields,
+              newItem: () => ({ name: '', phone: '', main: false }),
+              maxItems: 3,
+              aiRows: { context: '联系人' },
+            },
+          ]}
+          onSubmit={vi.fn()}
+        />
+      </QueryClientProvider>,
+    )
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole('button', { name: 'AI 读取' }))
+    await user.type(
+      screen.getByLabelText('粘贴表格、作业报告书等文字，或附加文件'),
+      '姓名,电话{enter}山田,03-1111{enter}佐藤,03-2222{enter}鈴木,03-3333',
+    )
+    await user.click(screen.getByRole('button', { name: '读取' }))
+
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('已读取 2 行'))
+    expect(screen.getByLabelText('姓名（第 2 行）')).toHaveValue('山田')
+    expect(screen.getByLabelText('姓名（第 3 行）')).toHaveValue('佐藤')
+    expect(screen.queryByLabelText('姓名（第 4 行）')).not.toBeInTheDocument()
+    // 按行显示的条件不适用：电话也交给 AI
+    const request = aiFormFillRows.mock.calls[0][0]
+    expect(request.context).toBe('联系人')
+    expect(request.fields.map((f) => f.name)).toEqual(['name', 'phone', 'main'])
+  })
+
+  it('apply 自定义合并方式', async () => {
+    login('ai')
+    const apply = vi.fn(() => 5)
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <SchemaForm
+          schema={listSchema}
+          defaultValues={{ contacts: [] }}
+          fields={[
+            {
+              name: 'contacts',
+              label: '联系人',
+              type: 'list',
+              itemFields,
+              aiRows: { fields: [{ name: 'name', kind: 'text', label: '姓名' }], apply },
+            },
+          ]}
+          onSubmit={vi.fn()}
+        />
+      </QueryClientProvider>,
+    )
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole('button', { name: 'AI 读取' }))
+    await user.type(
+      screen.getByLabelText('粘贴表格、作业报告书等文字，或附加文件'),
+      '姓名{enter}山田',
+    )
+    await user.click(screen.getByRole('button', { name: '读取' }))
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('已读取 5 行'))
+    expect(apply).toHaveBeenCalledWith(
+      [{ name: '山田' }],
+      expect.objectContaining({ file: undefined }),
+    )
   })
 })
 

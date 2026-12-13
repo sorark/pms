@@ -34,8 +34,10 @@ import { Skeleton } from '@sorark/raku/ui/skeleton'
 import { shiftMonth } from '@/components/invoice/form-values'
 import { openWorkReport, useWorkMonth, useWorkMonthActions } from '@/services/worktime'
 import { hhmm, workReopenSchema, type WorkEntry, type WorkMonth } from '@/types/worktime'
+import { FileList } from '@/components/file-list'
 import { isWeekend, useWorktimeLabels } from './use-worktime-labels'
 import { WorkMonthForm } from './work-month-form'
+import { daysOf } from './work-month-rows'
 
 /**
  * 作業表（社員 × 月）の表示と入力・提出。employeeId を省略すると自分の作業表（マイ作業時間）、
@@ -172,7 +174,18 @@ function Header({
                   {t('worktime.edit')}
                 </Button>
               )}
-              {wm.editable && <SubmitButton wm={wm} />}
+              {wm.editable &&
+                (wm.entries.length > 0 ? (
+                  <SubmitButton wm={wm} />
+                ) : (
+                  // 作業がひとつもない月は提出できない（后台も 400）
+                  <span title={t('worktime.submitEmpty')} tabIndex={0}>
+                    <Button disabled>
+                      <SendIcon />
+                      {wm.status === 'returned' ? t('worktime.resubmit') : t('worktime.submit')}
+                    </Button>
+                  </span>
+                ))}
               {wm.reopenable && <ReopenButton wm={wm} />}
             </div>
           )}
@@ -298,11 +311,18 @@ function ReopenButton({ wm }: { wm: WorkMonth }) {
   )
 }
 
-/** 明細の一覧（日付順）。土日は背景を変える */
+type EntryRow = WorkEntry | { date: string; blank: true }
+
+/** 明細の一覧：その月の毎日を並べ、作業のない日は「—」。土日は日付を赤字にする */
 export function Entries({ wm }: { wm: WorkMonth }) {
   const { t } = useTranslation()
   const { f, dateLabel, targetLabel, hoursText } = useWorktimeLabels()
-  const columns: DataTableColumnDef<WorkEntry>[] = [
+  const rows = daysOf(wm.month).flatMap((date): EntryRow[] => {
+    const entries = wm.entries.filter((e) => e.date === date)
+    return entries.length ? entries : [{ date, blank: true }]
+  })
+  const entry = (r: EntryRow) => ('blank' in r ? null : r)
+  const columns: DataTableColumnDef<EntryRow>[] = [
     {
       id: 'date',
       header: f.date,
@@ -313,30 +333,54 @@ export function Entries({ wm }: { wm: WorkMonth }) {
         </span>
       ),
     },
-    { id: 'target', header: f.category, cell: ({ row }) => targetLabel(row.original) },
+    {
+      id: 'target',
+      header: f.category,
+      cell: ({ row }) => {
+        const e = entry(row.original)
+        return e ? targetLabel(e) : <span className="text-muted-foreground">—</span>
+      },
+    },
     {
       id: 'time',
       header: `${f.startTime}〜${f.endTime}`,
-      cell: ({ row }) => `${hhmm(row.original.startTime)}〜${hhmm(row.original.endTime)}`,
+      cell: ({ row }) => {
+        const e = entry(row.original)
+        return e ? `${hhmm(e.startTime)}〜${hhmm(e.endTime)}` : ''
+      },
     },
-    { accessorKey: 'breakMinutes', header: f.breakMinutes, meta: { align: 'right' } },
+    {
+      id: 'breakMinutes',
+      header: f.breakMinutes,
+      meta: { align: 'right' },
+      cell: ({ row }) => entry(row.original)?.breakMinutes ?? '',
+    },
     {
       id: 'hours',
       header: f.hours,
       meta: { align: 'right' },
-      cell: ({ row }) => hoursText(row.original.hours),
+      cell: ({ row }) => {
+        const e = entry(row.original)
+        return e ? hoursText(e.hours) : ''
+      },
     },
-    { accessorKey: 'note', header: f.note, cell: ({ row }) => row.original.note ?? '' },
+    { id: 'note', header: f.note, cell: ({ row }) => entry(row.original)?.note ?? '' },
   ]
   return (
     <Card>
-      <CardContent>
+      <CardContent className="space-y-4">
         <DataTable
           columns={columns}
-          data={wm.entries}
-          rowKey={(r) => `${r.date}-${r.startTime}`}
+          data={rows}
+          rowKey={(r) => ('blank' in r ? r.date : `${r.date}-${r.startTime}`)}
           emptyText={t('worktime.empty')}
         />
+        {wm.files.length > 0 && (
+          <div className="space-y-1.5">
+            <p className="text-sm font-medium">{t('worktime.files')}</p>
+            <FileList files={wm.files} />
+          </div>
+        )}
       </CardContent>
     </Card>
   )

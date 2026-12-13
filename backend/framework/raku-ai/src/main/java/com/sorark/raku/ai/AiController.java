@@ -6,6 +6,7 @@ import com.sorark.raku.ai.chat.AiChatDtos.ChatResponse;
 import com.sorark.raku.ai.chat.AiChatService;
 import com.sorark.raku.ai.formfill.FormFillDtos.FormFillRequest;
 import com.sorark.raku.ai.formfill.FormFillDtos.FormFillResponse;
+import com.sorark.raku.ai.formfill.FormFillDtos.FormFillRowsResponse;
 import com.sorark.raku.ai.formfill.FormFillService;
 import com.sorark.raku.ai.report.AiReportService;
 import com.sorark.raku.core.error.ApiException;
@@ -123,6 +124,20 @@ public class AiController {
             @RequestPart(value = "file", required = false) MultipartFile file,
             Authentication auth) {
         return formFill.fill(access.require(auth), request, file);
+    }
+
+    /**
+     * 读取多行：从文字（和/或图片、PDF、Excel）中读取明细行（如作业报告书的每一天）。只返回读取结果，不保存任何数据；
+     * 附件也不保存（需要保存时由业务画面另行上传）。
+     */
+    @PostMapping(value = "/api/ai/form-fill/rows", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @PreAuthorize("isAuthenticated()")
+    @AuditLog("ai.formFill")
+    public FormFillRowsResponse formFillRows(
+            @Valid @RequestPart("request") FormFillRequest request,
+            @RequestPart(value = "file", required = false) MultipartFile file,
+            Authentication auth) {
+        return formFill.fillRows(access.require(auth), request, file);
     }
 
     /**

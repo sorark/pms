@@ -22,8 +22,9 @@ import {
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../../ui/table'
 import { textOf } from './ai-fields'
 import { FieldControl } from './field-control'
+import { ListAiRowsButton } from './list-ai-rows'
 import { isRequired, listItemSchema } from './schema-utils'
-import type { FieldConfig, ListItemField, ListItemGroup } from './types'
+import type { FieldConfig, ListAiRows, ListItemField, ListItemGroup } from './types'
 
 interface ListFieldProps {
   form: UseFormReturn<FieldValues, unknown, unknown>
@@ -211,7 +212,8 @@ export function ListField({ form, config, values, schema, requiredMark }: ListFi
             <TableRow className="bg-muted/50 hover:bg-muted/50">
               <TableHead className="w-10 text-center">#</TableHead>
               {columns.map((f) => (
-                <TableHead key={f.name} style={{ width: f.width }}>
+                // 最小宽度也设为列宽：项目多时不被压缩（放不下时表格横向滚动）
+                <TableHead key={f.name} style={{ width: f.width, minWidth: f.width }}>
                   <span
                     data-required={required(f) || undefined}
                     className="data-[required=true]:before:mr-0.5 data-[required=true]:before:text-destructive data-[required=true]:before:content-['*']"
@@ -323,7 +325,7 @@ export function ListField({ form, config, values, schema, requiredMark }: ListFi
       {config.label && <div className="text-sm leading-none font-medium">{config.label}</div>}
       {body}
       {listMessage && <p className="text-sm text-destructive">{listMessage}</p>}
-      {!disabled && rows.length < maxItems && (
+      {!disabled && config.addable !== false && rows.length < maxItems && (
         <Button
           type="button"
           variant="outline"
@@ -333,6 +335,14 @@ export function ListField({ form, config, values, schema, requiredMark }: ListFi
           <PlusIcon />
           {config.addText ?? t('form.list.add')}
         </Button>
+      )}
+      {!disabled && config.aiRows && (
+        <ListAiRowsButton
+          form={form}
+          config={config as FieldConfig & { aiRows: ListAiRows }}
+          count={rows.length}
+          append={(added) => append(added)}
+        />
       )}
       {config.description && (
         <p className="text-sm text-muted-foreground">

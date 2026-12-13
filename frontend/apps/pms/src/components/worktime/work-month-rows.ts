@@ -1,0 +1,98 @@
+import {
+  hhmm,
+  isBlankEntry,
+  MAX_WORK_ENTRIES,
+  WORK_CATEGORIES,
+  type WorkAssignment,
+  type WorkCategory,
+  type WorkEntryInput,
+  type WorkMonth,
+} from '@/types/worktime'
+
+/** その月の日付（yyyy-MM-dd）一覧 */
+export const daysOf = (month: string) => {
+  const [y, m] = month.split('-').map(Number)
+  const last = new Date(y, m, 0).getDate()
+  return Array.from({ length: last }, (_, i) => `${month}-${String(i + 1).padStart(2, '0')}`)
+}
+
+/** その日の空行（時刻は未入力）。担当の受注明細が 1 つならそれを、複数なら選んでもらう（空） */
+export const blankEntry = (date: string, assignments: WorkAssignment[]): WorkEntryInput => ({
+  date,
+  category: assignments.length ? 'order' : 'internal',
+  orderLineId: assignments.length === 1 ? assignments[0].orderLineId : '',
+  startTime: '',
+  endTime: '',
+  breakMinutes: '60',
+  note: '',
+})
+
+/** 画面の行：その月の毎日を並べ、入力済みの日はその明細、未入力の日は空行 */
+export const monthRows = (wm: WorkMonth): WorkEntryInput[] =>
+  daysOf(wm.month).flatMap((date) => {
+    const entries = wm.entries.filter((e) => e.date === date)
+    if (!entries.length) return [blankEntry(date, wm.assignments)]
+    return entries.map((e) => ({
+      date: e.date,
+      category: e.category,
+      orderLineId: e.orderLineId ?? '',
+      startTime: hhmm(e.startTime),
+      endTime: hhmm(e.endTime),
+      breakMinutes: String(e.breakMinutes),
+      note: e.note ?? '',
+    }))
+  })
+
+/** 日付・開始時刻の順（同じ日の空行は後ろ） */
+export const byDate = (a: WorkEntryInput, b: WorkEntryInput) =>
+  `${a.date} ${a.startTime || '99'}`.localeCompare(`${b.date} ${b.startTime || '99'}`)
+
+/** AI が読み取った時刻（9:00 / 09:00 / 9時 など）を HH:mm に。読めなければ空 */
+const timeOf = (v: unknown) => {
+  const m = /^(\d{1,2})(?:[:：時](\d{2})?)?/.exec(String(v ?? '').trim())
+  if (!m) return ''
+  const h = Number(m[1])
+  const min = Number(m[2] ?? 0)
+  return h <= 23 && min <= 59 ? `${String(h).padStart(2, '0')}:${String(min).padStart(2, '0')}` : ''
+}
+
+/**
+ * 作業報告書などから読み取った行を画面の行に反映する：同じ日の空行を置き換え、入力済みの日は行を追加する。
+ * 対象月以外の日付・時刻のない行は使わない。休憩が読めないときは 60 分
+ */
+export function mergeReadRows(
+  current: WorkEntryInput[],
+  read: Record<string, unknown>[],
+  month: string,
+  assignments: WorkAssignment[],
+): { rows: WorkEntryInput[]; count: number } {
+  const rows = [...current]
+  let count = 0
+  for (const r of read) {
+    const date = typeof r.date === 'string' ? r.date : ''
+    const startTime = timeOf(r.startTime)
+    const endTime = timeOf(r.endTime)
+    if (!date.startsWith(`${month}-`) || !startTime || !endTime) continue
+    const base = blankEntry(date, assignments)
+    const category = WORK_CATEGORIES.includes(r.category as WorkCategory)
+      ? (r.category as WorkCategory)
+      : base.category
+    const breakMinutes = Number(r.breakMinutes)
+    const entry: WorkEntryInput = {
+      ...base,
+      category,
+      startTime,
+      endTime,
+      breakMinutes:
+        r.breakMinutes != null && Number.isInteger(breakMinutes) && breakMinutes >= 0
+          ? String(breakMinutes)
+          : '60',
+      note: typeof r.note === 'string' ? r.note.slice(0, 200) : '',
+    }
+    const blank = rows.findIndex((e) => e.date === date && isBlankEntry(e))
+    if (blank >= 0) rows[blank] = entry
+    else rows.push(entry)
+    count++
+  }
+  return { rows: rows.sort(byDate).slice(0, MAX_WORK_ENTRIES), count }
+}

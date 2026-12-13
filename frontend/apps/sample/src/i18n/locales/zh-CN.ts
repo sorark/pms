@@ -87,6 +87,7 @@ const zhCN = {
       email: '邮箱',
       info: '联系方式',
       add: '添加联系人',
+      aiContext: '客户的联系人（姓名・职务・电话・邮箱）',
     },
     contactsMax: '联系人最多 {{count}} 人',
     levels: {

@@ -51,6 +51,28 @@ export function labelValueFormFill({
   return out
 }
 
+/**
+ * mock 模式下代替 AI 的多行读取（createSystemMocks 的 aiFormFillRows 用）：文字是以制表符或逗号分隔的表，
+ * 第一行为项目名（label 或 name），之后每行一条记录。值的转换同 labelValueFormFill。只用于演示和测试。
+ */
+export function tableFormFillRows({
+  fields,
+  text = '',
+}: AiFormFillRequest): Record<string, unknown>[] {
+  const lines = text
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter(Boolean)
+  if (lines.length < 2) return []
+  const split = (line: string) => line.split(line.includes('\t') ? '\t' : ',').map((c) => c.trim())
+  const header = split(lines[0])
+  return lines.slice(1).map((line) => {
+    const cells = split(line)
+    const text = header.map((h, i) => `${h}: ${cells[i] ?? ''}`).join('\n')
+    return labelValueFormFill({ fields, text })
+  })
+}
+
 const GUIDE = {
   'zh-CN': {
     found: '可以在以下画面操作：',
