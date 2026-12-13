@@ -32,6 +32,7 @@ import type { Partner, PartnerContact } from '@/types/partner'
 import { applyPayments, seedCompany, seedInvoices, seedPayments } from '@/mocks/invoice-data'
 import { ISSUE_TYPE, issueError, issued, type IssuePayload } from '@/mocks/invoice-issue'
 import { seedOrders } from '@/mocks/order-data'
+import { seedProjects } from '@/mocks/project-data'
 import { seedPurchases } from '@/mocks/purchase-data'
 import { approvePurchase } from '@/mocks/purchase-handlers'
 import { PURCHASE_APPROVAL_TYPE, type PurchasePayload } from '@/types/purchase'
@@ -111,6 +112,14 @@ export const system = createSystemMocks({
           code: 'partner:bank',
           label: { 'zh-CN': '振込口座', ja: '振込口座', en: 'Bank account' },
         },
+      ],
+    },
+    {
+      code: 'project',
+      label: { 'zh-CN': '项目管理', ja: 'プロジェクト管理', en: 'Projects' },
+      permissions: [
+        { code: 'project:view', label: view },
+        { code: 'project:edit', label: edit },
       ],
     },
     {
@@ -235,8 +244,9 @@ export const system = createSystemMocks({
     {
       code: 'basic',
       name: '基本利用',
-      description: '取引先・受注の参照、AI 助手（AI が見られる内容は各業務の権限による）',
-      permissions: ['partner:view', 'order:view', 'system:ai:use'],
+      description:
+        '取引先・プロジェクト・受注の参照、AI 助手（AI が見られる内容は各業務の権限による）',
+      permissions: ['partner:view', 'project:view', 'order:view', 'system:ai:use'],
     },
     {
       code: 'approver',
@@ -327,8 +337,10 @@ export const system = createSystemMocks({
       code: 'order_editor',
       name: '受注管理',
       description:
-        '受注・発注の登録・編集、請求書の作成（下書き）・確定申請、作業時間の参照・代理入力',
+        'プロジェクト・受注・発注の登録・編集、請求書の作成（下書き）・確定申請、作業時間の参照・代理入力',
       permissions: [
+        'project:view',
+        'project:edit',
         'order:view',
         'order:edit',
         'invoice:view',
@@ -910,7 +922,8 @@ function seed() {
     }),
   )
   const { partners, contacts, partnerBankAccounts } = seedPartners(employees)
-  const orders = seedOrders(depts, employees, partners)
+  const projects = seedProjects(depts, employees, partners)
+  const orders = seedOrders(depts, employees, partners, projects)
   const purchases = seedPurchases(depts, employees, partners, orders, contacts)
   const supplierBills = seedSupplierBills(purchases, partners)
   const employeeName = (id: string) => employees.find((e) => e.id === id)?.name ?? null
@@ -926,6 +939,7 @@ function seed() {
     partners,
     contacts,
     partnerBankAccounts,
+    projects,
     orders,
     purchases,
     supplierBills,
@@ -1185,6 +1199,8 @@ export const db = {
   nextPartnerCode: 6,
   /** 受注番号の採番（今年の連番、後台は sales_order_number） */
   nextOrderNo: 8,
+  /** プロジェクト番号の採番（今年の連番、後台は project_number） */
+  nextProjectNo: 8,
   /** 発注番号の採番（今年の連番、後台は purchase_order_number） */
   nextPurchaseNo: 4,
   /** 請求番号の採番（今年の連番、後台は invoice_number） */
@@ -1196,6 +1212,7 @@ export const db = {
       nextId: 1,
       nextPartnerCode: 6,
       nextOrderNo: 8,
+      nextProjectNo: 8,
       nextPurchaseNo: 4,
       nextInvoiceNo: 2,
       nextExpenseNo: 4,

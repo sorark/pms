@@ -25,7 +25,7 @@ const line = (patch: Partial<OrderLineInput> = {}): OrderLineInput => ({
 
 /** 受注（さくらシステムズ・第一開発部・鈴木）。lines は明細 */
 const input = (patch: Partial<OrderFormInput> = {}): OrderFormInput => ({
-  ...emptyFormValues({ partnerId: 'pt-1' }),
+  ...emptyFormValues({ projectId: 'pj-1', partnerId: 'pt-1' }),
   title: 'テスト案件',
   status: 'ordered',
   orderDate: '2026-03-01',

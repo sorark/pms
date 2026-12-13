@@ -30,6 +30,7 @@ const TYPE_COLORS = {
 
 const FIELD_KEYS = [
   'number',
+  'project',
   'partner',
   'title',
   'contractType',

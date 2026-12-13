@@ -29,6 +29,7 @@ import { Card, CardContent, CardDescription, CardHeader } from '@sorark/raku/ui/
 import { Skeleton } from '@sorark/raku/ui/skeleton'
 import { currentMonth, shiftMonth } from '@/components/invoice/form-values'
 import { useDepts } from '@/services/organization'
+import { projectRemoteOptions } from '@/services/projects'
 import { profitsApi, useProfits } from '@/services/profits'
 import { deptOptions } from '@/types/dept'
 import { MONTH_PATTERN } from '@/types/invoice'
@@ -45,6 +46,7 @@ const searchSchema = z.object({
   to: z.string().regex(MONTH_PATTERN).optional().catch(undefined),
   groupBy: z.enum(PROFIT_GROUPS).optional().catch(undefined),
   deptId: z.string().optional().catch(undefined),
+  projectId: z.string().optional().catch(undefined),
 })
 
 export const Route = createFileRoute('/_layout/profits')({
@@ -76,7 +78,8 @@ function ProfitsPage() {
   const { data, isFetching } = useProfits(search)
   const exportCsv = useSubmitJob(() => profitsApi.export(search))
   const groupBy = search.groupBy ?? 'dept'
-  const f = (k: AmountKey | 'rate' | 'dept' | 'order' | 'month') => t(`profit.fields.${k}`)
+  const f = (k: AmountKey | 'rate' | 'dept' | 'project' | 'order' | 'month') =>
+    t(`profit.fields.${k}`)
 
   const setSearch = (patch: ProfitQuery) =>
     navigate({ search: (prev) => ({ ...prev, ...patch }), replace: true })
@@ -116,6 +119,17 @@ function ProfitsPage() {
             <Link to="/orders/$id" params={{ id: r.id }} className="text-primary hover:underline">
               {r.code} {r.name}
             </Link>
+          )
+        // プロジェクト：そのプロジェクトの受注別に絞り込む
+        if (groupBy === 'project')
+          return (
+            <button
+              type="button"
+              className="text-left text-primary hover:underline"
+              onClick={() => setSearch({ groupBy: 'order', projectId: r.id ?? undefined })}
+            >
+              {r.code} {r.name}
+            </button>
           )
         // 部署：その部署の受注別に絞り込む
         return (
@@ -166,6 +180,12 @@ function ProfitsPage() {
             options: PROFIT_GROUPS.map((g) => ({ value: g, label: t(`profit.groups.${g}`) })),
           },
           { name: 'deptId', label: f('dept'), type: 'combobox', options: deptOptions(depts) },
+          {
+            name: 'projectId',
+            label: f('project'),
+            type: 'combobox',
+            remote: projectRemoteOptions,
+          },
         ]}
         values={search}
         onSearch={(v) => navigate({ search: v as ProfitQuery, replace: true })}

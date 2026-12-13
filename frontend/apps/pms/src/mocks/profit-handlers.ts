@@ -45,6 +45,10 @@ interface Line {
 }
 
 /** 月度粗利（与后台 ProfitService.summary 相同） */
+/** 受注 → プロジェクト（受注のない原価はプロジェクトなし） */
+const projectOf = (orderId: string | null) =>
+  (orderId && db.orders.find((o) => o.id === orderId)?.projectId) || null
+
 export function profitSummary(q: Record<string, string | null>): ProfitSummary | string {
   const to = q.to || currentMonth()
   const from = q.from || shiftMonth(to, -11)
@@ -52,7 +56,7 @@ export function profitSummary(q: Record<string, string | null>): ProfitSummary |
   if (from > to) return 'range'
   if (shiftMonth(from, MAX_PROFIT_MONTHS - 1) < to) return 'rangeMax'
   const groupBy = q.groupBy || 'dept'
-  if (groupBy !== 'dept' && groupBy !== 'order') return 'badRequest'
+  if (groupBy !== 'dept' && groupBy !== 'order' && groupBy !== 'project') return 'badRequest'
   const depts = q.deptId ? subtree(q.deptId) : null
   const inRange = (m: string) => m >= from && m <= to
   const lines: Line[] = [
@@ -94,7 +98,9 @@ export function profitSummary(q: Record<string, string | null>): ProfitSummary |
             cost: Number(l.amount),
           })),
       ),
-  ].filter((l) => !depts || (l.deptId && depts.has(l.deptId)))
+  ]
+    .filter((l) => !depts || (l.deptId && depts.has(l.deptId)))
+    .filter((l) => !q.projectId || projectOf(l.orderId) === q.projectId)
 
   const sum = (list: Line[]) => list.reduce((s, l) => [s[0] + l.sales, s[1] + l.cost], [0, 0])
   const currencies = [...new Set(lines.map((l) => l.currency))].sort()
@@ -107,7 +113,9 @@ export function profitSummary(q: Record<string, string | null>): ProfitSummary |
     }
   const groups = new Map<string, Line[]>()
   for (const l of lines) {
-    const key = `${(groupBy === 'dept' ? l.deptId : l.orderId) ?? ''}|${l.currency}`
+    const id =
+      groupBy === 'dept' ? l.deptId : groupBy === 'project' ? projectOf(l.orderId) : l.orderId
+    const key = `${id ?? ''}|${l.currency}`
     groups.set(key, [...(groups.get(key) ?? []), l])
   }
   const rows: ProfitRow[] = [...groups.entries()].map(([key, list]) => {
@@ -116,10 +124,15 @@ export function profitSummary(q: Record<string, string | null>): ProfitSummary |
     const named =
       groupBy === 'dept'
         ? db.depts.find((d) => d.id === id)
-        : (() => {
-            const o = db.orders.find((x) => x.id === id)
-            return o && { code: o.number, name: o.title }
-          })()
+        : groupBy === 'project'
+          ? (() => {
+              const p = db.projects.find((x) => x.id === id)
+              return p && { code: p.number, name: p.name }
+            })()
+          : (() => {
+              const o = db.orders.find((x) => x.id === id)
+              return o && { code: o.number, name: o.title }
+            })()
     return {
       id: id || null,
       code: named?.code ?? null,
@@ -142,7 +155,9 @@ export function profitSummary(q: Record<string, string | null>): ProfitSummary |
 
 function query(request: Request) {
   const p = new URL(request.url).searchParams
-  return Object.fromEntries(['from', 'to', 'groupBy', 'deptId'].map((k) => [k, p.get(k)]))
+  return Object.fromEntries(
+    ['from', 'to', 'groupBy', 'deptId', 'projectId'].map((k) => [k, p.get(k)]),
+  )
 }
 
 function failed(request: Request, result: string) {
@@ -179,6 +194,7 @@ export const profitHandlers = [
             '受注',
             '（无）',
             '合计',
+            '项目',
           ],
           ja: [
             '区分,月 / コード,名称,通貨,売上,原価,粗利,粗利率（%）',
@@ -187,6 +203,7 @@ export const profitHandlers = [
             '受注',
             '（なし）',
             '合計',
+            'プロジェクト',
           ],
           en: [
             'Type,Month / code,Name,Currency,Sales,Cost,Gross profit,Margin (%)',
@@ -195,6 +212,7 @@ export const profitHandlers = [
             'Sales order',
             '(none)',
             'Total',
+            'Project',
           ],
         }[lang]
         const v = (a: ProfitAmounts) => [a.sales, a.cost, a.profit, a.rate ?? '']
@@ -203,7 +221,7 @@ export const profitHandlers = [
           ...s.months.map((m) => [L[1], m.month, '', m.currency, ...v(m.amounts)].join(',')),
           ...s.rows.map((r) =>
             [
-              s.groupBy === 'dept' ? L[2] : L[3],
+              s.groupBy === 'dept' ? L[2] : s.groupBy === 'project' ? L[6] : L[3],
               r.code ?? L[4],
               r.name ?? '',
               r.currency,

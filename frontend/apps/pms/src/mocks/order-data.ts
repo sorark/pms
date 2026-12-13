@@ -3,6 +3,7 @@ import type { Dept } from '@/types/dept'
 import type { Employee } from '@/types/employee'
 import type { Order, OrderLine, OrderStatus, ContractType, OrderUnit } from '@/types/order'
 import type { Partner } from '@/types/partner'
+import type { Project } from '@/types/project'
 
 /** 受注番号（与后台相同：J{年}-連番。年は業務時区の今年） */
 export const orderNumber = (no: number) =>
@@ -20,7 +21,16 @@ export function lineAmount(unitPrice: string, quantity: string) {
 export const sumAmounts = (amounts: string[]) => String(amounts.reduce((s, a) => s + Number(a), 0))
 
 /** 演示数据（与后台 DemoDataInitializer.demoOrders 相同） */
-export function seedOrders(depts: Dept[], employees: Employee[], partners: Partner[]): Order[] {
+export function seedOrders(
+  depts: Dept[],
+  employees: Employee[],
+  partners: Partner[],
+  projects: Project[],
+): Order[] {
+  const project = (no: number) => {
+    const p = projects[no - 1]
+    return { projectId: p.id, project: { code: p.number, name: p.name } }
+  }
   const dept = (code: string) => {
     const d = depts.find((x) => x.code === code)!
     return { deptId: d.id, dept: { code: d.code, name: d.name } }
@@ -61,6 +71,7 @@ export function seedOrders(depts: Dept[], employees: Employee[], partners: Partn
   })
   let no = 1
   const order = (
+    projectNo: number,
     customer: string,
     title: string,
     contractType: ContractType,
@@ -78,6 +89,7 @@ export function seedOrders(depts: Dept[], employees: Employee[], partners: Partn
     return {
       id: `o-${n}`,
       number: orderNumber(n),
+      ...project(projectNo),
       ...partner(customer),
       title,
       contractType,
@@ -100,6 +112,7 @@ export function seedOrders(depts: Dept[], employees: Employee[], partners: Partn
   }
   return [
     order(
+      1,
       '株式会社さくらシステムズ',
       '基幹システム保守・開発支援',
       'quasi_mandate',
@@ -117,6 +130,7 @@ export function seedOrders(depts: Dept[], employees: Employee[], partners: Partn
       '毎月末に作業報告書を提出',
     ),
     order(
+      1,
       '株式会社さくらシステムズ',
       '基幹システム保守（年間）',
       'other',
@@ -131,6 +145,7 @@ export function seedOrders(depts: Dept[], employees: Employee[], partners: Partn
       null,
     ),
     order(
+      2,
       '東都物産株式会社',
       '物流システム改修',
       'quasi_mandate',
@@ -145,6 +160,7 @@ export function seedOrders(depts: Dept[], employees: Employee[], partners: Partn
       null,
     ),
     order(
+      3,
       '株式会社みらいデータ',
       'データ分析基盤構築',
       'contract_work',
@@ -162,6 +178,7 @@ export function seedOrders(depts: Dept[], employees: Employee[], partners: Partn
       '見積提出済み（6 月中に回答予定）',
     ),
     order(
+      4,
       '株式会社みらいデータ',
       'データ入力支援（派遣）',
       'dispatch',
@@ -176,6 +193,7 @@ export function seedOrders(depts: Dept[], employees: Employee[], partners: Partn
       null,
     ),
     order(
+      5,
       '東都物産株式会社',
       '在庫需要予測 AI の検証',
       'contract_work',
@@ -191,6 +209,7 @@ export function seedOrders(depts: Dept[], employees: Employee[], partners: Partn
     ),
     // 中村（E0008、member）の作業時間の入力先
     order(
+      6,
       '東都物産株式会社',
       '販売管理システム追加開発',
       'quasi_mandate',

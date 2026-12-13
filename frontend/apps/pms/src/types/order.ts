@@ -95,6 +95,8 @@ export const orderLineSchema = orderLineObject.transform(monthOnlySettlement)
 /** 新增 / 编辑表单。规则与后台 OrderRequest 一致（番号は自動採番、金額は后台で計算） */
 export const orderFormSchema = z
   .object({
+    /** 所属プロジェクト（必須。社内プロジェクトは選べない、顧客はプロジェクトの顧客と同じ：后台で検査） */
+    projectId: requiredId('order.fields.project'),
     partnerId: requiredId('order.fields.partner'),
     title: nameSchema(200),
     contractType: z.enum(
@@ -204,6 +206,7 @@ export interface OrderQuery extends Partial<PageParams> {
   aiWhere?: string
   /** 受注番号、件名、先方注文番号、顧客名 */
   keyword?: string
+  projectId?: string
   partnerId?: string
   status?: OrderStatus
   contractType?: ContractType

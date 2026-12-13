@@ -603,9 +603,13 @@ test('受注：事業部長が明細付きで登録（番号は自動採番、�
 
   await page.getByRole('link', { name: '新建受注' }).click()
   const basic = page.getByRole('region', { name: '基本信息' })
-  await basic.getByRole('combobox', { name: '顾客' }).click()
+  // プロジェクトを選ぶと顧客・部署・営業担当がプロジェクトから入る
+  await basic.getByRole('combobox', { name: '项目' }).click()
   await page.getByPlaceholder('输入关键字搜索').fill('さくら')
-  await page.getByRole('option', { name: 'T001 株式会社さくらシステムズ' }).click()
+  await page.getByRole('option', { name: /さくらシステムズ 基幹システム/ }).click()
+  await expect(basic.getByRole('combobox', { name: '顾客' })).toContainText(
+    '株式会社さくらシステムズ',
+  )
   await basic.getByLabel('件名').fill('E2E テスト案件')
   await basic.getByLabel('状态').click()
   await page.getByRole('option', { name: '受注', exact: true }).click()
@@ -623,12 +627,8 @@ test('受注：事業部長が明細付きで登録（番号は自動採番、�
   const period = page.getByRole('region', { name: '期间・担当' })
   await pick(period, '开始日', '15')
   await pick(period, '结束日', '22')
-  await period.getByRole('combobox', { name: '担当部门' }).click()
-  await page.getByPlaceholder('输入关键字搜索').fill('第一')
-  await page.getByRole('option').filter({ hasText: '第一開発部' }).click()
-  await period.getByRole('combobox', { name: '营业担当' }).click()
-  await page.getByPlaceholder('输入关键字搜索').fill('鈴木')
-  await page.getByRole('option', { name: 'E0003 鈴木 一郎' }).click()
+  await expect(period.getByRole('combobox', { name: '担当部门' })).toContainText('第一開発部')
+  await expect(period.getByRole('combobox', { name: '营业担当' })).toContainText('鈴木 一郎')
 
   // 明細 1 行目：人月・上下割（精算条件は上下割を選ぶと行の下に表示）
   const cell = (label: string, row: number) => page.getByLabel(`${label}（第 ${row} 行）`)
@@ -692,6 +692,56 @@ test('受注：事業部長が明細付きで登録（番号は自動採番、�
   await page.getByRole('link', { name: /物流システム改修/ }).click()
   await expect(page.getByText('750,000')).toBeVisible()
   await expect(page.getByRole('link', { name: '编辑' })).toHaveCount(0)
+})
+
+test('プロジェクト：一覧・詳細に受注を表示、社内プロジェクトは顧客なしで登録、一般社員は参照のみ', async ({
+  page,
+}) => {
+  await login(page, 'bucho', 'viewer123')
+  await nav(page).getByRole('button', { name: '受注管理' }).click()
+  await nav(page).getByRole('link', { name: '项目' }).click()
+  await expect(page.getByRole('heading', { name: '项目管理' })).toBeVisible()
+  await expect(page.getByText('共 7 条')).toBeVisible()
+
+  // 詳細：このプロジェクトの受注
+  await page.getByRole('link', { name: /さくらシステムズ 基幹システム/ }).click()
+  const orders = page.getByTestId('project-orders')
+  await expect(orders.getByRole('link', { name: '基幹システム保守・開発支援' })).toBeVisible()
+  await expect(orders.getByRole('link', { name: '基幹システム保守（年間）' })).toBeVisible()
+  // 受注があるので削除できない
+  await page.getByRole('button', { name: '删除' }).click()
+  await page.getByRole('alertdialog').getByRole('button', { name: '确定' }).click()
+  await expect(page.getByText('存在受注，不能删除')).toBeVisible()
+
+  // 社内プロジェクト：顧客の項目は表示しない
+  await page.goto('/projects')
+  await page.getByRole('button', { name: '新建项目' }).click()
+  const dialog = page.getByRole('dialog')
+  await dialog.getByLabel('项目名').fill('E2E 社内ツール')
+  await dialog.getByLabel('种类').click()
+  await page.getByRole('option', { name: '社内' }).click()
+  await expect(dialog.getByRole('combobox', { name: '顾客' })).toHaveCount(0)
+  await dialog.getByRole('combobox', { name: '担当部门' }).click()
+  await page.getByPlaceholder('输入关键字搜索').fill('第一')
+  await page.getByRole('option').filter({ hasText: '第一開発部' }).click()
+  await dialog.getByRole('combobox', { name: '负责人' }).click()
+  await page.getByPlaceholder('输入关键字搜索').fill('鈴木')
+  await page.getByRole('option', { name: 'E0003 鈴木 一郎' }).click()
+  await dialog.getByLabel('开始日').click()
+  await page.getByRole('dialog').last().getByRole('button').filter({ hasText: /^15$/ }).click()
+  await dialog.getByRole('button', { name: '确定' }).click()
+  await expect(page.getByRole('heading', { name: 'E2E 社内ツール' })).toBeVisible()
+  await expect(page.getByText(/P\d{4}-0008 · 社内/)).toBeVisible()
+  // 社内プロジェクトには受注を登録しない
+  await expect(page.getByRole('link', { name: '新建受注' })).toHaveCount(0)
+
+  // 一般社員：参照のみ
+  await page.getByRole('button', { name: '用户菜单' }).click()
+  await page.getByRole('menuitem', { name: '退出登录' }).click()
+  await login(page, 'member', 'viewer123')
+  await page.goto('/projects')
+  await expect(page.getByText('共 7 条')).toBeVisible()
+  await expect(page.getByRole('button', { name: '新建项目' })).toHaveCount(0)
 })
 
 test('発注：事業部長が受注詳細から発注を作成（明細は受注明細と対応、粗利を表示）→ 承認申請 → 承認で発注済み・送付記録、一般社員には表示されない', async ({

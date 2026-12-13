@@ -297,6 +297,8 @@ export const partnerHandlers = [
     if (conflict) return conflict
     if (inUse(before.id)) return mockError(request, MESSAGES.partnerInUse, 409)
     if (hasOrders(before.id)) return mockError(request, MESSAGES.partnerHasOrders, 409)
+    if (db.projects.some((p) => p.partnerId === before.id))
+      return mockError(request, MESSAGES.partnerHasProjects, 409)
     if (db.invoices.some((i) => i.partnerId === before.id))
       return mockError(request, MESSAGES.partnerHasInvoices, 409)
     if (db.payments.some((p) => p.partnerId === before.id))

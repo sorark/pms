@@ -6,8 +6,8 @@ export type ProfitRow = Schemas['ProfitRow']
 export type ProfitMonth = Schemas['ProfitMonth']
 export type ProfitAmounts = Schemas['ProfitAmounts']
 
-/** 集計の単位：部署別（下位部署を含めて絞り込み）/ 受注別 */
-export const PROFIT_GROUPS = ['dept', 'order'] as const
+/** 集計の単位：部署別（下位部署を含めて絞り込み）/ プロジェクト別 / 受注別 */
+export const PROFIT_GROUPS = ['dept', 'project', 'order'] as const
 export type ProfitGroup = (typeof PROFIT_GROUPS)[number]
 
 /** 一度に集計できる月数（后台 ProfitService.MAX_MONTHS） */
@@ -19,4 +19,5 @@ export interface ProfitQuery {
   to?: string
   groupBy?: ProfitGroup
   deptId?: string
+  projectId?: string
 }
