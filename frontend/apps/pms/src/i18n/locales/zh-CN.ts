@@ -190,6 +190,11 @@ const zhCN = {
     reasonPlaceholder: '如：结婚改姓',
     submit: '提交申请',
     requested: '已提交申请，承认后反映',
+    leaveTitle: '年休',
+    leaveDescription: '年次有給休暇。申请中的年休・半休在作业时间承认后扣减',
+    leaveDetail: '查看明细',
+    leaveExpiring: '即将失效',
+    leaveExpiringText: '{{date}} 失效 {{days}} 天',
   },
   bankAccount: {
     title: '振込口座',

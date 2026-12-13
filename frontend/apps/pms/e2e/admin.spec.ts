@@ -358,6 +358,10 @@ test('マイページ：本人が連絡先を変更すると人事担当に通�
   await nav(page).getByRole('link', { name: '我的信息' }).click()
   await expect(page.getByRole('heading', { name: '我的信息' })).toBeVisible()
   await expect(page.getByText('E0005')).toBeVisible()
+  // 年休の残日数、明細は年休画面へ
+  const leave = page.getByTestId('my-leave')
+  await expect(leave.getByText('余额')).toBeVisible()
+  await expect(leave.getByRole('link', { name: '查看明细' })).toHaveAttribute('href', /\/leaves\//)
   const bank = page.getByTestId('my-bank-account')
   await expect(bank.getByText('1234564')).toBeVisible()
   // 口座は直接編集できず、変更は申請
