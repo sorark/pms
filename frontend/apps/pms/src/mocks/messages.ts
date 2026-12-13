@@ -631,6 +631,11 @@ export const MESSAGES = {
     ja: '経費精算が見つかりません',
     en: 'Expense claim not found',
   },
+  bankAccountNotEligible: {
+    'zh-CN': '只有正社员・契约社员可以登记振込口座（BP・个人事业主的支付使用取引先的口座）',
+    ja: '振込口座を登録できるのは正社員・契約社員だけです（BP・個人事業主への支払は取引先の口座へ）',
+    en: "Bank accounts are registered only for regular and contract employees (BP and freelancers are paid to their business partner's account)",
+  },
   expenseNotEligible: {
     'zh-CN': '只有正社员・契约社员可以申请经费精算',
     ja: '経費精算を申請できるのは正社員・契約社員です',

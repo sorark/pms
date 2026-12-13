@@ -1,6 +1,7 @@
 import { useAuthStore } from '@sorark/raku/core'
 import { notificationsApi } from '@sorark/raku/system'
 import { bankAccountApi } from '@/services/bank-account'
+import { changeRequestApi } from '@/services/change-requests'
 import {
   bankAccountFormSchema,
   toAccountHolder,
@@ -60,6 +61,20 @@ describe('振込口座 API（mock）', () => {
   it('閲覧者は参照できない', async () => {
     loginAs('viewer')
     await expect(bankAccountApi.get('e-E0001')).rejects.toMatchObject({ status: 403 })
+  })
+
+  it('BP・個人事業主には登録できない（取引先の口座に支払う）', async () => {
+    loginAs('keiri')
+    await expect(
+      bankAccountApi.save('e-B0001', bankAccountFormSchema.parse(input())),
+    ).rejects.toMatchObject({ status: 400 })
+    loginAs('bp')
+    await expect(
+      changeRequestApi.submit('bankAccount', {
+        ...bankAccountFormSchema.parse(input()),
+        reason: null,
+      }),
+    ).rejects.toMatchObject({ status: 400 })
   })
 
   it('未登録は null、登録すると 7 桁になり、version なしの二重登録は 409', async () => {

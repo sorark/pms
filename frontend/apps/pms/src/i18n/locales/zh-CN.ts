@@ -176,7 +176,7 @@ const zhCN = {
     notLinked: '当前用户没有关联社员信息。如需使用请联系人事负责人',
     editContact: '修改联系方式',
     editContactDescription: '保存后会通知人事负责人',
-    bankAccountDescription: '给与振込、报酬支付使用。变更需要提交申请，承认后反映',
+    bankAccountDescription: '给与振込、经费支付使用。变更需要提交申请，承认后反映',
     requestChange: '申请变更',
     requestRegister: '申请登记',
     pending: '申请中',
@@ -198,7 +198,7 @@ const zhCN = {
   },
   bankAccount: {
     title: '振込口座',
-    description: '给与振込、个人事业主的报酬支付使用。登记或修改后会通知本人',
+    description: '给与振込、经费支付使用（仅正社员・契约社员）。登记或修改后会通知本人',
     notRegistered: '未登记',
     register: '登记',
     registerTitle: '登记「{{name}}」的振込口座',

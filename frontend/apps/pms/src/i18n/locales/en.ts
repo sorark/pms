@@ -180,7 +180,7 @@ const en = {
     editContact: 'Edit contact details',
     editContactDescription: 'HR will be notified when you save',
     bankAccountDescription:
-      'Used for salary transfers and payments. Changes take effect after approval',
+      'Used for salary and expense payments. Changes take effect after approval',
     requestChange: 'Request change',
     requestRegister: 'Request registration',
     pending: 'Pending approval',
@@ -204,7 +204,7 @@ const en = {
   bankAccount: {
     title: 'Bank account',
     description:
-      'Used for salary transfers and payments to freelancers. The employee is notified when it is registered or changed',
+      'Used for salary and expense payments (regular and contract employees only). The employee is notified when it is registered or changed',
     notRegistered: 'Not registered',
     register: 'Register',
     registerTitle: 'Register the bank account of "{{name}}"',

@@ -56,11 +56,12 @@ public class BankAccountService {
     /** 登録（version なし）または変更（version あり） */
     @Transactional
     public BankAccountResponse save(UUID employeeId, BankAccountRequest request) {
+        var employee = employee(employeeId);
+        requireEligible(employee);
         var r = request.normalized();
         r = r.withNames(banks.names(r.bankCode(), r.branchCode()));
         if (!BankAccountRequest.HOLDER.matcher(r.accountHolder()).matches())
             throw ApiException.badRequest("validation.accountHolder").withField("accountHolder");
-        var employee = employee(employeeId);
         var current = repository.findByEmployeeId(employeeId);
         EmployeeBankAccount account;
         if (current.isEmpty()) {
@@ -88,6 +89,11 @@ public class BankAccountService {
         OptimisticLock.check(version, account.getVersion());
         repository.delete(account);
         notifyOwner(employee, DELETED);
+    }
+
+    /** 振込口座は正社員・契約社員だけ（BP・個人事業主は取引先の口座に支払う） */
+    static void requireEligible(Employee employee) {
+        if (!employee.getType().employed()) throw ApiException.badRequest("error.bankAccountNotEligible");
     }
 
     /** 本人（ログインユーザー）に通知。本人が自分で操作した場合は通知されない */
