@@ -36,6 +36,7 @@ import { seedPurchases } from '@/mocks/purchase-data'
 import { approvePurchase } from '@/mocks/purchase-handlers'
 import { PURCHASE_APPROVAL_TYPE, type PurchasePayload } from '@/types/purchase'
 import { seedWorkMonths } from '@/mocks/worktime-data'
+import { seedHolidays, type MockLeaveGrant } from '@/mocks/attendance-data'
 import { approveWorkMonth } from '@/mocks/worktime-handlers'
 import { WORKTIME_APPROVAL_TYPE, type WorkMonthPayload } from '@/types/worktime'
 import { seedExpenses } from '@/mocks/expense-data'
@@ -182,6 +183,22 @@ export const system = createSystemMocks({
       ],
     },
     {
+      code: 'leave',
+      label: { 'zh-CN': '年休', ja: '年休', en: 'Annual leave' },
+      permissions: [
+        { code: 'leave:view', label: view },
+        {
+          code: 'leave:edit',
+          label: { 'zh-CN': '付与・调整', ja: '付与・調整', en: 'Grant and adjust' },
+        },
+      ],
+    },
+    {
+      code: 'calendar',
+      label: { 'zh-CN': '公司日历', ja: '会社カレンダー', en: 'Company calendar' },
+      permissions: [{ code: 'calendar:edit', label: edit }],
+    },
+    {
       code: 'expense',
       label: { 'zh-CN': '经费精算', ja: '経費精算', en: 'Expense claims' },
       permissions: [
@@ -240,12 +257,14 @@ export const system = createSystemMocks({
     {
       code: 'hr',
       name: '人事担当',
-      description: '社員・部署・役職を管理できる（人事部に権限ルールで付与）',
+      description: '社員・部署・役職・年休を管理できる（人事部に権限ルールで付与）',
       permissions: [
         'employee:view',
         'employee:edit',
         'dept:edit',
         'position:edit',
+        'leave:view',
+        'leave:edit',
         'system:user:view',
       ],
     },
@@ -276,8 +295,9 @@ export const system = createSystemMocks({
       code: 'sysops',
       name: 'システム運用担当',
       description:
-        'ユーザー・ロール・権限ルール・操作ログ・ジョブの管理（総務部に権限ルールで付与）',
+        'ユーザー・ロール・権限ルール・操作ログ・ジョブ・会社カレンダーの管理（総務部に権限ルールで付与）',
       permissions: [
+        'calendar:edit',
         'system:user:view',
         'system:user:edit',
         'system:role:view',
@@ -770,6 +790,7 @@ export const employeeStatus = (retireDate?: string | null) =>
   retireDate && retireDate < today() ? ('retired' as const) : ('active' as const)
 
 function seed() {
+  const holidays = seedHolidays()
   const depts: Dept[] = []
   for (const [code, name, parent, sort] of DEPTS) {
     depts.push({
@@ -906,7 +927,10 @@ function seed() {
     company: seedCompany(),
     /** 請求書・注文書の送付記録（新しいものが先頭） */
     deliveries: [] as MockDelivery[],
-    workMonths: seedWorkMonths(employees, orders, partners),
+    holidays,
+    /** 年休の付与（自動付与は参照時に登録する） */
+    leaveGrants: [] as MockLeaveGrant[],
+    workMonths: seedWorkMonths(employees, orders, partners, new Set(holidays.map((h) => h.date))),
     expenses: seedExpenses(employees, orders),
   }
 }

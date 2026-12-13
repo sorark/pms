@@ -1122,12 +1122,12 @@ test('作業時間：BP が平日を一括入力して提出 → 部長が承認
   // 何も入力していない月は提出できない
   await expect(page.getByRole('button', { name: '提交', exact: true })).toBeDisabled()
 
-  // 平日（2026-12 は 23 日）に 9:00〜18:00・休憩 60 分の行を追加して保存：時間は後台で計算
+  // 平日（2026-12 は 23 日、うち 29〜31 日は年末年始休暇で 20 日）に 9:00〜18:00・休憩 60 分の行を追加して保存：時間は後台で計算
   await page.getByRole('button', { name: '录入・修改' }).click()
   await page.getByRole('button', { name: '平日一括录入' }).click()
   await page.getByRole('button', { name: '保存' }).click()
   await expect(page.getByText('作业时间已保存')).toBeVisible()
-  await expect(page.getByTestId('worktime-summary')).toContainText('23 天')
+  await expect(page.getByTestId('worktime-summary')).toContainText('20 天')
 
   // 提出：承認中は入力できない
   await page.getByRole('button', { name: '提交', exact: true }).click()
@@ -1143,7 +1143,7 @@ test('作業時間：BP が平日を一括入力して提出 → 部長が承認
     .getByRole('link', { name: /待我承认/ })
     .click()
   await page.getByRole('link', { name: /B0001 山本 直樹 2026-12/ }).click()
-  await expect(page.getByTestId('worktime-approval-detail')).toContainText('23')
+  await expect(page.getByTestId('worktime-approval-detail')).toContainText('20')
   await page.getByRole('main').getByRole('button', { name: '承认', exact: true }).click()
   await page.getByRole('dialog', { name: '承认' }).getByRole('button', { name: '承认' }).click()
   await expect(page.getByText('已承认').first()).toBeVisible()
@@ -1188,7 +1188,11 @@ test('作業時間：一ヶ月の毎日を並べた表に作業報告書を読�
   // その月の毎日の行が並ぶ（2026-12 は 31 日）
   const month = (await page.getByTestId('worktime-month').textContent())!
   const days = new Date(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0).getDate()
-  await expect(page.getByRole('row', { name: /^第 \d+ 行$/ })).toHaveCount(days)
+  await expect(
+    page
+      .getByRole('row', { name: /^第 \d+ 行$/ })
+      .filter({ has: page.getByRole('combobox', { name: /^作业区分/ }) }),
+  ).toHaveCount(days)
 
   // AI 読み取り（mock：1 行目が項目名の表）＋ 作業報告書ファイル
   await page.getByRole('button', { name: 'AI 读取' }).click()
@@ -1217,6 +1221,62 @@ test('作業時間：一ヶ月の毎日を並べた表に作業報告書を読�
   await expect(page.getByRole('button', { name: '提交', exact: true })).toBeEnabled()
 })
 
+test('休暇：本人が作業時間で年休を設定（時刻は入力不可）→ 年休明細に申請中、人事は年休管理で確認', async ({
+  page,
+}) => {
+  // 田中（viewer、正社員）
+  await login(page, 'viewer', 'viewer123')
+  await page.goto('/worktime?month=2026-12')
+  await expect(page.getByTestId('worktime-month')).toHaveText('2026-12')
+  await page.getByRole('button', { name: '录入・修改' }).click()
+  // 会社カレンダーの休日（12/29 年末年始休暇）は作業区分を入れない
+  await expect(page.getByRole('combobox', { name: '作业区分（第 29 行）' })).toContainText('—')
+  // 2 日を 9:00〜20:00 にすると残業列に 2 時間（休憩は休憩時間帯から 60 分）
+  await page.getByRole('combobox', { name: '开始（第 2 行）', exact: true }).click()
+  await page.getByRole('option', { name: '09:00', exact: true }).click()
+  await page.getByRole('combobox', { name: '结束（第 2 行）', exact: true }).click()
+  await page.getByRole('option', { name: '20:00', exact: true }).click()
+  await expect(page.getByTestId('overtime-cell').nth(1)).toHaveText('2')
+  await page.getByRole('combobox', { name: '作业区分（第 1 行）' }).click()
+  await page.getByRole('option', { name: '年休', exact: true }).click()
+  await expect(page.getByRole('combobox', { name: '开始（第 1 行）', exact: true })).toBeDisabled()
+  await page.getByRole('button', { name: '保存' }).click()
+  await expect(page.getByText('作业时间已保存')).toBeVisible()
+  await expect(page.getByTestId('worktime-breakdown')).toContainText('年休')
+  await expect(page.getByTestId('worktime-paid-leave')).toContainText('申请中 1 天')
+
+  // 年休明細：取得記録に未承認の年休
+  await page.getByRole('link', { name: '年休明细' }).click()
+  await expect(page.getByRole('heading', { name: '田中 健太 的年休' })).toBeVisible()
+  await expect(page.getByTestId('leave-balance')).toContainText('申请中')
+  await expect(page.getByRole('row').filter({ hasText: /2026.12.01/ })).toContainText('未承认')
+
+  // 人事：年休管理（leave:view）の一覧
+  await switchUser(page, 'hr')
+  // 人事のトップは社員一覧（人員管理のメニューが開いている）
+  await nav(page).getByRole('link', { name: '年休管理' }).click()
+  await expect(page.getByRole('heading', { name: '年休管理' })).toBeVisible()
+  await expect(page.getByRole('row').filter({ hasText: 'E0005' })).toBeVisible()
+  // BP は対象外なので一覧に出ない
+  await expect(page.getByRole('row').filter({ hasText: 'B0001' })).toHaveCount(0)
+})
+
+test('会社カレンダー：土日以外の休日を年ごとに表示、総務は追加・修正できる', async ({ page }) => {
+  await login(page, 'sysops', 'viewer123')
+  await nav(page).getByRole('button', { name: '基础数据' }).click()
+  await nav(page).getByRole('link', { name: '公司日历' }).click()
+  await expect(page.getByRole('heading', { name: '公司日历' })).toBeVisible()
+  await page.getByRole('button', { name: '下一年' }).click()
+  await expect(page.getByRole('row').filter({ hasText: '2027/01/01' })).toContainText('元日')
+  await expect(page.getByRole('button', { name: '添加休日' })).toBeVisible()
+  // 一般社員は閲覧のみ
+  await switchUser(page, 'member')
+  await nav(page).getByRole('button', { name: '基础数据' }).click()
+  await nav(page).getByRole('link', { name: '公司日历' }).click()
+  await expect(page.getByRole('heading', { name: '公司日历' })).toBeVisible()
+  await expect(page.getByRole('button', { name: '添加休日' })).toHaveCount(0)
+})
+
 test('作業実績：受注詳細に月・要員別の作業時間、請求書の明細に承認済み時間（稼働時間と違えば注意）', async ({
   page,
 }) => {
@@ -1225,10 +1285,10 @@ test('作業実績：受注詳細に月・要員別の作業時間、請求書�
   await nav(page).getByRole('link', { name: '受注' }).click()
   await page.getByRole('link').filter({ hasText: '基幹システム保守・開発支援' }).first().click()
 
-  // 田中 168h は承認済み・上下割の精算幅内、山本 80h は未承認・下限未満
+  // 田中 143h は承認済み・上下割の精算幅内、山本 72h は未承認・下限未満
   const actuals = page.getByTestId('order-work-actuals')
   const tanaka = actuals.getByRole('row').filter({ hasText: 'E0005' })
-  await expect(tanaka).toContainText('168 小时')
+  await expect(tanaka).toContainText('143 小时')
   await expect(tanaka).toContainText('精算幅内（140～180h）')
   await expect(tanaka).toContainText('已承认')
   const yamamoto = actuals.getByRole('row').filter({ hasText: 'B0001' })
@@ -1243,7 +1303,7 @@ test('作業実績：受注詳細に月・要員別の作業時間、請求書�
     .getByRole('link')
     .click()
   await expect(page.getByTestId('approved-hours').first()).toHaveText(
-    '作业实绩 168h（已承认）（与输入值不同）',
+    '作业实绩 143h（已承认）（与输入值不同）',
   )
 })
 

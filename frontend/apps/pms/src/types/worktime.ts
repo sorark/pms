@@ -4,8 +4,15 @@ import { zodMsg } from '@sorark/raku/i18n'
 import type { Schemas } from '@/api'
 
 /** 作業区分：受注明細の作業 / 待機 / 研修 / 社内開発 / その他 */
-export const WORK_CATEGORIES = ['order', 'standby', 'training', 'internal', 'other'] as const
+export const WORK_KINDS = ['order', 'standby', 'training', 'internal', 'other'] as const
+/** 休暇：年休 / 半休 / 特別休暇 / 欠勤（時刻なし・作業時間 0。正社員・契約社員だけ） */
+export const LEAVE_KINDS = ['paid_leave', 'half_paid_leave', 'special_leave', 'absence'] as const
+export const WORK_CATEGORIES = [...WORK_KINDS, ...LEAVE_KINDS] as const
 export type WorkCategory = (typeof WORK_CATEGORIES)[number]
+export type LeaveKind = (typeof LEAVE_KINDS)[number]
+export const isLeave = (c?: string | null): c is LeaveKind => LEAVE_KINDS.includes(c as LeaveKind)
+/** 一日を休む休暇（作業・他の休暇と併用できない）。半休は作業と併用できる */
+export const isFullDayLeave = (c?: string | null) => isLeave(c) && c !== 'half_paid_leave'
 /** 作業表の状態：未提出 / 承認中 / 差し戻し / 承認済み */
 export const WORK_MONTH_STATES = ['open', 'pending', 'returned', 'approved'] as const
 export type WorkMonthState = (typeof WORK_MONTH_STATES)[number]
@@ -39,9 +46,29 @@ export const BREAK_OPTIONS = Array.from({ length: 13 }, (_, i) => i * 15)
 /** 后台の LocalTime（HH:mm または HH:mm:ss）を HH:mm に */
 export const hhmm = (time: string) => time.slice(0, 5)
 
-/** 時刻・備考のどれも入力していない行（画面に並べた日付の空行）：検査せず、保存しない */
-export const isBlankEntry = (v: { startTime?: string; endTime?: string; note?: string | null }) =>
-  !v.startTime && !v.endTime && !v.note?.trim()
+/** 時刻・備考・休暇のどれも入力していない行（画面に並べた日付の空行）：検査せず、保存しない */
+export const isBlankEntry = (v: {
+  category?: string
+  startTime?: string
+  endTime?: string
+  note?: string | null
+}) => !isLeave(v.category) && !v.startTime && !v.endTime && !v.note?.trim()
+
+/** 休憩時間帯のうち開始〜終了にかかる分（後台 WorkHours.breakMinutes と同じ）：休憩の初期値 */
+export const breakMinutesOf = (
+  start: string,
+  end: string,
+  breaks: { start: string; end: string }[],
+) =>
+  breaks.reduce(
+    (sum, b) =>
+      sum +
+      Math.max(
+        0,
+        Math.min(minutes(end), minutes(b.end)) - Math.max(minutes(start), minutes(b.start)),
+      ),
+    0,
+  )
 
 /**
  * 明細の 1 行。规则与后台 WorkEntryRequest 一致（15 分単位・終了 > 開始・休憩 < 作業時間、受注明細は区分が order のとき必須）。
@@ -50,7 +77,8 @@ export const isBlankEntry = (v: { startTime?: string; endTime?: string; note?: s
 export const workEntrySchema = z
   .object({
     date: z.string().min(1, zodMsg('validation.required')),
-    category: z.enum(WORK_CATEGORIES),
+    // 休日の空行は区分なし（''）
+    category: z.enum(WORK_CATEGORIES).or(z.literal('')),
     orderLineId: z.string().nullable().optional(),
     startTime: z.string(),
     endTime: z.string(),
@@ -59,6 +87,9 @@ export const workEntrySchema = z
   })
   .superRefine((v, ctx) => {
     if (isBlankEntry(v)) return
+    if (!v.category)
+      ctx.addIssue({ code: 'custom', path: ['category'], ...zodMsg('validation.required') })
+    if (isLeave(v.category)) return
     if (!v.startTime)
       ctx.addIssue({ code: 'custom', path: ['startTime'], ...zodMsg('validation.required') })
     if (!v.endTime)
@@ -75,15 +106,18 @@ export const workEntrySchema = z
       ctx.addIssue({ code: 'custom', path: ['breakMinutes'], ...zodMsg('worktime.breakTooLong') })
   })
 
-const toEntryRequest = (v: z.output<typeof workEntrySchema>): Schemas['WorkEntryRequest'] => ({
-  date: v.date,
-  category: v.category,
-  orderLineId: v.category === 'order' ? v.orderLineId || null : null,
-  startTime: v.startTime,
-  endTime: v.endTime,
-  breakMinutes: v.breakMinutes,
-  note: v.note.trim() || null,
-})
+const toEntryRequest = (v: z.output<typeof workEntrySchema>): Schemas['WorkEntryRequest'] => {
+  const leave = isLeave(v.category)
+  return {
+    date: v.date,
+    category: v.category as WorkCategory,
+    orderLineId: v.category === 'order' ? v.orderLineId || null : null,
+    startTime: leave ? null : v.startTime,
+    endTime: leave ? null : v.endTime,
+    breakMinutes: leave ? null : v.breakMinutes,
+    note: v.note.trim() || null,
+  }
+}
 
 const minutes = (hhmm: string) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5))
 
@@ -94,22 +128,103 @@ export const MAX_WORK_FILES = 20
 export const savedEntryIndexes = (entries: WorkEntryInput[]) =>
   entries.flatMap((e, i) => (isBlankEntry(e) ? [] : [i]))
 
-export const workMonthFormSchema = z.object({
-  version: z.number().nullable().optional(),
-  entries: z
-    .array(workEntrySchema)
-    .transform((rows) => rows.filter((r) => !isBlankEntry(r)).map(toEntryRequest))
-    .pipe(
-      z
-        .array(z.custom<Schemas['WorkEntryRequest']>())
-        .max(MAX_WORK_ENTRIES, zodMsg('worktime.entriesMax', { count: MAX_WORK_ENTRIES })),
-    ),
-  files: z
-    .array(z.custom<FileInfo>())
-    .max(MAX_WORK_FILES, zodMsg('order.filesMax', { count: MAX_WORK_FILES }))
-    .transform((files): string[] | null => files.map((f) => f.id))
-    .optional(),
-})
+/** 休憩時間帯（15 分単位の選択肢、終了 > 開始）。画面は 2 枠で、両方空の枠は保存しない */
+export const workBreakSchema = z
+  .object({ start: z.string(), end: z.string() })
+  .superRefine((v, ctx) => {
+    if (!v.start && !v.end) return
+    if (!v.start)
+      ctx.addIssue({ code: 'custom', path: ['start'], ...zodMsg('validation.required') })
+    if (!v.end) ctx.addIssue({ code: 'custom', path: ['end'], ...zodMsg('validation.required') })
+    if (v.start && v.end && v.end <= v.start)
+      ctx.addIssue({ code: 'custom', path: ['end'], ...zodMsg('worktime.timeOrder') })
+  })
+export const MAX_WORK_BREAKS = 2
+
+/** 期間（HH:mm） */
+export interface TimePeriod {
+  start: string
+  end: string
+}
+
+const overlapMinutes = (s1: number, e1: number, s2: number, e2: number) =>
+  Math.max(0, Math.min(e1, e2) - Math.max(s1, s2))
+
+/**
+ * 平日の残業（分）：標準作業時間の外の時間 − そのうち休憩時間帯の分（作業時間を超えない）。
+ * 与后台 WorkHours.overtimeMinutes 一致（画面の表示用。保存する値は后台で計算）
+ */
+export function overtimeMinutesOf(
+  start: string,
+  end: string,
+  workMinutes: number,
+  standard: TimePeriod,
+  breaks: TimePeriod[],
+) {
+  const [s, e, S, E] = [start, end, standard.start, standard.end].map(minutes)
+  const outside = e - s - overlapMinutes(s, e, S, E)
+  let outsideBreaks = 0
+  for (const b of breaks) {
+    const bs = Math.max(s, minutes(b.start))
+    const be = Math.min(e, minutes(b.end))
+    if (be <= bs) continue
+    outsideBreaks += be - bs - overlapMinutes(bs, be, S, E)
+  }
+  return Math.min(Math.max(outside - outsideBreaks, 0), Math.max(workMinutes, 0))
+}
+
+/** 標準作業時間（この時間外の作業が残業）と休憩時間帯。规则与后台一致（终了 > 开始、休憩は重ならない） */
+export const workMonthFormSchema = z
+  .object({
+    version: z.number().nullable().optional(),
+    standardStart: z
+      .string()
+      .min(1, zodMsg('validation.required'))
+      .transform((v): string | null => v)
+      .optional(),
+    standardEnd: z
+      .string()
+      .min(1, zodMsg('validation.required'))
+      .transform((v): string | null => v)
+      .optional(),
+    breaks: z
+      .array(workBreakSchema)
+      .max(MAX_WORK_BREAKS, zodMsg('worktime.breaksMax', { count: MAX_WORK_BREAKS }))
+      .superRefine((rows, ctx) => {
+        const sorted = rows
+          .map((r, i) => ({ ...r, i }))
+          .filter((r) => r.start && r.end)
+          .sort((a, b) => a.start.localeCompare(b.start))
+        for (let k = 1; k < sorted.length; k++)
+          if (sorted[k].start < sorted[k - 1].end)
+            ctx.addIssue({
+              code: 'custom',
+              path: [sorted[k].i, 'start'],
+              ...zodMsg('worktime.breakOverlap'),
+            })
+      })
+      .transform((rows): Schemas['WorkBreakRequest'][] | null =>
+        rows.filter((r) => r.start && r.end),
+      )
+      .optional(),
+    entries: z
+      .array(workEntrySchema)
+      .transform((rows) => rows.filter((r) => !isBlankEntry(r)).map(toEntryRequest))
+      .pipe(
+        z
+          .array(z.custom<Schemas['WorkEntryRequest']>())
+          .max(MAX_WORK_ENTRIES, zodMsg('worktime.entriesMax', { count: MAX_WORK_ENTRIES })),
+      ),
+    files: z
+      .array(z.custom<FileInfo>())
+      .max(MAX_WORK_FILES, zodMsg('order.filesMax', { count: MAX_WORK_FILES }))
+      .transform((files): string[] | null => files.map((f) => f.id))
+      .optional(),
+  })
+  .superRefine((v, ctx) => {
+    if (v.standardStart && v.standardEnd && v.standardEnd <= v.standardStart)
+      ctx.addIssue({ code: 'custom', path: ['standardEnd'], ...zodMsg('worktime.timeOrder') })
+  })
 export type WorkMonthFormInput = z.input<typeof workMonthFormSchema>
 export type WorkMonthFormValues = z.output<typeof workMonthFormSchema>
 export type WorkEntryInput = z.input<typeof workEntrySchema>

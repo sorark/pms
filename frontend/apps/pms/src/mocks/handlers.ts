@@ -27,6 +27,7 @@ import { paymentHandlers } from '@/mocks/payment-handlers'
 import { profitHandlers } from '@/mocks/profit-handlers'
 import { receivableHandlers } from '@/mocks/receivable-handlers'
 import { worktimeHandlers } from '@/mocks/worktime-handlers'
+import { attendanceHandlers } from '@/mocks/attendance-handlers'
 import { expenseHandlers } from '@/mocks/expense-handlers'
 
 const API = '*/api'
@@ -334,6 +335,7 @@ export const handlers = [
   ...invoiceHandlers,
   ...paymentHandlers,
   ...worktimeHandlers,
+  ...attendanceHandlers,
   ...expenseHandlers,
 
   // ---------- 社員 ----------

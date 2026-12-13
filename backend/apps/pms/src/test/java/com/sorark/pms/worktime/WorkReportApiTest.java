@@ -17,7 +17,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 
 /**
  * 作業時間 第 3 阶段①：稼働率（受注作業 ÷ 合計）と作業報告書 PDF（顧客宛て・社内用、閲覧権限）。
- * 演示数据：田中（E0005）2026-11 は受注作業 168 時間で承認済み、山本（B0001）は前半だけ入力した未提出。
+ * 演示数据：田中（E0005）2026-11 は受注作業 143 時間（祝日・年休・半休・残業を含む）で承認済み、山本（B0001）は前半だけ入力した未提出。
  */
 class WorkReportApiTest extends ApiTestSupport {
 
@@ -43,7 +43,7 @@ class WorkReportApiTest extends ApiTestSupport {
                         .param("month", "2026-11")
                         .param("keyword", "E0005")
                         .header(HttpHeaders.AUTHORIZATION, bucho))
-                .andExpect(jsonPath("$.list[0].orderHours").value("168.00"))
+                .andExpect(jsonPath("$.list[0].orderHours").value("143.00"))
                 .andExpect(jsonPath("$.list[0].utilization").value("100.0"));
         // 作業がない社員は null
         mvc.perform(get("/api/work-months")
@@ -53,7 +53,7 @@ class WorkReportApiTest extends ApiTestSupport {
                 .andExpect(jsonPath("$.list[0].orderHours").value("0.00"))
                 .andExpect(jsonPath("$.list[0].utilization").doesNotExist());
         mvc.perform(get("/api/work-months/" + monthId("E0005")).header(HttpHeaders.AUTHORIZATION, bucho))
-                .andExpect(jsonPath("$.orderHours").value("168.00"))
+                .andExpect(jsonPath("$.orderHours").value("143.00"))
                 .andExpect(jsonPath("$.utilization").value("100.0"));
     }
 

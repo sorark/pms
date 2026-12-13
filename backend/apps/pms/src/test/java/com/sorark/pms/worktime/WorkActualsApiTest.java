@@ -22,7 +22,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 
 /**
  * 作業実績（第 2 阶段）：承認済みの作業時間を請求書・仕入の稼働時間に入れる、明細に承認済み時間を返す（違えば画面で注意）、受注の作業実績。
- * 演示数据：田中（E0005）2026-11 は 168 時間で承認済み（11 月の請求書は作業時間より前に作った下書き）、山本（B0001）2026-11 は未提出。
+ * 演示数据：田中（E0005）2026-11 は 143 時間で承認済み（11 月の請求書は作業時間より前に作った下書き）、山本（B0001）2026-11 は未提出。
  */
 class WorkActualsApiTest extends ApiTestSupport {
 
@@ -66,7 +66,7 @@ class WorkActualsApiTest extends ApiTestSupport {
         var bucho = login("bucho", "viewer123");
         var keiri = login("keiri", "viewer123");
 
-        // 11 月の下書き：稼働時間は未入力、SE（田中）の承認済み 168 時間を返す。PG（山本）は未承認なので null
+        // 11 月の下書き：稼働時間は未入力、SE（田中）の承認済み 143 時間を返す。PG（山本）は未承認なので null
         var november = JsonPath.<List<String>>read(
                         body(get("/api/invoices").param("month", "2026-11").header(HttpHeaders.AUTHORIZATION, keiri)),
                         "$.list[*].id")
@@ -74,7 +74,7 @@ class WorkActualsApiTest extends ApiTestSupport {
         var invoice = body(get("/api/invoices/" + november).header(HttpHeaders.AUTHORIZATION, keiri));
         assertThat(JsonPath.<String>read(invoice, "$.lines[0].item")).isEqualTo("SE（開発支援）");
         assertThat(JsonPath.<Object>read(invoice, "$.lines[0].workHours")).isNull();
-        assertThat(JsonPath.<String>read(invoice, "$.lines[0].approvedHours")).isEqualTo("168");
+        assertThat(JsonPath.<String>read(invoice, "$.lines[0].approvedHours")).isEqualTo("143");
         assertThat(JsonPath.<Object>read(invoice, "$.lines[1].approvedHours")).isNull();
 
         // 12 月：田中 10 日（80 時間）を承認してから請求書を作ると、上下割の稼働時間に入り精算額も計算される
@@ -113,7 +113,7 @@ class WorkActualsApiTest extends ApiTestSupport {
         assertThat(list)
                 .extracting(r ->
                         r.get("month") + " " + r.get("employeeCode") + " " + r.get("approved") + " " + r.get("hours"))
-                .containsExactly("2026-11 B0001 false 80.00", "2026-11 E0005 true 168.00");
+                .containsExactly("2026-11 B0001 false 72.00", "2026-11 E0005 true 143.00");
 
         // 一般社員（order:view のみ）は見られない
         mvc.perform(get("/api/work-months/order-actuals")

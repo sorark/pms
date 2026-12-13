@@ -4,16 +4,20 @@ import type { Employee } from '@/types/employee'
 import type { Order } from '@/types/order'
 import type { Partner } from '@/types/partner'
 import type { WorkAssignment, WorkCategory } from '@/types/worktime'
+import { isWeekend, overtimeMinutes, toMinutes, type Period } from './attendance-data'
 
 /** 作業表の明細（保存形式。受注番号・品目は応答時に受注から引く） */
 export interface StoredWorkEntry {
   date: string
   category: WorkCategory
   orderLineId: string | null
-  startTime: string
-  endTime: string
+  /** 休暇の行は null */
+  startTime: string | null
+  endTime: string | null
   breakMinutes: number
   hours: string
+  overtimeHours: string
+  holidayHours: string
   note: string | null
 }
 
@@ -28,6 +32,13 @@ export interface MockWorkMonth {
   /** 添付（作業報告書など） */
   files: FileInfo[]
   totalHours: string
+  overtimeHours: string
+  holidayHours: string
+  /** 休暇の日数（半休 0.5） */
+  leaveDays: string
+  standardStart: string
+  standardEnd: string
+  breaks: Period[]
   version: number
   approvedAt: string | null
   approvedByName: string | null
@@ -35,11 +46,35 @@ export interface MockWorkMonth {
   updatedByName: string | null
 }
 
-export const toMinutes = (hhmm: string) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5))
+export { toMinutes }
 /** 分 → 時間（小数 2 桁、15 分単位なので割り切れる） */
 export const hoursOf = (minutes: number) => (minutes / 60).toFixed(2)
-export const totalOf = (entries: StoredWorkEntry[]) =>
-  hoursOf(entries.reduce((s, e) => s + Math.round(Number(e.hours) * 60), 0))
+const sumOf = (entries: StoredWorkEntry[], key: 'hours' | 'overtimeHours' | 'holidayHours') =>
+  hoursOf(entries.reduce((s, e) => s + Math.round(Number(e[key]) * 60), 0))
+export const totalOf = (entries: StoredWorkEntry[]) => sumOf(entries, 'hours')
+
+const LEAVE_DAYS: Partial<Record<WorkCategory, number>> = {
+  paid_leave: 1,
+  half_paid_leave: 0.5,
+  special_leave: 1,
+  absence: 1,
+}
+/** 休暇の日数（半休 0.5） */
+export const leaveDaysOf = (c: WorkCategory) => LEAVE_DAYS[c] ?? 0
+/** 年休から差し引く日数 */
+export const paidLeaveDaysOf = (c: WorkCategory) =>
+  c === 'paid_leave' ? 1 : c === 'half_paid_leave' ? 0.5 : 0
+
+/** 明細から作業表の合計（与后台 WorkMonth.replaceEntries 一致） */
+export const totalsOf = (entries: StoredWorkEntry[]) => ({
+  totalHours: totalOf(entries),
+  overtimeHours: sumOf(entries, 'overtimeHours'),
+  holidayHours: sumOf(entries, 'holidayHours'),
+  leaveDays: entries.reduce((s, e) => s + leaveDaysOf(e.category), 0).toFixed(1),
+})
+
+export const DEFAULT_STANDARD = { start: '09:00', end: '18:00' }
+export const DEFAULT_BREAKS: Period[] = [{ start: '12:00', end: '13:00' }]
 
 /** 承認済みの作業時間を引く関数（受注明細、要員を指定するとその人の分）。承認済みの作業がなければ null */
 export type ApprovedHoursOf = (
@@ -114,36 +149,64 @@ export function assignmentsOf(
 }
 
 /**
- * 演示数据（与后台 DemoDataInitializer.demoWorkTime 一致，2026-11）：田中（E0005）は平日 9:00〜18:00 を入力して承認済み、
- * 山本（B0001、BP）は前半だけ入力した未提出
+ * 演示数据（与后台 DemoDataInitializer.demoWorkTime 一致，2026-11）：田中（E0005）は平日（祝日を除く）9:00〜18:00 を入力して承認済み
+ * （20 日は年休、27 日は半休で 13:00〜18:00、10 日は 20:00 まで残業）、山本（B0001、BP）は前半だけ入力した未提出
  */
 export function seedWorkMonths(
   employees: Employee[],
   orders: Order[],
   partners: Partner[],
+  holidays: ReadonlySet<string>,
 ): MockWorkMonth[] {
   const month = '2026-11'
   return ['E0005', 'B0001'].map((code) => {
     const employeeId = employees.find((e) => e.code === code)!.id
     const line = assignmentsOf(orders, partners, employeeId, month)[0].orderLineId
     const entries: StoredWorkEntry[] = []
+    const tanaka = code === 'E0005'
     for (let d = 1; d <= 30; d++) {
       const date = `${month}-${String(d).padStart(2, '0')}`
-      const dow = new Date(`${date}T00:00:00Z`).getUTCDay()
-      if (dow === 0 || dow === 6) continue
+      if (isWeekend(date) || holidays.has(date)) continue
       if (code === 'B0001' && d > 15) break
+      const leave = (category: WorkCategory, note: string | null = null) =>
+        entries.push({
+          date,
+          category,
+          orderLineId: null,
+          startTime: null,
+          endTime: null,
+          breakMinutes: 0,
+          hours: '0.00',
+          overtimeHours: '0.00',
+          holidayHours: '0.00',
+          note,
+        })
+      if (tanaka && d === 20) {
+        leave('paid_leave', '私用')
+        continue
+      }
+      const half = tanaka && d === 27
+      if (half) leave('half_paid_leave')
+      const startTime = half ? '13:00' : '09:00'
+      const endTime = tanaka && d === 10 ? '20:00' : '18:00'
+      const breakMinutes = half ? 0 : 60
+      const minutes = toMinutes(endTime) - toMinutes(startTime) - breakMinutes
       entries.push({
         date,
         category: 'order',
         orderLineId: line,
-        startTime: '09:00',
-        endTime: '18:00',
-        breakMinutes: 60,
-        hours: '8.00',
-        note: d === 2 ? '定例会議' : null,
+        startTime,
+        endTime,
+        breakMinutes,
+        hours: hoursOf(minutes),
+        overtimeHours: hoursOf(
+          overtimeMinutes(startTime, endTime, minutes, DEFAULT_STANDARD, DEFAULT_BREAKS),
+        ),
+        holidayHours: '0.00',
+        note: d === 2 ? '定例会議' : tanaka && d === 10 ? 'リリース対応' : null,
       })
     }
-    const approved = code === 'E0005'
+    const approved = tanaka
     const { updatedAt, updatedByName } = seeded()
     return {
       id: `wm-${code}-${month}`,
@@ -152,7 +215,10 @@ export function seedWorkMonths(
       approved,
       files: [],
       entries,
-      totalHours: totalOf(entries),
+      ...totalsOf(entries),
+      standardStart: DEFAULT_STANDARD.start,
+      standardEnd: DEFAULT_STANDARD.end,
+      breaks: DEFAULT_BREAKS,
       version: approved ? 1 : 0,
       approvedAt: approved ? '2026-12-01T00:00:00Z' : null,
       approvedByName: approved ? '鈴木 一郎' : null,

@@ -37,6 +37,15 @@ describe('DataTable', () => {
     expect(screen.queryByRole('button', { name: '下一页' })).not.toBeInTheDocument()
   })
 
+  it('maxHeight：内部滚动、表头固定', () => {
+    render(<DataTable columns={columns} data={rows} paginate={false} maxHeight="200px" />)
+    const table = screen.getByRole('table')
+    const scroller = table.closest('[style]') as HTMLElement
+    expect(scroller.style.maxHeight).toBe('200px')
+    expect(scroller.className).toContain('overflow-auto')
+    expect(screen.getAllByRole('rowgroup')[0].className).toContain('sticky')
+  })
+
   it('服务端分页：翻页时回调新的 page', async () => {
     const user = userEvent.setup()
     const onPaginationChange = vi.fn()

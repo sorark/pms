@@ -44,6 +44,10 @@ export interface DataTableProps<TData extends RowData> {
    * 显示全部行，不显示分页栏（不能与服务端分页同时使用）
    */
   paginate?: boolean
+  /**
+   * 表格的最大高度（如 '70vh'）：超出时在表格内部滚动，表头固定。与 paginate={false} 一起用于行多的一览
+   */
+  maxHeight?: string
   /** 受控排序（服务端排序时传入） */
   sorting?: SortingState
   onSortingChange?: (sorting: SortingState) => void
@@ -79,6 +83,7 @@ export function DataTable<TData extends RowData>({
   onPaginationChange,
   pageSizeOptions,
   paginate = true,
+  maxHeight,
   sorting: sortingProp,
   onSortingChange,
   selectable,
@@ -188,9 +193,24 @@ export function DataTable<TData extends RowData>({
           selectable={selectable}
         />
       ) : (
-        <div className="overflow-hidden rounded-lg border bg-card">
+        <div
+          className={cn(
+            'rounded-lg border bg-card',
+            // 内部滚动：外层容器纵横滚动（表格自带的横向滚动容器会使表头无法固定）
+            maxHeight
+              ? 'overflow-auto [&_[data-slot=table-container]]:overflow-visible'
+              : 'overflow-hidden',
+          )}
+          style={maxHeight ? { maxHeight } : undefined}
+        >
           <Table>
-            <TableHeader className="bg-muted/50">
+            <TableHeader
+              className={cn(
+                maxHeight
+                  ? 'sticky top-0 z-10 bg-muted shadow-[0_1px_0_var(--color-border)]'
+                  : 'bg-muted/50',
+              )}
+            >
               {table.getHeaderGroups().map((hg) => (
                 <TableRow key={hg.id}>
                   {hg.headers.map((header) => (

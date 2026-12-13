@@ -666,4 +666,69 @@ export const MESSAGES = {
     ja: '経費精算の明細に関連付けられているため削除できません',
     en: 'This order cannot be deleted because expense claims are linked to it',
   },
+  holidayExists: {
+    'zh-CN': '该日期已登记为休日',
+    ja: 'この日付はすでに休日として登録されています',
+    en: 'This date is already registered as a holiday',
+  },
+  holidayNotFound: {
+    'zh-CN': '休日不存在',
+    ja: '休日が見つかりません',
+    en: 'The holiday was not found',
+  },
+  worktimeStandard: {
+    'zh-CN': '标准作业时间的结束必须晚于开始（15 分钟单位）',
+    ja: '標準作業時間の終了は開始より後にしてください（15 分単位）',
+    en: 'The standard end time must be after the start time (15-minute units)',
+  },
+  worktimeBreakPeriod: {
+    'zh-CN': '休憩时间段的结束必须晚于开始、为 15 分钟单位且不能重叠',
+    ja: '休憩時間帯は終了を開始より後に、15 分単位で、重ならないようにしてください',
+    en: 'Breaks must end after they start, be in 15-minute units and not overlap',
+  },
+  worktimeLeaveNotEligible: {
+    'zh-CN': '只有正社员・契约社员可以录入休假',
+    ja: '休暇を入力できるのは正社員・契約社員だけです',
+    en: 'Only regular and contract employees can enter leave',
+  },
+  worktimeLeaveHoliday: {
+    'zh-CN': '休息日不能设定休假',
+    ja: '休日に休暇は設定できません',
+    en: 'Leave cannot be taken on a holiday',
+  },
+  worktimeLeaveConflict: {
+    'zh-CN': '全天休假的日子不能同时录入作业或其他休假',
+    ja: '終日の休暇の日に作業や他の休暇は入力できません',
+    en: 'A full-day leave cannot be combined with work or other leave on the same day',
+  },
+  leaveInsufficient: {
+    'zh-CN': '年休余额不足',
+    ja: '年休の残日数が足りません',
+    en: 'Not enough annual leave remaining',
+  },
+  leaveNotEligible: {
+    'zh-CN': '年休只适用于正社员・契约社员',
+    ja: '年休は正社員・契約社員が対象です',
+    en: 'Annual leave applies only to regular and contract employees',
+  },
+  leaveGrantNotFound: {
+    'zh-CN': '年休付与不存在',
+    ja: '年休の付与が見つかりません',
+    en: 'The leave grant was not found',
+  },
+  leaveGrantAuto: {
+    'zh-CN': '自动付与不能删除，请调整天数',
+    ja: '自動付与は削除できません。日数を調整してください',
+    en: 'Automatic grants cannot be deleted. Adjust the number of days instead',
+  },
+  leaveGrantInUse: {
+    'zh-CN': '修改后已录入的年休将不足',
+    ja: '変更すると入力済みの年休が足りなくなります',
+    en: 'Leave already entered would no longer be covered',
+  },
+  leaveHalfDay: {
+    'zh-CN': '天数请以 0.5 天为单位',
+    ja: '日数は 0.5 日単位で入力してください',
+    en: 'Enter days in units of 0.5',
+  },
 }

@@ -54,6 +54,12 @@ public class PmsPermissions implements PermissionProvider {
     public static final String WORKTIME_EDIT = "worktime:edit";
     /** 作業時間：作業表の承認・承認済みの差し戻し */
     public static final String WORKTIME_APPROVE = "worktime:approve";
+    /** 年休：全員の年休の参照（本人の分は権限不要） */
+    public static final String LEAVE_VIEW = "leave:view";
+    /** 年休：付与の追加・調整 */
+    public static final String LEAVE_EDIT = "leave:edit";
+    /** 会社カレンダー：休日の登録・変更（参照は登录即可） */
+    public static final String CALENDAR_EDIT = "calendar:edit";
     /** 経費精算：全員の申請の参照（本人の分は権限不要） */
     public static final String EXPENSE_VIEW = "expense:view";
     /** 経費精算：申請の承認 */
@@ -111,6 +117,12 @@ public class PmsPermissions implements PermissionProvider {
                         item(EXPENSE_VIEW, "permission.view"),
                         item(EXPENSE_APPROVE, "permission.approve"),
                         item(EXPENSE_PAY, "permission.expensePay")),
+                PermissionGroup.of(
+                        "leave",
+                        "permission.leave",
+                        item(LEAVE_VIEW, "permission.view"),
+                        item(LEAVE_EDIT, "permission.leaveEdit")),
+                PermissionGroup.of("calendar", "permission.calendar", item(CALENDAR_EDIT, "permission.edit")),
                 PermissionGroup.of("profit", "permission.profit", item(PROFIT_VIEW, "permission.view")),
                 PermissionGroup.of("company", "permission.company", item(COMPANY_EDIT, "permission.edit")),
                 // 部署、役職的一览登录即可查看（社員画面的选项也要用），只控制维护

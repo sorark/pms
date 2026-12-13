@@ -1,14 +1,21 @@
 package com.sorark.pms.worktime;
 
 import com.sorark.pms.PmsPermissions;
+import com.sorark.pms.calendar.CalendarService;
 import com.sorark.pms.dept.DeptService;
 import com.sorark.pms.employee.Employee;
 import com.sorark.pms.employee.EmployeeRepository;
 import com.sorark.pms.employee.EmployeeType;
+import com.sorark.pms.leave.LeaveService;
+import com.sorark.pms.leave.LeaveService.MonthUse;
+import com.sorark.pms.worktime.WorkTimeDtos.PaidLeaveBalance;
 import com.sorark.pms.worktime.WorkTimeDtos.WorkApproval;
 import com.sorark.pms.worktime.WorkTimeDtos.WorkAssignment;
+import com.sorark.pms.worktime.WorkTimeDtos.WorkBreakRequest;
+import com.sorark.pms.worktime.WorkTimeDtos.WorkBreakResponse;
 import com.sorark.pms.worktime.WorkTimeDtos.WorkEntryRequest;
 import com.sorark.pms.worktime.WorkTimeDtos.WorkEntryResponse;
+import com.sorark.pms.worktime.WorkTimeDtos.WorkHoliday;
 import com.sorark.pms.worktime.WorkTimeDtos.WorkMonthPayload;
 import com.sorark.pms.worktime.WorkTimeDtos.WorkMonthQuery;
 import com.sorark.pms.worktime.WorkTimeDtos.WorkMonthRequest;
@@ -80,6 +87,8 @@ public class WorkTimeService {
     private final JdbcClient jdbc;
     private final RakuSystemProperties system;
     private final FileService files;
+    private final CalendarService calendar;
+    private final LeaveService leaves;
     private final Clock clock;
 
     public WorkTimeService(
@@ -92,6 +101,8 @@ public class WorkTimeService {
             JdbcClient jdbc,
             RakuSystemProperties system,
             FileService files,
+            CalendarService calendar,
+            LeaveService leaves,
             Clock clock) {
         this.repository = repository;
         this.employees = employees;
@@ -102,6 +113,8 @@ public class WorkTimeService {
         this.jdbc = jdbc;
         this.system = system;
         this.files = files;
+        this.calendar = calendar;
+        this.leaves = leaves;
         this.clock = clock;
     }
 
@@ -144,10 +157,12 @@ public class WorkTimeService {
         var sql = new StringBuilder("""
                 select e.id, e.code, e.name, e.type, d.name as dept_name, wm.id as month_id,
                        coalesce(wm.total_hours, 0) as total_hours, wm.status,
+                       coalesce(wm.overtime_hours, 0) as overtime_hours, coalesce(wm.holiday_hours, 0) as holiday_hours,
+                       coalesce(wm.leave_days, 0) as leave_days,
                        (select coalesce(sum(we.hours), 0) from work_entry we
                          where we.month_id = wm.id and we.deleted_at is null and we.category = 'ORDER') as order_hours,
                        (select count(distinct we.work_date) from work_entry we
-                         where we.month_id = wm.id and we.deleted_at is null) as days
+                         where we.month_id = wm.id and we.deleted_at is null and we.start_time is not null) as days
                 from employee e
                          left join dept d on d.id = e.dept_id and d.deleted_at is null
                          left join work_month wm on wm.employee_id = e.id and wm.month = :month and wm.deleted_at is null
@@ -176,6 +191,9 @@ public class WorkTimeService {
                 UUID monthId,
                 BigDecimal totalHours,
                 BigDecimal orderHours,
+                BigDecimal overtimeHours,
+                BigDecimal holidayHours,
+                BigDecimal leaveDays,
                 String status,
                 int days) {}
         var raws = jdbc.sql(sql.toString())
@@ -189,6 +207,9 @@ public class WorkTimeService {
                         rs.getObject("month_id", UUID.class),
                         rs.getBigDecimal("total_hours"),
                         rs.getBigDecimal("order_hours"),
+                        rs.getBigDecimal("overtime_hours"),
+                        rs.getBigDecimal("holiday_hours"),
+                        rs.getBigDecimal("leave_days"),
                         rs.getString("status"),
                         rs.getInt("days")))
                 .list();
@@ -209,6 +230,9 @@ public class WorkTimeService {
                         r.orderHours().setScale(2, RoundingMode.UNNECESSARY),
                         utilization(r.orderHours(), r.totalHours()),
                         r.days(),
+                        r.overtimeHours().setScale(2, RoundingMode.UNNECESSARY),
+                        r.holidayHours().setScale(2, RoundingMode.UNNECESSARY),
+                        r.leaveDays().setScale(1, RoundingMode.UNNECESSARY),
                         state(r.status(), r.monthId() == null ? null : active.get(r.monthId()))))
                 .filter(r -> filter == null || r.status() == filter)
                 .toList();
@@ -233,7 +257,7 @@ public class WorkTimeService {
         } else if (request.version() != null && request.version() != 0) {
             throw new ApiException(HttpStatus.CONFLICT, OptimisticLock.ERROR_CODE);
         }
-        write(employee, ym, m, request.entries(), request.files());
+        write(employee, ym, m, request, request.entries(), request.files());
         return response(employee, ym);
     }
 
@@ -245,14 +269,21 @@ public class WorkTimeService {
                 employee,
                 ym,
                 repository.findByEmployeeIdAndMonth(employeeId, ym.atDay(1)).orElse(null),
+                null,
                 entries,
                 null);
     }
 
-    /** fileIds が null のときは添付を変えない */
+    /** fileIds が null のときは添付を変えない。標準作業時間・休憩時間帯は省略すると今の設定（新規は前月の設定） */
     private void write(
-            Employee employee, YearMonth ym, WorkMonth m, List<WorkEntryRequest> requests, List<UUID> fileIds) {
-        var entries = entries(employee, ym, requests);
+            Employee employee,
+            YearMonth ym,
+            WorkMonth m,
+            WorkMonthRequest request,
+            List<WorkEntryRequest> requests,
+            List<UUID> fileIds) {
+        var standard = standard(employee, ym, m, request);
+        var entries = entries(employee, ym, requests, standard);
         if (fileIds != null) {
             var known = m == null ? Set.<UUID>of() : Set.copyOf(m.getFileIds());
             var added =
@@ -264,8 +295,8 @@ public class WorkTimeService {
                 throw ApiException.badRequest("error.fileNotFound").withField("files");
         }
         if (m == null) m = repository.save(new WorkMonth(employee.getId(), ym.atDay(1)));
-        m.replaceEntries(
-                entries, entries.stream().map(WorkEntry::hours).reduce(BigDecimal.ZERO.setScale(2), BigDecimal::add));
+        m.setStandard(standard.start(), standard.end(), standard.breaks());
+        m.replaceEntries(entries);
         if (fileIds != null) m.replaceFiles(fileIds.stream().distinct().toList());
         repository.flush();
     }
@@ -402,6 +433,8 @@ public class WorkTimeService {
         if (m.getVersion() != p.version() || m.getStatus() != WorkMonth.Status.OPEN)
             throw ApiException.conflict("error.approvalTargetChanged");
         m.approve(clock.instant(), approverId);
+        // 年休の残日数は SQL で集計するので、承認をすぐ反映する
+        repository.flush();
     }
 
     /** 承認を経ずに承認済みにする（演示数据用） */
@@ -416,24 +449,84 @@ public class WorkTimeService {
 
     // ---------------------------------------------------------------- 明細の検査・計算
 
-    private List<WorkEntry> entries(Employee employee, YearMonth ym, List<WorkEntryRequest> requests) {
+    /** 標準作業時間と休憩時間帯 */
+    record Standard(LocalTime start, LocalTime end, List<WorkBreak> breaks) {}
+
+    /** 保存する標準作業時間：請求の値（検査する）、省略時は今の設定、新規は前月の設定、それもなければ既定値 */
+    private Standard standard(Employee employee, YearMonth ym, WorkMonth m, WorkMonthRequest request) {
+        var base = m != null
+                ? m
+                : repository
+                        .findByEmployeeIdAndMonth(
+                                employee.getId(), ym.minusMonths(1).atDay(1))
+                        .orElse(null);
+        var start = request != null && request.standardStart() != null
+                ? request.standardStart()
+                : base == null ? WorkMonth.DEFAULT_START : base.getStandardStart();
+        var end = request != null && request.standardEnd() != null
+                ? request.standardEnd()
+                : base == null ? WorkMonth.DEFAULT_END : base.getStandardEnd();
+        if (!quarter(start) || !quarter(end) || !end.isAfter(start))
+            throw ApiException.badRequest("error.worktimeStandard").withField("standardEnd");
+        List<WorkBreak> breaks;
+        if (request != null && request.breaks() != null) {
+            breaks = request.breaks().stream()
+                    .sorted(Comparator.comparing(WorkBreakRequest::start))
+                    .map(b -> new WorkBreak(b.start(), b.end()))
+                    .toList();
+            for (int i = 0; i < breaks.size(); i++) {
+                var b = breaks.get(i);
+                if (!quarter(b.start())
+                        || !quarter(b.end())
+                        || !b.end().isAfter(b.start())
+                        || (i > 0 && b.start().isBefore(breaks.get(i - 1).end())))
+                    throw ApiException.badRequest("error.worktimeBreakPeriod").withField("breaks");
+            }
+        } else {
+            breaks = base == null ? WorkMonth.DEFAULT_BREAKS : base.getBreaks();
+        }
+        return new Standard(start, end, breaks);
+    }
+
+    private List<WorkEntry> entries(
+            Employee employee, YearMonth ym, List<WorkEntryRequest> requests, Standard standard) {
         var assignments = assignments(employee.getId(), ym).stream()
                 .collect(Collectors.toMap(WorkAssignment::orderLineId, a -> a, (a, b) -> a));
+        var holidays = calendar.holidays(ym.atDay(1), ym.atEndOfMonth());
+        var leaveAllowed = LeaveService.eligible(employee);
         var result = new ArrayList<Indexed>();
         for (int i = 0; i < requests.size(); i++) {
             var r = requests.get(i);
             var field = "entries[" + i + "].";
             if (!YearMonth.from(r.date()).equals(ym))
                 throw ApiException.badRequest("error.worktimeDateOutOfMonth").withField(field + "date");
+            var holiday = CalendarService.isWeekend(r.date()) || holidays.containsKey(r.date());
+            var note = r.note() == null || r.note().isBlank() ? null : r.note().strip();
+            if (r.category().isLeave()) {
+                if (!leaveAllowed)
+                    throw ApiException.badRequest("error.worktimeLeaveNotEligible")
+                            .withField(field + "category");
+                if (holiday)
+                    throw ApiException.badRequest("error.worktimeLeaveHoliday").withField(field + "category");
+                var zero = BigDecimal.ZERO.setScale(2);
+                result.add(new Indexed(
+                        i, new WorkEntry(r.date(), r.category(), null, null, null, 0, zero, zero, zero, note)));
+                continue;
+            }
+            if (r.startTime() == null)
+                throw ApiException.badRequest("validation.required").withField(field + "startTime");
+            if (r.endTime() == null)
+                throw ApiException.badRequest("validation.required").withField(field + "endTime");
+            var breakMinutes = r.breakMinutes() == null ? 0 : r.breakMinutes();
             if (!quarter(r.startTime()))
                 throw ApiException.badRequest("error.worktimeQuarter").withField(field + "startTime");
             if (!quarter(r.endTime()))
                 throw ApiException.badRequest("error.worktimeQuarter").withField(field + "endTime");
-            if (r.breakMinutes() % QUARTER != 0)
+            if (breakMinutes % QUARTER != 0)
                 throw ApiException.badRequest("error.worktimeQuarter").withField(field + "breakMinutes");
             if (!r.endTime().isAfter(r.startTime()))
                 throw ApiException.badRequest("error.worktimeTimeOrder").withField(field + "endTime");
-            var minutes = Duration.between(r.startTime(), r.endTime()).toMinutes() - r.breakMinutes();
+            var minutes = (int) Duration.between(r.startTime(), r.endTime()).toMinutes() - breakMinutes;
             if (minutes <= 0)
                 throw ApiException.badRequest("error.worktimeBreak").withField(field + "breakMinutes");
             UUID lineId = null;
@@ -445,7 +538,10 @@ public class WorkTimeService {
                     throw ApiException.badRequest("error.worktimeOrderLine").withField(field + "orderLineId");
                 lineId = r.orderLineId();
             }
-            var note = r.note() == null || r.note().isBlank() ? null : r.note().strip();
+            var overtime = holiday
+                    ? 0
+                    : WorkHours.overtimeMinutes(
+                            r.startTime(), r.endTime(), minutes, standard.start(), standard.end(), standard.breaks());
             result.add(new Indexed(
                     i,
                     new WorkEntry(
@@ -454,22 +550,44 @@ public class WorkTimeService {
                             lineId,
                             r.startTime(),
                             r.endTime(),
-                            r.breakMinutes(),
-                            BigDecimal.valueOf(minutes).divide(MINUTES_PER_HOUR, 2, RoundingMode.UNNECESSARY),
+                            breakMinutes,
+                            hours(minutes),
+                            hours(overtime),
+                            hours(holiday ? minutes : 0),
                             note)));
         }
         result.sort(Comparator.comparing((Indexed x) -> x.entry().date())
-                .thenComparing(x -> x.entry().startTime()));
-        // 同じ日の時間帯が重なっていないこと（後の行に表示）
+                .thenComparing(x -> x.entry().startTime(), Comparator.nullsFirst(Comparator.naturalOrder())));
         for (int i = 1; i < result.size(); i++) {
-            var prev = result.get(i - 1).entry();
+            var prev = result.get(i - 1);
             var cur = result.get(i);
-            if (prev.date().equals(cur.entry().date())
-                    && cur.entry().startTime().isBefore(prev.endTime()))
+            if (!prev.entry().date().equals(cur.entry().date())) continue;
+            // 終日の休暇の日は他の行を入れられない。休暇は一日 1 つ
+            if (prev.entry().category().isFullDayLeave()
+                    || cur.entry().category().isFullDayLeave()
+                    || (prev.entry().category().isLeave()
+                            && cur.entry().category().isLeave()))
+                throw ApiException.badRequest("error.worktimeLeaveConflict")
+                        .withField("entries[" + cur.index() + "].category");
+            // 同じ日の時間帯が重なっていないこと（後の行に表示）
+            if (prev.entry().startTime() != null
+                    && cur.entry().startTime().isBefore(prev.entry().endTime()))
                 throw ApiException.badRequest("error.worktimeOverlap")
                         .withField("entries[" + cur.index() + "].startTime");
         }
+        // 年休の残日数（他の月の入力済みの年休を含めて足りること）
+        var paid = result.stream()
+                .filter(x -> x.entry().category().paidLeaveDays().signum() > 0)
+                .map(x -> new MonthUse(x.index(), x.entry().date(), x.entry().category()))
+                .toList();
+        var short_ = leaves.shortage(employee, ym, paid);
+        if (short_ >= 0)
+            throw ApiException.badRequest("error.leaveInsufficient").withField("entries[" + short_ + "].category");
         return result.stream().map(Indexed::entry).toList();
+    }
+
+    private static BigDecimal hours(int minutes) {
+        return BigDecimal.valueOf(minutes).divide(MINUTES_PER_HOUR, 2, RoundingMode.UNNECESSARY);
     }
 
     private record Indexed(int index, WorkEntry entry) {}
@@ -544,6 +662,12 @@ public class WorkTimeService {
         var state = state(m == null ? null : m.getStatus().name(), approval);
         var canEdit = isSelf(employee) || permitted(PmsPermissions.WORKTIME_EDIT);
         var entries = m == null ? List.<WorkEntry>of() : m.getEntries();
+        var zero = BigDecimal.ZERO.setScale(2);
+        var total = m == null ? zero : m.getTotalHours();
+        var overtime = m == null ? zero : m.getOvertimeHours();
+        var holidayHours = m == null ? zero : m.getHolidayHours();
+        var standard = m == null ? standard(employee, ym, null, null) : null;
+        var balance = leaves.balance(employee);
         var orderHours = entries.stream()
                 .filter(e -> e.category() == WorkCategory.ORDER)
                 .map(WorkEntry::hours)
@@ -566,10 +690,29 @@ public class WorkTimeService {
                 ym.toString(),
                 state,
                 approval == null ? null : new WorkApproval(approval.id(), state, approval.version()),
-                m == null ? BigDecimal.ZERO.setScale(2) : m.getTotalHours(),
+                total,
                 orderHours,
-                utilization(orderHours, m == null ? BigDecimal.ZERO : m.getTotalHours()),
-                (int) entries.stream().map(WorkEntry::date).distinct().count(),
+                utilization(orderHours, total),
+                (int) entries.stream()
+                        .filter(e -> !e.category().isLeave())
+                        .map(WorkEntry::date)
+                        .distinct()
+                        .count(),
+                total.subtract(overtime).subtract(holidayHours),
+                overtime,
+                holidayHours,
+                m == null ? BigDecimal.ZERO.setScale(1) : m.getLeaveDays(),
+                m == null ? standard.start() : m.getStandardStart(),
+                m == null ? standard.end() : m.getStandardEnd(),
+                (m == null ? standard.breaks() : m.getBreaks())
+                        .stream()
+                                .map(b -> new WorkBreakResponse(b.start(), b.end()))
+                                .toList(),
+                calendar.holidays(ym.atDay(1), ym.atEndOfMonth()).entrySet().stream()
+                        .map(h -> new WorkHoliday(h.getKey(), h.getValue()))
+                        .toList(),
+                LeaveService.eligible(employee),
+                balance == null ? null : new PaidLeaveBalance(balance.remaining(), balance.pending()),
                 entries.stream()
                         .map(e -> {
                             var label = e.orderLineId() == null ? null : labels.get(e.orderLineId());
@@ -583,6 +726,8 @@ public class WorkTimeService {
                                     e.endTime(),
                                     e.breakMinutes(),
                                     e.hours(),
+                                    e.overtimeHours(),
+                                    e.holidayHours(),
                                     e.note());
                         })
                         .toList(),
