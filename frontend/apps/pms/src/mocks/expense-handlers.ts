@@ -51,7 +51,14 @@ function present(request: Request, c: MockExpense): Expense {
     ...rest,
     lines: c.lines.map((l) => {
       const o = db.orders.find((x) => x.id === l.orderId)
-      return { ...l, orderNumber: o?.number ?? null, orderTitle: o?.title ?? null }
+      const p = db.projects.find((x) => x.id === l.projectId)
+      return {
+        ...l,
+        orderNumber: o?.number ?? null,
+        orderTitle: o?.title ?? null,
+        projectNumber: p?.number ?? null,
+        projectName: p?.name ?? null,
+      }
     }),
     employeeCode: e?.code ?? '',
     employeeName: e?.name ?? '',
@@ -78,8 +85,13 @@ function toClaim(
   for (const [i, l] of body.lines.entries()) {
     const invalid = checkAmountScale(request, l.amount, currency)
     if (invalid) return invalid
-    if (l.orderId && !db.orders.some((o) => o.id === l.orderId))
+    const order = l.orderId ? db.orders.find((o) => o.id === l.orderId) : undefined
+    if (l.orderId && !order)
       return mockError(request, MESSAGES.orderNotFound, 400, `lines[${i}].orderId`)
+    if (order && l.projectId && l.projectId !== order.projectId)
+      return mockError(request, MESSAGES.expenseOrderProject, 400, `lines[${i}].projectId`)
+    if (!order && l.projectId && !db.projects.some((p) => p.id === l.projectId))
+      return mockError(request, MESSAGES.projectNotFound, 400, `lines[${i}].projectId`)
   }
   const known = new Set(current?.files.map((f) => f.id) ?? [])
   const ids = [...new Set(body.files ?? [])]
@@ -94,6 +106,9 @@ function toClaim(
       amount: l.amount,
       note: l.note?.trim() || null,
       orderId: l.orderId || null,
+      // 受注の経費は受注のプロジェクト
+      projectId:
+        (l.orderId && db.orders.find((o) => o.id === l.orderId)?.projectId) || l.projectId || null,
     }))
     .sort((a, b) => a.expenseDate.localeCompare(b.expenseDate))
   return {

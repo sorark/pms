@@ -6,7 +6,7 @@ import java.math.BigDecimal;
 import java.util.Locale;
 
 /**
- * 作業区分：受注明細の作業 / 待機 / 研修 / 社内開発 / その他、と休暇（年休 / 半休 / 特別休暇 / 欠勤。時刻なし・作業時間 0）。
+ * 作業区分：受注明細の作業 / 待機 / 研修 / 社内開発 / 提案 / その他、と休暇（年休 / 半休 / 特別休暇 / 欠勤。時刻なし・作業時間 0）。
  * 数据库存大写，接口用小写。
  */
 public enum WorkCategory {
@@ -14,6 +14,8 @@ public enum WorkCategory {
     STANDBY,
     TRAINING,
     INTERNAL,
+    /** 提案・見積・プリセールス（顧客のプロジェクトを指定） */
+    PROPOSAL,
     OTHER,
     PAID_LEAVE,
     HALF_PAID_LEAVE,
@@ -21,6 +23,11 @@ public enum WorkCategory {
     ABSENCE;
 
     private static final BigDecimal HALF = new BigDecimal("0.5");
+
+    /** プロジェクトを指定する区分（社内開発は社内プロジェクト、提案は顧客のプロジェクト） */
+    public boolean needsProject() {
+        return this == INTERNAL || this == PROPOSAL;
+    }
 
     /** 休暇（時刻を入力しない） */
     public boolean isLeave() {

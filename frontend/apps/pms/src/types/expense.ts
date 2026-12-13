@@ -67,6 +67,8 @@ export const expenseLineSchema = z.object({
   note: optionalText(200),
   /** 関連する受注（任意）。関連付けた経費は月度粗利で受注の原価に計上する */
   orderId: optionalId,
+  /** 関連するプロジェクト（任意）。受注を選んだ明細は受注のプロジェクト（后台で設定） */
+  projectId: optionalId,
 })
 
 /** 新增 / 编辑表单。规则与后台 ExpenseRequest 一致（番号は自動採番、合計は后台で計算） */

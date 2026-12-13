@@ -455,6 +455,18 @@ const zhCN = {
       number: '保存时自动编号（P年-连号）',
       type: '社内项目没有顾客，不能登记受注',
     },
+    actuals: {
+      workTitle: '作业时间',
+      workDescription:
+        '受注明细的作业与社内开发・提案的作业（已承认 {{approved}} 小时，未承认 {{pending}} 小时）',
+      workEmpty: '还没有作业时间',
+      approved: '已承认',
+      notApproved: '未承认',
+      expenseTitle: '经费',
+      expenseDescription: '关联到该项目的经费（承认后）',
+      expenseEmpty: '还没有经费',
+      expenseTotal: '合计',
+    },
     profit: {
       title: '粗利',
       description: '{{from}}〜{{to}}：该项目受注的売上・原価（与月度粗利相同的集计）',
@@ -775,6 +787,7 @@ const zhCN = {
       amount: '金额（含税）',
       note: '备注',
       order: '受注（计入粗利）',
+      project: '项目',
       add: '添加明细',
     },
     categories: {
@@ -797,6 +810,7 @@ const zhCN = {
     sections: { basic: '基本信息', lines: '明细', other: '附件・备注' },
     hints: {
       order: '关联受注后，经理确认的经费计入该受注的月度粗利原价',
+      project: '受注以外也可关联项目（社内项目等）。选择了受注时为该受注的项目',
       number: '番号在保存时自动采番',
       approvedWaiting: '已承认，等待经理确认',
       returnedToFix: '已被退回。请修改后重新申请',
@@ -824,6 +838,7 @@ const zhCN = {
       date: '日期',
       category: '作业区分',
       orderLine: '受注明细',
+      project: '项目',
       startTime: '开始',
       endTime: '结束',
       breakMinutes: '休憩（分）',
@@ -851,6 +866,7 @@ const zhCN = {
       standby: '待机',
       training: '研修',
       internal: '社内开发',
+      proposal: '提案',
       other: '其他',
       paid_leave: '年休',
       half_paid_leave: '半休',

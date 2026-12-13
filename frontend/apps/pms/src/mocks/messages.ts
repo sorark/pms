@@ -197,6 +197,21 @@ export const MESSAGES = {
   },
   required: { 'zh-CN': '必填', ja: '必須項目です', en: 'Required' },
   fileNotFound: { 'zh-CN': '文件不存在', ja: 'ファイルが存在しません', en: 'File not found' },
+  worktimeProject: {
+    'zh-CN': '社内开发请选择社内项目，提案请选择顾客的项目（提案中・进行中）',
+    ja: '社内開発は社内プロジェクト、提案は顧客のプロジェクト（提案中・進行中）を選択してください',
+    en: 'For internal development select an internal project; for proposals select a customer project that is in proposal or active',
+  },
+  expenseOrderProject: {
+    'zh-CN': '与所选受注的项目不同',
+    ja: '選択した受注のプロジェクトと異なります',
+    en: 'The project differs from the project of the selected order',
+  },
+  projectInUse: {
+    'zh-CN': '作业时间・经费精算中使用了该项目，不能删除',
+    ja: '作業時間・経費精算で使われているため削除できません',
+    en: 'This project is used by work time or expenses and cannot be deleted',
+  },
   projectNotFound: {
     'zh-CN': '项目不存在',
     ja: 'プロジェクトが存在しません',

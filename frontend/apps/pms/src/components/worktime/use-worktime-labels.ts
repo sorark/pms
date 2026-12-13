@@ -22,6 +22,7 @@ const FIELD_KEYS = [
   'date',
   'category',
   'orderLine',
+  'project',
   'startTime',
   'endTime',
   'breakMinutes',
@@ -67,11 +68,15 @@ export function useWorktimeLabels() {
   })
   /** 12/01（月） */
   const dateLabel = (date: string) => dayFormat.format(new Date(`${date}T00:00:00`))
-  /** 作業対象：受注番号 品目 / 作業区分 */
-  const targetLabel = (e: Pick<WorkEntry, 'category' | 'orderNumber' | 'item'>) =>
+  /** 作業対象：受注番号 品目 / 作業区分（プロジェクト名） */
+  const targetLabel = (
+    e: Pick<WorkEntry, 'category' | 'orderNumber' | 'item'> & { projectName?: string | null },
+  ) =>
     e.category === 'order' && e.orderNumber
       ? `${e.orderNumber} ${e.item ?? ''}`
-      : categoryLabel(e.category)
+      : e.projectName
+        ? `${categoryLabel(e.category)}（${e.projectName}）`
+        : categoryLabel(e.category)
   /** 8.00 → 8、7.50 → 7.5 */
   const hoursText = (h: string) => String(Number(h))
   /** 2.5 → 2.5 日 */

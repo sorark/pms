@@ -18,6 +18,7 @@ import {
   type ExpenseFormValues,
 } from '@/types/expense'
 import { salesOrderRemoteOptions } from '@/services/purchase-orders'
+import { projectRemoteOptions } from '@/services/projects'
 import { newExpenseLine } from './form-values'
 import { useExpenseLabels } from './use-expense-labels'
 
@@ -57,6 +58,19 @@ function useFormFields(): FieldConfig<ExpenseFormInput>[] {
       span: 2,
       group: 'more',
       description: t('expense.hints.order'),
+    },
+    {
+      name: 'projectId',
+      label: lf.project,
+      type: 'combobox',
+      emptyLabel: '-',
+      remote: projectRemoteOptions,
+      span: 2,
+      group: 'more',
+      // 受注を選んだ明細は受注のプロジェクト（保存時に后台で設定）
+      disabled: (row) => !!row.orderId,
+      disabledValue: '',
+      description: t('expense.hints.project'),
     },
     { name: 'note', label: lf.note, span: 2, group: 'more' },
   ]

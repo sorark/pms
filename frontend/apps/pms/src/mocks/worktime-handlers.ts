@@ -117,6 +117,15 @@ function standardOf(
   return { shifts }
 }
 
+/** 社内開発・提案に選べるプロジェクト（与后台 WorkTimeService.projects 一致）：提案中・進行中と、その月の明細が指定しているもの */
+function projectsOf(entries: StoredWorkEntry[]) {
+  const used = new Set(entries.map((x) => x.projectId).filter(Boolean))
+  return db.projects
+    .filter((p) => p.status === 'proposal' || p.status === 'active' || used.has(p.id))
+    .sort((a, b) => a.number.localeCompare(b.number))
+    .map((p) => ({ id: p.id, number: p.number, name: p.name, internal: p.type === 'internal' }))
+}
+
 function present(request: Request, e: Employee, month: string): WorkMonth {
   const m = findMonth(e.id, month)
   const state = stateOf(m)
@@ -151,10 +160,19 @@ function present(request: Request, e: Employee, month: string): WorkMonth {
     paidLeave: paidLeaveBalance(e),
     entries: entries.map((x) => {
       const found = lines.find(({ l }) => l.id === x.orderLineId)
-      return { ...x, orderNumber: found?.o.number ?? null, item: found?.l.item ?? null }
+      const project = x.projectId ? db.projects.find((p) => p.id === x.projectId) : undefined
+      return {
+        ...x,
+        orderNumber: found?.o.number ?? null,
+        item: found?.l.item ?? null,
+        projectId: x.projectId ?? null,
+        projectNumber: project?.number ?? null,
+        projectName: project?.name ?? null,
+      }
     }),
     files: m?.files ?? [],
     assignments: assignmentsOf(db.orders, db.partners, e.id, month),
+    projects: projectsOf(entries),
     editable: canEdit(request, e) && (state === 'open' || state === 'returned'),
     reopenable: state === 'approved' && can(request, 'worktime:approve'),
     approvedAt: m?.approvedAt ?? null,
@@ -173,6 +191,7 @@ function entriesOf(
   standard: Standard,
 ): StoredWorkEntry[] | Response {
   const assignments = assignmentsOf(db.orders, db.partners, employee.id, month)
+  const projects = projectsOf(findMonth(employee.id, month)?.entries ?? [])
   const holidays = new Set(holidaysOf(month).map((h) => h.date))
   const field = (i: number, name: string) => `entries[${i}].${name}`
   const quarter = (t: string) => toMinutes(t) % 15 === 0
@@ -227,6 +246,14 @@ function entriesOf(
         return mockError(request, MESSAGES.worktimeOrderLine, 400, field(i, 'orderLineId'))
       lineId = r.orderLineId
     }
+    let projectId: string | null = null
+    if (r.category === 'internal' || r.category === 'proposal') {
+      if (!r.projectId) return mockError(request, MESSAGES.required, 400, field(i, 'projectId'))
+      const p = projects.find((x) => x.id === r.projectId)
+      if (!p || p.internal !== (r.category === 'internal'))
+        return mockError(request, MESSAGES.worktimeProject, 400, field(i, 'projectId'))
+      projectId = r.projectId
+    }
     const shiftNo = r.shift ?? 0
     const shift = standard.shifts[shiftNo]
     if (!shift) return mockError(request, MESSAGES.worktimeShift, 400, field(i, 'shift'))
@@ -239,6 +266,7 @@ function entriesOf(
         date: r.date,
         category: r.category,
         orderLineId: lineId,
+        projectId,
         startTime,
         endTime,
         breakMinutes,

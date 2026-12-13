@@ -41,7 +41,17 @@ const line = (
   payee: string,
   amount: string,
   orderId: string | null = null,
-): ExpenseLine => ({ expenseDate, category, description, payee, amount, note: null, orderId })
+  projectId: string | null = null,
+): ExpenseLine => ({
+  expenseDate,
+  category,
+  description,
+  payee,
+  amount,
+  note: null,
+  orderId,
+  projectId,
+})
 
 /**
  * 演示数据（与后台 DemoDataInitializer.demoExpenses 相同）：田中（E0005）の 11 月の交通費は経理確認済み（受注
@@ -49,7 +59,10 @@ const line = (
  * 佐藤（E0002）の出張は承認済みで経理の確認待ち、中村（E0008）の書籍購入は未申請（下書き）
  */
 export function seedExpenses(employees: Employee[], orders: Order[]): MockExpense[] {
-  const order = orders.find((o) => o.title === '基幹システム保守・開発支援')!.id
+  const sales = orders.find((o) => o.title === '基幹システム保守・開発支援')!
+  const order = sales.id
+  // 受注の経費は受注のプロジェクト
+  const project = sales.projectId
   const id = (code: string) => employees.find((e) => e.code === code)!.id
   const approved = new Date().toISOString()
   const approver = '鈴木 一郎'
@@ -86,8 +99,8 @@ export function seedExpenses(employees: Employee[], orders: Order[]): MockExpens
       'E0005',
       '11 月 客先訪問の交通費',
       [
-        line('2026-11-05', 'transport', '新宿 → 横浜（往復）', 'JR 東日本', '1100', order),
-        line('2026-11-18', 'transport', '新宿 → 品川（往復）', 'JR 東日本', '420', order),
+        line('2026-11-05', 'transport', '新宿 → 横浜（往復）', 'JR 東日本', '1100', order, project),
+        line('2026-11-18', 'transport', '新宿 → 品川（往復）', 'JR 東日本', '420', order, project),
       ],
       'confirmed',
     ),

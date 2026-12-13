@@ -55,7 +55,7 @@ class WorkActualsApiTest extends ApiTestSupport {
         for (var d = DEC.atDay(1); entries.size() < days; d = d.plusDays(1)) {
             if (d.getDayOfWeek().getValue() >= 6) continue;
             entries.add(new WorkEntryRequest(
-                    d, WorkCategory.ORDER, line, LocalTime.of(9, 0), LocalTime.of(18, 0), 60, null, null));
+                    d, WorkCategory.ORDER, line, null, LocalTime.of(9, 0), LocalTime.of(18, 0), 60, null, null));
         }
         workTimes.saveDirectly(employeeId, DEC, entries);
         workTimes.approveDirectly(employeeId, DEC, id("select user_id from employee where code = :code", "E0003"));

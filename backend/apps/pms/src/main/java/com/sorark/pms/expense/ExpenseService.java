@@ -18,6 +18,8 @@ import com.sorark.pms.expense.ExpenseDtos.ExpenseResponse;
 import com.sorark.pms.expense.ExpenseDtos.ExpenseReturnRequest;
 import com.sorark.pms.order.SalesOrder;
 import com.sorark.pms.order.SalesOrderRepository;
+import com.sorark.pms.project.Project;
+import com.sorark.pms.project.ProjectRepository;
 import com.sorark.raku.core.api.PageResult;
 import com.sorark.raku.core.api.Pageables;
 import com.sorark.raku.core.error.ApiException;
@@ -86,6 +88,7 @@ public class ExpenseService {
     private final DeptRepository depts;
     private final DeptService deptService;
     private final SalesOrderRepository orders;
+    private final ProjectRepository projects;
     private final ApprovalService approvals;
     private final NotificationService notifications;
     private final PermissionHolders holders;
@@ -103,6 +106,7 @@ public class ExpenseService {
             DeptRepository depts,
             DeptService deptService,
             SalesOrderRepository orders,
+            ProjectRepository projects,
             @Lazy ApprovalService approvals,
             NotificationService notifications,
             PermissionHolders holders,
@@ -117,6 +121,7 @@ public class ExpenseService {
         this.depts = depts;
         this.deptService = deptService;
         this.orders = orders;
+        this.projects = projects;
         this.approvals = approvals;
         this.notifications = notifications;
         this.holders = holders;
@@ -218,28 +223,43 @@ public class ExpenseService {
         var currency = currencies.resolve(r.currency());
         var lines = new ArrayList<ExpenseLine>();
         var total = BigDecimal.ZERO;
+        var orderMap = orders
+                .findAllById(r.lines().stream()
+                        .map(ExpenseLineRequest::orderId)
+                        .filter(Objects::nonNull)
+                        .collect(Collectors.toSet()))
+                .stream()
+                .collect(Collectors.toMap(SalesOrder::getId, o -> o));
+        var projectIds = projects
+                .findAllById(r.lines().stream()
+                        .map(ExpenseLineRequest::projectId)
+                        .filter(Objects::nonNull)
+                        .collect(Collectors.toSet()))
+                .stream()
+                .map(Project::getId)
+                .collect(Collectors.toSet());
         for (int i = 0; i < r.lines().size(); i++) {
             var l = r.lines().get(i);
+            var field = "lines[" + i + "].";
             try {
                 Money.requireScale(l.amount(), currency);
             } catch (ApiException e) {
-                throw e.withField("lines[" + i + "].amount");
+                throw e.withField(field + "amount");
             }
-            lines.add(line(l));
+            var projectId = l.projectId();
+            if (l.orderId() != null) {
+                var order = orderMap.get(l.orderId());
+                if (order == null)
+                    throw ApiException.badRequest("error.orderNotFound").withField(field + "orderId");
+                // 受注の経費は受注のプロジェクト
+                if (projectId != null && !projectId.equals(order.getProjectId()))
+                    throw ApiException.badRequest("error.expenseOrderProject").withField(field + "projectId");
+                projectId = order.getProjectId();
+            } else if (projectId != null && !projectIds.contains(projectId)) {
+                throw ApiException.badRequest("error.projectNotFound").withField(field + "projectId");
+            }
+            lines.add(line(l, projectId));
             total = total.add(l.amount());
-        }
-        var orderIds = r.lines().stream()
-                .map(ExpenseLineRequest::orderId)
-                .filter(Objects::nonNull)
-                .collect(Collectors.toSet());
-        if (!orderIds.isEmpty()) {
-            var found =
-                    orders.findAllById(orderIds).stream().map(SalesOrder::getId).collect(Collectors.toSet());
-            for (int i = 0; i < r.lines().size(); i++) {
-                var orderId = r.lines().get(i).orderId();
-                if (orderId != null && !found.contains(orderId))
-                    throw ApiException.badRequest("error.orderNotFound").withField("lines[" + i + "].orderId");
-            }
         }
         lines.sort(Comparator.comparing(ExpenseLine::expenseDate));
         var known = Set.copyOf(claim.getFileIds());
@@ -258,7 +278,7 @@ public class ExpenseService {
                 r.files().stream().distinct().toList());
     }
 
-    private static ExpenseLine line(ExpenseLineRequest l) {
+    private static ExpenseLine line(ExpenseLineRequest l, UUID projectId) {
         return new ExpenseLine(
                 l.expenseDate(),
                 l.category(),
@@ -266,7 +286,8 @@ public class ExpenseService {
                 blank(l.payee()),
                 l.amount(),
                 blank(l.note()),
-                l.orderId());
+                l.orderId(),
+                projectId);
     }
 
     // ---------------------------------------------------------------- 申請・承認
@@ -457,6 +478,14 @@ public class ExpenseService {
                         .collect(Collectors.toSet()))
                 .stream()
                 .collect(Collectors.toMap(SalesOrder::getId, o -> o));
+        var projectMap = projects
+                .findAllById(claims.stream()
+                        .flatMap(c -> c.getLines().stream())
+                        .map(ExpenseLine::projectId)
+                        .filter(Objects::nonNull)
+                        .collect(Collectors.toSet()))
+                .stream()
+                .collect(Collectors.toMap(Project::getId, p -> p));
         var userIds = new HashSet<UUID>();
         for (var c : claims) {
             userIds.add(c.getCreatedBy());
@@ -501,7 +530,10 @@ public class ExpenseService {
                                     l.note(),
                                     l.orderId(),
                                     orderOf(orderMap, l.orderId(), SalesOrder::getNumber),
-                                    orderOf(orderMap, l.orderId(), SalesOrder::getTitle)))
+                                    orderOf(orderMap, l.orderId(), SalesOrder::getTitle),
+                                    l.projectId(),
+                                    projectOf(projectMap, l.projectId(), Project::getNumber),
+                                    projectOf(projectMap, l.projectId(), Project::getName)))
                             .toList(),
                     c.getFileIds().stream()
                             .map(fileMap::get)
@@ -534,6 +566,11 @@ public class ExpenseService {
     private static String orderOf(Map<UUID, SalesOrder> orderMap, UUID orderId, Function<SalesOrder, String> value) {
         var o = orderId == null ? null : orderMap.get(orderId);
         return o == null ? null : value.apply(o);
+    }
+
+    private static String projectOf(Map<UUID, Project> projectMap, UUID id, Function<Project, String> value) {
+        var p = id == null ? null : projectMap.get(id);
+        return p == null ? null : value.apply(p);
     }
 
     private Map<UUID, ApprovalRef> activeApprovals(Collection<ExpenseClaim> claims) {

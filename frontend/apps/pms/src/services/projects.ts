@@ -1,6 +1,11 @@
 import { createCrudHooks, http, type PageResult } from '@sorark/raku/core'
 import type { Option, RemoteOptions } from '@sorark/raku/pro'
+import { useQuery } from '@tanstack/react-query'
+import type { Schemas } from '@/api'
 import type { Project, ProjectFormValues, ProjectQuery } from '@/types/project'
+
+/** プロジェクトの実績（作業時間・経費。権限のない部分は null） */
+export type ProjectActuals = Schemas['ProjectActuals']
 
 export const projectsApi = {
   list: (query: ProjectQuery) => http.get<PageResult<Project>>('/projects', query),
@@ -10,7 +15,11 @@ export const projectsApi = {
   update: (id: string, data: ProjectFormValues) => http.put<Project>(`/projects/${id}`, data),
   remove: (id: string, version: number) =>
     http.delete<void>(`/projects/${id}`, { searchParams: { version } }),
+  actuals: (id: string) => http.get<ProjectActuals>(`/projects/${id}/actuals`),
 }
+
+export const useProjectActuals = (id: string) =>
+  useQuery({ queryKey: ['projects', id, 'actuals'], queryFn: () => projectsApi.actuals(id) })
 
 export const projectHooks = createCrudHooks('projects', projectsApi)
 

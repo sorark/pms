@@ -9,6 +9,7 @@ import {
   overtimeMinutesOf,
   WORK_KINDS,
   type WorkAssignment,
+  type WorkProject,
   type WorkKind,
   type WorkEntry,
   type WorkEntryInput,
@@ -25,12 +26,14 @@ export interface RowShift {
 /** 行を作るときに使う作業表の情報：担当の受注明細・その月の休日（土日以外）・シフト表 */
 export interface RowContext {
   assignments: WorkAssignment[]
+  projects: WorkProject[]
   holidays: ReadonlySet<string>
   shifts: RowShift[]
 }
 
 export const rowContext = (wm: WorkMonth): RowContext => ({
   assignments: wm.assignments,
+  projects: wm.projects,
   holidays: new Set(wm.holidays.map((h) => h.date)),
   shifts: wm.shifts.map((s) => ({
     start: hhmm(s.start),
@@ -76,12 +79,19 @@ export const blankEntry = (date: string, ctx: RowContext): WorkEntryInput => {
     category: holiday ? '' : assignments.length ? 'order' : 'internal',
     leave: '',
     orderLineId: !holiday && assignments.length === 1 ? assignments[0].orderLineId : '',
+    projectId: !holiday && !assignments.length ? onlyInternal(ctx) : '',
     startTime: '',
     endTime: '',
     breakMinutes: '',
     note: '',
     shift: '0',
   }
+}
+
+/** 社内プロジェクトが 1 つだけならその ID（社内開発の行に入れておく） */
+const onlyInternal = (ctx: RowContext) => {
+  const internal = ctx.projects.filter((p) => p.internal)
+  return internal.length === 1 ? internal[0].id : ''
 }
 
 /**
@@ -105,6 +115,7 @@ export const monthRows = (wm: WorkMonth): WorkEntryInput[] => {
           : blank.category,
       leave: '',
       orderLineId: e ? (e.orderLineId ?? '') : blank.orderLineId,
+      projectId: e ? (e.projectId ?? '') : blank.projectId,
       startTime: e?.startTime ? hhmm(e.startTime) : '',
       endTime: e?.endTime ? hhmm(e.endTime) : '',
       breakMinutes: e ? String(e.breakMinutes) : '',
@@ -163,6 +174,7 @@ export function mergeReadRows(
       category,
       orderLineId:
         category === 'order' && ctx.assignments.length === 1 ? ctx.assignments[0].orderLineId : '',
+      projectId: category === 'internal' ? onlyInternal(ctx) : '',
       startTime,
       endTime,
       breakMinutes:

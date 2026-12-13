@@ -33,6 +33,7 @@ class WorkReportPdfRenderer {
             WorkCategory.STANDBY, "待機",
             WorkCategory.TRAINING, "研修",
             WorkCategory.INTERNAL, "社内開発",
+            WorkCategory.PROPOSAL, "提案",
             WorkCategory.OTHER, "その他",
             WorkCategory.PAID_LEAVE, "年休",
             WorkCategory.HALF_PAID_LEAVE, "半休",

@@ -122,6 +122,13 @@ public class ProjectService {
         var project = find(id);
         OptimisticLock.check(version, project.getVersion());
         if (orders.existsByProjectId(id)) throw ApiException.conflict("error.projectHasOrders");
+        // 作業時間・経費精算の明細が指定している（原生 SQL なので、先に保存待ちの変更を反映する）
+        repository.flush();
+        var used = jdbc.sql("""
+                        select exists (select 1 from work_entry where project_id = :id and deleted_at is null)
+                            or exists (select 1 from expense_line where project_id = :id and deleted_at is null)
+                        """).param("id", id).query(Boolean.class).single();
+        if (used) throw ApiException.conflict("error.projectInUse");
         repository.delete(project);
     }
 

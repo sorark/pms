@@ -13,6 +13,103 @@ import {
 const API = '*/api'
 
 const findProject = (id: unknown) => db.projects.find((p) => p.id === id)
+const can = (request: Request, permission: string) => system.authorize(request, permission) === null
+
+/** 時間の合計（小数 2 桁の文字列。浮動小数の誤差を避けて分で足す） */
+const sumHours = (hours: string[]) =>
+  (hours.reduce((s, h) => s + Math.round(Number(h) * 60), 0) / 60).toFixed(2)
+
+/** プロジェクトの実績（与后台 ProjectActualsService 一致）。権限のない部分は null */
+function actualsOf(request: Request, project: Project) {
+  const lineIds = new Set(
+    db.orders.filter((o) => o.projectId === project.id).flatMap((o) => o.lines.map((l) => l.id)),
+  )
+  let work = null
+  if (can(request, 'worktime:view') || can(request, 'worktime:approve')) {
+    const groups = new Map<string, { row: Record<string, unknown>; hours: string[] }>()
+    for (const m of db.workMonths)
+      for (const e of m.entries) {
+        if (e.projectId !== project.id && !(e.orderLineId && lineIds.has(e.orderLineId))) continue
+        const key = `${m.month}|${m.employeeId}|${e.category}|${m.approved}`
+        const emp = db.employees.find((x) => x.id === m.employeeId)
+        const g = groups.get(key) ?? {
+          row: {
+            month: m.month,
+            employeeId: m.employeeId,
+            employeeCode: emp?.code ?? '',
+            employeeName: emp?.name ?? '',
+            category: e.category,
+            approved: m.approved,
+          },
+          hours: [],
+        }
+        g.hours.push(e.hours)
+        groups.set(key, g)
+      }
+    work = [...groups.values()]
+      .map(
+        (g) =>
+          ({ ...g.row, hours: sumHours(g.hours) }) as {
+            month: string
+            employeeId: string
+            employeeCode: string
+            employeeName: string
+            category: string
+            approved: boolean
+            hours: string
+          },
+      )
+      .sort(
+        (a, b) =>
+          b.month.localeCompare(a.month) ||
+          a.employeeCode.localeCompare(b.employeeCode) ||
+          a.category.localeCompare(b.category),
+      )
+  }
+  let expenses = null
+  let expenseTotals = null
+  if (
+    can(request, 'expense:view') ||
+    can(request, 'expense:approve') ||
+    can(request, 'expense:pay')
+  ) {
+    const list = db.expenses
+      .filter((c) => c.stage !== 'open')
+      .flatMap((c) => {
+        const emp = db.employees.find((x) => x.id === c.employeeId)
+        return c.lines
+          .filter((l) => l.projectId === project.id)
+          .map((l) => ({
+            claimId: c.id,
+            number: c.number,
+            employeeCode: emp?.code ?? '',
+            employeeName: emp?.name ?? '',
+            expenseDate: l.expenseDate,
+            category: l.category,
+            description: l.description,
+            amount: l.amount,
+            currency: c.currency,
+            status: c.stage,
+            orderNumber: db.orders.find((o) => o.id === l.orderId)?.number ?? null,
+          }))
+      })
+      .sort(
+        (a, b) => b.expenseDate.localeCompare(a.expenseDate) || a.number.localeCompare(b.number),
+      )
+    expenses = list
+    const currencies = [...new Set(list.map((e) => e.currency))]
+    // JPY は整数（他の通貨は扱わない演示）
+    expenseTotals = currencies.map((currency) => ({
+      currency,
+      amount: String(
+        list.filter((e) => e.currency === currency).reduce((s, e) => s + Number(e.amount), 0),
+      ),
+    }))
+  }
+  const approvedHours = work ? sumHours(work.filter((w) => w.approved).map((w) => w.hours)) : null
+  const pendingHours = work ? sumHours(work.filter((w) => !w.approved).map((w) => w.hours)) : null
+  return { work, approvedHours, pendingHours, expenses, expenseTotals }
+}
 const orderCount = (id: string) => db.orders.filter((o) => o.projectId === id).length
 const withCount = (p: Project): Project => ({ ...p, orderCount: orderCount(p.id) })
 
@@ -128,6 +225,14 @@ export const projectHandlers = [
       ? HttpResponse.json(withCount(project))
       : mockError(request, MESSAGES.projectNotFound, 404)
   }),
+  http.get(`${API}/projects/:id/actuals`, ({ params, request }) => {
+    const denied = system.authorize(request, 'project:view')
+    if (denied) return denied
+    const project = findProject(params.id)
+    return project
+      ? HttpResponse.json(actualsOf(request, project))
+      : mockError(request, MESSAGES.projectNotFound, 404)
+  }),
   http.post(`${API}/projects`, async ({ request }) => {
     const denied = system.authorize(request, 'project:edit')
     if (denied) return denied
@@ -187,6 +292,11 @@ export const projectHandlers = [
     const conflict = checkVersion(request, before, versionParam(request))
     if (conflict) return conflict
     if (orderCount(before.id) > 0) return mockError(request, MESSAGES.projectHasOrders, 409)
+    if (
+      db.workMonths.some((m) => m.entries.some((e) => e.projectId === before.id)) ||
+      db.expenses.some((c) => c.lines.some((l) => l.projectId === before.id))
+    )
+      return mockError(request, MESSAGES.projectInUse, 409)
     db.projects = db.projects.filter((p) => p.id !== before.id)
     system.audit(request, {
       action: 'project.delete',

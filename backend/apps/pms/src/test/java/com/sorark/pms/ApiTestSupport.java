@@ -91,6 +91,12 @@ public abstract class ApiTestSupport {
                         + " where order_id in (select id from sales_order where partner_id = :id)")
                 .param("id", id)
                 .update();
+        // 経費精算・作業時間の明細のプロジェクト（使われているプロジェクトは削除できない）
+        for (var table : List.of("expense_line", "work_entry"))
+            jdbc.sql("update " + table + " set project_id = null"
+                            + " where project_id in (select id from project where partner_id = :id)")
+                    .param("id", id)
+                    .update();
         // 受注に対応する発注（発注がある受注は削除できない）
         var purchases =
                 "select id from purchase_order where sales_order_id in (select id from sales_order where partner_id = :id)";

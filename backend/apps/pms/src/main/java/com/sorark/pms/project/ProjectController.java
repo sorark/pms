@@ -27,9 +27,11 @@ import org.springframework.web.bind.annotation.RestController;
 public class ProjectController {
 
     private final ProjectService service;
+    private final ProjectActualsService actuals;
 
-    public ProjectController(ProjectService service) {
+    public ProjectController(ProjectService service, ProjectActualsService actuals) {
         this.service = service;
+        this.actuals = actuals;
     }
 
     @GetMapping
@@ -42,6 +44,13 @@ public class ProjectController {
     @PreAuthorize("hasAuthority('project:view')")
     public ProjectResponse get(@PathVariable UUID id) {
         return service.get(id);
+    }
+
+    /** 実績：作業時間（作業時間の参照・承認権限）と経費（経費の参照・承認・支払権限）。権限のない部分は null */
+    @GetMapping("/{id}/actuals")
+    @PreAuthorize("hasAuthority('project:view')")
+    public ProjectActualsService.ProjectActuals actuals(@PathVariable UUID id) {
+        return actuals.of(id);
     }
 
     @PostMapping

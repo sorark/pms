@@ -21,7 +21,9 @@ public record ExpenseLine(
         @Column(length = 100) String payee,
         @Column(nullable = false, precision = 15, scale = 2) BigDecimal amount,
         @Column(length = 200) String note,
-        UUID orderId) {
+        UUID orderId,
+        /** プロジェクト（任意）。受注を指定した明細は受注のプロジェクト */
+        UUID projectId) {
 
     /** 列の小数位にそろえる（検査済みの値なので丸めは発生しない） */
     public ExpenseLine {

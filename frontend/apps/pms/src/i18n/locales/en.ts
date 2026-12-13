@@ -476,6 +476,18 @@ const en = {
       number: 'Numbered automatically on save (P<year>-<seq>)',
       type: 'Internal projects have no customer and cannot have orders',
     },
+    actuals: {
+      workTitle: 'Work time',
+      workDescription:
+        'Order work plus internal development and proposal work ({{approved}} h approved, {{pending}} h not yet approved)',
+      workEmpty: 'No work time yet',
+      approved: 'Approved',
+      notApproved: 'Not approved',
+      expenseTitle: 'Expenses',
+      expenseDescription: 'Expenses linked to this project (after approval)',
+      expenseEmpty: 'No expenses yet',
+      expenseTotal: 'Total',
+    },
     profit: {
       title: 'Gross profit',
       description:
@@ -819,6 +831,7 @@ const en = {
       amount: 'Amount (incl. tax)',
       note: 'Note',
       order: 'Order (counted in gross profit)',
+      project: 'Project',
       add: 'Add line',
     },
     categories: {
@@ -842,6 +855,8 @@ const en = {
     hints: {
       order:
         'When an order is selected, the checked expense is counted as a cost of that order in the monthly gross profit',
+      project:
+        'Expenses can be linked to a project (such as an internal project) even without an order. When an order is selected, its project is used',
       number: 'The number is assigned when you save',
       approvedWaiting: 'Approved. Waiting for accounting to check',
       returnedToFix: 'Returned. Fix it and resubmit',
@@ -872,6 +887,7 @@ const en = {
       date: 'Date',
       category: 'Category',
       orderLine: 'Order line',
+      project: 'Project',
       startTime: 'Start',
       endTime: 'End',
       breakMinutes: 'Break (min)',
@@ -899,6 +915,7 @@ const en = {
       standby: 'Standby',
       training: 'Training',
       internal: 'Internal development',
+      proposal: 'Proposal',
       other: 'Other',
       paid_leave: 'Annual leave',
       half_paid_leave: 'Half-day leave',
