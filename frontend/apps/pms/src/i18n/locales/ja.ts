@@ -915,6 +915,17 @@ const ja = {
     prevYear: '前の年',
     nextYear: '次の年',
     weekendNote: '土日は常に休日です（登録は不要です）',
+    import: '祝日の取り込み',
+    importTitle: '祝日の取り込み',
+    importDescription:
+      '内閣府が公開している「国民の祝日」から今年以降の祝日を登録します（内閣府は毎年 2 月ごろ翌年分を追加します）。登録済みの日付と削除した日付は登録しません。毎年 3 月 1 日にも自動で取り込みます',
+    importYearEnd: '年末年始休暇（12/29〜1/3）も登録する',
+    importFromCao: '内閣府からダウンロードして取り込む',
+    importFileHint:
+      'サーバーから内閣府に接続できないときは、CSV をダウンロードしてここからアップロードしてください',
+    importCsvLink: '内閣府の CSV をダウンロード',
+    importUpload: 'CSV をアップロードして取り込む',
+    importDone: '{{added}} 日登録しました（{{last}} までのデータ）',
   },
   leave: {
     title: '年休管理',

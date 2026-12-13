@@ -1269,12 +1269,31 @@ test('会社カレンダー：土日以外の休日を年ごとに表示、総�
   await page.getByRole('button', { name: '下一年' }).click()
   await expect(page.getByRole('row').filter({ hasText: '2027/01/01' })).toContainText('元日')
   await expect(page.getByRole('button', { name: '添加休日' })).toBeVisible()
+
+  // 祝日の取り込み：内閣府（mock）から 2028 年の祝日と年末年始
+  await page.getByRole('button', { name: '导入祝日' }).click()
+  const dialog = page.getByRole('dialog', { name: '导入祝日' })
+  await expect(dialog.getByLabel('同时登记年末年始休暇（12/29〜1/3）')).toBeChecked()
+  await dialog.getByRole('button', { name: '从内閣府下载并导入' }).click()
+  await expect(page.getByText('已登记 21 天（数据截至 2028-11-23）')).toBeVisible()
+  await page.getByRole('button', { name: '下一年' }).click()
+  await expect(page.getByRole('row').filter({ hasText: '2028/03/20' })).toContainText('春分の日')
+  // サーバーから接続できないとき：CSV をアップロード（Shift_JIS ではなく UTF-8 でも可）
+  await page.getByRole('button', { name: '导入祝日' }).click()
+  await dialog.getByTestId('holiday-csv').setInputFiles({
+    name: 'syukujitsu.csv',
+    mimeType: 'text/csv',
+    buffer: Buffer.from('国民の祝日・休日月日,国民の祝日・休日名称\n2029/1/1,元日\n'),
+  })
+  await expect(page.getByText(/已登记 \d+ 天（数据截至 2029-01-01）/)).toBeVisible()
+
   // 一般社員は閲覧のみ
   await switchUser(page, 'member')
   await nav(page).getByRole('button', { name: '基础数据' }).click()
   await nav(page).getByRole('link', { name: '公司日历' }).click()
   await expect(page.getByRole('heading', { name: '公司日历' })).toBeVisible()
   await expect(page.getByRole('button', { name: '添加休日' })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: '导入祝日' })).toHaveCount(0)
 })
 
 test('作業実績：受注詳細に月・要員別の作業時間、請求書の明細に承認済み時間（稼働時間と違えば注意）', async ({

@@ -899,6 +899,16 @@ const zhCN = {
     prevYear: '上一年',
     nextYear: '下一年',
     weekendNote: '周六・周日始终是休息日，不需要登记',
+    import: '导入祝日',
+    importTitle: '导入祝日',
+    importDescription:
+      '从内閣府公开的「国民の祝日」数据登记今年以后的祝日（内閣府每年 2 月前后追加下一年）。已登记的日期和删除过的日期不会登记。每年 3 月 1 日也会自动导入',
+    importYearEnd: '同时登记年末年始休暇（12/29〜1/3）',
+    importFromCao: '从内閣府下载并导入',
+    importFileHint: '服务器无法连接内閣府时，下载 CSV 后在这里上传',
+    importCsvLink: '下载内閣府的 CSV',
+    importUpload: '上传 CSV 导入',
+    importDone: '已登记 {{added}} 天（数据截至 {{last}}）',
   },
   leave: {
     title: '年休管理',

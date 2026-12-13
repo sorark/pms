@@ -731,4 +731,19 @@ export const MESSAGES = {
     ja: '日数は 0.5 日単位で入力してください',
     en: 'Enter days in units of 0.5',
   },
+  holidayDownload: {
+    'zh-CN': '无法从内閣府下载祝日数据，请下载 CSV 后上传',
+    ja: '内閣府から祝日データをダウンロードできませんでした。CSV をダウンロードしてアップロードしてください',
+    en: 'Could not download the holiday data from the Cabinet Office. Download the CSV and upload it instead',
+  },
+  holidayCsvInvalid: {
+    'zh-CN': 'CSV 第 {0} 行不是「日期（yyyy/M/d）,名称」的格式',
+    ja: 'CSV の {0} 行目が「日付（yyyy/M/d）,名称」の形式ではありません',
+    en: 'Line {0} of the CSV is not in the format "date (yyyy/M/d), name"',
+  },
+  holidayCsvTooLarge: {
+    'zh-CN': 'CSV 文件不能超过 1 MB',
+    ja: 'CSV ファイルは 1 MB 以下にしてください',
+    en: 'The CSV file must be 1 MB or smaller',
+  },
 }

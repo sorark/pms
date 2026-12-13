@@ -1,5 +1,12 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { ChevronLeftIcon, ChevronRightIcon, PencilIcon, PlusIcon, Trash2Icon } from 'lucide-react'
+import {
+  CalendarSyncIcon,
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  PencilIcon,
+  PlusIcon,
+  Trash2Icon,
+} from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { z } from 'zod'
@@ -14,6 +21,7 @@ import {
   type DataTableColumnDef,
 } from '@sorark/raku/pro'
 import { Button } from '@sorark/raku/ui/button'
+import { HolidayImportDialog } from '@/components/calendar/holiday-import-dialog'
 import { useWorktimeLabels } from '@/components/worktime/use-worktime-labels'
 import { useHolidayWrites, useHolidays } from '@/services/calendar'
 import { holidayFormSchema, type Holiday } from '@/types/calendar'
@@ -38,6 +46,7 @@ function CalendarPage() {
   const { dateLabel } = useWorktimeLabels()
   /** null = 关闭；'new' = 新建 */
   const [editing, setEditing] = useState<Holiday | 'new' | null>(null)
+  const [importing, setImporting] = useState(false)
   const current = editing && editing !== 'new' ? editing : undefined
   const f = (key: 'date' | 'name') => t(`calendar.fields.${key}`)
 
@@ -120,10 +129,16 @@ function CalendarPage() {
       description={t('calendar.description')}
       extra={
         <Access permission="calendar:edit">
-          <Button onClick={() => setEditing('new')}>
-            <PlusIcon />
-            {t('calendar.create')}
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button variant="outline" onClick={() => setImporting(true)}>
+              <CalendarSyncIcon />
+              {t('calendar.import')}
+            </Button>
+            <Button onClick={() => setEditing('new')}>
+              <PlusIcon />
+              {t('calendar.create')}
+            </Button>
+          </div>
         </Access>
       }
     >
@@ -139,6 +154,8 @@ function CalendarPage() {
         maxHeight="70vh"
         columnToggle={false}
       />
+
+      <HolidayImportDialog open={importing} onOpenChange={setImporting} />
 
       <ModalForm
         title={current ? t('calendar.edit') : t('calendar.create')}

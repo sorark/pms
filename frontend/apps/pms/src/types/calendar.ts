@@ -5,6 +5,11 @@ import type { Schemas } from '@/api'
 
 /** 会社カレンダーの休日（土日以外。土日は登録しなくても休日） */
 export type Holiday = Schemas['HolidayResponse']
+/** 祝日の取り込み結果：登録した日数、登録済み・削除済みで登録しなかった日数、データの最後の日付 */
+export type HolidayImportResult = Schemas['HolidayImportResult']
+
+/** 内閣府「国民の祝日」CSV（Shift_JIS）。サーバーから取得できないとき、画面からダウンロードしてアップロードする */
+export const CAO_HOLIDAY_CSV_URL = 'https://www8.cao.go.jp/chosei/shukujitsu/syukujitsu.csv'
 
 /** 规则与后台 HolidayRequest 一致 */
 export const holidayFormSchema = z.object({

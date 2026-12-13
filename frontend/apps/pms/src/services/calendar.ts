@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { http } from '@sorark/raku/core'
 import { tr } from '@sorark/raku/i18n'
-import type { Holiday, HolidayFormValues } from '@/types/calendar'
+import type { Holiday, HolidayFormValues, HolidayImportResult } from '@/types/calendar'
 
 export const calendarApi = {
   /** その年の会社の休日（登录即可） */
@@ -11,6 +11,16 @@ export const calendarApi = {
   update: (id: string, data: HolidayFormValues) => http.put<Holiday>(`/holidays/${id}`, data),
   remove: (id: string, version: number) =>
     http.delete<void>(`/holidays/${id}`, { searchParams: { version } }),
+  /** 内閣府の祝日 CSV をサーバーがダウンロードして取り込む（今年以降、登録済み・削除済みの日付は除く） */
+  importFromCao: (yearEnd: boolean) =>
+    http.post<HolidayImportResult>('/holidays/import', { yearEnd }),
+  /** ダウンロードした CSV をアップロードして取り込む */
+  importFile: (file: File, yearEnd: boolean) => {
+    const body = new FormData()
+    body.append('file', file)
+    body.append('yearEnd', String(yearEnd))
+    return http.post<HolidayImportResult>('/holidays/import/file', undefined, { body })
+  },
 }
 
 const KEY = ['holidays'] as const
@@ -41,6 +51,23 @@ export function useHolidayWrites() {
       mutationFn: ({ id, version }: { id: string; version: number }) =>
         calendarApi.remove(id, version),
       onSuccess: done('common.deleteSuccess'),
+    }),
+  }
+}
+
+/** 祝日の取り込み（calendar:edit）。結果は呼び出し側で表示する */
+export function useHolidayImport() {
+  const queryClient = useQueryClient()
+  const onSuccess = () => {
+    void queryClient.invalidateQueries({ queryKey: KEY })
+    void queryClient.invalidateQueries({ queryKey: ['work-months'] })
+  }
+  return {
+    fromCao: useMutation({ mutationFn: calendarApi.importFromCao, onSuccess }),
+    fromFile: useMutation({
+      mutationFn: ({ file, yearEnd }: { file: File; yearEnd: boolean }) =>
+        calendarApi.importFile(file, yearEnd),
+      onSuccess,
     }),
   }
 }

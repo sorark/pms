@@ -954,6 +954,17 @@ const en = {
     prevYear: 'Previous year',
     nextYear: 'Next year',
     weekendNote: 'Saturdays and Sundays are always holidays and need not be registered',
+    import: 'Import holidays',
+    importTitle: 'Import holidays',
+    importDescription:
+      'Registers national holidays from this year onward using the Cabinet Office data (next year is added around February). Dates already registered or previously deleted are skipped. Holidays are also imported automatically every March 1',
+    importYearEnd: 'Also register the year-end holidays (Dec 29 to Jan 3)',
+    importFromCao: 'Download from the Cabinet Office and import',
+    importFileHint:
+      'If the server cannot reach the Cabinet Office, download the CSV and upload it here',
+    importCsvLink: 'Download the Cabinet Office CSV',
+    importUpload: 'Upload a CSV and import',
+    importDone: 'Registered {{added}} days (data up to {{last}})',
   },
   leave: {
     title: 'Annual leave',
