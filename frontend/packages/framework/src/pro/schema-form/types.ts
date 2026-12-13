@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
-import type { FieldPath, FieldValues } from 'react-hook-form'
+import type { FieldPath, FieldValues, UseFormReturn } from 'react-hook-form'
+import type { AiFormField } from '../../core/ai'
 
 export interface Option<V extends string = string> {
   /** 显示的名称。有 code 时只写名称，不要自己拼「Code 名称」 */
@@ -97,6 +98,30 @@ export interface ListItemField<R extends FieldValues = FieldValues> extends Omit
   group?: string
 }
 
+/** list 类型的「AI 读取」 */
+export interface ListAiRows {
+  /** 内容的说明（如「作業報告書」「联系人」），帮助 AI 理解 */
+  context?: string
+  /**
+   * 交给 AI 的项目。默认为 itemFields 中可以让 AI 填写的项目（自定义控件、远程搜索的下拉框除外）；
+   * 自定义控件的项目（如只读显示的日期）要交给 AI 时在这里指定
+   */
+  fields?: AiFormField[]
+  /**
+   * 读取后的处理（如按日期合并到已有的行、保存附件）。不指定时在末尾追加（新行的初始值 + 读取的值，不超过 maxItems）。
+   * 返回读取的行数，用于提示
+   */
+  apply?: (
+    rows: Record<string, unknown>[],
+    context: {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      form: UseFormReturn<any, any, any>
+      /** 附加的文件（没有时为空） */
+      file?: File
+    },
+  ) => number | void | Promise<number | void>
+}
+
 /** list 类型的附属行分组（表格布局中显示在行下方） */
 export interface ListItemGroup {
   name: string
@@ -180,6 +205,15 @@ export interface FieldConfig<T extends FieldValues = FieldValues> {
   maxItems?: number
   /** list 类型：添加按钮的文字，默认「添加」 */
   addText?: string
+  /**
+   * list 类型：是否显示「添加」按钮，默认 true。行由画面预先列出（如一个月的每一天）、只能复制已有的行时设为 false
+   */
+  addable?: boolean
+  /**
+   * list 类型：「AI 读取」——从粘贴的文字或文件（图片、PDF、Excel）中由 AI 读取多行（如作业报告书的每一天、
+   * 名片列表）。后台未启用 AI 或没有权限时不显示。只填入表单，保存前由用户确认
+   */
+  aiRows?: ListAiRows
   /** 完全自定义控件，field 为 RHF 的 ControllerRenderProps */
   render?: (field: {
     value: unknown

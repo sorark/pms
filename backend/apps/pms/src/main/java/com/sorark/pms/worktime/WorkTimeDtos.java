@@ -1,6 +1,7 @@
 package com.sorark.pms.worktime;
 
 import com.sorark.pms.employee.EmployeeType;
+import com.sorark.raku.system.file.FileDtos.FileResponse;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
@@ -41,7 +42,16 @@ public final class WorkTimeDtos {
             @Schema(nullable = true) Long version,
 
             @NotNull(message = "{validation.required}") @Size(max = 300, message = "{validation.size}")
-            List<@Valid WorkEntryRequest> entries) {}
+            List<@Valid WorkEntryRequest> entries,
+
+            /** 添付のファイル ID（作業報告書など）。省略時は添付なし */
+            @Schema(nullable = true) @Size(max = 20, message = "{validation.size}")
+            List<@NotNull UUID> files) {
+
+        public WorkMonthRequest {
+            files = files == null ? List.of() : files;
+        }
+    }
 
     public record WorkEntryResponse(
             LocalDate date,
@@ -89,6 +99,8 @@ public final class WorkTimeDtos {
             /** 作業した日数 */
             int days,
             List<WorkEntryResponse> entries,
+            /** 添付（作業報告書など） */
+            List<FileResponse> files,
             List<WorkAssignment> assignments,
             /** 閲覧しているユーザーが入力・提出できるか（本人または代理入力の権限、未提出か差し戻し） */
             boolean editable,

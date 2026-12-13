@@ -189,5 +189,20 @@ export function seedOrders(depts: Dept[], employees: Employee[], partners: Partn
       [line('PoC 一式', null, 'lot', '2500000', '1')],
       '他社に決定',
     ),
+    // 中村（E0008、member）の作業時間の入力先
+    order(
+      '東都物産株式会社',
+      '販売管理システム追加開発',
+      'quasi_mandate',
+      'ordered',
+      '2026-09-15',
+      '2026-10-01',
+      '2027-03-31',
+      'SS1',
+      'E0003',
+      'TT-26-077',
+      [line('SE（追加開発）', 'E0008', 'month', '720000', '6', ['4500', '5100'])],
+      null,
+    ),
   ]
 }

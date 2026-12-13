@@ -38,8 +38,20 @@ type MenuKey = `menu.${keyof AppMessages['menu'] & string}` | SystemMenuKey | Ap
 export const menu: MenuItem<MenuKey>[] = [
   // 本人的社員信息（登录即可）
   { title: 'menu.myPage', to: '/me', icon: CircleUserRoundIcon },
-  // 本人の作業時間（登录即可、BP・個人事業主を含む）
-  { title: 'menu.myWorktime', to: '/worktime', icon: ClockIcon },
+  // 作業時間管理：本人の入力・申請（登录即可、BP・個人事業主を含む）と一覧（事業部・経理）
+  {
+    title: 'menu.worktime',
+    icon: ClockIcon,
+    children: [
+      { title: 'menu.myWorktime', to: '/worktime', icon: ClockIcon },
+      {
+        title: 'menu.worktimes',
+        to: '/worktimes',
+        icon: CalendarClockIcon,
+        permission: 'worktime:view',
+      },
+    ],
+  },
   // 経費精算（登录即可：本人の申請。参照権限があれば全員の分）
   { title: 'menu.expenses', to: '/expenses', icon: ReceiptJapaneseYenIcon },
   // 框架提供的申请与承认（待我承认 / 我的申请），日常使用多，放在前面
@@ -105,12 +117,6 @@ export const menu: MenuItem<MenuKey>[] = [
       { title: 'menu.employees', to: '/employees', icon: IdCardIcon, permission: 'employee:view' },
       { title: 'menu.depts', to: '/depts', icon: BuildingIcon },
       { title: 'menu.positions', to: '/positions', icon: BadgeIcon },
-      {
-        title: 'menu.worktimes',
-        to: '/worktimes',
-        icon: CalendarClockIcon,
-        permission: 'worktime:view',
-      },
     ],
   },
   // 销售与采购共用的主数据

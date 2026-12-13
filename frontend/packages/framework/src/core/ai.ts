@@ -46,6 +46,11 @@ export interface AiFormFillResponse {
   unmatched?: string | null
 }
 
+export interface AiFormFillRowsResponse {
+  /** 读取到的记录（每条为项目名 → 值，没有读取到的项目不包含在内），按材料中的顺序 */
+  rows: Record<string, unknown>[]
+}
+
 export interface AiChatMessage {
   role: 'user' | 'assistant'
   /** AI 的回答原样保存（姓名为代号 [[P:...]]），下次提问时原样带回 */
@@ -126,12 +131,25 @@ const AI_TIMEOUT = 120_000
 export const aiApi = {
   // 没有引入 raku-ai 的后台返回 404：当作不可用，不提示错误
   settings: () => http.get<AiSettings>('/ai/settings', undefined, { showError: false }),
-  /** 从文字（和图片、PDF）中读取各项目的值。只返回结果，不保存任何数据 */
+  /** 从文字（和图片、PDF、Excel）中读取各项目的值。只返回结果，不保存任何数据 */
   formFill: (request: AiFormFillRequest, file?: File) => {
     const body = new FormData()
     body.append('request', new Blob([JSON.stringify(request)], { type: 'application/json' }))
     if (file) body.append('file', file)
     return http.post<AiFormFillResponse>('/ai/form-fill', undefined, { body, timeout: AI_TIMEOUT })
+  },
+  /**
+   * 读取多行（明细行）：从文字（和图片、PDF、Excel）中读取重复的记录（如作业报告书的每一天）。
+   * fields 是每行的项目。只返回结果，不保存任何数据（附件也不保存）
+   */
+  fillRows: (request: AiFormFillRequest, file?: File) => {
+    const body = new FormData()
+    body.append('request', new Blob([JSON.stringify(request)], { type: 'application/json' }))
+    if (file) body.append('file', file)
+    return http.post<AiFormFillRowsResponse>('/ai/form-fill/rows', undefined, {
+      body,
+      timeout: AI_TIMEOUT,
+    })
   },
   /** 自然语言筛选：从一句话读取列表的筛选条件（项目名 → 值）。只返回条件，不查询数据 */
   search: (request: AiFormFillRequest) =>

@@ -31,7 +31,8 @@ const zhCN = {
     payments: '入金',
     receivables: '売掛金',
     profits: '月度粗利',
-    myWorktime: '我的作业时间',
+    worktime: '作业时间管理',
+    myWorktime: '作业时间申请',
     worktimes: '作业时间一览',
     expenses: '经费精算',
     company: '自社情報',
@@ -754,7 +755,7 @@ const zhCN = {
     },
   },
   worktime: {
-    title: '我的作业时间',
+    title: '作业时间申请',
     description: '按天录入作业时间（15 分钟单位），月末提交给承认人。已承认的月份不能修改',
     listTitle: '作业时间一览',
     listDescription: '各社员每月的作业时间与提交状况。可以代理录入、承认',
@@ -835,6 +836,13 @@ const zhCN = {
     proxyNotice: '正在代理录入 {{name}} 的作业时间（修改历史中会记录操作人）',
     timeOrder: '结束时间必须晚于开始时间',
     breakTooLong: '休憩时间超过了作业时间',
+    rowsHint:
+      '列出了这个月的每一天，没有填时间的日子不会保存。同一天有多段作业时，用行右侧的「复制」再添加一行',
+    files: '附件',
+    filesHint: '作業報告書等（PDF・Excel・图片）。用「AI 读取」读取的文件会自动添加',
+    aiContext: '{{month}} 的作業報告書・勤務表（每天的开始・结束・休憩时间）',
+    aiCategoryHint: '只在材料中明确写着待机・研修・社内开发等时填写，客户的作业不填',
+    submitEmpty: '请先录入并保存作业时间',
     entriesMax: '最多 {{count}} 行',
     actuals: {
       title: '作业实绩',

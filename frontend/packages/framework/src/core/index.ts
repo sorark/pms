@@ -42,6 +42,7 @@ export {
   type AiFormField,
   type AiFormFillRequest,
   type AiFormFillResponse,
+  type AiFormFillRowsResponse,
   type AiChatMessage,
   type AiChatScreen,
   type AiChatRequest,

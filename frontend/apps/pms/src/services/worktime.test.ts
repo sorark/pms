@@ -3,8 +3,14 @@ import { approvalsApi, notificationsApi } from '@sorark/raku/system'
 import { invoicesApi } from '@/services/invoices'
 import { purchaseOrdersApi } from '@/services/purchase-orders'
 import { supplierBillsApi } from '@/services/supplier-bills'
+import { blankEntry, mergeReadRows } from '@/components/worktime/work-month-rows'
 import { worktimeApi } from '@/services/worktime'
-import { workEntrySchema, type WorkEntryInput } from '@/types/worktime'
+import {
+  savedEntryIndexes,
+  workEntrySchema,
+  workMonthFormSchema,
+  type WorkEntryInput,
+} from '@/types/worktime'
 
 function loginAs(username: string) {
   useAuthStore.getState().setAuth(`mock-token-u-${username}`, {
@@ -30,7 +36,8 @@ const entry = (patch: Partial<WorkEntryInput> = {}): WorkEntryInput => ({
   note: '',
   ...patch,
 })
-const parse = (patch: Partial<WorkEntryInput>) => workEntrySchema.parse(entry(patch))
+const parse = (patch: Partial<WorkEntryInput>) =>
+  workMonthFormSchema.parse({ entries: [entry(patch)] }).entries[0]
 
 async function fails(promise: Promise<unknown>) {
   try {
@@ -51,6 +58,64 @@ describe('作業時間', () => {
     expect(errors({ breakMinutes: 540 })).toEqual(['breakMinutes'])
     // 受注以外は受注明細を送らない
     expect(parse({ category: 'standby' }).orderLineId).toBeNull()
+  })
+
+  it('読み取った行の反映：同じ日の空行を置き換え、入力済みの日は行を追加、対象月以外・時刻なしは使わない', () => {
+    const a = (id: string) => ({
+      orderLineId: id,
+      orderId: 'o',
+      orderNumber: 'J',
+      orderTitle: 't',
+      partnerName: 'p',
+      item: 'i',
+      startDate: '2026-01-01',
+      endDate: '2027-01-01',
+    })
+    const rows = [
+      { ...blankEntry('2026-12-01', [a('l1')]) },
+      { ...blankEntry('2026-12-02', [a('l1')]), startTime: '09:00', endTime: '12:00' },
+    ]
+    const { rows: merged, count } = mergeReadRows(
+      rows,
+      [
+        { date: '2026-12-01', startTime: '9:00', endTime: '18:00' },
+        {
+          date: '2026-12-02',
+          startTime: '13:00',
+          endTime: '17:30',
+          breakMinutes: 0,
+          category: 'training',
+        },
+        { date: '2026-11-30', startTime: '9:00', endTime: '18:00' },
+        { date: '2026-12-03', startTime: '' },
+      ],
+      '2026-12',
+      [a('l1')],
+    )
+    expect(count).toBe(2)
+    expect(merged.map((r) => [r.date, r.startTime, r.endTime, r.breakMinutes, r.category])).toEqual(
+      [
+        ['2026-12-01', '09:00', '18:00', '60', 'order'],
+        ['2026-12-02', '09:00', '12:00', '60', 'order'],
+        ['2026-12-02', '13:00', '17:30', '0', 'training'],
+      ],
+    )
+    // 担当が 1 つなら受注明細を自動で選ぶ、複数なら選んでもらう
+    expect(merged[0].orderLineId).toBe('l1')
+    expect(blankEntry('2026-12-01', [a('l1'), a('l2')]).orderLineId).toBe('')
+  })
+
+  it('空行（時刻・作業内容なし）は検査せず保存しない；保存する行の位置で后台のエラーを対応させる', () => {
+    const blank = entry({ date: '2026-12-02', startTime: '', endTime: '', orderLineId: '' })
+    expect(workEntrySchema.safeParse(blank).success).toBe(true)
+    // 時刻の片方だけ・作業内容だけの行は検査する
+    expect(workEntrySchema.safeParse({ ...blank, startTime: '09:00' }).success).toBe(false)
+    expect(workEntrySchema.safeParse({ ...blank, note: '会議' }).success).toBe(false)
+    const rows = [blank, entry(), blank, entry({ date: '2026-12-03' })]
+    const values = workMonthFormSchema.parse({ version: null, entries: rows, files: [] })
+    expect(values.entries.map((e) => e.date)).toEqual(['2026-12-01', '2026-12-03'])
+    expect(values.files).toEqual([])
+    expect(savedEntryIndexes(rows)).toEqual([1, 3])
   })
 
   it('自分の作業表：承認済みの月は変更できず、合計時間・日数は後台で計算', async () => {

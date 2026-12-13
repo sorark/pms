@@ -595,7 +595,7 @@ test('受注：事業部長が明細付きで登録（番号は自動採番、�
   await nav(page).getByRole('button', { name: '受注管理' }).click()
   await nav(page).getByRole('link', { name: '受注' }).click()
   await expect(page.getByRole('heading', { name: '受注管理' })).toBeVisible()
-  await expect(page.getByText('共 6 条')).toBeVisible()
+  await expect(page.getByText('共 7 条')).toBeVisible()
 
   await page.getByRole('link', { name: '新建受注' }).click()
   const basic = page.getByRole('region', { name: '基本信息' })
@@ -664,7 +664,7 @@ test('受注：事業部長が明細付きで登録（番号は自動採番、�
   // 詳細：番号は自動採番、金額は 800,000 × 6 + 3,333 × 0.33（切り捨て 1,099）
   await expect(page.getByText('创建成功')).toBeVisible()
   await expect(page.getByRole('heading', { name: 'E2E テスト案件' })).toBeVisible()
-  await expect(page.getByText(/J\d{4}-0007 · T001 株式会社さくらシステムズ/)).toBeVisible()
+  await expect(page.getByText(/J\d{4}-0008 · T001 株式会社さくらシステムズ/)).toBeVisible()
   const lines = page.getByTestId('order-lines')
   await expect(lines).toContainText('4,801,099')
   await expect(lines.getByRole('row', { name: /PG/ })).toContainText('1,099')
@@ -683,7 +683,7 @@ test('受注：事業部長が明細付きで登録（番号は自動採番、�
   await page.getByRole('menuitem', { name: '退出登录' }).click()
   await login(page, 'member', 'viewer123')
   await page.goto('/orders')
-  await expect(page.getByText('共 6 条')).toBeVisible()
+  await expect(page.getByText('共 7 条')).toBeVisible()
   await expect(page.getByRole('link', { name: '新建受注' })).toHaveCount(0)
   await page.getByRole('link', { name: /物流システム改修/ }).click()
   await expect(page.getByText('750,000')).toBeVisible()
@@ -1119,7 +1119,8 @@ test('作業時間：BP が平日を一括入力して提出 → 部長が承認
   await login(page, 'bp', 'viewer123')
   await page.goto('/worktime?month=2026-12')
   await expect(page.getByTestId('worktime-month')).toHaveText('2026-12')
-  await expect(page.getByText('这个月还没有录入作业时间')).toBeVisible()
+  // 何も入力していない月は提出できない
+  await expect(page.getByRole('button', { name: '提交', exact: true })).toBeDisabled()
 
   // 平日（2026-12 は 23 日）に 9:00〜18:00・休憩 60 分の行を追加して保存：時間は後台で計算
   await page.getByRole('button', { name: '录入・修改' }).click()
@@ -1157,8 +1158,9 @@ test('作業時間：BP が平日を一括入力して提出 → 部長が承認
   await reopen.getByRole('button', { name: '退回修改' }).click()
   await expect(page.getByText('已退回', { exact: true }).first()).toBeVisible()
 
-  // 部長は作業時間一覧を開ける（worktime:view）
-  await openMenu(page, '作业时间一览')
+  // 部長は作業時間一覧を開ける（worktime:view）：作業時間管理のメニューの下
+  await nav(page).getByRole('button', { name: '作业时间管理' }).click()
+  await nav(page).getByRole('link', { name: '作业时间一览' }).click()
   await expect(page.getByRole('heading', { name: '作业时间一览' })).toBeVisible()
 
   // 本人：通知から作業時間を開くと、再び入力できる
@@ -1167,6 +1169,52 @@ test('作業時間：BP が平日を一括入力して提出 → 部長が承認
   await page.getByText(/2026-12 的作业时间被退回修改：12\/25 は休暇です/).click()
   await expect(page.getByTestId('worktime-month')).toHaveText('2026-12')
   await expect(page.getByRole('button', { name: '录入・修改' })).toBeVisible()
+})
+
+test('作業時間：一ヶ月の毎日を並べた表に作業報告書を読み込み（mock）、ファイルは添付として保存', async ({
+  page,
+}) => {
+  // 中村（member）は受注「販売管理システム追加開発」の担当（担当明細が 1 つなので自動で選ばれる）
+  await login(page, 'member', 'viewer123')
+  await nav(page).getByRole('button', { name: '作业时间管理' }).click()
+  // 一般社員には一覧のメニューは出ない
+  await expect(nav(page).getByRole('link', { name: '作业时间一览' })).toHaveCount(0)
+  await nav(page).getByRole('link', { name: '作业时间申请' }).click()
+  await expect(page.getByRole('heading', { name: '作业时间申请' })).toBeVisible()
+  await page.getByRole('button', { name: '下个月' }).click()
+  await page.getByRole('button', { name: '上个月' }).click()
+
+  await page.getByRole('button', { name: '录入・修改' }).click()
+  // その月の毎日の行が並ぶ（2026-12 は 31 日）
+  const month = (await page.getByTestId('worktime-month').textContent())!
+  const days = new Date(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0).getDate()
+  await expect(page.getByRole('row', { name: /^第 \d+ 行$/ })).toHaveCount(days)
+
+  // AI 読み取り（mock：1 行目が項目名の表）＋ 作業報告書ファイル
+  await page.getByRole('button', { name: 'AI 读取' }).click()
+  await page
+    .getByLabel('粘贴表格、作业报告书等文字，或附加文件')
+    .fill(
+      `日期,开始,结束,休憩（分）\n${month}-01,9:00,18:00,60\n${month}-02,10:00,19:30,45\n2000-01-01,9:00,18:00,60`,
+    )
+  await page.getByTestId('ai-file').setInputFiles({
+    name: 'report.xlsx',
+    mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    buffer: Buffer.from('PK'),
+  })
+  await page.getByRole('button', { name: '读取', exact: true }).click()
+  // 対象月以外の行は使わない
+  await expect(page.getByText('已读取 2 行')).toBeVisible()
+  await expect(page.getByRole('combobox', { name: '开始（第 2 行）' })).toContainText('10:00')
+  await expect(page.getByRole('combobox', { name: '休憩（分）（第 2 行）' })).toContainText('45')
+  await expect(page.getByText('report.xlsx')).toBeVisible()
+
+  await page.getByRole('button', { name: '保存' }).click()
+  await expect(page.getByText('作业时间已保存')).toBeVisible()
+  // 8 時間 + 8.75 時間、空行は保存しない
+  await expect(page.getByTestId('worktime-summary')).toContainText('合计 16.75 小时・2 天')
+  await expect(page.getByText('report.xlsx')).toBeVisible()
+  await expect(page.getByRole('button', { name: '提交', exact: true })).toBeEnabled()
 })
 
 test('作業実績：受注詳細に月・要員別の作業時間、請求書の明細に承認済み時間（稼働時間と違えば注意）', async ({

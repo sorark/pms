@@ -207,6 +207,8 @@ function CustomersPage() {
       maxItems: 20,
       addText: t('customer.contact.add'),
       newItem: () => ({ name: '', title: '', phone: '', email: '' }),
+      // 「AI 读取」：从名片列表、Excel 等读取多位联系人，追加到末尾
+      aiRows: { context: t('customer.contact.aiContext') },
       // 电话・邮箱放在行下方可折叠的附属行（有值的行自动展开）
       itemGroups: [{ name: 'contactInfo', label: t('customer.contact.info'), collapsible: true }],
       itemFields: [

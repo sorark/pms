@@ -76,7 +76,7 @@ const ja = {
     fill: 'AI で入力',
     fillTitle: 'テキストやファイルから読み取って、フォームに入力します',
     placeholder: 'メール、チャット、署名などのテキストを貼り付け',
-    attach: '画像 / PDF を添付',
+    attach: '画像 / PDF / Excel を添付',
     removeFile: '添付を削除',
     read: '読み取って入力',
     privacy:
@@ -85,6 +85,12 @@ const ja = {
     /** 项目名之间的分隔 */
     separator: '、',
     nothing: '入力できる内容が見つかりませんでした',
+    /** 明細行の「AI 読み取り」（SchemaForm list 类型的 aiRows） */
+    rows: 'AI 読み取り',
+    rowsTitle: 'テキストまたはファイル（PDF・画像・Excel）から明細行を読み取る',
+    rowsPlaceholder: '表や作業報告書などのテキストを貼り付けるか、ファイルを添付してください',
+    rowsRead: '読み取る',
+    rowsDone: '{{count}} 行を読み取りました。内容を確認してから保存してください。',
     /** 自然语言筛选（SearchForm 的 aiSearch） */
     search: {
       condition: '{{label}}：{{value}}',

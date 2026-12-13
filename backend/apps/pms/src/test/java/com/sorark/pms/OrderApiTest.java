@@ -62,21 +62,21 @@ class OrderApiTest extends ApiTestSupport {
         var viewer = login("viewer", "viewer123"); // 一般社員：参照のみ
         mvc.perform(get("/api/orders").header(HttpHeaders.AUTHORIZATION, viewer))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.total").value(6))
+                .andExpect(jsonPath("$.total").value(7))
                 // 既定は番号の降順
-                .andExpect(jsonPath("$.list[0].number").value(number(6)))
-                .andExpect(jsonPath("$.list[5].number").value(number(1)))
-                .andExpect(jsonPath("$.list[5].partner.name").value("株式会社さくらシステムズ"))
-                .andExpect(jsonPath("$.list[5].owner.name").value("鈴木 一郎"))
-                .andExpect(jsonPath("$.list[5].dept.code").value("SS1"))
+                .andExpect(jsonPath("$.list[0].number").value(number(7)))
+                .andExpect(jsonPath("$.list[6].number").value(number(1)))
+                .andExpect(jsonPath("$.list[6].partner.name").value("株式会社さくらシステムズ"))
+                .andExpect(jsonPath("$.list[6].owner.name").value("鈴木 一郎"))
+                .andExpect(jsonPath("$.list[6].dept.code").value("SS1"))
                 // 800,000 × 12 + 700,000 × 12（税抜）
-                .andExpect(jsonPath("$.list[5].amount").value("18000000"))
-                .andExpect(jsonPath("$.list[5].lines", hasSize(2)))
-                .andExpect(jsonPath("$.list[5].lines[0].employee.code").value("E0005"))
-                .andExpect(jsonPath("$.list[5].lines[0].quantity").value("12"))
-                .andExpect(jsonPath("$.list[5].lines[0].settlement").value("range"))
-                .andExpect(jsonPath("$.list[5].lines[0].lowerHours").value("140"))
-                .andExpect(jsonPath("$.list[5].lines[0].excessRate").value("5000"));
+                .andExpect(jsonPath("$.list[6].amount").value("18000000"))
+                .andExpect(jsonPath("$.list[6].lines", hasSize(2)))
+                .andExpect(jsonPath("$.list[6].lines[0].employee.code").value("E0005"))
+                .andExpect(jsonPath("$.list[6].lines[0].quantity").value("12"))
+                .andExpect(jsonPath("$.list[6].lines[0].settlement").value("range"))
+                .andExpect(jsonPath("$.list[6].lines[0].lowerHours").value("140"))
+                .andExpect(jsonPath("$.list[6].lines[0].excessRate").value("5000"));
 
         // 顧客（名称・コード）・状態・契約形態・期間で絞り込み
         mvc.perform(get("/api/orders").param("keyword", "さくら").header(HttpHeaders.AUTHORIZATION, viewer))
@@ -98,7 +98,7 @@ class OrderApiTest extends ApiTestSupport {
                         .param("from", "2026-04-01")
                         .param("sort", "startDate.asc")
                         .header(HttpHeaders.AUTHORIZATION, viewer))
-                .andExpect(jsonPath("$.total").value(5));
+                .andExpect(jsonPath("$.total").value(6));
         mvc.perform(get("/api/orders").param("to", "2026-03-31").header(HttpHeaders.AUTHORIZATION, viewer))
                 .andExpect(jsonPath("$.list[*].title", contains("物流システム改修")));
         mvc.perform(get("/api/orders").param("status", "x").header(HttpHeaders.AUTHORIZATION, viewer))
@@ -124,7 +124,7 @@ class OrderApiTest extends ApiTestSupport {
                                 + line("PG", ",\"unitPrice\":\"3333\",\"quantity\":\"0.33\"") + "]",
                         ",\"customerOrderNo\":\" PO-1 \",\"note\":\"  \"")));
         String id = JsonPath.read(created, "$.id");
-        assertThat(JsonPath.<String>read(created, "$.number")).isEqualTo(number(7));
+        assertThat(JsonPath.<String>read(created, "$.number")).isEqualTo(number(8));
         // 3,333 × 0.33 = 1,099.89 → 切り捨て 1,099。合計 4,800,000 + 1,099
         assertThat(JsonPath.<String>read(created, "$.lines[1].amount")).isEqualTo("1099");
         assertThat(JsonPath.<String>read(created, "$.amount")).isEqualTo("4801099");
@@ -143,7 +143,7 @@ class OrderApiTest extends ApiTestSupport {
         assertThat(JsonPath.<String>read(updated, "$.lines[2].id")).isNotIn(pg, se);
         assertThat(JsonPath.<Integer>read(updated, "$.version")).isEqualTo(1);
         assertThat(JsonPath.<String>read(updated, "$.amount")).isEqualTo("14400000");
-        assertThat(JsonPath.<String>read(updated, "$.number")).isEqualTo(number(7));
+        assertThat(JsonPath.<String>read(updated, "$.number")).isEqualTo(number(8));
 
         // 修改历史に明細の変更が残る
         var history = body(get("/api/system/audit-changes?entityType=order&entityId=" + id)

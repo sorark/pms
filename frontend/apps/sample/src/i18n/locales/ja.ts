@@ -84,6 +84,7 @@ const ja = {
       email: 'メールアドレス',
       info: '連絡先',
       add: '担当者を追加',
+      aiContext: '顧客の担当者（氏名・役職・電話・メール）',
     },
     contactsMax: '担当者は {{count}} 人までです',
     levels: {

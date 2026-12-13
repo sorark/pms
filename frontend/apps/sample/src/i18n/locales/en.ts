@@ -83,6 +83,7 @@ const en = {
       email: 'Email',
       info: 'Contact info',
       add: 'Add contact',
+      aiContext: 'Customer contacts (name, title, phone, email)',
     },
     contactsMax: 'Up to {{count}} contacts',
     levels: {

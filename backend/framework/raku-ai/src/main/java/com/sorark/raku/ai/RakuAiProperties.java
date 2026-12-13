@@ -28,10 +28,11 @@ public record RakuAiProperties(
         @DefaultValue Cli cli) {
 
     /**
-     * @param maxTextLength 粘贴文字的最大字数
-     * @param maxFileSize 附件（图片、PDF）的最大大小
-     * @param fileTypes 可以附加的文件类型（MIME 类型）
+     * @param maxTextLength 粘贴文字的最大字数（Excel 转换后的文字同样）
+     * @param maxFileSize 附件（图片、PDF、Excel）的最大大小
+     * @param fileTypes 可以附加的文件类型（MIME 类型）。Excel（.xlsx）在后台转为文字后交给模型
      * @param maxFields 一次最多填写的项目数
+     * @param maxRows 读取多行（明细行）时最多的行数，超过的丢弃
      * @param model 填表使用的模型（如 claude-haiku-5-5）。从文字中读取项目是简单任务，可以用便宜、快的模型；
      *     为空时用模型 starter 的默认模型（如 spring.ai.anthropic.chat.model）
      */
@@ -39,10 +40,18 @@ public record RakuAiProperties(
             @DefaultValue("20000") int maxTextLength,
             @DefaultValue("10MB") DataSize maxFileSize,
 
-            @DefaultValue({"image/png", "image/jpeg", "image/gif", "image/webp", "application/pdf"})
+            @DefaultValue({
+                "image/png",
+                "image/jpeg",
+                "image/gif",
+                "image/webp",
+                "application/pdf",
+                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+            })
             List<String> fileTypes,
 
             @DefaultValue("100") int maxFields,
+            @DefaultValue("100") int maxRows,
             String model) {}
 
     /**

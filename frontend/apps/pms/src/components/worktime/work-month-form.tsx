@@ -1,14 +1,24 @@
 import { CalendarPlusIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import type { UseFormReturn } from 'react-hook-form'
 import { toast } from 'sonner'
-import { SchemaForm, type FieldConfig, type ListItemField } from '@sorark/raku/pro'
+import { ApiError, cn, uploadFile, type FileInfo } from '@sorark/raku/core'
+import {
+  FileUpload,
+  SchemaForm,
+  type FieldConfig,
+  type ListAiRows,
+  type ListItemField,
+} from '@sorark/raku/pro'
 import { Button } from '@sorark/raku/ui/button'
 import { Card, CardContent } from '@sorark/raku/ui/card'
 import { useWorkMonthActions } from '@/services/worktime'
 import {
   BREAK_OPTIONS,
-  hhmm,
+  isBlankEntry,
   MAX_WORK_ENTRIES,
+  MAX_WORK_FILES,
+  savedEntryIndexes,
   TIME_OPTIONS,
   workMonthFormSchema,
   type WorkAssignment,
@@ -17,42 +27,46 @@ import {
   type WorkMonthFormInput,
 } from '@/types/worktime'
 import { isWeekend, useWorktimeLabels } from './use-worktime-labels'
+import { blankEntry, byDate, daysOf, mergeReadRows, monthRows } from './work-month-rows'
 
 const timeOptions = TIME_OPTIONS.map((v) => ({ value: v, label: v }))
 const breakOptions = BREAK_OPTIONS.map((v) => ({ value: String(v), label: String(v) }))
 
-/** 標準の作業（平日一括入力・行の追加の初期値）：最初の担当受注明細、9:00〜18:00・休憩 60 分 */
+/** 標準の作業（平日一括入力）：9:00〜18:00・休憩 60 分 */
 const standardEntry = (date: string, assignments: WorkAssignment[]): WorkEntryInput => ({
-  date,
-  category: assignments.length ? 'order' : 'internal',
-  orderLineId: assignments[0]?.orderLineId ?? '',
+  ...blankEntry(date, assignments),
   startTime: '09:00',
   endTime: '18:00',
-  breakMinutes: '60',
-  note: '',
 })
 
-/** その月の日付（yyyy-MM-dd）一覧 */
-const daysOf = (month: string) => {
-  const [y, m] = month.split('-').map(Number)
-  const last = new Date(y, m, 0).getDate()
-  return Array.from({ length: last }, (_, i) => `${month}-${String(i + 1).padStart(2, '0')}`)
-}
-
-/** 明細の入力（その月の明細を丸ごと保存）。時刻・休憩は 15 分単位の選択肢 */
+/** 明細の入力（その月の毎日を並べた表、空行は保存しない）。時刻・休憩は 15 分単位の選択肢 */
 export function WorkMonthForm({ wm, onDone }: { wm: WorkMonth; onDone: () => void }) {
   const { t } = useTranslation()
-  const { f, categoryOptions } = useWorktimeLabels()
+  const { f, categoryOptions, dateLabel } = useWorktimeLabels()
   const { save } = useWorkMonthActions()
   const assignments = wm.assignments
   const lineOptions = assignments.map((a) => ({
     value: a.orderLineId,
     label: `${a.orderNumber} ${a.item}（${a.partnerName}）`,
   }))
-  const days = daysOf(wm.month)
 
   const itemFields: ListItemField<WorkEntryInput>[] = [
-    { name: 'date', label: f.date, type: 'date', width: '10rem' },
+    {
+      name: 'date',
+      label: f.date,
+      width: '7.5rem',
+      // 日付は画面で並べたもの（同じ日の 2 行目は行の複製で追加する）
+      render: (field) => (
+        <span
+          className={cn(
+            'inline-flex h-9 items-center text-sm whitespace-nowrap tabular-nums',
+            isWeekend(String(field.value)) && 'text-destructive',
+          )}
+        >
+          {dateLabel(String(field.value))}
+        </span>
+      ),
+    },
     {
       name: 'category',
       label: f.category,
@@ -68,39 +82,97 @@ export function WorkMonthForm({ wm, onDone }: { wm: WorkMonth; onDone: () => voi
       hidden: (row) => row.category !== 'order',
       width: '16rem',
     },
-    { name: 'startTime', label: f.startTime, type: 'select', options: timeOptions, width: '6rem' },
-    { name: 'endTime', label: f.endTime, type: 'select', options: timeOptions, width: '6rem' },
+    {
+      name: 'startTime',
+      label: f.startTime,
+      type: 'select',
+      options: timeOptions,
+      emptyLabel: '—',
+      width: '7.5rem',
+    },
+    {
+      name: 'endTime',
+      label: f.endTime,
+      type: 'select',
+      options: timeOptions,
+      emptyLabel: '—',
+      width: '7.5rem',
+    },
     {
       name: 'breakMinutes',
       label: f.breakMinutes,
       type: 'select',
       options: breakOptions,
-      width: '6rem',
+      width: '6.5rem',
     },
-    { name: 'note', label: f.note },
+    { name: 'note', label: f.note, width: '12rem' },
   ]
+
+  // AI 読み取り：作業報告書（PDF・画像・Excel）から日ごとの時刻を読み、ファイルは添付として保存する
+  const aiRows: ListAiRows = {
+    context: t('worktime.aiContext', { month: wm.month }),
+    fields: [
+      { name: 'date', label: f.date, kind: 'date' },
+      { name: 'startTime', label: f.startTime, kind: 'text', description: 'HH:mm (24-hour)' },
+      { name: 'endTime', label: f.endTime, kind: 'text', description: 'HH:mm (24-hour)' },
+      { name: 'breakMinutes', label: f.breakMinutes, kind: 'number', description: 'minutes' },
+      {
+        name: 'category',
+        label: f.category,
+        kind: 'select',
+        description: t('worktime.aiCategoryHint'),
+        options: categoryOptions,
+      },
+      { name: 'note', label: f.note, kind: 'text' },
+    ],
+    apply: async (read, { form, file }) => {
+      const { rows, count } = mergeReadRows(
+        form.getValues('entries') as WorkEntryInput[],
+        read,
+        wm.month,
+        assignments,
+      )
+      form.setValue('entries', rows, { shouldDirty: true })
+      if (file) {
+        const files = (form.getValues('files') ?? []) as FileInfo[]
+        if (!files.some((x) => x.name === file.name && x.size === file.size)) {
+          const uploaded = await uploadFile(file)
+          form.setValue('files', [...files, uploaded], { shouldDirty: true })
+        }
+      }
+      return count
+    },
+  }
+
   const fields: FieldConfig<WorkMonthFormInput>[] = [
     {
       name: 'entries',
       label: t('worktime.title'),
       type: 'list',
       itemFields: itemFields as ListItemField[],
-      newItem: () => standardEntry(days.find((d) => !isWeekend(d)) ?? days[0], assignments),
+      addable: false,
       maxItems: MAX_WORK_ENTRIES,
-      addText: t('worktime.addRow'),
+      description: t('worktime.rowsHint'),
+      aiRows,
+    },
+    {
+      name: 'files',
+      label: t('worktime.files'),
+      description: t('worktime.filesHint'),
+      render: (field) => (
+        <FileUpload
+          value={field.value as FileInfo[]}
+          onChange={field.onChange}
+          maxCount={MAX_WORK_FILES}
+          multiple
+        />
+      ),
     },
   ]
   const defaultValues: WorkMonthFormInput = {
     version: wm.id ? wm.version : null,
-    entries: wm.entries.map((e) => ({
-      date: e.date,
-      category: e.category,
-      orderLineId: e.orderLineId ?? '',
-      startTime: hhmm(e.startTime),
-      endTime: hhmm(e.endTime),
-      breakMinutes: String(e.breakMinutes),
-      note: e.note ?? '',
-    })),
+    entries: monthRows(wm),
+    files: wm.files,
   }
 
   return (
@@ -111,47 +183,79 @@ export function WorkMonthForm({ wm, onDone }: { wm: WorkMonth; onDone: () => voi
           fields={fields}
           defaultValues={defaultValues}
           confirmLeave
-          onSubmit={async (values) => {
-            await save.mutateAsync({ employeeId: wm.employeeId, month: wm.month, data: values })
+          onSubmit={async (values, form) => {
+            const saved = savedEntryIndexes(form.getValues('entries'))
+            try {
+              await save.mutateAsync({ employeeId: wm.employeeId, month: wm.month, data: values })
+            } catch (e) {
+              // 后台のエラー（entries[k]：空行を除いた位置）を画面の行に対応させる
+              if (e instanceof ApiError && e.fieldErrors)
+                e.fieldErrors = Object.fromEntries(
+                  Object.entries(e.fieldErrors).map(([k, v]) => [
+                    k.replace(
+                      /^entries\[(\d+)]/,
+                      (_, i: string) => `entries[${saved[Number(i)] ?? i}]`,
+                    ),
+                    v,
+                  ]),
+                )
+              throw e
+            }
             toast.success(t('worktime.saved'))
             onDone()
           }}
-          footer={(form) => (
-            <div className="sticky bottom-0 z-10 -mx-6 flex flex-wrap items-center gap-2 rounded-b-xl border-t bg-card px-6 py-3">
-              <Button
-                type="button"
-                variant="outline"
-                title={t('worktime.fillWeekdaysHint')}
-                onClick={() => {
-                  // 未入力の平日に標準の作業を追加し、日付順に並べる
-                  const current = form.getValues('entries')
-                  const filled = new Set(current.map((e) => e.date))
-                  const added = days
-                    .filter((d) => !isWeekend(d) && !filled.has(d))
-                    .map((d) => standardEntry(d, assignments))
-                  const next = [...current, ...added]
-                    .sort((a, b) =>
-                      `${a.date} ${a.startTime}`.localeCompare(`${b.date} ${b.startTime}`),
-                    )
-                    .slice(0, MAX_WORK_ENTRIES)
-                  form.setValue('entries', next, { shouldDirty: true })
-                }}
-              >
-                <CalendarPlusIcon />
-                {t('worktime.fillWeekdays')}
-              </Button>
-              <div className="ml-auto flex gap-2">
-                <Button type="button" variant="outline" onClick={onDone}>
-                  {t('common.cancel')}
-                </Button>
-                <Button type="submit" disabled={form.formState.isSubmitting}>
-                  {t('common.save')}
-                </Button>
-              </div>
-            </div>
-          )}
+          footer={(form) => <Footer form={form} wm={wm} onCancel={onDone} />}
         />
       </CardContent>
     </Card>
+  )
+}
+
+function Footer({
+  form,
+  wm,
+  onCancel,
+}: {
+  form: UseFormReturn<WorkMonthFormInput, unknown, unknown>
+  wm: WorkMonth
+  onCancel: () => void
+}) {
+  const { t } = useTranslation()
+  return (
+    <div className="sticky bottom-0 z-10 -mx-6 flex flex-wrap items-center gap-2 rounded-b-xl border-t bg-card px-6 py-3">
+      <Button
+        type="button"
+        variant="outline"
+        title={t('worktime.fillWeekdaysHint')}
+        onClick={() => {
+          // 未入力の平日（空行だけの日）を標準の作業にする。空行を削除してしまった平日も補う
+          const current = form.getValues('entries')
+          const filled = new Set(current.filter((e) => !isBlankEntry(e)).map((e) => e.date))
+          const next = current.map((e) =>
+            isBlankEntry(e) && !isWeekend(e.date) && !filled.has(e.date)
+              ? standardEntry(e.date, wm.assignments)
+              : e,
+          )
+          const present = new Set(next.map((e) => e.date))
+          const added = daysOf(wm.month)
+            .filter((d) => !isWeekend(d) && !present.has(d))
+            .map((d) => standardEntry(d, wm.assignments))
+          form.setValue('entries', [...next, ...added].sort(byDate).slice(0, MAX_WORK_ENTRIES), {
+            shouldDirty: true,
+          })
+        }}
+      >
+        <CalendarPlusIcon />
+        {t('worktime.fillWeekdays')}
+      </Button>
+      <div className="ml-auto flex gap-2">
+        <Button type="button" variant="outline" onClick={onCancel}>
+          {t('common.cancel')}
+        </Button>
+        <Button type="submit" disabled={form.formState.isSubmitting}>
+          {t('common.save')}
+        </Button>
+      </div>
+    </div>
   )
 }

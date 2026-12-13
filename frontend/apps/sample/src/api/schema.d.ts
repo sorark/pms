@@ -468,6 +468,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/ai/form-fill/rows": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["formFillRows"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/ai/chat": {
         parameters: {
             query?: never;
@@ -1252,6 +1268,11 @@ export interface components {
         SearchExpression: {
             label: string;
             value: string;
+        };
+        FormFillRowsResponse: {
+            rows: {
+                [key: string]: unknown;
+            }[];
         };
         ChatMessage: {
             /** @enum {string} */
@@ -2416,6 +2437,34 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["FormFillResponse"];
+                };
+            };
+        };
+    };
+    formFillRows: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "multipart/form-data": {
+                    request: components["schemas"]["FormFillRequest"];
+                    /** Format: binary */
+                    file?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["FormFillRowsResponse"];
                 };
             };
         };

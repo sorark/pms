@@ -206,7 +206,7 @@ class AiAssistantApiTest extends ApiTestSupport {
         // 受注金额按契约形态；请求书按月；社员按种别
         // 日元没有小数：金额按币种统一位数
         var amounts = call(admin, "order_statistics", "{\"groupBy\":\"contractType\",\"metric\":\"amount\"}");
-        assertThat(amounts).contains("C1").contains("22500000").doesNotContain("22500000.00");
+        assertThat(amounts).contains("C1").contains("26820000").doesNotContain("26820000.00");
         assertThat(call(admin, "invoice_statistics", "{\"groupBy\":\"month\"}")).contains("2026-10");
         assertThat(call(admin, "headcount_statistics", "{\"groupBy\":\"dept\"}"))
                 .contains("C1");

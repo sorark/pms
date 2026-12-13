@@ -3,6 +3,7 @@ import { seedSupplierPayments } from './supplier-payment-data'
 import {
   createSystemMocks,
   labelValueFormFill,
+  tableFormFillRows,
   mockError,
   optionLabelSearch,
   screenGuideChat,
@@ -82,6 +83,7 @@ export const system = createSystemMocks({
   aiChat: screenGuideChat,
   // 粘贴填表、自然语言筛选：同样只在 mock 模式下演示（按「项目名：值」/ 选项名称读取，不是真正的 AI）
   aiFormFill: labelValueFormFill,
+  aiFormFillRows: tableFormFillRows,
   aiSearch: optionLabelSearch,
   // 报告草稿：mock 数据的简单汇总（不是真正的 AI）
   aiReports,
@@ -1148,7 +1150,7 @@ export const db = {
   /** 取引先コードの採番（後台はシーケンス） */
   nextPartnerCode: 6,
   /** 受注番号の採番（今年の連番、後台は sales_order_number） */
-  nextOrderNo: 7,
+  nextOrderNo: 8,
   /** 発注番号の採番（今年の連番、後台は purchase_order_number） */
   nextPurchaseNo: 4,
   /** 請求番号の採番（今年の連番、後台は invoice_number） */
@@ -1159,7 +1161,7 @@ export const db = {
     Object.assign(this, seed(), {
       nextId: 1,
       nextPartnerCode: 6,
-      nextOrderNo: 7,
+      nextOrderNo: 8,
       nextPurchaseNo: 4,
       nextInvoiceNo: 2,
       nextExpenseNo: 4,

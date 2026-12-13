@@ -1,7 +1,7 @@
 import { isValidElement, type ReactNode } from 'react'
 import type { FieldValues } from 'react-hook-form'
 import type { AiFieldKind, AiFormField } from '../../core/ai'
-import type { FieldConfig, FieldType } from './types'
+import type { FieldConfig, FieldType, ListItemField } from './types'
 
 const KIND: Partial<Record<FieldType, AiFieldKind>> = {
   input: 'text',
@@ -53,4 +53,12 @@ export function aiFieldsOf<T extends FieldValues>(
     out.push(field)
   }
   return out
+}
+
+/** list 类型的「AI 读取」交给 AI 的项目：按行显示 / 禁用的条件不适用（读取的是新的行） */
+export function listAiFields(itemFields: ListItemField[]): AiFormField[] {
+  return aiFieldsOf(
+    itemFields.map((f) => ({ ...f, hidden: undefined, disabled: undefined }) as FieldConfig),
+    {},
+  )
 }

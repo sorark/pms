@@ -94,9 +94,9 @@ describe('受注 API（MSW）', () => {
   it('一般社員は参照のみ、事業部長は登録・編集・削除できる。金額は切り捨てて合計', async () => {
     loginAs('member')
     const page = await ordersApi.list({ pageSize: 10 })
-    expect(page.total).toBe(6)
+    expect(page.total).toBe(7)
     // 既定は番号の降順
-    expect(page.list[0].number).toMatch(/-0006$/)
+    expect(page.list[0].number).toMatch(/-0007$/)
     expect((await ordersApi.list({ keyword: 'さくら' })).total).toBe(2)
     // 顧客コードでも探せる（与后台相同）
     expect((await ordersApi.list({ keyword: 't001' })).total).toBe(2)
@@ -118,7 +118,7 @@ describe('受注 API（MSW）', () => {
         input({ lines: [line(), line({ item: 'PG', unitPrice: '3333', quantity: '0.33' })] }),
       ),
     )
-    expect(created.number).toMatch(/^J\d{4}-0007$/)
+    expect(created.number).toMatch(/^J\d{4}-0008$/)
     expect(created.lines[1].amount).toBe('1099')
     expect(created.amount).toBe('4801099')
     expect(created.partner?.name).toBe('株式会社さくらシステムズ')

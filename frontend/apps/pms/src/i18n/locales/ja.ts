@@ -27,7 +27,8 @@ const ja = {
     payments: '入金',
     receivables: '売掛金',
     profits: '月次粗利',
-    myWorktime: '作業時間',
+    worktime: '作業時間管理',
+    myWorktime: '作業時間申請',
     worktimes: '作業時間一覧',
     expenses: '経費精算',
     company: '自社情報',
@@ -764,7 +765,7 @@ const ja = {
     },
   },
   worktime: {
-    title: '作業時間',
+    title: '作業時間申請',
     description:
       '日ごとに作業時間を入力し（15 分単位）、月末に承認者へ提出します。承認済みの月は変更できません',
     listTitle: '作業時間一覧',
@@ -849,6 +850,14 @@ const ja = {
     proxyNotice: '{{name}} の作業時間を代理入力しています（変更履歴に操作者が記録されます）',
     timeOrder: '終了時刻は開始時刻より後にしてください',
     breakTooLong: '休憩が作業時間より長くなっています',
+    rowsHint:
+      'この月の毎日を並べています。時刻を入力していない日は保存されません。同じ日に複数の作業があるときは行の右の「コピー」で行を追加してください',
+    files: '添付',
+    filesHint:
+      '作業報告書など（PDF・Excel・画像）。「AI 読み取り」で読んだファイルは自動で添付されます',
+    aiContext: '{{month}} の作業報告書・勤務表（日ごとの開始・終了・休憩）',
+    aiCategoryHint: '資料に待機・研修・社内開発などと明記されているときだけ。客先の作業は空のまま',
+    submitEmpty: '作業時間を入力・保存してください',
     entriesMax: '{{count}} 行まで入力できます',
     actuals: {
       title: '作業実績',

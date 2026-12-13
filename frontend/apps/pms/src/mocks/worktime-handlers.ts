@@ -77,6 +77,7 @@ function present(request: Request, e: Employee, month: string): WorkMonth {
       const found = lines.find(({ l }) => l.id === x.orderLineId)
       return { ...x, orderNumber: found?.o.number ?? null, item: found?.l.item ?? null }
     }),
+    files: m?.files ?? [],
     assignments: assignmentsOf(db.orders, db.partners, e.id, month),
     editable: canEdit(request, e) && (state === 'open' || state === 'returned'),
     reopenable: state === 'approved' && can(request, 'worktime:approve'),
@@ -153,6 +154,7 @@ function newMonth(employeeId: string, month: string): MockWorkMonth {
     month,
     approved: false,
     entries: [],
+    files: [],
     totalHours: '0.00',
     version: 0,
     approvedAt: null,
@@ -350,16 +352,25 @@ export const worktimeHandlers = [
     }
     const entries = entriesOf(request, employee.id, month, body)
     if (entries instanceof Response) return entries
+    // 添付：新しく指定したファイルはアップロード済みであること（与后台一致）
+    const known = new Set(existing?.files.map((f) => f.id) ?? [])
+    const ids = [...new Set(body.files ?? [])]
+    if (ids.some((id) => !known.has(id) && !system.state.files.has(id)))
+      return mockError(request, MESSAGES.fileNotFound, 400, 'files')
+    const files = ids
+      .map((id) => existing?.files.find((f) => f.id === id) ?? system.state.files.get(id)?.info)
+      .filter((f) => !!f)
     const m = existing ?? newMonth(employee.id, month)
     Object.assign(m, {
       entries,
+      files,
       totalHours: totalOf(entries),
       version: existing ? m.version + 1 : 0,
       ...system.touched(request),
     })
     return HttpResponse.json(present(request, employee, month))
   }),
-  // 提出（承認申請）。作業表がまだないときは明細なしで作る
+  // 提出（承認申請）。作業がひとつもない作業表は提出できない
   http.post(`${API}/work-months/employees/:employeeId/approval`, async ({ params, request }) => {
     const denied = system.authorize(request)
     if (denied) return denied
@@ -370,14 +381,15 @@ export const worktimeHandlers = [
     const month = monthParam(request)
     if (!month) return mockError(request, MESSAGES.badRequest, 400, 'month')
     const { version } = (await request.json()) as { version: number | null }
-    let m = findMonth(employee.id, month)
+    const m = findMonth(employee.id, month)
     if (!m) {
       const conflict = checkVersion(request, { version: 0 }, { version })
       if (conflict) return conflict
-      m = newMonth(employee.id, month)
+      return mockError(request, MESSAGES.worktimeEmpty, 400)
     }
     const error = submittable(request, m, version)
     if (error) return error
+    if (!m.entries.length) return mockError(request, MESSAGES.worktimeEmpty, 400)
     const payload: WorkMonthPayload = { workMonthId: m.id, version: m.version }
     return system.submitApproval(request, WORKTIME_APPROVAL_TYPE, {
       summary: summary(m),
@@ -397,6 +409,7 @@ export const worktimeHandlers = [
     if (!m) return mockError(request, MESSAGES.worktimeNotFound, 404)
     if (!canEdit(request, employeeOf(m.employeeId)!)) return forbidden(request)
     if (m.approved) return mockError(request, MESSAGES.worktimeApproved, 409)
+    if (!m.entries.length) return mockError(request, MESSAGES.worktimeEmpty, 400)
     return system.resubmitApproval(request, String(params.approvalId), version, {
       summary: summary(m),
       payload: { workMonthId: m.id, version: m.version },

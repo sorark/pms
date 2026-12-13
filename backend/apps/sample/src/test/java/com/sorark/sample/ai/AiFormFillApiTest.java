@@ -168,4 +168,51 @@ class AiFormFillApiTest extends ApiTestSupport {
                 .andExpect(status().isBadGateway())
                 .andExpect(jsonPath("$.code").value("error.aiFailed"));
     }
+
+    @Test
+    void readsRowsFromExcel() throws Exception {
+        model.reply = """
+                {"rows":[
+                  {"values":[{"name":"date","value":"2026-11-02"},{"name":"start","value":"09:00"},{"name":"note","value":"定例会議"}]},
+                  {"values":[{"name":"date","value":"2026-11-31"},{"name":"start","value":"09:30"}]},
+                  {"values":[{"name":"unknown","value":"x"}]}
+                ]}""";
+        var body = """
+                {"fields":[{"name":"date","label":"日付","kind":"date"},{"name":"start","label":"開始","kind":"text","description":"HH:mm"},                {"name":"note","label":"備考","kind":"text"}],"context":"作業時間"}""";
+        var request = multipart("/api/ai/form-fill/rows")
+                .file(json(body))
+                .file(new MockMultipartFile(
+                        "file", "report.xlsx", "application/octet-stream", XlsxFixture.timesheet()));
+        request.header("Authorization", adminToken());
+
+        mvc.perform(request)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.rows.length()").value(2))
+                .andExpect(jsonPath("$.rows[0].date").value("2026-11-02"))
+                .andExpect(jsonPath("$.rows[0].note").value("定例会議"))
+                // 不存在的日期丢弃，其他项目保留；没有任何项目的行不返回
+                .andExpect(jsonPath("$.rows[1].date").doesNotExist())
+                .andExpect(jsonPath("$.rows[1].start").value("09:30"));
+
+        // Excel 转为文字放在提示中（不作为附件发送）
+        var user = model.lastPrompt().getUserMessage();
+        assertThat(user.getMedia()).isEmpty();
+        assertThat(user.getText())
+                .contains("<file name=\"report.xlsx\">\n## 11月\n日付\t開始")
+                .contains("2026-11-02\t09:00\t18:00")
+                .doesNotContain("The material is the attached file.");
+        assertThat(model.lastPrompt().getSystemMessage().getText()).contains("one row per record");
+        var options = (org.springframework.ai.model.tool.StructuredOutputChatOptions)
+                model.lastPrompt().getOptions();
+        assertThat(options.getOutputSchema()).startsWith("{\"type\":\"object\",\"properties\":{\"rows\"");
+    }
+
+    @Test
+    void readingRowsRequiresPermission() throws Exception {
+        var request = multipart("/api/ai/form-fill/rows")
+                .file(json("{\"fields\":[{\"name\":\"a\",\"kind\":\"text\"}],\"text\":\"x\"}"));
+        request.header("Authorization", login("viewer", "viewer123"));
+        mvc.perform(request).andExpect(status().isForbidden());
+        assertThat(model.prompts).isEmpty();
+    }
 }
