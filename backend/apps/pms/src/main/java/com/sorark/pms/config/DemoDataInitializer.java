@@ -610,17 +610,19 @@ public class DemoDataInitializer implements ApplicationRunner {
                 if (code.equals("B0001") && d.getDayOfMonth() > 15) break;
                 var tanaka = code.equals("E0005");
                 if (tanaka && d.getDayOfMonth() == 20) {
-                    entries.add(new WorkEntryRequest(d, WorkCategory.PAID_LEAVE, null, null, null, null, "私用", null));
+                    entries.add(
+                            new WorkEntryRequest(d, WorkCategory.PAID_LEAVE, null, null, null, null, null, "私用", null));
                     continue;
                 }
                 var half = tanaka && d.getDayOfMonth() == 27;
                 if (half)
-                    entries.add(
-                            new WorkEntryRequest(d, WorkCategory.HALF_PAID_LEAVE, null, null, null, null, null, null));
+                    entries.add(new WorkEntryRequest(
+                            d, WorkCategory.HALF_PAID_LEAVE, null, null, null, null, null, null, null));
                 entries.add(new WorkEntryRequest(
                         d,
                         WorkCategory.ORDER,
                         line,
+                        null,
                         LocalTime.of(half ? 13 : 9, 0),
                         LocalTime.of(tanaka && d.getDayOfMonth() == 10 ? 20 : 18, 0),
                         half ? 0 : 60,
@@ -648,7 +650,8 @@ public class DemoDataInitializer implements ApplicationRunner {
                                 "JR 東日本",
                                 new BigDecimal("1100"),
                                 null,
-                                orderId),
+                                orderId,
+                                null),
                         new ExpenseLineRequest(
                                 LocalDate.of(2026, 11, 18),
                                 ExpenseCategory.TRANSPORT,
@@ -656,7 +659,8 @@ public class DemoDataInitializer implements ApplicationRunner {
                                 "JR 東日本",
                                 new BigDecimal("420"),
                                 null,
-                                orderId)));
+                                orderId,
+                                null)));
         expenses.approveDirectly(transport, approverId, true);
         var trip = expenses.createDirectly(
                 employeeIds.get("E0002"),
@@ -669,6 +673,7 @@ public class DemoDataInitializer implements ApplicationRunner {
                                 "JR 東海",
                                 new BigDecimal("29440"),
                                 null,
+                                null,
                                 null),
                         new ExpenseLineRequest(
                                 LocalDate.of(2026, 12, 3),
@@ -676,6 +681,7 @@ public class DemoDataInitializer implements ApplicationRunner {
                                 "ホテル 1 泊",
                                 "ホテル大阪ベイ",
                                 new BigDecimal("12800"),
+                                null,
                                 null,
                                 null)));
         expenses.approveDirectly(trip, approverId, false);
@@ -689,6 +695,7 @@ public class DemoDataInitializer implements ApplicationRunner {
                                 "『実践 Spring Boot』",
                                 "書店",
                                 new BigDecimal("3960"),
+                                null,
                                 null,
                                 null)));
     }

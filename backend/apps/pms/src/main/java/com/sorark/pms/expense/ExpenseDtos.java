@@ -38,7 +38,9 @@ public final class ExpenseDtos {
             String note,
 
             /** 関連する受注（任意）。関連付けた経費は月度粗利で受注の原価に計上する */
-            @Schema(nullable = true) UUID orderId) {}
+            @Schema(nullable = true) UUID orderId,
+            /** 関連するプロジェクト（任意）。受注を指定したときは受注のプロジェクト（省略可、異なると 400） */
+            @Schema(nullable = true) UUID projectId) {}
 
     /** 新規・修正（本人のみ、入力中で承認中でないとき）。新規は version を空に */
     public record ExpenseRequest(
@@ -74,7 +76,11 @@ public final class ExpenseDtos {
             @Schema(nullable = true) UUID orderId,
             /** 受注番号・件名（受注の参照権限がなくても表示できるよう返す） */
             @Schema(nullable = true) String orderNumber,
-            @Schema(nullable = true) String orderTitle) {}
+            @Schema(nullable = true) String orderTitle,
+            @Schema(nullable = true) UUID projectId,
+            /** プロジェクト番号・名称（プロジェクトの参照権限がなくても表示できるよう返す） */
+            @Schema(nullable = true) String projectNumber,
+            @Schema(nullable = true) String projectName) {}
 
     /** 進行中の承認申請（version は再申請に使う申請の版本号） */
     public record ExpenseApproval(UUID id, ExpenseState status, long version) {}

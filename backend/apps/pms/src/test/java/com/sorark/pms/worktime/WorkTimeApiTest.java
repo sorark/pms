@@ -45,7 +45,7 @@ class WorkTimeApiTest extends ApiTestSupport {
         return """
                 {"date":"%s","category":"%s","orderLineId":%s,"startTime":"%s","endTime":"%s","breakMinutes":%d,"note":null}""".formatted(
                         date,
-                        line == null ? "internal" : "order",
+                        line == null ? "standby" : "order",
                         line == null ? "null" : "\"" + line + "\"",
                         start,
                         end,
@@ -89,7 +89,7 @@ class WorkTimeApiTest extends ApiTestSupport {
                 .andExpect(jsonPath("$.entries[0].hours").value("3.00"))
                 .andExpect(jsonPath("$.entries[0].orderNumber").isString())
                 .andExpect(jsonPath("$.entries[1].hours").value("8.00"))
-                .andExpect(jsonPath("$.entries[2].category").value("internal"))
+                .andExpect(jsonPath("$.entries[2].category").value("standby"))
                 .andExpect(jsonPath("$.entries[2].hours").value("4.50"))
                 .andExpect(jsonPath("$.version").value(1));
 

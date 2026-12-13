@@ -21,6 +21,8 @@ public record WorkEntry(
         WorkCategory category,
         /** 受注明細（sales_order_line.line_id）。区分が ORDER のときだけ */
         UUID orderLineId,
+        /** プロジェクト。区分が INTERNAL（社内プロジェクト）・PROPOSAL（顧客のプロジェクト）のときだけ */
+        UUID projectId,
 
         LocalTime startTime,
         LocalTime endTime,

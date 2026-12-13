@@ -20,6 +20,7 @@ import com.sorark.pms.worktime.WorkTimeDtos.WorkMonthQuery;
 import com.sorark.pms.worktime.WorkTimeDtos.WorkMonthRequest;
 import com.sorark.pms.worktime.WorkTimeDtos.WorkMonthResponse;
 import com.sorark.pms.worktime.WorkTimeDtos.WorkMonthRow;
+import com.sorark.pms.worktime.WorkTimeDtos.WorkProject;
 import com.sorark.pms.worktime.WorkTimeDtos.WorkReopenRequest;
 import com.sorark.pms.worktime.WorkTimeDtos.WorkShiftResponse;
 import com.sorark.raku.core.api.PageResult;
@@ -283,7 +284,7 @@ public class WorkTimeService {
             List<WorkEntryRequest> requests,
             List<UUID> fileIds) {
         var shifts = shifts(employee, ym, m, request);
-        var entries = entries(employee, ym, requests, shifts);
+        var entries = entries(employee, ym, m, requests, shifts);
         if (fileIds != null) {
             var known = m == null ? Set.<UUID>of() : Set.copyOf(m.getFileIds());
             var added =
@@ -486,9 +487,10 @@ public class WorkTimeService {
     }
 
     private List<WorkEntry> entries(
-            Employee employee, YearMonth ym, List<WorkEntryRequest> requests, List<WorkShift> shifts) {
+            Employee employee, YearMonth ym, WorkMonth m, List<WorkEntryRequest> requests, List<WorkShift> shifts) {
         var assignments = assignments(employee.getId(), ym).stream()
                 .collect(Collectors.toMap(WorkAssignment::orderLineId, a -> a, (a, b) -> a));
+        var projects = projects(m).stream().collect(Collectors.toMap(WorkProject::id, p -> p));
         var holidays = calendar.holidays(ym.atDay(1), ym.atEndOfMonth());
         var leaveAllowed = LeaveService.eligible(employee);
         var result = new ArrayList<Indexed>();
@@ -507,7 +509,8 @@ public class WorkTimeService {
                     throw ApiException.badRequest("error.worktimeLeaveHoliday").withField(field + "category");
                 var zero = BigDecimal.ZERO.setScale(2);
                 result.add(new Indexed(
-                        i, new WorkEntry(r.date(), r.category(), null, null, null, 0, zero, zero, zero, note, 0)));
+                        i,
+                        new WorkEntry(r.date(), r.category(), null, null, null, null, 0, zero, zero, zero, note, 0)));
                 continue;
             }
             if (r.startTime() == null)
@@ -535,6 +538,16 @@ public class WorkTimeService {
                     throw ApiException.badRequest("error.worktimeOrderLine").withField(field + "orderLineId");
                 lineId = r.orderLineId();
             }
+            UUID projectId = null;
+            if (r.category().needsProject()) {
+                if (r.projectId() == null)
+                    throw ApiException.badRequest("validation.required").withField(field + "projectId");
+                var p = projects.get(r.projectId());
+                // 社内開発は社内プロジェクト、提案は顧客のプロジェクト
+                if (p == null || p.internal() != (r.category() == WorkCategory.INTERNAL))
+                    throw ApiException.badRequest("error.worktimeProject").withField(field + "projectId");
+                projectId = r.projectId();
+            }
             var shiftNo = r.shift() == null ? 0 : r.shift();
             if (shiftNo >= shifts.size())
                 throw ApiException.badRequest("error.worktimeShift").withField(field + "shift");
@@ -549,6 +562,7 @@ public class WorkTimeService {
                             r.date(),
                             r.category(),
                             lineId,
+                            projectId,
                             r.startTime(),
                             r.endTime(),
                             breakMinutes,
@@ -628,6 +642,33 @@ public class WorkTimeService {
                 .list();
     }
 
+    /**
+     * 社内開発・提案に選べるプロジェクト：提案中・進行中のプロジェクトと、その月の明細が指定しているプロジェクト
+     * （後から完了・失注になっても、その月を保存し直せるように）。番号順
+     */
+    private List<WorkProject> projects(WorkMonth m) {
+        var used = m == null
+                ? List.<UUID>of()
+                : m.getEntries().stream()
+                        .map(WorkEntry::projectId)
+                        .filter(java.util.Objects::nonNull)
+                        .distinct()
+                        .toList();
+        return jdbc.sql("""
+                        select id, number, name, type from project
+                        where deleted_at is null
+                          and (status in ('PROPOSAL', 'ACTIVE') or id in (:used))
+                        order by number
+                        """)
+                .param("used", used.isEmpty() ? List.of(new UUID(0, 0)) : used)
+                .query((rs, i) -> new WorkProject(
+                        rs.getObject("id", UUID.class),
+                        rs.getString("number"),
+                        rs.getString("name"),
+                        "INTERNAL".equals(rs.getString("type"))))
+                .list();
+    }
+
     /** 明細が参照する受注明細の受注番号・品目（担当が外れた明細も表示できるように ID で引く） */
     private Map<UUID, String[]> lineLabels(Collection<UUID> lineIds) {
         if (lineIds.isEmpty()) return Map.of();
@@ -677,6 +718,8 @@ public class WorkTimeService {
                 .map(WorkEntry::orderLineId)
                 .filter(java.util.Objects::nonNull)
                 .collect(Collectors.toSet()));
+        var projects = projects(m);
+        var projectMap = projects.stream().collect(Collectors.toMap(WorkProject::id, p -> p));
         var names = m == null
                 ? null
                 : userNames.ofIds(java.util.stream.Stream.of(m.getApprovedBy(), m.getUpdatedBy())
@@ -712,12 +755,16 @@ public class WorkTimeService {
                 entries.stream()
                         .map(e -> {
                             var label = e.orderLineId() == null ? null : labels.get(e.orderLineId());
+                            var project = e.projectId() == null ? null : projectMap.get(e.projectId());
                             return new WorkEntryResponse(
                                     e.date(),
                                     e.category(),
                                     e.orderLineId(),
                                     label == null ? null : label[0],
                                     label == null ? null : label[1],
+                                    e.projectId(),
+                                    project == null ? null : project.number(),
+                                    project == null ? null : project.name(),
                                     e.startTime(),
                                     e.endTime(),
                                     e.breakMinutes(),
@@ -730,6 +777,7 @@ public class WorkTimeService {
                         .toList(),
                 fileList(m),
                 assignments(employee.getId(), ym),
+                projects,
                 canEdit && (state == WorkMonthState.OPEN || state == WorkMonthState.RETURNED),
                 state == WorkMonthState.APPROVED && permitted(PmsPermissions.WORKTIME_APPROVE),
                 m == null ? null : m.getApprovedAt(),

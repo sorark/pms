@@ -29,6 +29,8 @@ public final class WorkTimeDtos {
             @NotNull(message = "{validation.required}") WorkCategory category,
             /** 受注明細（区分が order のとき必須。本人が担当要員で、期間内の明細だけ） */
             @Schema(nullable = true) UUID orderLineId,
+            /** プロジェクト（区分が internal（社内プロジェクト）・proposal（顧客のプロジェクト）のとき必須） */
+            @Schema(nullable = true) UUID projectId,
             @Schema(nullable = true) LocalTime startTime,
             @Schema(nullable = true) LocalTime endTime,
 
@@ -91,6 +93,10 @@ public final class WorkTimeDtos {
             /** 受注番号・明細の品目（区分が order のとき） */
             @Schema(nullable = true) String orderNumber,
             @Schema(nullable = true) String item,
+            /** プロジェクト（区分が internal・proposal のとき） */
+            @Schema(nullable = true) UUID projectId,
+            @Schema(nullable = true) String projectNumber,
+            @Schema(nullable = true) String projectName,
             /** 休暇の行は時刻なし */
             @Schema(nullable = true) LocalTime startTime,
             @Schema(nullable = true) LocalTime endTime,
@@ -139,6 +145,12 @@ public final class WorkTimeDtos {
             LocalDate startDate,
             LocalDate endDate) {}
 
+    /**
+     * 社内開発・提案に選べるプロジェクト：提案中・進行中のプロジェクト（社内開発は社内、提案は社内以外）と、
+     * その月の明細が指定しているプロジェクト
+     */
+    public record WorkProject(UUID id, String number, String name, boolean internal) {}
+
     /** 進行中の承認申請（version は再提出に使う申請の版本号） */
     public record WorkApproval(UUID id, WorkMonthState status, long version) {}
 
@@ -178,6 +190,7 @@ public final class WorkTimeDtos {
             /** 添付（作業報告書など） */
             List<FileResponse> files,
             List<WorkAssignment> assignments,
+            List<WorkProject> projects,
             /** 閲覧しているユーザーが入力・提出できるか（本人または代理入力の権限、未提出か差し戻し） */
             boolean editable,
             /** 承認済みを差し戻せるか（承認権限） */
