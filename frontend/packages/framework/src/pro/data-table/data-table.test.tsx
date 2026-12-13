@@ -30,6 +30,13 @@ describe('DataTable', () => {
     expect(screen.getByText('第 2 / 3 页')).toBeInTheDocument()
   })
 
+  it('paginate={false}：显示全部行，不显示分页栏', () => {
+    render(<DataTable columns={columns} data={rows} paginate={false} />)
+    const body = screen.getAllByRole('rowgroup')[1]
+    expect(within(body).getAllByRole('row')).toHaveLength(25)
+    expect(screen.queryByRole('button', { name: '下一页' })).not.toBeInTheDocument()
+  })
+
   it('服务端分页：翻页时回调新的 page', async () => {
     const user = userEvent.setup()
     const onPaginationChange = vi.fn()

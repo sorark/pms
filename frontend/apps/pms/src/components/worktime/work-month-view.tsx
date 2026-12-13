@@ -372,6 +372,8 @@ export function Entries({ wm }: { wm: WorkMonth }) {
         <DataTable
           columns={columns}
           data={rows}
+          // 一ヶ月分（最大 31 日 + 同じ日の複数行）は 1 ページで見せる
+          paginate={false}
           rowKey={(r) => ('blank' in r ? r.date : `${r.date}-${r.startTime}`)}
           emptyText={t('worktime.empty')}
         />
