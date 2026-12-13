@@ -7,6 +7,7 @@ import { blankEntry, mergeReadRows } from '@/components/worktime/work-month-rows
 import { worktimeApi } from '@/services/worktime'
 import { leaveApi } from '@/services/leave'
 import {
+  overtimeMinutesOf,
   savedEntryIndexes,
   workEntrySchema,
   workMonthFormSchema,
@@ -117,6 +118,32 @@ describe('作業時間', () => {
     // 休日（土日・会社カレンダー）は作業区分・休憩を入れない
     expect(blankEntry('2026-12-05', ctx('l1'))).toMatchObject({ category: '', breakMinutes: '' })
     expect(blankEntry('2026-12-29', ctx('l1'))).toMatchObject({ category: '', orderLineId: '' })
+  })
+
+  it('休憩時間帯は 2 枠、空の枠は保存しない；残業は標準作業時間の外から休憩時間帯を除く', () => {
+    const breaks = (rows: { start: string; end: string }[]) =>
+      workMonthFormSchema.safeParse({ entries: [], breaks: rows })
+    const ok = breaks([
+      { start: '12:00', end: '13:00' },
+      { start: '', end: '' },
+    ])
+    expect(ok.data?.breaks).toEqual([{ start: '12:00', end: '13:00' }])
+    expect(
+      breaks([
+        { start: '12:00', end: '13:00' },
+        { start: '18:00', end: '' },
+      ]).error?.issues.map((i) => i.path.join('.')),
+    ).toEqual(['breaks.1.end'])
+    expect(breaks([{}, {}, {}].map(() => ({ start: '12:00', end: '13:00' }))).success).toBe(false)
+    const standard = { start: '09:00', end: '18:00' }
+    const lunchAndEvening = [
+      { start: '12:00', end: '13:00' },
+      { start: '18:00', end: '18:30' },
+    ]
+    // 9:00〜20:00、休憩 90 分 → 標準外 2 時間 − 18:00〜18:30 = 1.5 時間
+    expect(overtimeMinutesOf('09:00', '20:00', 570, standard, lunchAndEvening)).toBe(90)
+    expect(overtimeMinutesOf('09:00', '18:00', 480, standard, lunchAndEvening)).toBe(0)
+    expect(overtimeMinutesOf('07:00', '09:00', 120, standard, [])).toBe(120)
   })
 
   it('空行（時刻・作業内容なし）は検査せず保存しない；保存する行の位置で后台のエラーを対応させる', () => {

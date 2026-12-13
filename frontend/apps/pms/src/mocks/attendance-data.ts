@@ -2,6 +2,7 @@ import { seeded } from '@sorark/raku/mocks'
 import type { Holiday } from '@/types/calendar'
 import type { Employee } from '@/types/employee'
 import type { LeaveGrant } from '@/types/leave'
+import { overtimeMinutesOf, type TimePeriod } from '@/types/worktime'
 
 /** 会社カレンダーの休日（与后台 V24__attendance.sql の初期データ一致） */
 const HOLIDAYS: [string, string][] = [
@@ -75,33 +76,10 @@ export const isWeekend = (date: string) => {
 
 export const toMinutes = (hhmm: string) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5))
 
-export interface Period {
-  start: string
-  end: string
-}
+export type Period = TimePeriod
 
-const overlap = (s1: number, e1: number, s2: number, e2: number) =>
-  Math.max(0, Math.min(e1, e2) - Math.max(s1, s2))
-
-/** 平日の残業（分）：標準作業時間の外 − そのうち休憩時間帯（与后台 WorkHours.overtimeMinutes 一致） */
-export function overtimeMinutes(
-  start: string,
-  end: string,
-  workMinutes: number,
-  standard: Period,
-  breaks: Period[],
-) {
-  const [s, e, S, E] = [start, end, standard.start, standard.end].map(toMinutes)
-  const outside = e - s - overlap(s, e, S, E)
-  let outsideBreaks = 0
-  for (const b of breaks) {
-    const bs = Math.max(s, toMinutes(b.start))
-    const be = Math.min(e, toMinutes(b.end))
-    if (be <= bs) continue
-    outsideBreaks += be - bs - overlap(bs, be, S, E)
-  }
-  return Math.min(Math.max(outside - outsideBreaks, 0), Math.max(workMinutes, 0))
-}
+/** 平日の残業（分）：画面と同じ計算（与后台 WorkHours.overtimeMinutes 一致） */
+export const overtimeMinutes = overtimeMinutesOf
 
 // ---------------------------------------------------------------- 年休（与后台 LeaveRules / LeaveService 一致）
 

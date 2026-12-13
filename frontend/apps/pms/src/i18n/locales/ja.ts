@@ -877,7 +877,6 @@ const ja = {
     standardHint: 'この時間外の作業は残業になります（休日の作業はすべて休日出勤）',
     breaksHint:
       'この時間帯は作業時間に含めません。開始・終了を選ぶと毎日の休憩を自動計算します（手で変更もできます）',
-    addBreak: '休憩時間帯を追加',
     breaksMax: '休憩時間帯は {{count}} 件までです',
     breakOverlap: '休憩時間帯が重なっています',
     summaryBreakdown: '勤務 {{regular}}・残業 {{overtime}}・休日出勤 {{holiday}} 時間',

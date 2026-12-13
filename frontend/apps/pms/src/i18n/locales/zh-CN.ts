@@ -862,7 +862,6 @@ const zhCN = {
     standardHint: '这个时间以外的作业算残業（休息日的作业全部算休日出勤）',
     breaksHint:
       '落在这些时间段里的时间不算作业时间。选择开始・结束时间后自动计算每天的休憩，也可以手动修改',
-    addBreak: '添加休憩时间段',
     breaksMax: '休憩时间段最多 {{count}} 个',
     breakOverlap: '休憩时间段不能重叠',
     summaryBreakdown: '勤務 {{regular}}・残業 {{overtime}}・休日出勤 {{holiday}} 小时',

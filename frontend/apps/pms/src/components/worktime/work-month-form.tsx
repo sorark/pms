@@ -1,11 +1,12 @@
 import { CalendarPlusIcon } from 'lucide-react'
-import { useEffect } from 'react'
+import { useEffect, useId } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { UseFormReturn } from 'react-hook-form'
+import { Controller, get, useFormContext, useWatch, type UseFormReturn } from 'react-hook-form'
 import { toast } from 'sonner'
 import { ApiError, cn, uploadFile, type FileInfo } from '@sorark/raku/core'
 import {
   FileUpload,
+  OptionSelect,
   SchemaForm,
   type FieldConfig,
   type ListAiRows,
@@ -23,6 +24,7 @@ import {
   MAX_WORK_BREAKS,
   MAX_WORK_ENTRIES,
   MAX_WORK_FILES,
+  overtimeMinutesOf,
   savedEntryIndexes,
   TIME_OPTIONS,
   workMonthFormSchema,
@@ -150,6 +152,13 @@ export function WorkMonthForm({ wm, onDone }: { wm: WorkMonth; onDone: () => voi
       disabled: (row) => isLeave(row.category),
       width: '6.5rem',
     },
+    {
+      // 表示だけ（保存する残業は后台で計算）：標準作業時間の外の時間
+      name: 'overtime',
+      label: f.overtimeHours,
+      width: '4.5rem',
+      render: (field) => <OvertimeCell name={field.name} holidays={holidays} />,
+    },
     { name: 'note', label: f.note, width: '12rem' },
   ]
 
@@ -194,33 +203,12 @@ export function WorkMonthForm({ wm, onDone }: { wm: WorkMonth; onDone: () => voi
 
   const fields: FieldConfig<WorkMonthFormInput>[] = [
     {
+      // 標準作業時間・休憩時間帯（2 枠）を 1 行に。右端に平日一括入力（表の上）
       name: 'standardStart',
-      label: t('worktime.standardStart'),
-      type: 'select',
-      options: timeOptions,
-      span: 1,
-    },
-    {
-      name: 'standardEnd',
-      label: t('worktime.standardEnd'),
-      type: 'select',
-      options: timeOptions,
-      span: 1,
-      description: t('worktime.standardHint'),
-    },
-    {
-      name: 'breaks',
-      label: f.breaks,
-      type: 'list',
-      itemFields: [
-        { name: 'start', label: f.startTime, type: 'select', options: timeOptions, width: '8rem' },
-        { name: 'end', label: f.endTime, type: 'select', options: timeOptions, width: '8rem' },
-      ] as ListItemField[],
-      newItem: () => ({ start: '', end: '' }),
-      maxItems: MAX_WORK_BREAKS,
-      addText: t('worktime.addBreak'),
-      description: t('worktime.breaksHint'),
+      label: f.standard,
       span: 2,
+      description: `${t('worktime.standardHint')}。${t('worktime.breaksHint')}`,
+      render: () => <StandardTimes wm={wm} />,
     },
     {
       name: 'entries',
@@ -253,7 +241,11 @@ export function WorkMonthForm({ wm, onDone }: { wm: WorkMonth; onDone: () => voi
     version: wm.id ? wm.version : null,
     standardStart: hhmm(wm.standardStart),
     standardEnd: hhmm(wm.standardEnd),
-    breaks: wm.breaks.map((b) => ({ start: hhmm(b.start), end: hhmm(b.end) })),
+    // 休憩時間帯は 2 枠（空の枠は保存しない）
+    breaks: Array.from({ length: MAX_WORK_BREAKS }, (_, i) => {
+      const b = wm.breaks[i]
+      return b ? { start: hhmm(b.start), end: hhmm(b.end) } : { start: '', end: '' }
+    }),
     entries: monthRows(wm),
     files: wm.files,
   }
@@ -288,7 +280,7 @@ export function WorkMonthForm({ wm, onDone }: { wm: WorkMonth; onDone: () => voi
             toast.success(t('worktime.saved'))
             onDone()
           }}
-          footer={(form) => <Footer form={form} wm={wm} onCancel={onDone} />}
+          footer={(form) => <Footer form={form} onCancel={onDone} />}
         />
       </CardContent>
     </Card>
@@ -325,38 +317,11 @@ function useRowAutofill(form: Form) {
   }, [form])
 }
 
-function Footer({ form, wm, onCancel }: { form: Form; wm: WorkMonth; onCancel: () => void }) {
+function Footer({ form, onCancel }: { form: Form; onCancel: () => void }) {
   const { t } = useTranslation()
   useRowAutofill(form)
   return (
     <div className="sticky bottom-0 z-10 -mx-6 flex flex-wrap items-center gap-2 rounded-b-xl border-t bg-card px-6 py-3">
-      <Button
-        type="button"
-        variant="outline"
-        title={t('worktime.fillWeekdaysHint')}
-        onClick={() => {
-          // 未入力の平日（空行だけの日、休日を除く）を標準作業時間の作業にする。空行を削除してしまった平日も補う
-          const ctx = contextOf(wm, form)
-          const workday = (d: string) => !isHoliday(d, ctx.holidays)
-          const current = form.getValues('entries')
-          const filled = new Set(current.filter((e) => !isBlankEntry(e)).map((e) => e.date))
-          const next = current.map((e) =>
-            isBlankEntry(e) && workday(e.date) && !filled.has(e.date)
-              ? standardEntry(e.date, ctx, form)
-              : e,
-          )
-          const present = new Set(next.map((e) => e.date))
-          const added = daysOf(wm.month)
-            .filter((d) => workday(d) && !present.has(d))
-            .map((d) => standardEntry(d, ctx, form))
-          form.setValue('entries', [...next, ...added].sort(byDate).slice(0, MAX_WORK_ENTRIES), {
-            shouldDirty: true,
-          })
-        }}
-      >
-        <CalendarPlusIcon />
-        {t('worktime.fillWeekdays')}
-      </Button>
       <div className="ml-auto flex gap-2">
         <Button type="button" variant="outline" onClick={onCancel}>
           {t('common.cancel')}
@@ -366,5 +331,164 @@ function Footer({ form, wm, onCancel }: { form: Form; wm: WorkMonth; onCancel: (
         </Button>
       </div>
     </div>
+  )
+}
+
+/** 時刻の選択（15 分単位）。ラベルは画面読み上げ用 */
+function TimeSelect({
+  name,
+  label,
+  clearable = false,
+}: {
+  name: string
+  label: string
+  /** 空にできる（休憩時間帯の 2 枠目など） */
+  clearable?: boolean
+}) {
+  const id = useId()
+  const { control, formState } = useFormContext<WorkMonthFormInput>()
+  const invalid = !!get(formState.errors, name)
+  return (
+    <>
+      <label htmlFor={id} className="sr-only">
+        {label}
+      </label>
+      <Controller
+        control={control}
+        name={name as 'standardStart'}
+        render={({ field }) => (
+          <OptionSelect
+            id={id}
+            value={field.value ?? ''}
+            onChange={(v) => field.onChange(v ?? '')}
+            onBlur={field.onBlur}
+            options={timeOptions}
+            placeholder={clearable ? '—' : undefined}
+            emptyLabel={clearable ? '—' : undefined}
+            className={cn('w-28', invalid && 'border-destructive')}
+          />
+        )}
+      />
+    </>
+  )
+}
+
+/** 標準作業時間と休憩時間帯（2 枠を縦に並べる）、右端に平日一括入力 */
+function StandardTimes({ wm }: { wm: WorkMonth }) {
+  const { t } = useTranslation()
+  const { f } = useWorktimeLabels()
+  const form = useFormContext<WorkMonthFormInput>() as unknown as Form
+  const errors = form.formState.errors
+  const messages = [
+    'standardStart',
+    'standardEnd',
+    'breaks',
+    ...Array.from({ length: MAX_WORK_BREAKS }, (_, i) => [
+      `breaks.${i}.start`,
+      `breaks.${i}.end`,
+    ]).flat(),
+  ]
+    .map((n) => (get(errors, n) as { message?: string } | undefined)?.message)
+    .filter((m): m is string => !!m)
+  return (
+    <div className="space-y-2">
+      <div className="flex flex-wrap items-start gap-x-8 gap-y-3">
+        <div className="flex items-center gap-2">
+          <TimeSelect name="standardStart" label={t('worktime.standardStart')} />
+          <span className="text-muted-foreground">〜</span>
+          <TimeSelect name="standardEnd" label={t('worktime.standardEnd')} />
+        </div>
+        <div className="flex items-start gap-3">
+          <span className="inline-flex h-9 items-center text-sm text-muted-foreground">
+            {f.breaks}
+          </span>
+          <div className="space-y-2">
+            {Array.from({ length: MAX_WORK_BREAKS }, (_, i) => (
+              <div key={i} className="flex items-center gap-2">
+                <TimeSelect
+                  name={`breaks.${i}.start`}
+                  label={`${f.breaks} ${i + 1} ${f.startTime}`}
+                  clearable
+                />
+                <span className="text-muted-foreground">〜</span>
+                <TimeSelect
+                  name={`breaks.${i}.end`}
+                  label={`${f.breaks} ${i + 1} ${f.endTime}`}
+                  clearable
+                />
+              </div>
+            ))}
+          </div>
+        </div>
+        <Button
+          type="button"
+          variant="outline"
+          className="md:ml-auto"
+          title={t('worktime.fillWeekdaysHint')}
+          onClick={() => fillWeekdays(wm, form)}
+        >
+          <CalendarPlusIcon />
+          {t('worktime.fillWeekdays')}
+        </Button>
+      </div>
+      {messages.length > 0 && (
+        <p className="text-sm text-destructive">{[...new Set(messages)].join('・')}</p>
+      )}
+    </div>
+  )
+}
+
+/** 未入力の平日（空行だけの日、休日を除く）を標準作業時間の作業にする。空行を削除してしまった平日も補う */
+function fillWeekdays(wm: WorkMonth, form: Form) {
+  const ctx = contextOf(wm, form)
+  const workday = (d: string) => !isHoliday(d, ctx.holidays)
+  const current = form.getValues('entries')
+  const filled = new Set(current.filter((e) => !isBlankEntry(e)).map((e) => e.date))
+  const next = current.map((e) =>
+    isBlankEntry(e) && workday(e.date) && !filled.has(e.date)
+      ? standardEntry(e.date, ctx, form)
+      : e,
+  )
+  const present = new Set(next.map((e) => e.date))
+  const added = daysOf(wm.month)
+    .filter((d) => workday(d) && !present.has(d))
+    .map((d) => standardEntry(d, ctx, form))
+  form.setValue('entries', [...next, ...added].sort(byDate).slice(0, MAX_WORK_ENTRIES), {
+    shouldDirty: true,
+  })
+}
+
+/** 行の残業（時間）：平日だけ、標準作業時間の外（休憩時間帯を除く）。0 は表示しない */
+function OvertimeCell({ name, holidays }: { name: string; holidays: ReadonlySet<string> }) {
+  const row = name.replace(/\.overtime$/, '')
+  const [entry, start, end, breaks] = useWatch<WorkMonthFormInput>({
+    name: [row as 'entries.0', 'standardStart', 'standardEnd', 'breaks'],
+  }) as [WorkEntryInput | undefined, string | null, string | null, WorkMonthFormInput['breaks']]
+  let text = ''
+  if (
+    entry &&
+    !isLeave(entry.category) &&
+    entry.startTime &&
+    entry.endTime &&
+    entry.endTime > entry.startTime &&
+    start &&
+    end &&
+    !isHoliday(entry.date, holidays)
+  ) {
+    const toMin = (v: string) => Number(v.slice(0, 2)) * 60 + Number(v.slice(3, 5))
+    const work = toMin(entry.endTime) - toMin(entry.startTime) - Number(entry.breakMinutes || 0)
+    const minutes = overtimeMinutesOf(
+      entry.startTime,
+      entry.endTime,
+      work,
+      { start, end },
+      (breaks ?? []).filter((b) => b.start && b.end && b.end > b.start),
+    )
+    if (minutes > 0) text = String(minutes / 60)
+  }
+  return (
+    <span className="inline-flex h-9 items-center text-sm tabular-nums" data-testid="overtime-cell">
+      {text}
+    </span>
   )
 }

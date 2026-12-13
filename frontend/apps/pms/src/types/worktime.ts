@@ -128,17 +128,50 @@ export const MAX_WORK_FILES = 20
 export const savedEntryIndexes = (entries: WorkEntryInput[]) =>
   entries.flatMap((e, i) => (isBlankEntry(e) ? [] : [i]))
 
-/** 休憩時間帯（15 分単位の選択肢、終了 > 開始） */
+/** 休憩時間帯（15 分単位の選択肢、終了 > 開始）。画面は 2 枠で、両方空の枠は保存しない */
 export const workBreakSchema = z
-  .object({
-    start: z.string().min(1, zodMsg('validation.required')),
-    end: z.string().min(1, zodMsg('validation.required')),
-  })
+  .object({ start: z.string(), end: z.string() })
   .superRefine((v, ctx) => {
+    if (!v.start && !v.end) return
+    if (!v.start)
+      ctx.addIssue({ code: 'custom', path: ['start'], ...zodMsg('validation.required') })
+    if (!v.end) ctx.addIssue({ code: 'custom', path: ['end'], ...zodMsg('validation.required') })
     if (v.start && v.end && v.end <= v.start)
       ctx.addIssue({ code: 'custom', path: ['end'], ...zodMsg('worktime.timeOrder') })
   })
-export const MAX_WORK_BREAKS = 5
+export const MAX_WORK_BREAKS = 2
+
+/** 期間（HH:mm） */
+export interface TimePeriod {
+  start: string
+  end: string
+}
+
+const overlapMinutes = (s1: number, e1: number, s2: number, e2: number) =>
+  Math.max(0, Math.min(e1, e2) - Math.max(s1, s2))
+
+/**
+ * 平日の残業（分）：標準作業時間の外の時間 − そのうち休憩時間帯の分（作業時間を超えない）。
+ * 与后台 WorkHours.overtimeMinutes 一致（画面の表示用。保存する値は后台で計算）
+ */
+export function overtimeMinutesOf(
+  start: string,
+  end: string,
+  workMinutes: number,
+  standard: TimePeriod,
+  breaks: TimePeriod[],
+) {
+  const [s, e, S, E] = [start, end, standard.start, standard.end].map(minutes)
+  const outside = e - s - overlapMinutes(s, e, S, E)
+  let outsideBreaks = 0
+  for (const b of breaks) {
+    const bs = Math.max(s, minutes(b.start))
+    const be = Math.min(e, minutes(b.end))
+    if (be <= bs) continue
+    outsideBreaks += be - bs - overlapMinutes(bs, be, S, E)
+  }
+  return Math.min(Math.max(outside - outsideBreaks, 0), Math.max(workMinutes, 0))
+}
 
 /** 標準作業時間（この時間外の作業が残業）と休憩時間帯。规则与后台一致（终了 > 开始、休憩は重ならない） */
 export const workMonthFormSchema = z
@@ -160,6 +193,7 @@ export const workMonthFormSchema = z
       .superRefine((rows, ctx) => {
         const sorted = rows
           .map((r, i) => ({ ...r, i }))
+          .filter((r) => r.start && r.end)
           .sort((a, b) => a.start.localeCompare(b.start))
         for (let k = 1; k < sorted.length; k++)
           if (sorted[k].start < sorted[k - 1].end)
@@ -169,7 +203,9 @@ export const workMonthFormSchema = z
               ...zodMsg('worktime.breakOverlap'),
             })
       })
-      .transform((rows): Schemas['WorkBreakRequest'][] | null => rows)
+      .transform((rows): Schemas['WorkBreakRequest'][] | null =>
+        rows.filter((r) => r.start && r.end),
+      )
       .optional(),
     entries: z
       .array(workEntrySchema)

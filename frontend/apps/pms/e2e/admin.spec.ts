@@ -1231,6 +1231,12 @@ test('休暇：本人が作業時間で年休を設定（時刻は入力不可�
   await page.getByRole('button', { name: '录入・修改' }).click()
   // 会社カレンダーの休日（12/29 年末年始休暇）は作業区分を入れない
   await expect(page.getByRole('combobox', { name: '作业区分（第 29 行）' })).toContainText('—')
+  // 2 日を 9:00〜20:00 にすると残業列に 2 時間（休憩は休憩時間帯から 60 分）
+  await page.getByRole('combobox', { name: '开始（第 2 行）', exact: true }).click()
+  await page.getByRole('option', { name: '09:00', exact: true }).click()
+  await page.getByRole('combobox', { name: '结束（第 2 行）', exact: true }).click()
+  await page.getByRole('option', { name: '20:00', exact: true }).click()
+  await expect(page.getByTestId('overtime-cell').nth(1)).toHaveText('2')
   await page.getByRole('combobox', { name: '作业区分（第 1 行）' }).click()
   await page.getByRole('option', { name: '年休', exact: true }).click()
   await expect(page.getByRole('combobox', { name: '开始（第 1 行）', exact: true })).toBeDisabled()

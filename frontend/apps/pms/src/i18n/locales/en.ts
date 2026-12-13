@@ -915,7 +915,6 @@ const en = {
     standardHint: 'Work outside these hours is overtime (all work on holidays is holiday work)',
     breaksHint:
       'Time in these periods is not counted as work. Daily breaks are calculated when you choose start and end times and can be changed',
-    addBreak: 'Add break period',
     breaksMax: 'Up to {{count}} break periods',
     breakOverlap: 'Break periods overlap',
     summaryBreakdown: 'Regular {{regular}} / overtime {{overtime}} / holiday {{holiday}} hours',

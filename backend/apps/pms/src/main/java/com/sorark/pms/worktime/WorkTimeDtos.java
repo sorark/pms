@@ -54,7 +54,7 @@ public final class WorkTimeDtos {
             @Schema(nullable = true) LocalTime standardStart,
             @Schema(nullable = true) LocalTime standardEnd,
 
-            @Schema(nullable = true) @Size(max = 5, message = "{validation.size}")
+            @Schema(nullable = true) @Size(max = 2, message = "{validation.size}")
             List<@Valid @NotNull WorkBreakRequest> breaks,
 
             @NotNull(message = "{validation.required}") @Size(max = 300, message = "{validation.size}")
