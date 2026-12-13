@@ -234,8 +234,8 @@ function BasicInfo({ employee: e }: { employee: Employee }) {
         { label: f.email, value: e.email ?? '-' },
         { label: f.phone, value: e.phone ?? '-' },
         { label: f.postalCode, value: e.postalCode ?? '-' },
-        { label: f.nearestStation, value: e.nearestStation ?? '-' },
         { label: f.address, value: e.address ?? '-', span: 2 },
+        { label: f.nearestStation, value: e.nearestStation ?? '-' },
       ],
     },
     {

@@ -134,8 +134,8 @@ function Profile({ me }: { me: MyEmployee }) {
           { label: f.email, value: me.email ?? '-' },
           { label: f.phone, value: me.phone ?? '-' },
           { label: f.postalCode, value: me.postalCode ?? '-' },
-          { label: f.nearestStation, value: me.nearestStation ?? '-' },
           { label: f.address, value: me.address ?? '-', span: 2 },
+          { label: f.nearestStation, value: me.nearestStation ?? '-' },
         ]}
       />
       <MyBankAccount me={me} />
@@ -158,8 +158,8 @@ function Profile({ me }: { me: MyEmployee }) {
         fields={[
           { name: 'phone', label: f.phone, placeholder: '090-1234-5678' },
           { name: 'postalCode', label: f.postalCode, placeholder: '123-4567' },
-          { name: 'nearestStation', label: f.nearestStation },
           { name: 'address', label: f.address },
+          { name: 'nearestStation', label: f.nearestStation },
         ]}
         onSubmit={(data) => update.mutateAsync(data)}
       />

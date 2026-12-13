@@ -1,5 +1,11 @@
 import { useAuthStore } from '@sorark/raku/core'
-import { bankRemoteOptions, banksApi, branchRemoteOptions } from '@/services/banks'
+import {
+  bankName,
+  bankRemoteOptions,
+  banksApi,
+  branchName,
+  branchRemoteOptions,
+} from '@/services/banks'
 
 beforeEach(() => {
   useAuthStore.getState().setAuth('mock-token-u-viewer', {
@@ -28,11 +34,13 @@ describe('金融機関・支店マスタ（mock）', () => {
   })
 
   it('選択肢は「コード + 名称」、選んだ名称を記録し、コードから名称を取れる', async () => {
-    const names = new Map<string, string>()
-    const options = await bankRemoteOptions(names).search('みずほ', signal)
+    const options = await bankRemoteOptions().search('みずほ', signal)
     expect(options[0]).toMatchObject({ value: '0001', code: '0001', label: 'みずほ銀行' })
-    expect(names.get('0001')).toBe('みずほ銀行')
-    const branch = await branchRemoteOptions('9900', new Map()).resolve!('018', signal)
+    // 名称はモジュールで保持：検索結果がキャッシュから表示され search が呼ばれなくても（ダイアログを開き直しても）取れる
+    expect(bankName('0001')).toBe('みずほ銀行')
+    const branch = await branchRemoteOptions('9900').resolve!('018', signal)
     expect(branch).toMatchObject({ value: '018', label: '〇一八' })
+    expect(branchName('9900', '018')).toBe('〇一八')
+    expect(branchName('0001', '018')).toBe('')
   })
 })
