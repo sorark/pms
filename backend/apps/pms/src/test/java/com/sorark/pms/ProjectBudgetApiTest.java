@@ -105,6 +105,10 @@ class ProjectBudgetApiTest extends ApiTestSupport {
                 .andExpect(jsonPath("$.actual.expenseCost").value("1520"))
                 .andExpect(jsonPath("$.actual.cost").value("1144920"))
                 .andExpect(jsonPath("$.actual.profit").value("330080"))
+                // 消化率：売上 1,475,000 / 24,000,000、原価 1,144,920 / 16,000,000、工数 143 / 3,200
+                .andExpect(jsonPath("$.salesRate").value(6.1))
+                .andExpect(jsonPath("$.costRate").value(7.2))
+                .andExpect(jsonPath("$.hoursRate").value(4.5))
                 .andExpect(
                         jsonPath("$.months[?(@.month=='2026-11')].actual.hours").value("143.00"))
                 // 11 月は 2026-10 からの単価 3,800 × 143 時間
@@ -134,6 +138,7 @@ class ProjectBudgetApiTest extends ApiTestSupport {
                 .andExpect(jsonPath("$.budgetSales").value("30000000"))
                 .andExpect(jsonPath("$.budgetCost").doesNotExist())
                 .andExpect(jsonPath("$.budgetProfit").doesNotExist())
+                .andExpect(jsonPath("$.costRate").doesNotExist())
                 .andExpect(jsonPath("$.version").value(version + 1));
 
         // 粗利の参照権限がない一般社員は見られない

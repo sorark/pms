@@ -92,6 +92,10 @@ public class ProjectBudgetService {
             @Schema(nullable = true) BigDecimal budgetProfit,
             @Schema(nullable = true) BigDecimal budgetHours,
             Actual actual,
+            /** 予算に対する実績の割合（%、小数 1 位。予算が未設定・0 のときは null） */
+            @Schema(nullable = true) BigDecimal salesRate,
+            @Schema(nullable = true) BigDecimal costRate,
+            @Schema(nullable = true) BigDecimal hoursRate,
             /** 原価単価が登録されていない正社員・契約社員の承認済み時間（労務費に含まれない） */
             BigDecimal unratedHours,
             /** 月別の実績（古い月から） */
@@ -171,6 +175,7 @@ public class ProjectBudgetService {
         var budgetProfit = p.getBudgetSales() != null && p.getBudgetCost() != null
                 ? Money.scaled(p.getBudgetSales().subtract(p.getBudgetCost()), currency)
                 : null;
+        var actual = total.toActual(currency);
         return new ProjectBudget(
                 p.getVersion(),
                 currency,
@@ -178,7 +183,10 @@ public class ProjectBudgetService {
                 scaled(p.getBudgetCost(), currency),
                 budgetProfit,
                 hours(p.getBudgetHours()),
-                total.toActual(currency),
+                actual,
+                rate(actual.sales(), p.getBudgetSales()),
+                rate(actual.cost(), p.getBudgetCost()),
+                rate(actual.hours(), p.getBudgetHours()),
                 hours(unrated),
                 list);
     }
@@ -251,6 +259,11 @@ public class ProjectBudgetService {
 
     private static BigDecimal scaled(BigDecimal amount, Currency c) {
         return amount == null ? null : Money.scaled(amount, c);
+    }
+
+    private static BigDecimal rate(BigDecimal actual, BigDecimal budget) {
+        if (budget == null || budget.signum() == 0) return null;
+        return actual.multiply(BigDecimal.valueOf(100)).divide(budget, 1, RoundingMode.HALF_UP);
     }
 
     private static BigDecimal hours(BigDecimal h) {
