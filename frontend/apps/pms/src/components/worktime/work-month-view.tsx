@@ -35,6 +35,7 @@ import { shiftMonth } from '@/components/invoice/form-values'
 import { openWorkReport, useWorkMonth, useWorkMonthActions } from '@/services/worktime'
 import { hhmm, isLeave, workReopenSchema, type WorkEntry, type WorkMonth } from '@/types/worktime'
 import { FileList } from '@/components/file-list'
+import { StatTiles } from './stat-tiles'
 import { useWorktimeLabels } from './use-worktime-labels'
 import { WorkMonthForm } from './work-month-form'
 import { daysOf, isHoliday } from './work-month-rows'
@@ -132,7 +133,8 @@ function Header({
   proxy: boolean
 }) {
   const { t } = useTranslation()
-  const { stateMap, hoursText, daysText } = useWorktimeLabels()
+  const { f, stateMap, hoursText, daysText } = useWorktimeLabels()
+  const hours = (h: string) => t('worktime.hoursUnit', { hours: hoursText(h) })
   const breaks = wm.breaks.map((b) => `${hhmm(b.start)}〜${hhmm(b.end)}`).join('、')
   const notice =
     wm.status === 'pending'
@@ -152,18 +154,6 @@ function Header({
         <div className="flex flex-wrap items-center gap-3">
           {nav}
           <EnumTag value={wm.status} map={stateMap} />
-          <span className="text-sm text-muted-foreground" data-testid="worktime-summary">
-            {t('worktime.summary', { hours: hoursText(wm.totalHours), days: wm.days })}
-            {wm.utilization != null && (
-              <span title={t('worktime.utilizationHint')}>
-                {' ・ '}
-                {t('worktime.summaryUtilization', {
-                  rate: wm.utilization,
-                  hours: hoursText(wm.orderHours),
-                })}
-              </span>
-            )}
-          </span>
           {!editing && (
             <div className="ml-auto flex flex-wrap gap-2">
               {wm.paidLeave && (
@@ -204,37 +194,48 @@ function Header({
             </div>
           )}
         </div>
-        <div
-          className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground"
-          data-testid="worktime-breakdown"
-        >
-          <span>
-            {t('worktime.summaryBreakdown', {
-              regular: hoursText(wm.regularHours),
-              overtime: hoursText(wm.overtimeHours),
-              holiday: hoursText(wm.holidayHours),
-            })}
-          </span>
-          {Number(wm.leaveDays) > 0 && (
-            <span>{t('worktime.summaryLeave', { days: daysText(wm.leaveDays) })}</span>
-          )}
-          {wm.paidLeave && (
-            <span data-testid="worktime-paid-leave">
-              {t('worktime.paidLeave', { remaining: Number(wm.paidLeave.remaining) })}
-              {Number(wm.paidLeave.pending) > 0 &&
-                t('worktime.paidLeavePending', { pending: Number(wm.paidLeave.pending) })}
-            </span>
-          )}
-          {!editing && (
-            <span>
+        {!editing && (
+          <>
+            <StatTiles
+              className="md:grid-cols-4 xl:grid-cols-8"
+              testId="worktime-summary"
+              items={[
+                { label: f.totalHours, value: hours(wm.totalHours) },
+                { label: f.days, value: t('worktime.daysUnit', { count: wm.days }) },
+                { label: f.regularHours, value: hours(wm.regularHours) },
+                { label: f.overtimeHours, value: hours(wm.overtimeHours) },
+                { label: f.holidayHours, value: hours(wm.holidayHours) },
+                {
+                  label: f.utilization,
+                  value: wm.utilization != null ? `${wm.utilization}%` : '—',
+                  sub: t('worktime.orderHoursSub', { hours: hoursText(wm.orderHours) }),
+                  title: t('worktime.utilizationHint'),
+                },
+                { label: f.leaveDays, value: daysText(wm.leaveDays) },
+                ...(wm.paidLeave
+                  ? [
+                      {
+                        label: t('worktime.paidLeaveLabel'),
+                        value: daysText(wm.paidLeave.remaining),
+                        sub:
+                          Number(wm.paidLeave.pending) > 0
+                            ? t('worktime.pendingSub', { days: daysText(wm.paidLeave.pending) })
+                            : undefined,
+                        testId: 'worktime-paid-leave',
+                      },
+                    ]
+                  : []),
+              ]}
+            />
+            <p className="text-sm text-muted-foreground">
               {t('worktime.standardSummary', {
                 start: hhmm(wm.standardStart),
                 end: hhmm(wm.standardEnd),
                 breaks: breaks || t('worktime.noBreaks'),
               })}
-            </span>
-          )}
-        </div>
+            </p>
+          </>
+        )}
         {editing && <div ref={standardSlot} />}
         {notice && (
           <p className="rounded-md border border-warning/50 bg-warning/10 px-3 py-2 text-sm">
