@@ -22,9 +22,29 @@ public final class PdfTable {
     public static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("yyyy年M月d日");
 
     private final PdfDocument pdf;
+    /** 表の文字の大きさと上下左右の余白（既定は BASE・PAD。行の多い表は compact で詰める） */
+    private final float size;
+
+    private final float pad;
 
     public PdfTable(PdfDocument pdf) {
+        this(pdf, BASE, PAD);
+    }
+
+    private PdfTable(PdfDocument pdf, float size, float pad) {
         this.pdf = pdf;
+        this.size = size;
+        this.pad = pad;
+    }
+
+    /** 行を詰めた表（1 ヶ月の毎日を 1 ページに収める作業報告書など）：文字 8.5pt、余白 0.6mm */
+    public static PdfTable compact(PdfDocument pdf) {
+        return new PdfTable(pdf, 8.5f, 0.6f * MM);
+    }
+
+    /** この表の 1 行の高さ（折り返しなし） */
+    public float lineHeight() {
+        return size * 1.4f + 2 * pad;
     }
 
     public record Cell(String text, String sub, boolean alignRight, boolean bold, boolean head) {
@@ -83,14 +103,14 @@ public final class PdfTable {
         var subs = new ArrayList<List<String>>();
         var height = 0f;
         for (int n = 0; n < cells.length; n++) {
-            var inner = width * cols[n] - 2 * PAD;
+            var inner = width * cols[n] - 2 * pad;
             var c = cells[n];
-            var main = pdf.wrap(c.text(), c.bold(), BASE, inner);
+            var main = pdf.wrap(c.text(), c.bold(), size, inner);
             if (main.isEmpty()) main = List.of("");
             var sub = c.sub() == null || c.sub().isBlank() ? List.<String>of() : pdf.wrap(c.sub(), false, SMALL, inner);
             wrapped.add(main);
             subs.add(sub);
-            height = Math.max(height, main.size() * BASE * 1.4f + sub.size() * SMALL * 1.4f + 2 * PAD);
+            height = Math.max(height, main.size() * size * 1.4f + sub.size() * SMALL * 1.4f + 2 * pad);
         }
         pdf.ensure(height);
         var top = pdf.y();
@@ -99,17 +119,17 @@ public final class PdfTable {
             var w = width * cols[n];
             var c = cells[n];
             if (c.head()) pdf.fill(x, top - height, w, height, HEAD_GRAY);
-            var y = top - PAD;
+            var y = top - pad;
             for (var line : wrapped.get(n)) {
-                y -= BASE * 1.4f;
-                var baseline = y + BASE * 0.3f;
-                if (centered) pdf.textCenter(line, x + w / 2, baseline, c.bold(), BASE);
-                else if (c.alignRight()) pdf.textRight(line, x + w - PAD, baseline, c.bold(), BASE);
-                else pdf.text(line, x + PAD, baseline, c.bold(), BASE);
+                y -= size * 1.4f;
+                var baseline = y + size * 0.3f;
+                if (centered) pdf.textCenter(line, x + w / 2, baseline, c.bold(), size);
+                else if (c.alignRight()) pdf.textRight(line, x + w - pad, baseline, c.bold(), size);
+                else pdf.text(line, x + pad, baseline, c.bold(), size);
             }
             for (var line : subs.get(n)) {
                 y -= SMALL * 1.4f;
-                pdf.text(line, x + PAD, y + SMALL * 0.3f, false, SMALL);
+                pdf.text(line, x + pad, y + SMALL * 0.3f, false, SMALL);
             }
             pdf.box(x, top - height, w, height, 0.5f);
             x += w;

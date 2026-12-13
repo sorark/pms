@@ -833,6 +833,8 @@ const en = {
       leaveDays: 'Leave',
       standard: 'Standard hours',
       breaks: 'Break periods',
+      shift: 'Shift',
+      leave: 'Leave',
     },
     categories: {
       order: 'Order work',
@@ -894,9 +896,10 @@ const en = {
     proxyNotice:
       'You are entering work hours on behalf of {{name}} (the change history records who made the change)',
     timeOrder: 'The end time must be later than the start time',
+    timeFormat: 'Enter a time in 15-minute units (e.g. 9:00, 930)',
     breakTooLong: 'The break is longer than the working time',
     rowsHint:
-      'Every day of the month is listed (holidays in red). Days without times are not saved. For several tasks or a half-day leave on one day, use “Copy” on the right of the row. Choose leave in the category',
+      'Every day of the month is listed (holidays in red), one row per day; days without input are not saved. Type times directly (e.g. 9, 930, 18:00; ↑/↓ change by 15 minutes). Use Copy at the right of a row to copy it to the next day. Choose leave in the Leave column; on half-day leave days you can also enter work hours',
     files: 'Attachments',
     filesHint:
       'Work reports etc. (PDF, Excel, images). Files read with AI are attached automatically',
@@ -919,6 +922,17 @@ const en = {
     breaksHint:
       'Time in these periods is not counted as work. Daily breaks are calculated when you choose start and end times and can be changed',
     breaksMax: 'Up to {{count}} break periods',
+    shifts: 'Shift table',
+    shiftsHint:
+      "Work outside each shift's standard hours is overtime. Shift-based projects can have up to {{count}} shifts; choose the shift on each row",
+    shiftName: 'Name',
+    shiftLabel: 'Shift {{n}}',
+    shiftDefault0: 'Regular',
+    shiftDefault1: 'Night',
+    breakN: 'Break {{n}}',
+    addShift: 'Add shift',
+    removeShift: 'Remove shift {{n}}',
+    shiftsMax: 'Up to {{count}} shifts',
     breakOverlap: 'Break periods overlap',
     standardSummary: 'Standard hours {{start}}–{{end}}, breaks {{breaks}}',
     noBreaks: 'none',

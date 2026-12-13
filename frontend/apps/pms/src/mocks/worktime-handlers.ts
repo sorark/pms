@@ -5,23 +5,24 @@ import { mockInvoicePdf } from '@/mocks/invoice-pdf'
 import { MESSAGES } from '@/mocks/messages'
 import {
   assignmentsOf,
-  DEFAULT_BREAKS,
-  DEFAULT_STANDARD,
+  DEFAULT_SHIFTS,
   hoursOf,
   monthEnd,
   toMinutes,
   totalOf,
   totalsOf,
   utilizationOf,
+  type MockShift,
   type MockWorkMonth,
   type StoredWorkEntry,
 } from '@/mocks/worktime-data'
-import { isWeekend, leaveEligible, overtimeMinutes, type Period } from '@/mocks/attendance-data'
+import { isWeekend, leaveEligible, overtimeMinutes } from '@/mocks/attendance-data'
 import { leaveShortage, paidLeaveBalance } from '@/mocks/attendance-handlers'
 import type { Employee } from '@/types/employee'
 import {
   isFullDayLeave,
   isLeave,
+  MAX_WORK_SHIFTS,
   WORK_MONTH_STATES,
   WORKTIME_APPROVAL_TYPE,
   type OrderWorkActual,
@@ -78,12 +79,10 @@ const holidaysOf = (month: string) =>
     .map(({ date, name }) => ({ date, name }))
 
 interface Standard {
-  standardStart: string
-  standardEnd: string
-  breaks: Period[]
+  shifts: MockShift[]
 }
 
-/** 保存する標準作業時間（与后台 WorkTimeService.standard 一致）：請求の値、省略時は今の設定、新規は前月、それもなければ既定値 */
+/** 保存するシフト表（与后台 WorkTimeService.shifts 一致）：請求の値、省略時は今の設定、新規は前月、それもなければ既定値 */
 function standardOf(
   request: Request,
   employeeId: string,
@@ -91,29 +90,31 @@ function standardOf(
   body: WorkMonthFormValues,
 ): Standard | Response {
   const base = baseOf(employeeId, month)
+  if (!body.shifts) return { shifts: base?.shifts ?? DEFAULT_SHIFTS }
   const quarter = (t: string) => toMinutes(t) % 15 === 0
-  const start = body.standardStart?.slice(0, 5) ?? base?.standardStart ?? DEFAULT_STANDARD.start
-  const end = body.standardEnd?.slice(0, 5) ?? base?.standardEnd ?? DEFAULT_STANDARD.end
-  if (!quarter(start) || !quarter(end) || end <= start)
-    return mockError(request, MESSAGES.worktimeStandard, 400, 'standardEnd')
-  let breaks: Period[]
-  if (body.breaks) {
-    breaks = body.breaks
+  if (body.shifts.length < 1 || body.shifts.length > MAX_WORK_SHIFTS)
+    return mockError(request, MESSAGES.required, 400, 'shifts')
+  const shifts: MockShift[] = []
+  for (const [i, s] of body.shifts.entries()) {
+    const start = s.start.slice(0, 5)
+    const end = s.end.slice(0, 5)
+    if (!quarter(start) || !quarter(end) || end <= start)
+      return mockError(request, MESSAGES.worktimeStandard, 400, `shifts[${i}].end`)
+    const breaks = (s.breaks ?? [])
       .map((b) => ({ start: b.start.slice(0, 5), end: b.end.slice(0, 5) }))
       .sort((a, b) => a.start.localeCompare(b.start))
-    for (const [i, b] of breaks.entries()) {
+    for (const [k, b] of breaks.entries()) {
       if (
         !quarter(b.start) ||
         !quarter(b.end) ||
         b.end <= b.start ||
-        (i > 0 && b.start < breaks[i - 1].end)
+        (k > 0 && b.start < breaks[k - 1].end)
       )
-        return mockError(request, MESSAGES.worktimeBreakPeriod, 400, 'breaks')
+        return mockError(request, MESSAGES.worktimeBreakPeriod, 400, `shifts[${i}].breaks`)
     }
-  } else {
-    breaks = base?.breaks ?? DEFAULT_BREAKS
+    shifts.push({ name: s.name?.trim() || null, start, end, breaks })
   }
-  return { standardStart: start, standardEnd: end, breaks }
+  return { shifts }
 }
 
 function present(request: Request, e: Employee, month: string): WorkMonth {
@@ -144,9 +145,7 @@ function present(request: Request, e: Employee, month: string): WorkMonth {
     overtimeHours: overtime,
     holidayHours,
     leaveDays: m?.leaveDays ?? '0.0',
-    standardStart: standard?.standardStart ?? DEFAULT_STANDARD.start,
-    standardEnd: standard?.standardEnd ?? DEFAULT_STANDARD.end,
-    breaks: standard?.breaks ?? DEFAULT_BREAKS,
+    shifts: standard?.shifts ?? DEFAULT_SHIFTS,
     holidays: holidaysOf(month),
     leaveAllowed: leaveEligible(e),
     paidLeave: paidLeaveBalance(e),
@@ -201,6 +200,7 @@ function entriesOf(
           overtimeHours: '0.00',
           holidayHours: '0.00',
           note,
+          shift: 0,
         },
       })
       continue
@@ -227,17 +227,12 @@ function entriesOf(
         return mockError(request, MESSAGES.worktimeOrderLine, 400, field(i, 'orderLineId'))
       lineId = r.orderLineId
     }
+    const shiftNo = r.shift ?? 0
+    const shift = standard.shifts[shiftNo]
+    if (!shift) return mockError(request, MESSAGES.worktimeShift, 400, field(i, 'shift'))
     const startTime = r.startTime.slice(0, 5)
     const endTime = r.endTime.slice(0, 5)
-    const overtime = holiday
-      ? 0
-      : overtimeMinutes(
-          startTime,
-          endTime,
-          minutes,
-          { start: standard.standardStart, end: standard.standardEnd },
-          standard.breaks,
-        )
+    const overtime = holiday ? 0 : overtimeMinutes(startTime, endTime, minutes, shift, shift.breaks)
     result.push({
       i,
       e: {
@@ -251,6 +246,7 @@ function entriesOf(
         overtimeHours: hoursOf(overtime),
         holidayHours: hoursOf(holiday ? minutes : 0),
         note,
+        shift: shiftNo,
       },
     })
   }
@@ -269,8 +265,9 @@ function entriesOf(
       (isLeave(prev.category) && isLeave(cur.e.category))
     )
       return mockError(request, MESSAGES.worktimeLeaveConflict, 400, field(cur.i, 'category'))
-    if (prev.endTime && cur.e.startTime && cur.e.startTime < prev.endTime)
-      return mockError(request, MESSAGES.worktimeOverlap, 400, field(cur.i, 'startTime'))
+    // 作業は一日 1 行（休暇は前に並ぶので、作業同士は隣り合う）
+    if (!isLeave(prev.category))
+      return mockError(request, MESSAGES.worktimeOneWorkPerDay, 400, field(cur.i, 'date'))
   }
   // 年休の残日数（他の月の入力済みの年休を含めて足りること）
   const short = leaveShortage(
@@ -297,9 +294,7 @@ function newMonth(employeeId: string, month: string): MockWorkMonth {
     overtimeHours: '0.00',
     holidayHours: '0.00',
     leaveDays: '0.0',
-    standardStart: DEFAULT_STANDARD.start,
-    standardEnd: DEFAULT_STANDARD.end,
-    breaks: DEFAULT_BREAKS,
+    shifts: DEFAULT_SHIFTS,
     version: 0,
     approvedAt: null,
     approvedByName: null,

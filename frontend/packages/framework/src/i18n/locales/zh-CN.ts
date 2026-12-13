@@ -67,6 +67,7 @@ const zhCN = {
       row: '第 {{row}} 行',
       cell: '{{label}}（第 {{row}} 行）',
       copy: '复制第 {{row}} 行',
+      copyNext: '把第 {{row}} 行复制到下一行',
       remove: '删除第 {{row}} 行',
       empty: '还没有明细，点击「添加」',
       expand: '展开第 {{row}} 行的详细',

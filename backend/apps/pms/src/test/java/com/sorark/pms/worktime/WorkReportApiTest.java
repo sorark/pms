@@ -57,6 +57,14 @@ class WorkReportApiTest extends ApiTestSupport {
                 .andExpect(jsonPath("$.utilization").value("100.0"));
     }
 
+    /** PDF の文字。1 ヶ月（毎日 1 行）が 1 ページに収まること */
+    private static String text(byte[] pdf) throws Exception {
+        try (var doc = org.apache.pdfbox.Loader.loadPDF(pdf)) {
+            assertThat(doc.getNumberOfPages()).isEqualTo(1);
+            return new org.apache.pdfbox.text.PDFTextStripper().getText(doc);
+        }
+    }
+
     @Test
     void theEmployeeAndViewersCanOpenWorkReports() throws Exception {
         var viewer = login("viewer", "viewer123");
@@ -75,9 +83,23 @@ class WorkReportApiTest extends ApiTestSupport {
                 .getResponse()
                 .getContentAsByteArray();
         assertThat(new String(pdf, 0, 5)).isEqualTo("%PDF-");
-        // 社内用（受注明細なし）
-        mvc.perform(get("/api/work-months/" + id + "/report").header(HttpHeaders.AUTHORIZATION, viewer))
-                .andExpect(status().isOk());
+        // 画面と同じく毎日 1 行：作業のない日（11/1 日曜）・祝日（11/23 勤労感謝の日）も並び、休暇は「休暇」列。
+        // 半休の日（11/27）は休暇と午後の作業が同じ行。顧客宛てには休暇の備考（私用）は出さない
+        var customer = text(pdf);
+        assertThat(customer)
+                .contains("休暇", "11/1(日)", "11/23(月)", "勤労感謝の日", "11/20(金) 年休", "11/27(金) 半休 13:00 18:00")
+                .doesNotContain("私用");
+        // 社内用（受注明細なし）：休暇の備考も出す、休暇の日数
+        var internal =
+                text(mvc.perform(get("/api/work-months/" + id + "/report").header(HttpHeaders.AUTHORIZATION, viewer))
+                        .andExpect(status().isOk())
+                        .andReturn()
+                        .getResponse()
+                        .getContentAsByteArray());
+        assertThat(internal).contains("11/20(金) 年休 私用", "休暇 1.5 日");
+        // 残業：案件の標準作業時間（シフト）の外。11/10 は 9:00〜20:00 で 2 時間。顧客宛てにも出す
+        assertThat(customer).contains("残業", "休日出勤", "11/10(火) 09:00 20:00 60分 10 2", "うち残業 2 時間");
+        assertThat(internal).contains("11/10(火) 09:00 20:00 60分 10 2", "うち残業 2 時間");
         // 存在しない受注明細
         mvc.perform(get("/api/work-months/" + id + "/report")
                         .param("orderLineId", UUID.randomUUID().toString())

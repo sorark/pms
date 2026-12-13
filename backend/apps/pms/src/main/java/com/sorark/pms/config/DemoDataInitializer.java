@@ -599,12 +599,13 @@ public class DemoDataInitializer implements ApplicationRunner {
                 if (code.equals("B0001") && d.getDayOfMonth() > 15) break;
                 var tanaka = code.equals("E0005");
                 if (tanaka && d.getDayOfMonth() == 20) {
-                    entries.add(new WorkEntryRequest(d, WorkCategory.PAID_LEAVE, null, null, null, null, "私用"));
+                    entries.add(new WorkEntryRequest(d, WorkCategory.PAID_LEAVE, null, null, null, null, "私用", null));
                     continue;
                 }
                 var half = tanaka && d.getDayOfMonth() == 27;
                 if (half)
-                    entries.add(new WorkEntryRequest(d, WorkCategory.HALF_PAID_LEAVE, null, null, null, null, null));
+                    entries.add(
+                            new WorkEntryRequest(d, WorkCategory.HALF_PAID_LEAVE, null, null, null, null, null, null));
                 entries.add(new WorkEntryRequest(
                         d,
                         WorkCategory.ORDER,
@@ -612,7 +613,8 @@ public class DemoDataInitializer implements ApplicationRunner {
                         LocalTime.of(half ? 13 : 9, 0),
                         LocalTime.of(tanaka && d.getDayOfMonth() == 10 ? 20 : 18, 0),
                         half ? 0 : 60,
-                        d.getDayOfMonth() == 2 ? "定例会議" : tanaka && d.getDayOfMonth() == 10 ? "リリース対応" : null));
+                        d.getDayOfMonth() == 2 ? "定例会議" : tanaka && d.getDayOfMonth() == 10 ? "リリース対応" : null,
+                        null));
             }
             workTimes.saveDirectly(employeeId, month, entries);
         }

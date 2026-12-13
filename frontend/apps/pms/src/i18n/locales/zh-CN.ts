@@ -791,6 +791,8 @@ const zhCN = {
       leaveDays: '休假',
       standard: '标准作业时间',
       breaks: '休憩时间段',
+      shift: '班次',
+      leave: '休假',
     },
     categories: {
       order: '受注作业',
@@ -844,9 +846,10 @@ const zhCN = {
     approvedNotice: '已承认（{{by}}）。需要修改时请联系承认人退回',
     proxyNotice: '正在代理录入 {{name}} 的作业时间（修改历史中会记录操作人）',
     timeOrder: '结束时间必须晚于开始时间',
+    timeFormat: '请按 15 分钟单位输入时刻（如 9:00、930）',
     breakTooLong: '休憩时间超过了作业时间',
     rowsHint:
-      '列出了这个月的每一天（休息日为红色），没有填时间的日子不会保存。同一天有多段作业或半休时，用行右侧的「复制」再添加一行。休假在作业区分中选择',
+      '列出了这个月的每一天（休息日为红色），每天一行，没有填写的日子不会保存。时刻可以直接输入（如 9、930、18:00，↑↓ 以 15 分钟增减）。用行右侧的「复制」把内容复制到下一天。休假在「休假」列选择，半休的日子也可以填写作业时间',
     files: '附件',
     filesHint: '作業報告書等（PDF・Excel・图片）。用「AI 读取」读取的文件会自动添加',
     aiContext: '{{month}} 的作業報告書・勤務表（每天的开始・结束・休憩时间）',
@@ -867,6 +870,17 @@ const zhCN = {
     breaksHint:
       '落在这些时间段里的时间不算作业时间。选择开始・结束时间后自动计算每天的休憩，也可以手动修改',
     breaksMax: '休憩时间段最多 {{count}} 个',
+    shifts: 'シフト表',
+    shiftsHint:
+      '各班次的标准作业时间以外的作业算残業。シフト出勤的项目可以设定多个班次（最多 {{count}} 个），在每一行选择班次',
+    shiftName: '名称',
+    shiftLabel: '班次 {{n}}',
+    shiftDefault0: '通常',
+    shiftDefault1: '夜勤',
+    breakN: '休憩 {{n}}',
+    addShift: '添加班次',
+    removeShift: '删除班次 {{n}}',
+    shiftsMax: '班次最多 {{count}} 个',
     breakOverlap: '休憩时间段不能重叠',
     standardSummary: '标准作业时间 {{start}}〜{{end}}・休憩 {{breaks}}',
     noBreaks: '无',

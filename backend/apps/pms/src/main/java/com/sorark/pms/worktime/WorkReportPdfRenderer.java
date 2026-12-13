@@ -53,15 +53,23 @@ class WorkReportPdfRenderer {
             YearMonth month,
             String employeeName,
             Target target,
-            List<ReportEntry> entries,
+            List<ReportDay> days,
             BigDecimal totalHours,
+            BigDecimal overtimeHours,
+            BigDecimal holidayHours,
             boolean approved,
             String approvedByName,
             LocalDate approvedOn) {}
 
-    /** 明細 1 行（作業表の明細に受注番号・品目を付けたもの） */
+    /**
+     * 1 日分（画面と同じく 1 日 1 行）：休暇（なければ null）と作業（通常 0〜1 件。以前のデータは複数のことがある）。
+     * holidayName は会社カレンダーの休日名（土日だけの日は null）
+     */
+    record ReportDay(
+            LocalDate date, String holidayName, WorkCategory leave, String leaveNote, List<ReportEntry> works) {}
+
+    /** 作業 1 件（作業表の明細に受注番号・品目を付けたもの） */
     record ReportEntry(
-            LocalDate date,
             WorkCategory category,
             String orderNumber,
             String item,
@@ -69,6 +77,8 @@ class WorkReportPdfRenderer {
             LocalTime endTime,
             int breakMinutes,
             BigDecimal hours,
+            BigDecimal overtimeHours,
+            BigDecimal holidayHours,
             String note) {}
 
     private final PdfFonts fonts;
@@ -93,16 +103,20 @@ class WorkReportPdfRenderer {
 
     private static final class Page {
 
-        private static final float[] COLS = {0.15f, 0.09f, 0.09f, 0.08f, 0.08f, 0.51f};
+        private static final float[] COLS = {0.12f, 0.08f, 0.07f, 0.07f, 0.07f, 0.07f, 0.07f, 0.08f, 0.37f};
 
         private final PdfDocument pdf;
         private final PdfTable table;
+        /** 明細と合計は行を詰めて、1 ヶ月を 1 ページに収める */
+        private final PdfTable rows;
+
         private final Report r;
         private final CompanyResponse company;
 
         Page(PdfDocument pdf, Report report, CompanyResponse company) {
             this.pdf = pdf;
             this.table = new PdfTable(pdf);
+            this.rows = PdfTable.compact(pdf);
             this.r = report;
             this.company = company;
         }
@@ -112,14 +126,13 @@ class WorkReportPdfRenderer {
             title();
             header();
             entries();
-            total();
-            signatures();
+            totalAndSignatures();
         }
 
         private void title() {
             var size = 20f;
             pdf.textCenter("作 業 報 告 書", pdf.left() + pdf.width() / 2, pdf.y() - size, true, size);
-            pdf.down(size + 10 * MM);
+            pdf.down(size + 6 * MM);
         }
 
         /** 宛名・対象（左）と提出元（右） */
@@ -179,26 +192,54 @@ class WorkReportPdfRenderer {
         }
 
         private void entries() {
-            var head = new String[] {"日付", "開始", "終了", "休憩", "時間", "作業内容"};
-            Runnable header = () -> table.headerRow(head, COLS);
-            pdf.ensure(PdfTable.rowHeight(1) * 2);
+            // 残業はその行のシフト（案件ごとの標準作業時間）の外、休日出勤は休日の作業（后台で計算した値）
+            var head = new String[] {"日付", "休暇", "開始", "終了", "休憩", "時間", "残業", "休日出勤", "作業内容"};
+            Runnable header = () -> rows.headerRow(head, COLS);
+            pdf.ensure(rows.lineHeight() * 2);
             header.run();
             pdf.onNewPage(header);
-            for (var e : r.entries())
-                table.row(
-                        new Cell[] {
-                            Cell.left(
-                                    DAY.format(e.date()) + "("
-                                            + WEEKDAYS[e.date().getDayOfWeek().getValue() - 1] + ")",
-                                    null),
-                            Cell.right(time(e.startTime())),
-                            Cell.right(time(e.endTime())),
-                            Cell.right(e.breakMinutes() == 0 ? "-" : e.breakMinutes() + "分"),
-                            Cell.right(plain(e.hours())),
-                            Cell.left(content(e), null)
-                        },
-                        COLS);
-            if (r.entries().isEmpty()) table.row(new Cell[] {Cell.left("作業時間の入力はありません", null)}, new float[] {1f});
+            for (var d : r.days()) {
+                var date = DAY.format(d.date()) + "("
+                        + WEEKDAYS[d.date().getDayOfWeek().getValue() - 1] + ")";
+                var leave = d.leave() == null ? "" : CATEGORIES.get(d.leave());
+                if (d.works().isEmpty()) {
+                    // 作業のない日：休暇の備考、休日名
+                    var note = d.leaveNote() != null && r.target() == null
+                            ? d.leaveNote()
+                            : d.holidayName() == null ? "" : d.holidayName();
+                    rows.row(
+                            new Cell[] {
+                                Cell.left(date, null),
+                                Cell.left(leave, null),
+                                Cell.right(""),
+                                Cell.right(""),
+                                Cell.right(""),
+                                Cell.right(""),
+                                Cell.right(""),
+                                Cell.right(""),
+                                Cell.left(note, null)
+                            },
+                            COLS);
+                    continue;
+                }
+                var first = true;
+                for (var e : d.works()) {
+                    rows.row(
+                            new Cell[] {
+                                Cell.left(first ? date : "", null),
+                                Cell.left(first ? leave : "", null),
+                                Cell.right(time(e.startTime())),
+                                Cell.right(time(e.endTime())),
+                                Cell.right(e.breakMinutes() == 0 ? "-" : e.breakMinutes() + "分"),
+                                Cell.right(plain(e.hours())),
+                                Cell.right(nonZero(e.overtimeHours())),
+                                Cell.right(nonZero(e.holidayHours())),
+                                Cell.left(content(e), null)
+                            },
+                            COLS);
+                    first = false;
+                }
+            }
             pdf.onNewPage(null);
             pdf.down(4 * MM);
         }
@@ -212,26 +253,38 @@ class WorkReportPdfRenderer {
             return e.note() == null ? what : what + "　" + e.note();
         }
 
-        private void total() {
-            var x = pdf.left() + pdf.width() * 0.5f;
-            var w = pdf.right() - x;
-            var days = r.entries().stream().map(ReportEntry::date).distinct().count();
-            pdf.ensure(PdfTable.rowHeight(1) * 2);
-            table.row(new Cell[] {Cell.head("作業日数"), Cell.right(days + " 日")}, new float[] {0.45f, 0.55f}, x, w);
-            table.row(
-                    new Cell[] {Cell.head("合計時間"), Cell.rightBold(plain(r.totalHours()) + " 時間")},
-                    new float[] {0.45f, 0.55f},
-                    x,
-                    w);
-            pdf.down(6 * MM);
+        /** 合計（左）と確認欄（右）を同じ高さに並べる（1 ヶ月を 1 ページに収めるため） */
+        private void totalAndSignatures() {
+            var size = 22 * MM;
+            pdf.ensure(size + 4 * MM);
+            var top = pdf.y();
+            signatures(top, size);
+            total();
+            pdf.down(Math.max(0, size + 4 * MM - (top - pdf.y())));
         }
 
-        /** 確認欄：顧客宛ては「お客様確認」と「承認」、社内用は「承認」だけ */
-        private void signatures() {
-            var size = 22 * MM;
+        private void total() {
+            var x = pdf.left();
+            var w = pdf.width() * 0.4f;
+            var days = r.days().stream().filter(d -> !d.works().isEmpty()).count();
+            // 休暇の日数（半休 0.5）
+            var leaveDays = r.days().stream()
+                    .filter(d -> d.leave() != null)
+                    .map(d -> d.leave() == WorkCategory.HALF_PAID_LEAVE ? new BigDecimal("0.5") : BigDecimal.ONE)
+                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+            var cols = new float[] {0.45f, 0.55f};
+            rows.row(new Cell[] {Cell.head("作業日数"), Cell.right(days + " 日")}, cols, x, w);
+            if (leaveDays.signum() > 0)
+                rows.row(new Cell[] {Cell.head("休暇"), Cell.right(plain(leaveDays) + " 日")}, cols, x, w);
+            rows.row(new Cell[] {Cell.head("合計時間"), Cell.rightBold(plain(r.totalHours()) + " 時間")}, cols, x, w);
+            rows.row(new Cell[] {Cell.head("うち残業"), Cell.right(plain(r.overtimeHours()) + " 時間")}, cols, x, w);
+            if (r.holidayHours().signum() > 0)
+                rows.row(new Cell[] {Cell.head("うち休日出勤"), Cell.right(plain(r.holidayHours()) + " 時間")}, cols, x, w);
+        }
+
+        /** 確認欄（右寄せ、top から下に描くだけで位置は進めない）：顧客宛ては「お客様確認」と「承認」、社内用は「承認」だけ */
+        private void signatures(float top, float size) {
             var labels = r.target() == null ? List.of("承認") : List.of("お客様確認", "承認");
-            pdf.ensure(size + BASE * 2);
-            var top = pdf.y();
             var x = pdf.right() - labels.size() * size;
             for (var label : labels) {
                 pdf.box(x, top - size, size, size, 0.6f);
@@ -250,11 +303,15 @@ class WorkReportPdfRenderer {
                 }
                 x += size;
             }
-            pdf.down(size + 4 * MM);
         }
 
         private static String time(LocalTime t) {
             return t == null ? "-" : t.toString().substring(0, 5);
+        }
+
+        /** 0 は空欄 */
+        private static String nonZero(BigDecimal v) {
+            return v == null || v.signum() == 0 ? "" : plain(v);
         }
 
         private static String plain(BigDecimal v) {

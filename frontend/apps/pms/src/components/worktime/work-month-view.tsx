@@ -133,9 +133,19 @@ function Header({
   proxy: boolean
 }) {
   const { t } = useTranslation()
-  const { f, stateMap, hoursText, daysText } = useWorktimeLabels()
+  const { f, stateMap, hoursText, daysText, shiftTitle } = useWorktimeLabels()
   const hours = (h: string) => t('worktime.hoursUnit', { hours: hoursText(h) })
-  const breaks = wm.breaks.map((b) => `${hhmm(b.start)}〜${hhmm(b.end)}`).join('、')
+  // シフト表：1 つで名称がなければ従来どおり 1 行、複数あれば「シフト名 標準作業時間…」を並べる
+  const shiftLines = wm.shifts.map((s, i) => {
+    const summary = t('worktime.standardSummary', {
+      start: hhmm(s.start),
+      end: hhmm(s.end),
+      breaks:
+        s.breaks.map((b) => `${hhmm(b.start)}〜${hhmm(b.end)}`).join('、') ||
+        t('worktime.noBreaks'),
+    })
+    return wm.shifts.length > 1 || s.name ? `${shiftTitle(s.name, i)}：${summary}` : summary
+  })
   const notice =
     wm.status === 'pending'
       ? t('worktime.pendingNotice')
@@ -227,13 +237,11 @@ function Header({
                   : []),
               ]}
             />
-            <p className="text-sm text-muted-foreground">
-              {t('worktime.standardSummary', {
-                start: hhmm(wm.standardStart),
-                end: hhmm(wm.standardEnd),
-                breaks: breaks || t('worktime.noBreaks'),
-              })}
-            </p>
+            <div className="text-sm text-muted-foreground" data-testid="worktime-shifts">
+              {shiftLines.map((line) => (
+                <p key={line}>{line}</p>
+              ))}
+            </div>
           </>
         )}
         {editing && <div ref={standardSlot} />}
@@ -355,21 +363,35 @@ function ReopenButton({ wm }: { wm: WorkMonth }) {
   )
 }
 
-type EntryRow = WorkEntry | { date: string; blank: true }
+/** 一日 1 行：作業（あれば）と休暇（あれば）。以前のデータで作業が複数ある日は 2 行目以降も並べる */
+interface EntryRow {
+  key: string
+  date: string
+  work?: WorkEntry
+  leave?: WorkEntry
+}
 
-/** 明細の一覧：その月の毎日を並べ、作業のない日は「—」。土日は日付を赤字にする */
+/** 明細の一覧：その月の毎日を 1 行ずつ並べ、作業のない日は「—」。土日は日付を赤字にする */
 export function Entries({ wm }: { wm: WorkMonth }) {
   const { t } = useTranslation()
-  const { f, dateLabel, targetLabel, hoursText } = useWorktimeLabels()
+  const { f, dateLabel, targetLabel, hoursText, categoryLabel, shiftTitle } = useWorktimeLabels()
   const holidays = new Set(wm.holidays.map((h) => h.date))
+  const multiShift = wm.shifts.length > 1
   const holidayNames = new Map(wm.holidays.map((h) => [h.date, h.name]))
   /** 0 は空欄 */
-  const hoursOrBlank = (h: string) => (Number(h) ? hoursText(h) : '')
+  const hoursOrBlank = (h?: string) => (Number(h) ? hoursText(h!) : '')
   const rows = daysOf(wm.month).flatMap((date): EntryRow[] => {
     const entries = wm.entries.filter((e) => e.date === date)
-    return entries.length ? entries : [{ date, blank: true }]
+    const leave = entries.find((e) => isLeave(e.category))
+    const works = entries.filter((e) => !isLeave(e.category))
+    if (!works.length) return [{ key: date, date, leave }]
+    return works.map((work, i) => ({
+      key: `${date}-${i}`,
+      date,
+      work,
+      leave: i === 0 ? leave : undefined,
+    }))
   })
-  const entry = (r: EntryRow) => ('blank' in r ? null : r)
   const columns: DataTableColumnDef<EntryRow>[] = [
     {
       id: 'date',
@@ -391,49 +413,79 @@ export function Entries({ wm }: { wm: WorkMonth }) {
       id: 'target',
       header: f.category,
       cell: ({ row }) => {
-        const e = entry(row.original)
-        return e ? targetLabel(e) : <span className="text-muted-foreground">—</span>
+        const { work, leave } = row.original
+        return work ? (
+          targetLabel(work)
+        ) : leave ? (
+          ''
+        ) : (
+          <span className="text-muted-foreground">—</span>
+        )
       },
     },
+    {
+      id: 'leave',
+      header: f.leave,
+      cell: ({ row }) => {
+        const { leave } = row.original
+        return leave ? categoryLabel(leave.category) : ''
+      },
+    },
+    // シフトが複数のときだけ
+    ...(multiShift
+      ? [
+          {
+            id: 'shift',
+            header: f.shift,
+            cell: ({ row }) => {
+              const { work } = row.original
+              return work ? shiftTitle(wm.shifts[work.shift]?.name, work.shift) : ''
+            },
+          } satisfies DataTableColumnDef<EntryRow>,
+        ]
+      : []),
     {
       id: 'time',
       header: `${f.startTime}〜${f.endTime}`,
       cell: ({ row }) => {
-        const e = entry(row.original)
-        return e?.startTime && e.endTime ? `${hhmm(e.startTime)}〜${hhmm(e.endTime)}` : ''
+        const { work } = row.original
+        return work?.startTime && work.endTime
+          ? `${hhmm(work.startTime)}〜${hhmm(work.endTime)}`
+          : ''
       },
     },
     {
       id: 'breakMinutes',
       header: f.breakMinutes,
       meta: { align: 'right' },
-      cell: ({ row }) => {
-        const e = entry(row.original)
-        return e && !isLeave(e.category) ? e.breakMinutes : ''
-      },
+      cell: ({ row }) => row.original.work?.breakMinutes ?? '',
     },
     {
       id: 'hours',
       header: f.hours,
       meta: { align: 'right' },
       cell: ({ row }) => {
-        const e = entry(row.original)
-        return e && !isLeave(e.category) ? hoursText(e.hours) : ''
+        const { work } = row.original
+        return work ? hoursText(work.hours) : ''
       },
     },
     {
       id: 'overtimeHours',
       header: f.overtimeHours,
       meta: { align: 'right' },
-      cell: ({ row }) => hoursOrBlank(entry(row.original)?.overtimeHours ?? '0'),
+      cell: ({ row }) => hoursOrBlank(row.original.work?.overtimeHours),
     },
     {
       id: 'holidayHours',
       header: f.holidayHours,
       meta: { align: 'right' },
-      cell: ({ row }) => hoursOrBlank(entry(row.original)?.holidayHours ?? '0'),
+      cell: ({ row }) => hoursOrBlank(row.original.work?.holidayHours),
     },
-    { id: 'note', header: f.note, cell: ({ row }) => entry(row.original)?.note ?? '' },
+    {
+      id: 'note',
+      header: f.note,
+      cell: ({ row }) => row.original.work?.note ?? row.original.leave?.note ?? '',
+    },
   ]
   return (
     <Card>
@@ -446,7 +498,7 @@ export function Entries({ wm }: { wm: WorkMonth }) {
           // 内部でスクロール（見出しは固定）、列の設定は出さない
           maxHeight="70vh"
           columnToggle={false}
-          rowKey={(r) => ('blank' in r ? r.date : `${r.date}-${r.category}-${r.startTime ?? ''}`)}
+          rowKey={(r) => r.key}
           emptyText={t('worktime.empty')}
         />
         {wm.files.length > 0 && (

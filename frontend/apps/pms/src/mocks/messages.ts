@@ -601,10 +601,10 @@ export const MESSAGES = {
     ja: '本人が担当で、期間にこの日を含む受注明細を選択してください',
     en: 'Select an order line you are assigned to whose period includes this date',
   },
-  worktimeOverlap: {
-    'zh-CN': '与同一天的其他行时间重叠',
-    ja: '同じ日のほかの行と時間が重なっています',
-    en: 'The time overlaps with another entry on the same day',
+  worktimeOneWorkPerDay: {
+    'zh-CN': '作业每天只能录入 1 行',
+    ja: '作業は 1 日に 1 行だけ入力できます',
+    en: 'Only one work entry can be entered per day',
   },
   worktimeReportLine: {
     'zh-CN': '受注明细不存在',
@@ -685,6 +685,11 @@ export const MESSAGES = {
     'zh-CN': '休憩时间段的结束必须晚于开始、为 15 分钟单位且不能重叠',
     ja: '休憩時間帯は終了を開始より後に、15 分単位で、重ならないようにしてください',
     en: 'Breaks must end after they start, be in 15-minute units and not overlap',
+  },
+  worktimeShift: {
+    'zh-CN': '所选的班次不存在',
+    ja: '選択したシフトがありません',
+    en: 'The selected shift does not exist',
   },
   worktimeLeaveNotEligible: {
     'zh-CN': '只有正社员・契约社员可以录入休假',

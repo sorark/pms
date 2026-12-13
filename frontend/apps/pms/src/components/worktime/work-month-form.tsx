@@ -1,8 +1,16 @@
-import { CalendarPlusIcon } from 'lucide-react'
-import { useEffect, useId, useState } from 'react'
+import { CalendarPlusIcon, PlusIcon, Trash2Icon } from 'lucide-react'
+import { memo, useEffect, useId, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
-import { Controller, get, useFormContext, type UseFormReturn } from 'react-hook-form'
+import {
+  Controller,
+  get,
+  useFieldArray,
+  useFormContext,
+  useFormState,
+  useWatch,
+  type UseFormReturn,
+} from 'react-hook-form'
 import { toast } from 'sonner'
 import { ApiError, cn, uploadFile, type FileInfo } from '@sorark/raku/core'
 import {
@@ -21,18 +29,22 @@ import {
   breakMinutesOf,
   hhmm,
   isBlankEntry,
-  isLeave,
+  isFullDayLeave,
+  isQuarterTime,
   MAX_WORK_BREAKS,
   MAX_WORK_ENTRIES,
   MAX_WORK_FILES,
-  savedEntryIndexes,
+  MAX_WORK_SHIFTS,
+  savedEntryTargets,
   TIME_OPTIONS,
   workMonthFormSchema,
   type WorkEntryInput,
   type WorkMonth,
   type WorkMonthFormInput,
+  type WorkShiftInput,
 } from '@/types/worktime'
 import { StatTiles } from './stat-tiles'
+import { TimeInput } from './time-input'
 import { useWorktimeLabels } from './use-worktime-labels'
 import {
   blankEntry,
@@ -44,7 +56,10 @@ import {
   monthRows,
   rowContext,
   rowTimes,
+  shiftOf,
+  validBreaks,
   type RowContext,
+  type RowShift,
 } from './work-month-rows'
 
 const timeOptions = TIME_OPTIONS.map((v) => ({ value: v, label: v }))
@@ -52,27 +67,43 @@ const breakOptions = BREAK_OPTIONS.map((v) => ({ value: String(v), label: String
 
 type Form = UseFormReturn<WorkMonthFormInput, unknown, unknown>
 
-/** 画面で入力中の休憩時間帯（未入力・終了 ≤ 開始の行は除く） */
-const breaksOf = (form: Form) =>
-  (form.getValues('breaks') ?? []).filter((b) => b.start && b.end && b.end > b.start)
+/** 画面で入力中のシフト表 */
+const shiftsOf = (form: Form): RowShift[] => (form.getValues('shifts') ?? []) as RowShift[]
 
-/** 行を作るときの情報（休憩時間帯は画面で入力中のもの） */
+/** 行を作るときの情報（シフト表は画面で入力中のもの） */
 const contextOf = (wm: WorkMonth, form: Form): RowContext => ({
   ...rowContext(wm),
-  breaks: breaksOf(form),
+  shifts: shiftsOf(form),
 })
 
-/** 標準の作業（平日一括入力）：標準作業時間、休憩は休憩時間帯から */
-const standardEntry = (date: string, ctx: RowContext, form: Form): WorkEntryInput => {
-  const startTime = form.getValues('standardStart') || '09:00'
-  const endTime = form.getValues('standardEnd') || '18:00'
+/** 標準の作業（平日一括入力）：1 つ目のシフトの標準作業時間、休憩は休憩時間帯から */
+const standardEntry = (date: string, ctx: RowContext): WorkEntryInput => {
+  const shift = shiftOf(ctx.shifts, 0)
+  const startTime = shift.start || '09:00'
+  const endTime = shift.end && shift.end > startTime ? shift.end : '18:00'
   return {
     ...blankEntry(date, ctx),
     startTime,
     endTime,
-    breakMinutes: String(breakMinutesOf(startTime, endTime, ctx.breaks)),
+    breakMinutes: String(breakMinutesOf(startTime, endTime, validBreaks(shift))),
   }
 }
+
+/** 休憩時間帯は 2 枠（空の枠は保存しない） */
+const shiftInput = (s?: {
+  name?: string | null
+  start: string
+  end: string
+  breaks: { start: string; end: string }[]
+}): WorkShiftInput => ({
+  name: s?.name ?? '',
+  start: s ? hhmm(s.start) : '09:00',
+  end: s ? hhmm(s.end) : '18:00',
+  breaks: Array.from({ length: MAX_WORK_BREAKS }, (_, i) => {
+    const b = s?.breaks[i]
+    return b ? { start: hhmm(b.start), end: hhmm(b.end) } : { start: '', end: '' }
+  }),
+})
 
 /**
  * 明細の入力（その月の毎日を並べた表、空行は保存しない）。時刻・休憩は 15 分単位の選択肢。
@@ -89,7 +120,7 @@ export function WorkMonthForm({
   onDone: () => void
 }) {
   const { t } = useTranslation()
-  const { f, workOptions, leaveOptions, dateLabel } = useWorktimeLabels()
+  const { f, workOptions, leaveOptions, dateLabel, shiftTitle } = useWorktimeLabels()
   const { save } = useWorkMonthActions()
   const [totalsSlot, setTotalsSlot] = useState<HTMLDivElement | null>(null)
   const assignments = wm.assignments
@@ -125,11 +156,27 @@ export function WorkMonthForm({
       name: 'category',
       label: f.category,
       type: 'select',
-      // 休暇は正社員・契約社員だけ
-      options: wm.leaveAllowed ? [...workOptions, ...leaveOptions] : workOptions,
+      options: workOptions,
       emptyLabel: '—',
+      // 終日の休暇の日は作業なし
+      disabled: (row) => isFullDayLeave(row.leave),
+      disabledValue: '',
       width: '8rem',
     },
+    // 休暇は正社員・契約社員だけ。休日は不可
+    ...(wm.leaveAllowed
+      ? [
+          {
+            name: 'leave',
+            label: f.leave,
+            type: 'select',
+            options: leaveOptions,
+            emptyLabel: '—',
+            disabled: (row) => isHoliday(String(row.date), holidays),
+            width: '7rem',
+          } satisfies ListItemField<WorkEntryInput>,
+        ]
+      : []),
     {
       name: 'orderLineId',
       label: f.orderLine,
@@ -138,31 +185,33 @@ export function WorkMonthForm({
       hidden: (row) => row.category !== 'order',
       width: '16rem',
     },
+    // シフト（シフト表の行）：選んだシフトで残業・休憩を計算する。シフトが 1 つのときは選ぶものがないので無効
     {
-      name: 'startTime',
-      label: f.startTime,
-      type: 'select',
-      options: timeOptions,
-      emptyLabel: '—',
-      disabled: (row) => isLeave(row.category),
-      width: '7.5rem',
+      name: 'shift',
+      label: f.shift,
+      width: '6rem',
+      render: (field) => <ShiftSelect field={field} shiftTitle={shiftTitle} />,
     },
-    {
-      name: 'endTime',
-      label: f.endTime,
-      type: 'select',
-      options: timeOptions,
-      emptyLabel: '—',
-      disabled: (row) => isLeave(row.category),
-      width: '7.5rem',
-    },
+    // 時刻は直接入力（9・930・18:00 など、↑↓ で 15 分ずつ）
+    ...(['startTime', 'endTime'] as const).map(
+      (name) =>
+        ({
+          name,
+          label: name === 'startTime' ? f.startTime : f.endTime,
+          disabled: (row) => isFullDayLeave(row.leave),
+          disabledValue: '',
+          width: '5.5rem',
+          render: (field) => <RowTimeInput field={field} />,
+        }) satisfies ListItemField<WorkEntryInput>,
+    ),
     {
       name: 'breakMinutes',
       label: f.breakMinutes,
       type: 'select',
       options: breakOptions,
       emptyLabel: '—',
-      disabled: (row) => isLeave(row.category),
+      disabled: (row) => isFullDayLeave(row.leave),
+      disabledValue: '',
       width: '6.5rem',
     },
     // 表示だけ（保存する値は后台で計算）：勤務時間 = 終了 − 開始 − 休憩、残業 = 標準作業時間の外
@@ -226,7 +275,11 @@ export function WorkMonthForm({
       label: t('worktime.title'),
       type: 'list',
       itemFields: itemFields as ListItemField[],
+      // 1 日 1 行：追加・削除なし、コピーは翌日の行へ（日付はそのまま）
       addable: false,
+      removable: false,
+      copyMode: 'next',
+      copyExclude: ['date'],
       maxItems: MAX_WORK_ENTRIES,
       // 一ヶ月分の表は内部でスクロール（見出しは固定）
       listMaxHeight: '65vh',
@@ -250,13 +303,7 @@ export function WorkMonthForm({
   ]
   const defaultValues: WorkMonthFormInput = {
     version: wm.id ? wm.version : null,
-    standardStart: hhmm(wm.standardStart),
-    standardEnd: hhmm(wm.standardEnd),
-    // 休憩時間帯は 2 枠（空の枠は保存しない）
-    breaks: Array.from({ length: MAX_WORK_BREAKS }, (_, i) => {
-      const b = wm.breaks[i]
-      return b ? { start: hhmm(b.start), end: hhmm(b.end) } : { start: '', end: '' }
-    }),
+    shifts: wm.shifts.length ? wm.shifts.map((s) => shiftInput(s)) : [shiftInput()],
     entries: monthRows(wm),
     files: wm.files,
   }
@@ -273,7 +320,7 @@ export function WorkMonthForm({
           defaultValues={defaultValues}
           confirmLeave
           onSubmit={async (values, form) => {
-            const saved = savedEntryIndexes(form.getValues('entries'))
+            const saved = savedEntryTargets(form.getValues('entries'))
             try {
               await save.mutateAsync({ employeeId: wm.employeeId, month: wm.month, data: values })
             } catch (e) {
@@ -281,10 +328,13 @@ export function WorkMonthForm({
               if (e instanceof ApiError && e.fieldErrors)
                 e.fieldErrors = Object.fromEntries(
                   Object.entries(e.fieldErrors).map(([k, v]) => [
-                    k.replace(
-                      /^entries\[(\d+)]/,
-                      (_, i: string) => `entries[${saved[Number(i)] ?? i}]`,
-                    ),
+                    k.replace(/^entries\[(\d+)](\.(\w+))?/, (m, i: string, _, field?: string) => {
+                      const target = saved[Number(i)]
+                      if (!target) return m
+                      // 休暇の明細の区分は画面の「休暇」列
+                      const name = target.leave && field === 'category' ? 'leave' : field
+                      return `entries[${target.row}]${name ? `.${name}` : ''}`
+                    }),
                     v,
                   ]),
                 )
@@ -316,21 +366,27 @@ function useRowAutofill(form: Form) {
   useEffect(() => {
     const { unsubscribe } = form.watch((values, { name, type }) => {
       if (type !== 'change' || !name) return
-      const m = /^entries\.(\d+)\.(startTime|endTime|category)$/.exec(name)
+      const m = /^entries\.(\d+)\.(startTime|endTime|shift)$/.exec(name)
       if (!m) return
       const i = Number(m[1])
       const row = values.entries?.[i]
       if (!row) return
-      if (m[2] === 'category') {
-        if (isLeave(row.category))
-          for (const key of ['startTime', 'endTime', 'breakMinutes'] as const)
-            form.setValue(`entries.${i}.${key}`, '', { shouldDirty: true })
-        return
-      }
-      if (row.startTime && row.endTime && row.endTime > row.startTime)
+      if (
+        row.startTime &&
+        row.endTime &&
+        isQuarterTime(row.startTime) &&
+        isQuarterTime(row.endTime) &&
+        row.endTime > row.startTime
+      )
         form.setValue(
           `entries.${i}.breakMinutes`,
-          String(breakMinutesOf(row.startTime, row.endTime, breaksOf(form))),
+          String(
+            breakMinutesOf(
+              row.startTime,
+              row.endTime,
+              validBreaks(shiftOf(shiftsOf(form), row.shift)),
+            ),
+          ),
           { shouldDirty: true },
         )
     })
@@ -393,7 +449,7 @@ function TimeSelect({
       </label>
       <Controller
         control={control}
-        name={name as 'standardStart'}
+        name={name as 'shifts.0.start'}
         render={({ field }) => (
           <OptionSelect
             id={id}
@@ -411,54 +467,61 @@ function TimeSelect({
   )
 }
 
-/** 標準作業時間と休憩時間帯（2 枠を縦に並べる）、右端に平日一括入力 */
-function StandardTimes({ wm }: { wm: WorkMonth }) {
+/** エラーメッセージ（項目の下に出せない表の中の項目はまとめて表示） */
+const messageOf = (errors: unknown, name: string) =>
+  (get(errors, name) as { message?: string } | undefined)?.message
+
+/**
+ * シフト表：シフトごとに名称・標準作業時間（この時間外が残業）・休憩時間帯 2 枠。最大 3 行。
+ * 上に平日一括入力（1 つ目のシフトで入れる）
+ */
+const StandardTimes = memo(function StandardTimes({ wm }: { wm: WorkMonth }) {
   const { t } = useTranslation()
-  const { f } = useWorktimeLabels()
+  const { f, shiftTitle } = useWorktimeLabels()
   const form = useFormContext<WorkMonthFormInput>() as unknown as Form
-  const errors = form.formState.errors
+  /** 読み上げ用の名前（班次 1・班次 2…） */
+  const no = (i: number) => t('worktime.shiftLabel', { n: i + 1 })
+  const { fields, append, remove } = useFieldArray({ control: form.control, name: 'shifts' })
+  // memo のため、エラーは自分で購読する
+  const { errors } = useFormState({ control: form.control, name: 'shifts' })
   const messages = [
-    'standardStart',
-    'standardEnd',
-    'breaks',
-    ...Array.from({ length: MAX_WORK_BREAKS }, (_, i) => [
-      `breaks.${i}.start`,
-      `breaks.${i}.end`,
-    ]).flat(),
+    'shifts',
+    'shifts.root',
+    ...fields.flatMap((_, i) => [
+      `shifts.${i}.name`,
+      `shifts.${i}.start`,
+      `shifts.${i}.end`,
+      ...Array.from({ length: MAX_WORK_BREAKS }, (__, k) => [
+        `shifts.${i}.breaks.${k}.start`,
+        `shifts.${i}.breaks.${k}.end`,
+      ]).flat(),
+    ]),
   ]
-    .map((n) => (get(errors, n) as { message?: string } | undefined)?.message)
+    .map((n) => messageOf(errors, n))
     .filter((m): m is string => !!m)
+
+  // シフトを削除したら、そのシフトの行は 1 つ目に、後ろのシフトの行は番号を詰める
+  const removeShift = (index: number) => {
+    const entries = form.getValues('entries')
+    entries.forEach((e, i) => {
+      const no = Number(e.shift) || 0
+      if (no >= index)
+        form.setValue(`entries.${i}.shift`, String(no === index ? 0 : no - 1), {
+          shouldDirty: true,
+        })
+    })
+    remove(index)
+  }
+
+  const head = 'px-2 py-1.5 text-left text-xs font-medium text-muted-foreground whitespace-nowrap'
   return (
     <div className="space-y-2 border-t pt-3" data-testid="worktime-standard">
-      <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
-        <div className="flex items-center gap-2">
-          <span className="text-sm font-medium">{f.standard}</span>
-          <TimeSelect name="standardStart" label={t('worktime.standardStart')} />
-          <span className="text-muted-foreground">〜</span>
-          <TimeSelect name="standardEnd" label={t('worktime.standardEnd')} />
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-sm font-medium">{f.breaks}</span>
-          {Array.from({ length: MAX_WORK_BREAKS }, (_, i) => (
-            <div key={i} className="flex items-center gap-2">
-              <TimeSelect
-                name={`breaks.${i}.start`}
-                label={`${f.breaks} ${i + 1} ${f.startTime}`}
-                clearable
-              />
-              <span className="text-muted-foreground">〜</span>
-              <TimeSelect
-                name={`breaks.${i}.end`}
-                label={`${f.breaks} ${i + 1} ${f.endTime}`}
-                clearable
-              />
-            </div>
-          ))}
-        </div>
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="text-sm font-medium">{t('worktime.shifts')}</span>
         <Button
           type="button"
           variant="outline"
-          className="md:ml-auto"
+          className="ml-auto"
           title={t('worktime.fillWeekdaysHint')}
           onClick={() => fillWeekdays(wm, form)}
         >
@@ -466,13 +529,178 @@ function StandardTimes({ wm }: { wm: WorkMonth }) {
           {t('worktime.fillWeekdays')}
         </Button>
       </div>
-      <p className="text-sm text-muted-foreground">
-        {t('worktime.standardHint')}。{t('worktime.breaksHint')}
-      </p>
+      <div className="overflow-x-auto rounded-md border">
+        <table className="w-full text-sm" data-testid="worktime-shifts-table">
+          <thead className="bg-muted/50">
+            <tr>
+              <th className={head}>#</th>
+              <th className={head}>{t('worktime.shiftName')}</th>
+              <th className={head}>{f.standard}</th>
+              {Array.from({ length: MAX_WORK_BREAKS }, (_, k) => (
+                <th key={k} className={head}>
+                  {t('worktime.breakN', { n: k + 1 })}
+                </th>
+              ))}
+              <th className={head}>
+                <span className="sr-only">{t('common.actions')}</span>
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {fields.map((field, i) => (
+              <tr key={field.id} className="border-t" data-testid="worktime-shift-row">
+                <td className="px-2 py-1.5 text-muted-foreground tabular-nums">{i + 1}</td>
+                <td className="px-2 py-1.5">
+                  <ShiftNameInput index={i} label={no(i)} placeholder={shiftTitle(null, i)} />
+                </td>
+                <td className="px-2 py-1.5">
+                  <div className="flex items-center gap-2">
+                    <TimeSelect
+                      name={`shifts.${i}.start`}
+                      label={`${no(i)} ${t('worktime.standardStart')}`}
+                    />
+                    <span className="text-muted-foreground">〜</span>
+                    <TimeSelect
+                      name={`shifts.${i}.end`}
+                      label={`${no(i)} ${t('worktime.standardEnd')}`}
+                    />
+                  </div>
+                </td>
+                {Array.from({ length: MAX_WORK_BREAKS }, (_, k) => (
+                  <td key={k} className="px-2 py-1.5">
+                    <div className="flex items-center gap-2">
+                      <TimeSelect
+                        name={`shifts.${i}.breaks.${k}.start`}
+                        label={`${no(i)} ${t('worktime.breakN', { n: k + 1 })} ${f.startTime}`}
+                        clearable
+                      />
+                      <span className="text-muted-foreground">〜</span>
+                      <TimeSelect
+                        name={`shifts.${i}.breaks.${k}.end`}
+                        label={`${no(i)} ${t('worktime.breakN', { n: k + 1 })} ${f.endTime}`}
+                        clearable
+                      />
+                    </div>
+                  </td>
+                ))}
+                <td className="px-2 py-1.5 text-right">
+                  {fields.length > 1 && (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      aria-label={t('worktime.removeShift', { n: i + 1 })}
+                      title={t('worktime.removeShift', { n: i + 1 })}
+                      onClick={() => removeShift(i)}
+                    >
+                      <Trash2Icon />
+                    </Button>
+                  )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        {fields.length < MAX_WORK_SHIFTS && (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => append(shiftInput(), { shouldFocus: false })}
+          >
+            <PlusIcon />
+            {t('worktime.addShift')}
+          </Button>
+        )}
+        <p className="text-sm text-muted-foreground">
+          {t('worktime.shiftsHint', { count: MAX_WORK_SHIFTS })}。{t('worktime.breaksHint')}
+        </p>
+      </div>
       {messages.length > 0 && (
         <p className="text-sm text-destructive">{[...new Set(messages)].join('・')}</p>
       )}
     </div>
+  )
+})
+
+/** シフトの名称（任意、20 文字まで） */
+function ShiftNameInput({
+  index,
+  label,
+  placeholder,
+}: {
+  index: number
+  label: string
+  placeholder: string
+}) {
+  const { t } = useTranslation()
+  const { register, formState } = useFormContext<WorkMonthFormInput>()
+  const invalid = !!get(formState.errors, `shifts.${index}.name`)
+  return (
+    <input
+      {...register(`shifts.${index}.name`)}
+      aria-label={`${label} ${t('worktime.shiftName')}`}
+      placeholder={placeholder}
+      maxLength={20}
+      className={cn(
+        'h-9 w-28 rounded-md border border-input bg-transparent px-3 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50',
+        invalid && 'border-destructive',
+      )}
+    />
+  )
+}
+
+/** 行の時刻（直接入力）。終日の休暇の日は入力不可 */
+function RowTimeInput({
+  field,
+  ...props
+}: {
+  field: { name: string; value: unknown; onChange: (v: string) => void; onBlur: () => void }
+} & Record<string, unknown>) {
+  const { control } = useFormContext<WorkMonthFormInput>()
+  const leave = useWatch({
+    control,
+    name: field.name.replace(/\.\w+$/, '.leave') as 'entries.0.leave',
+  })
+  return (
+    <TimeInput
+      {...props}
+      value={String(field.value ?? '')}
+      onChange={field.onChange}
+      onBlur={field.onBlur}
+      disabled={isFullDayLeave(leave)}
+    />
+  )
+}
+
+/** 行のシフト：シフト表の名称で選ぶ（シフト表の変更に追従する）。FormControl のラベル・id は props で受け取る */
+function ShiftSelect({
+  field,
+  shiftTitle,
+  ...props
+}: {
+  field: { name: string; value: unknown; onChange: (v: string) => void; onBlur: () => void }
+  shiftTitle: (name: string | null | undefined, index: number) => string
+} & Record<string, unknown>) {
+  const { control } = useFormContext<WorkMonthFormInput>()
+  const shifts = useWatch({ control, name: 'shifts' }) ?? []
+  const leave = useWatch({
+    control,
+    name: field.name.replace(/\.shift$/, '.leave') as 'entries.0.leave',
+  })
+  const options = shifts.map((s, i) => ({ value: String(i), label: shiftTitle(s?.name, i) }))
+  return (
+    <OptionSelect
+      {...props}
+      value={String(field.value ?? '0')}
+      onChange={(v) => field.onChange(v ?? '0')}
+      onBlur={field.onBlur}
+      options={options}
+      disabled={shifts.length < 2 || isFullDayLeave(leave)}
+      className="w-full"
+    />
   )
 }
 
@@ -483,14 +711,12 @@ function fillWeekdays(wm: WorkMonth, form: Form) {
   const current = form.getValues('entries')
   const filled = new Set(current.filter((e) => !isBlankEntry(e)).map((e) => e.date))
   const next = current.map((e) =>
-    isBlankEntry(e) && workday(e.date) && !filled.has(e.date)
-      ? standardEntry(e.date, ctx, form)
-      : e,
+    isBlankEntry(e) && workday(e.date) && !filled.has(e.date) ? standardEntry(e.date, ctx) : e,
   )
   const present = new Set(next.map((e) => e.date))
   const added = daysOf(wm.month)
     .filter((d) => workday(d) && !present.has(d))
-    .map((d) => standardEntry(d, ctx, form))
+    .map((d) => standardEntry(d, ctx))
   form.setValue('entries', [...next, ...added].sort(byDate).slice(0, MAX_WORK_ENTRIES), {
     shouldDirty: true,
   })
@@ -519,16 +745,14 @@ function RowTimeCell({
         !changed ||
         changed === 'entries' ||
         changed.startsWith(`${row}.`) ||
-        changed.startsWith('standard') ||
-        changed.startsWith('breaks')
+        changed.startsWith('shifts')
       )
         setTick((n) => n + 1)
     })
     return unsubscribe
   }, [form, row])
   const entry = form.getValues(row as 'entries.0') as WorkEntryInput | undefined
-  const { standardStart: start, standardEnd: end, breaks } = form.getValues()
-  const times = rowTimes(entry, { start, end, breaks }, holidays)
+  const times = rowTimes(entry, (form.getValues('shifts') ?? []) as RowShift[], holidays)
   const minutes = times?.[kind] ?? 0
   return (
     <span
@@ -541,7 +765,7 @@ function RowTimeCell({
 }
 
 /** 入力中の合計：勤務日数・休日出勤日数・勤務時間・残業（入力に合わせて再計算） */
-function LiveTotals({ wm }: { wm: WorkMonth }) {
+const LiveTotals = memo(function LiveTotals({ wm }: { wm: WorkMonth }) {
   const { t } = useTranslation()
   const form = useFormContext<WorkMonthFormInput>()
   // どの項目の変更（休憩の自動計算・一括入力・AI 読み取りを含む）でも再計算する
@@ -550,9 +774,9 @@ function LiveTotals({ wm }: { wm: WorkMonth }) {
     const { unsubscribe } = form.watch(() => setTick((n) => n + 1))
     return unsubscribe
   }, [form])
-  const { entries, standardStart: start, standardEnd: end, breaks } = form.getValues()
+  const { entries, shifts } = form.getValues()
   const holidays = rowContext(wm).holidays
-  const totals = liveTotals(entries ?? [], { start, end, breaks }, holidays)
+  const totals = liveTotals(entries ?? [], (shifts ?? []) as RowShift[], holidays)
   return (
     <StatTiles
       className="mb-4"
@@ -578,4 +802,4 @@ function LiveTotals({ wm }: { wm: WorkMonth }) {
       ]}
     />
   )
-}
+})

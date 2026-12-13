@@ -1209,7 +1209,7 @@ test('作業時間：一ヶ月の毎日を並べた表に作業報告書を読�
   await page.getByRole('button', { name: '读取', exact: true }).click()
   // 対象月以外の行は使わない
   await expect(page.getByText('已读取 2 行')).toBeVisible()
-  await expect(page.getByRole('combobox', { name: '开始（第 2 行）' })).toContainText('10:00')
+  await expect(page.getByRole('textbox', { name: '开始（第 2 行）' })).toHaveValue('10:00')
   await expect(page.getByRole('combobox', { name: '休憩（分）（第 2 行）' })).toContainText('45')
   await expect(page.getByText('report.xlsx')).toBeVisible()
 
@@ -1234,10 +1234,13 @@ test('休暇：本人が作業時間で年休を設定（時刻は入力不可�
   // 会社カレンダーの休日（12/29 年末年始休暇）は作業区分を入れない
   await expect(page.getByRole('combobox', { name: '作业区分（第 29 行）' })).toContainText('—')
   // 2 日を 9:00〜20:00 にすると残業列に 2 時間（休憩は休憩時間帯から 60 分）
-  await page.getByRole('combobox', { name: '开始（第 2 行）', exact: true }).click()
-  await page.getByRole('option', { name: '09:00', exact: true }).click()
-  await page.getByRole('combobox', { name: '结束（第 2 行）', exact: true }).click()
-  await page.getByRole('option', { name: '20:00', exact: true }).click()
+  // 時刻は直接入力（9 → 09:00、20 → 20:00）
+  await page.getByRole('textbox', { name: '开始（第 2 行）', exact: true }).fill('9')
+  await page.getByRole('textbox', { name: '结束（第 2 行）', exact: true }).fill('20')
+  await page.getByRole('textbox', { name: '结束（第 2 行）', exact: true }).press('Tab')
+  await expect(page.getByRole('textbox', { name: '开始（第 2 行）', exact: true })).toHaveValue(
+    '09:00',
+  )
   await expect(page.getByTestId('overtime-cell').nth(1)).toHaveText('2')
   await expect(page.getByTestId('work-hours-cell').nth(1)).toHaveText('10')
   // 表の上の合計も入力に合わせて変わる（1 日は年休なので数えない）
@@ -1245,9 +1248,11 @@ test('休暇：本人が作業時間で年休を設定（時刻は入力不可�
   await expect(totals).toContainText('勤務日数1 天')
   await expect(totals).toContainText('勤務時間10 小时')
   await expect(totals).toContainText('残業2 小时')
-  await page.getByRole('combobox', { name: '作业区分（第 1 行）' }).click()
+  // 休暇は「休假」列：終日の年休は作業区分・時刻を入れない
+  await page.getByRole('combobox', { name: '休假（第 1 行）' }).click()
   await page.getByRole('option', { name: '年休', exact: true }).click()
-  await expect(page.getByRole('combobox', { name: '开始（第 1 行）', exact: true })).toBeDisabled()
+  await expect(page.getByRole('textbox', { name: '开始（第 1 行）', exact: true })).toBeDisabled()
+  await expect(page.getByRole('combobox', { name: '作业区分（第 1 行）' })).toBeDisabled()
   await page.getByRole('button', { name: '保存' }).click()
   await expect(page.getByText('作业时间已保存')).toBeVisible()
   await expect(page.getByTestId('worktime-summary')).toContainText('休假1 天')
@@ -1267,6 +1272,52 @@ test('休暇：本人が作業時間で年休を設定（時刻は入力不可�
   await expect(page.getByRole('row').filter({ hasText: 'E0005' })).toBeVisible()
   // BP は対象外なので一覧に出ない
   await expect(page.getByRole('row').filter({ hasText: 'B0001' })).toHaveCount(0)
+})
+
+test('シフト表：シフトを追加して行ごとに選ぶと、そのシフトの標準作業時間で残業を計算', async ({
+  page,
+}) => {
+  await login(page, 'viewer', 'viewer123')
+  await page.goto('/worktime?month=2026-12')
+  await expect(page.getByTestId('worktime-month')).toHaveText('2026-12')
+  await page.getByRole('button', { name: '录入・修改' }).click()
+  // シフトが 1 つのときは行のシフトを選べない
+  const rowShift = page.getByRole('combobox', { name: '班次（第 2 行）' })
+  await expect(rowShift).toBeDisabled()
+  await page.getByRole('button', { name: '添加班次' }).click()
+  await expect(page.getByTestId('worktime-shift-row')).toHaveCount(2)
+  await page.getByRole('textbox', { name: '班次 2 名称' }).fill('遅番')
+  const pick = async (name: string, option: string) => {
+    await page.getByRole('combobox', { name, exact: true }).click()
+    await page.getByRole('option', { name: option, exact: true }).click()
+  }
+  await pick('班次 2 标准开始', '13:00')
+  await pick('班次 2 标准结束', '22:00')
+  // 2 日は遅番で 13:00〜23:00：22:00 以降の 1 時間だけ残業
+  await expect(rowShift).toBeEnabled()
+  await rowShift.click()
+  await page.getByRole('option', { name: '遅番', exact: true }).click()
+  await page.getByRole('textbox', { name: '开始（第 2 行）', exact: true }).fill('1300')
+  await page.getByRole('textbox', { name: '结束（第 2 行）', exact: true }).fill('23:00')
+  await page.getByRole('textbox', { name: '结束（第 2 行）', exact: true }).press('Tab')
+  await expect(page.getByTestId('work-hours-cell').nth(1)).toHaveText('10')
+  await expect(page.getByTestId('overtime-cell').nth(1)).toHaveText('1')
+  // 一日 1 行：コピーは翌日の行へ（日付はそのまま）、最終日はコピーできない
+  await expect(page.getByRole('button', { name: /删除第/ })).toHaveCount(0)
+  await page.getByRole('button', { name: '把第 2 行复制到下一行' }).click()
+  await expect(page.getByRole('textbox', { name: '开始（第 3 行）', exact: true })).toHaveValue(
+    '13:00',
+  )
+  await expect(page.getByRole('combobox', { name: '班次（第 3 行）' })).toContainText('遅番')
+  await expect(page.getByTestId('overtime-cell').nth(2)).toHaveText('1')
+  await expect(page.getByRole('button', { name: '把第 31 行复制到下一行' })).toBeDisabled()
+  await page.getByRole('button', { name: '保存' }).click()
+  await expect(page.getByText('作业时间已保存')).toBeVisible()
+  await expect(page.getByTestId('worktime-shifts')).toContainText('遅番：标准作业时间 13:00〜22:00')
+  await expect(page.getByRole('row').filter({ hasText: '遅番' })).toHaveCount(2)
+  await expect(page.getByRole('row').filter({ hasText: '遅番' }).first()).toContainText(
+    '13:00〜23:00',
+  )
 })
 
 test('会社カレンダー：土日以外の休日を年ごとに表示、総務は追加・修正できる', async ({ page }) => {

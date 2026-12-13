@@ -99,14 +99,15 @@ class AttendanceApiTest extends ApiTestSupport {
         var member = login("member", "viewer123");
         var me = employeeId("E0008");
         var wm = body(get("/api/work-months/mine").param("month", DEC).header(HttpHeaders.AUTHORIZATION, member));
-        // 既定は 9:00〜18:00・休憩 12:00〜13:00
-        assertThat(JsonPath.<String>read(wm, "$.standardStart")).isEqualTo("09:00:00");
-        assertThat(JsonPath.<String>read(wm, "$.breaks[0].start")).isEqualTo("12:00:00");
+        // 既定は 9:00〜18:00・休憩 12:00〜13:00 のシフト 1 つ
+        assertThat(JsonPath.<Integer>read(wm, "$.shifts.length()")).isEqualTo(1);
+        assertThat(JsonPath.<String>read(wm, "$.shifts[0].start")).isEqualTo("09:00:00");
+        assertThat(JsonPath.<String>read(wm, "$.shifts[0].breaks[0].start")).isEqualTo("12:00:00");
         String line = JsonPath.read(wm, "$.assignments[0].orderLineId");
 
         // この案件は 18:00〜18:30 も休憩：9:00〜20:00（休憩 90 分）= 9.5 時間、うち標準時間外 2 時間 − 休憩 30 分 = 残業 1.5 時間
-        var standard = ",\"standardStart\":\"09:00\",\"standardEnd\":\"18:00\","
-                + "\"breaks\":[{\"start\":\"18:00\",\"end\":\"18:30\"},{\"start\":\"12:00\",\"end\":\"13:00\"}]";
+        var standard = ",\"shifts\":[{\"start\":\"09:00\",\"end\":\"18:00\","
+                + "\"breaks\":[{\"start\":\"18:00\",\"end\":\"18:30\"},{\"start\":\"12:00\",\"end\":\"13:00\"}]}]";
         save(
                         member,
                         me,
@@ -117,8 +118,9 @@ class AttendanceApiTest extends ApiTestSupport {
                         work("2026-12-05", line, "10:00", "15:00", 60),
                         work("2026-12-29", line, "10:00", "12:00", 0))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.breaks.length()").value(2))
-                .andExpect(jsonPath("$.breaks[0].start").value("12:00:00"))
+                .andExpect(jsonPath("$.shifts[0].breaks.length()").value(2))
+                .andExpect(jsonPath("$.shifts[0].breaks[0].start").value("12:00:00"))
+                .andExpect(jsonPath("$.entries[0].shift").value(0))
                 .andExpect(jsonPath("$.entries[0].hours").value("9.50"))
                 .andExpect(jsonPath("$.entries[0].overtimeHours").value("1.50"))
                 .andExpect(jsonPath("$.entries[1].overtimeHours").value("1.00"))
@@ -132,19 +134,50 @@ class AttendanceApiTest extends ApiTestSupport {
 
         // 省略すると今の設定のまま
         save(member, me, "", work("2026-12-01", line, "09:00", "20:00", 90))
-                .andExpect(jsonPath("$.breaks.length()").value(2))
+                .andExpect(jsonPath("$.shifts[0].breaks.length()").value(2))
                 .andExpect(jsonPath("$.overtimeHours").value("1.50"));
 
-        // 標準作業時間・休憩時間帯の検査
-        save(member, me, ",\"standardStart\":\"18:00\",\"standardEnd\":\"09:00\"")
+        // シフト勤務：遅番 13:00〜22:00（休憩 17:00〜18:00）の行は遅番の時間で残業を計算する
+        var shifts = ",\"shifts\":[{\"name\":\"早番\",\"start\":\"09:00\",\"end\":\"18:00\","
+                + "\"breaks\":[{\"start\":\"12:00\",\"end\":\"13:00\"}]},"
+                + "{\"name\":\" 遅番 \",\"start\":\"13:00\",\"end\":\"22:00\","
+                + "\"breaks\":[{\"start\":\"17:00\",\"end\":\"18:00\"}]}]";
+        var late = """
+                {"date":"2026-12-02","category":"order","orderLineId":"%s","startTime":"13:00","endTime":"23:00","breakMinutes":60,"shift":1}""".formatted(line);
+        save(member, me, shifts, work("2026-12-01", line, "09:00", "19:00", 60), late)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.shifts.length()").value(2))
+                .andExpect(jsonPath("$.shifts[1].name").value("遅番"))
+                .andExpect(jsonPath("$.shifts[1].start").value("13:00:00"))
+                .andExpect(jsonPath("$.entries[0].shift").value(0))
+                .andExpect(jsonPath("$.entries[0].overtimeHours").value("1.00"))
+                .andExpect(jsonPath("$.entries[1].shift").value(1))
+                .andExpect(jsonPath("$.entries[1].overtimeHours").value("1.00"))
+                .andExpect(jsonPath("$.overtimeHours").value("2.00"));
+
+        // 存在しないシフト
+        var missing = """
+                {"date":"2026-12-02","category":"order","orderLineId":"%s","startTime":"09:00","endTime":"18:00","breakMinutes":60,"shift":2}""".formatted(line);
+        save(member, me, "", missing)
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.fieldErrors.standardEnd").exists());
+                .andExpect(jsonPath("$.fieldErrors['entries[0].shift']").exists());
+
+        // 標準作業時間・休憩時間帯の検査
+        save(member, me, ",\"shifts\":[{\"start\":\"18:00\",\"end\":\"09:00\"}]")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.fieldErrors['shifts[0].end']").exists());
         save(
                         member,
                         me,
-                        ",\"breaks\":[{\"start\":\"12:00\",\"end\":\"13:00\"},{\"start\":\"12:30\",\"end\":\"13:30\"}]")
+                        ",\"shifts\":[{\"start\":\"09:00\",\"end\":\"18:00\",\"breaks\":"
+                                + "[{\"start\":\"12:00\",\"end\":\"13:00\"},{\"start\":\"12:30\",\"end\":\"13:30\"}]}]")
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.fieldErrors.breaks").exists());
+                .andExpect(jsonPath("$.fieldErrors['shifts[0].breaks']").exists());
+        // 4 つ以上は不可
+        var shift = "{\"start\":\"09:00\",\"end\":\"18:00\"}";
+        save(member, me, ",\"shifts\":[" + String.join(",", shift, shift, shift, shift) + "]")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.fieldErrors.shifts").exists());
     }
 
     @Test

@@ -64,6 +64,7 @@ const ja = {
       row: '{{row}} 行目',
       cell: '{{label}}（{{row}} 行目）',
       copy: '{{row}} 行目をコピー',
+      copyNext: '{{row}} 行目を次の行にコピー',
       remove: '{{row}} 行目を削除',
       empty: '明細がありません。「追加」で追加してください',
       expand: '{{row}} 行目の詳細を開く',
