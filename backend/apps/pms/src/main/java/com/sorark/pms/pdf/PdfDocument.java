@@ -72,6 +72,11 @@ public final class PdfDocument implements AutoCloseable {
         return y;
     }
 
+    /** このページの残りの高さ（本文の下端まで） */
+    public float remaining() {
+        return y - bottom;
+    }
+
     public void down(float height) {
         y -= height;
     }
