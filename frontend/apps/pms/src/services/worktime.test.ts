@@ -3,7 +3,7 @@ import { approvalsApi, notificationsApi } from '@sorark/raku/system'
 import { invoicesApi } from '@/services/invoices'
 import { purchaseOrdersApi } from '@/services/purchase-orders'
 import { supplierBillsApi } from '@/services/supplier-bills'
-import { blankEntry, mergeReadRows } from '@/components/worktime/work-month-rows'
+import { blankEntry, liveTotals, mergeReadRows } from '@/components/worktime/work-month-rows'
 import { worktimeApi } from '@/services/worktime'
 import { leaveApi } from '@/services/leave'
 import {
@@ -144,6 +144,35 @@ describe('作業時間', () => {
     expect(overtimeMinutesOf('09:00', '20:00', 570, standard, lunchAndEvening)).toBe(90)
     expect(overtimeMinutesOf('09:00', '18:00', 480, standard, lunchAndEvening)).toBe(0)
     expect(overtimeMinutesOf('07:00', '09:00', 120, standard, [])).toBe(120)
+  })
+
+  it('入力中の合計：勤務日数・休日出勤日数・勤務時間（休日を含む）・残業、休暇と空行は数えない', () => {
+    const standard = { start: '09:00', end: '18:00', breaks: [{ start: '12:00', end: '13:00' }] }
+    const totals = liveTotals(
+      [
+        entry({ date: '2026-12-01', endTime: '20:00', breakMinutes: 60 }),
+        entry({
+          date: '2026-12-01',
+          category: 'training',
+          startTime: '20:00',
+          endTime: '21:00',
+          breakMinutes: 0,
+        }),
+        entry({
+          date: '2026-12-02',
+          category: 'paid_leave',
+          startTime: '',
+          endTime: '',
+          breakMinutes: '',
+        }),
+        entry({ date: '2026-12-03', startTime: '', endTime: '' }),
+        entry({ date: '2026-12-05', startTime: '10:00', endTime: '14:00', breakMinutes: 0 }),
+      ],
+      standard,
+      new Set(),
+    )
+    // 12/1：10 時間（残業 2）+ 1 時間（残業 1）、12/5（土）：4 時間は休日出勤
+    expect(totals).toEqual({ workDays: 1, holidayDays: 1, work: 15 * 60, overtime: 3 * 60 })
   })
 
   it('空行（時刻・作業内容なし）は検査せず保存しない；保存する行の位置で后台のエラーを対応させる', () => {

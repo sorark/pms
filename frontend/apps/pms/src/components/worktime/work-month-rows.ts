@@ -4,6 +4,7 @@ import {
   isBlankEntry,
   isLeave,
   MAX_WORK_ENTRIES,
+  overtimeMinutesOf,
   WORK_CATEGORIES,
   type WorkAssignment,
   type WorkCategory,
@@ -134,4 +135,62 @@ export function mergeReadRows(
     count++
   }
   return { rows: rows.sort(byDate).slice(0, MAX_WORK_ENTRIES), count }
+}
+
+/** 時刻（HH:mm）→ 分 */
+const toMinutes = (v: string) => Number(v.slice(0, 2)) * 60 + Number(v.slice(3, 5))
+
+/** 標準作業時間・休憩時間帯（画面で入力中のもの） */
+export interface RowStandard {
+  start?: string | null
+  end?: string | null
+  breaks?: { start: string; end: string }[] | null
+}
+
+/**
+ * 行の勤務時間・残業（分）：時刻が揃った作業の行だけ（休暇・未入力は null）。休日の作業は残業ではなく休日出勤。
+ * 画面の表示用（保存する値は后台で計算、計算は后台 WorkHours と同じ）
+ */
+export function rowTimes(
+  entry: WorkEntryInput | undefined,
+  standard: RowStandard,
+  holidays: ReadonlySet<string>,
+) {
+  if (!entry || isLeave(entry.category) || !entry.startTime || !entry.endTime) return null
+  if (entry.endTime <= entry.startTime) return null
+  const work =
+    toMinutes(entry.endTime) - toMinutes(entry.startTime) - Number(entry.breakMinutes || 0)
+  if (work <= 0) return null
+  const holiday = isHoliday(entry.date, holidays)
+  const overtime =
+    holiday || !standard.start || !standard.end
+      ? 0
+      : overtimeMinutesOf(
+          entry.startTime,
+          entry.endTime,
+          work,
+          { start: standard.start, end: standard.end },
+          (standard.breaks ?? []).filter((b) => b.start && b.end && b.end > b.start),
+        )
+  return { work, overtime, holiday }
+}
+
+/** 入力中の合計：勤務日数（平日）・休日出勤日数・勤務時間（休日を含む全作業）・残業（分） */
+export function liveTotals(
+  entries: WorkEntryInput[],
+  standard: RowStandard,
+  holidays: ReadonlySet<string>,
+) {
+  const workDays = new Set<string>()
+  const holidayDays = new Set<string>()
+  let work = 0
+  let overtime = 0
+  for (const e of entries) {
+    const r = rowTimes(e, standard, holidays)
+    if (!r) continue
+    ;(r.holiday ? holidayDays : workDays).add(e.date)
+    work += r.work
+    overtime += r.overtime
+  }
+  return { workDays: workDays.size, holidayDays: holidayDays.size, work, overtime }
 }
