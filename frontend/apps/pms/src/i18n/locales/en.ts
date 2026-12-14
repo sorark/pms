@@ -730,9 +730,8 @@ const en = {
     },
     pdf: 'Payslip PDF',
     export: 'Export CSV',
-    zengin: 'Zengin data (salary transfer)',
-    zenginHint:
-      'Zengin salary transfer data (type 11) dated on the pay date, to each employee’s bank account. Requires a salary transfer contract with the bank',
+    zengin: 'Zengin data (salary payment)',
+    zenginHint: 'Zengin bulk transfer data dated on the pay date, to each employee’s bank account',
     zenginDone: 'Downloaded the Zengin data',
     my: {
       title: 'My payslips',

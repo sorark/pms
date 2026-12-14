@@ -160,11 +160,11 @@ class PayslipOutputApiTest extends ApiTestSupport {
                 .getResponse();
         assertThat(response.getHeader(HttpHeaders.CONTENT_DISPOSITION)).contains("zengin-salary-20261225.txt");
         var lines = new String(response.getContentAsByteArray(), Charset.forName("Shift_JIS")).split("\r\n");
-        // ヘッダー（種別 11 = 給与振込、取組日 = 支給日）・社員ごとのデータ・トレーラー・エンド
+        // ヘッダー（種別 21 = 総合振込、取組日 = 支給日）・社員ごとのデータ・トレーラー・エンド
         assertThat(lines)
                 .hasSize(employeeIds.size() + 3)
                 .allSatisfy(l -> assertThat(l).hasSize(120));
-        assertThat(lines[0].substring(0, 3)).isEqualTo("111");
+        assertThat(lines[0].substring(0, 3)).isEqualTo("121");
         assertThat(lines[0].substring(54, 58)).isEqualTo("1225");
     }
 

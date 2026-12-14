@@ -27,7 +27,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * 給与明細の出力：明細書 PDF、本人の明細（確定した給与計算のものだけ）、給与振込の全銀データ。
+ * 給与明細の出力：明細書 PDF、本人の明細（確定した給与計算のものだけ）、給与の振込データ（全銀）。
  * 本人は社員に紐付いたユーザーで、他人の明細・確定前の明細は 404
  */
 @Service
@@ -165,7 +165,7 @@ public class PayslipService {
     // ---------------------------------------------------------------- 振込
 
     /**
-     * 給与振込の全銀データ（種別 11、取組日は支給日）。確定した給与計算だけ。差引支給額が 0 以下の社員は含めない。
+     * 給与の振込データ（総合振込 種別 21、取組日は支給日）。確定した給与計算だけ。差引支給額が 0 以下の社員は含めない。
      * 振込先は社員の振込口座（ない社員がいればエラー）
      */
     public ZenginFile zengin(UUID runId) {

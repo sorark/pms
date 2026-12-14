@@ -224,7 +224,7 @@ public class PayrollController {
         return jobs.submit(PayrollExportJob.TYPE, new PayrollExportJob.Params(id));
     }
 
-    /** 給与振込の全銀データ（種別 11、Shift_JIS）。確定した給与計算だけ。振込口座を含むので employee:bank も必要 */
+    /** 給与の振込データ（総合振込の全銀形式、Shift_JIS）。確定した給与計算だけ。振込口座を含むので employee:bank も必要 */
     @GetMapping("/runs/{id}/zengin")
     @PreAuthorize("hasAuthority('payroll:edit') and hasAuthority('employee:bank')")
     @AuditLog(value = "payrollRun.zengin", target = "payrollRun")
