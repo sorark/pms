@@ -160,6 +160,11 @@ jobs:
       - uses: jdx/mise-action@v5
         with:
           install_args: java
+      # Maven 本体（mvnw 用 wget 下载，偶尔失败）按 wrapper 版本单独缓存
+      - uses: actions/cache@v6
+        with:
+          path: ~/.m2/wrapper
+          key: maven-wrapper-${{ runner.os }}-${{ hashFiles('backend/.mvn/wrapper/maven-wrapper.properties') }}
       - uses: actions/cache@v6
         with:
           path: ~/.m2/repository
