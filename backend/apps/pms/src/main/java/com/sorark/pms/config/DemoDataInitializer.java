@@ -71,6 +71,10 @@ import com.sorark.pms.purchase.PurchaseStatus;
 import com.sorark.pms.rolerule.RoleRule;
 import com.sorark.pms.rolerule.RoleRuleRepository;
 import com.sorark.pms.rolerule.RuleConditions;
+import com.sorark.pms.salary.ResidentTaxService;
+import com.sorark.pms.salary.SalaryDtos;
+import com.sorark.pms.salary.SalaryService;
+import com.sorark.pms.salary.TaxColumn;
 import com.sorark.pms.worktime.WorkCategory;
 import com.sorark.pms.worktime.WorkTimeDtos.WorkEntryRequest;
 import com.sorark.pms.worktime.WorkTimeService;
@@ -365,6 +369,8 @@ public class DemoDataInitializer implements ApplicationRunner {
     private final ExpenseService expenses;
     private final ProjectBudgetService budgets;
     private final EmployeeCostRateRepository costRates;
+    private final SalaryService salaries;
+    private final ResidentTaxService residentTaxes;
     private final String viewerPassword;
 
     public DemoDataInitializer(
@@ -393,6 +399,8 @@ public class DemoDataInitializer implements ApplicationRunner {
             ExpenseService expenses,
             ProjectBudgetService budgets,
             EmployeeCostRateRepository costRates,
+            SalaryService salaries,
+            ResidentTaxService residentTaxes,
             @Value("${app.demo-data.viewer-password}") String viewerPassword) {
         this.depts = depts;
         this.positions = positions;
@@ -419,6 +427,8 @@ public class DemoDataInitializer implements ApplicationRunner {
         this.expenses = expenses;
         this.budgets = budgets;
         this.costRates = costRates;
+        this.salaries = salaries;
+        this.residentTaxes = residentTaxes;
         this.viewerPassword = viewerPassword;
     }
 
@@ -492,6 +502,8 @@ public class DemoDataInitializer implements ApplicationRunner {
                 PmsPermissions.LEAVE_VIEW,
                 PmsPermissions.LEAVE_EDIT,
                 PmsPermissions.EMPLOYEE_COST,
+                PmsPermissions.PAYROLL_VIEW,
+                PmsPermissions.PAYROLL_EDIT,
                 SystemPermissions.USER_VIEW);
         var billing = role(
                 "billing",
@@ -598,6 +610,7 @@ public class DemoDataInitializer implements ApplicationRunner {
         demoWorkTime(employeeIds, accounts.get("E0003").getId());
         demoExpenses(employeeIds, accounts.get("E0003").getId(), firstOrder);
         demoCostRates(employeeIds);
+        demoSalaries(employeeIds);
         log.info(
                 "Demo data created: {} departments, 8 positions, {} employees, role rules, accounts hr / viewer / bucho / sysops / member / keiri / bp",
                 dept.size(),
@@ -948,6 +961,84 @@ public class DemoDataInitializer implements ApplicationRunner {
         }
         costRates.save(new EmployeeCostRate(
                 employeeIds.get("E0005"), LocalDate.of(2026, 10, 1), java.math.BigDecimal.valueOf(3800), yen, "昇給"));
+    }
+
+    /**
+     * 演示用の給与マスタ（2026-04 から）と住民税（2026 年度）。幹部は役職手当、一般社員は固定残業（月 200 時間まで）。
+     * E0005 は 2026-10 に昇給
+     */
+    private void demoSalaries(Map<String, UUID> employeeIds) {
+        for (var d : EMPLOYEES) {
+            if (!d.type().employed()) continue;
+            var id = employeeIds.get(d.code());
+            var allowances = new java.util.ArrayList<SalaryDtos.AllowanceItem>();
+            long base;
+            long standard;
+            Long fixed = null;
+            long residentTax;
+            switch (d.code()) {
+                case "E0001", "E0002" -> {
+                    base = 600_000;
+                    standard = 650_000;
+                    residentTax = 40_000;
+                    allowances.add(allowance("役職手当", 50_000, true, true));
+                }
+                case "E0003", "E0004", "E0011" -> {
+                    base = 450_000;
+                    standard = 500_000;
+                    residentTax = 25_000;
+                    allowances.add(allowance("役職手当", 30_000, true, true));
+                }
+                default -> {
+                    base = 280_000;
+                    standard = 340_000;
+                    residentTax = 12_000;
+                    fixed = 40_000L;
+                }
+            }
+            allowances.add(allowance("通勤手当", 15_000, false, false));
+            salaries.create(id, salary("2026-04", base, allowances, fixed, standard, "E0001".equals(d.code()) ? 2 : 0));
+            residentTaxes.create(
+                    id,
+                    new SalaryDtos.ResidentTaxRequest(
+                            2026,
+                            java.math.BigDecimal.valueOf(residentTax + 800),
+                            java.math.BigDecimal.valueOf(residentTax),
+                            null,
+                            null,
+                            null));
+        }
+        salaries.create(
+                employeeIds.get("E0005"),
+                salary("2026-10", 300_000, List.of(allowance("通勤手当", 15_000, false, false)), 40_000L, 360_000, 0));
+    }
+
+    private static SalaryDtos.AllowanceItem allowance(String name, long amount, boolean taxable, boolean base) {
+        return new SalaryDtos.AllowanceItem(name, java.math.BigDecimal.valueOf(amount), taxable, base);
+    }
+
+    private static SalaryDtos.SalaryRequest salary(
+            String month,
+            long base,
+            List<SalaryDtos.AllowanceItem> allowances,
+            Long fixedOvertimePay,
+            long standard,
+            int dependents) {
+        return new SalaryDtos.SalaryRequest(
+                month,
+                java.math.BigDecimal.valueOf(base),
+                null,
+                allowances,
+                fixedOvertimePay == null ? null : java.math.BigDecimal.valueOf(200),
+                fixedOvertimePay == null ? null : java.math.BigDecimal.valueOf(fixedOvertimePay),
+                true,
+                java.math.BigDecimal.valueOf(standard),
+                java.math.BigDecimal.valueOf(standard),
+                true,
+                TaxColumn.KO,
+                dependents,
+                null,
+                null);
     }
 
     /** 演示用の受注：契約形態・状態・精算条件の各パターン（番号は登録順に J{年}-0001〜） */

@@ -21,6 +21,9 @@ public class PmsPermissions implements PermissionProvider {
     /** 社員の原価単価（プロジェクトの労務費の計算に使う）の参照・編集 */
     public static final String EMPLOYEE_COST = "employee:cost";
 
+    public static final String PAYROLL_VIEW = "payroll:view";
+    public static final String PAYROLL_EDIT = "payroll:edit";
+
     public static final String PARTNER_VIEW = "partner:view";
     public static final String PARTNER_EDIT = "partner:edit";
     /** 取引先の振込口座（支払先）の参照・登録・変更 */
@@ -130,6 +133,11 @@ public class PmsPermissions implements PermissionProvider {
                         item(EXPENSE_VIEW, "permission.view"),
                         item(EXPENSE_APPROVE, "permission.approve"),
                         item(EXPENSE_PAY, "permission.expensePay")),
+                PermissionGroup.of(
+                        "payroll",
+                        "permission.payroll",
+                        item(PAYROLL_VIEW, "permission.view"),
+                        item(PAYROLL_EDIT, "permission.edit")),
                 PermissionGroup.of(
                         "leave",
                         "permission.leave",

@@ -227,6 +227,36 @@ export const MESSAGES = {
     ja: '原価単価は正社員・契約社員だけ設定できます（BP・個人事業主の原価は発注で計上します）',
     en: 'Cost rates can only be set for regular and contract employees (BP and freelancers are costed through purchase orders)',
   },
+  salaryExists: {
+    'zh-CN': '该月已有开始适用的工资设定',
+    ja: 'この月から適用する給与設定はすでにあります',
+    en: 'A salary setting already starts in this month',
+  },
+  salaryNotFound: {
+    'zh-CN': '找不到工资设定',
+    ja: '給与設定が見つかりません',
+    en: 'The salary setting was not found',
+  },
+  salaryNotEligible: {
+    'zh-CN': '只有正社员・契约社员可以设定工资',
+    ja: '給与は正社員・契約社員だけ設定できます',
+    en: 'Salaries can only be set for regular and contract employees',
+  },
+  fixedOvertimeIncomplete: {
+    'zh-CN': '固定残业的包含时间和固定残业代请同时填写或同时留空',
+    ja: '固定残業の対象時間と固定残業代は両方入力するか、両方空にしてください',
+    en: 'Enter both the hours covered and the fixed overtime pay, or leave both empty',
+  },
+  residentTaxExists: {
+    'zh-CN': '该年度的住民税已登记',
+    ja: 'この年度の住民税はすでに登録されています',
+    en: 'Resident tax for this fiscal year is already registered',
+  },
+  residentTaxNotFound: {
+    'zh-CN': '找不到住民税',
+    ja: '住民税が見つかりません',
+    en: 'The resident tax was not found',
+  },
   projectNotFound: {
     'zh-CN': '项目不存在',
     ja: 'プロジェクトが存在しません',

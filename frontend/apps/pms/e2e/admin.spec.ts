@@ -786,6 +786,42 @@ test('予算・実績：人事が原価単価を登録 → 部門長がプロジ
   await expect(summary.getByRole('row', { name: /売上/ })).toContainText('30,000,000')
 })
 
+test('給与：人事が給与一覧から社員の給与設定（手当・固定残業）と住民税を登録、部門長には表示されない', async ({
+  page,
+}) => {
+  await login(page, 'hr', 'viewer123')
+  await openMenu(page, '工资')
+  await expect(page.getByRole('heading', { name: '工资一览' })).toBeVisible()
+  await page.goto('/salaries?month=2026-11&keyword=E0005')
+  const row = page.getByRole('row').filter({ hasText: 'E0005' })
+  await expect(row).toContainText('300,000')
+  await expect(row).toContainText('（200h 以内）')
+  await row.getByRole('link').click()
+
+  // 社員詳細：最新の設定を引き継いで新しい設定を登録
+  const salaries = page.getByTestId('employee-salaries')
+  await expect(salaries.getByRole('row').filter({ hasText: '2026-04 〜 2026-09' })).toBeVisible()
+  await salaries.getByRole('button', { name: '登记给与设定' }).click()
+  const dialog = page.getByRole('dialog')
+  await dialog.getByLabel('适用开始月').click()
+  await page.getByRole('option', { name: '2027-04' }).click()
+  await dialog.getByLabel('基本给').fill('320000')
+  await dialog.getByRole('button', { name: '确定' }).click()
+  await expect(dialog).toBeHidden()
+  await expect(salaries.getByRole('row').filter({ hasText: '2027-04' })).toContainText('375,000')
+  await expect(salaries.getByRole('row').filter({ hasText: '2026-10 〜 2027-03' })).toBeVisible()
+
+  const taxes = page.getByTestId('employee-resident-taxes')
+  await expect(taxes.getByRole('row').filter({ hasText: '2026 年度' })).toContainText('144,800')
+
+  // 部門長には給与の情報が出ない
+  await switchUser(page, 'bucho')
+  await page.goto('/employees/e-E0005')
+  await expect(page.getByText('田中').first()).toBeVisible()
+  await expect(page.getByTestId('employee-salaries')).toHaveCount(0)
+  await expect(nav(page).getByRole('link', { name: '工资' })).toHaveCount(0)
+})
+
 test('発注：事業部長が受注詳細から発注を作成（明細は受注明細と対応、粗利を表示）→ 承認申請 → 承認で発注済み・送付記録、一般社員には表示されない', async ({
   page,
 }) => {

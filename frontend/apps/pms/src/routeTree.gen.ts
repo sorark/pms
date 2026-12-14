@@ -48,6 +48,7 @@ import { Route as LayoutProjectsIndexRouteImport } from './routes/_layout/projec
 import { Route as LayoutProjectsIdRouteImport } from './routes/_layout/projects/$id'
 import { Route as LayoutPurchaseOrdersIndexRouteImport } from './routes/_layout/purchase-orders/index'
 import { Route as LayoutPurchaseOrdersNewRouteImport } from './routes/_layout/purchase-orders/new'
+import { Route as LayoutSalariesIndexRouteImport } from './routes/_layout/salaries/index'
 import { Route as LayoutSupplierBillsIndexRouteImport } from './routes/_layout/supplier-bills/index'
 import { Route as LayoutSupplierBillsGenerateRouteImport } from './routes/_layout/supplier-bills/generate'
 import { Route as LayoutSupplierPaymentsIndexRouteImport } from './routes/_layout/supplier-payments/index'
@@ -268,6 +269,11 @@ const LayoutPurchaseOrdersNewRoute = LayoutPurchaseOrdersNewRouteImport.update({
   path: '/purchase-orders/new',
   getParentRoute: () => LayoutRoute,
 } as any)
+const LayoutSalariesIndexRoute = LayoutSalariesIndexRouteImport.update({
+  id: '/salaries/',
+  path: '/salaries/',
+  getParentRoute: () => LayoutRoute,
+} as any)
 const LayoutSupplierBillsIndexRoute =
   LayoutSupplierBillsIndexRouteImport.update({
     id: '/supplier-bills/',
@@ -445,6 +451,7 @@ export interface FileRoutesByFullPath {
   '/positions/': typeof LayoutPositionsIndexRoute
   '/projects/': typeof LayoutProjectsIndexRoute
   '/purchase-orders/': typeof LayoutPurchaseOrdersIndexRoute
+  '/salaries/': typeof LayoutSalariesIndexRoute
   '/supplier-bills/': typeof LayoutSupplierBillsIndexRoute
   '/supplier-payments/': typeof LayoutSupplierPaymentsIndexRoute
   '/worktimes/': typeof LayoutWorktimesIndexRoute
@@ -509,6 +516,7 @@ export interface FileRoutesByTo {
   '/positions': typeof LayoutPositionsIndexRoute
   '/projects': typeof LayoutProjectsIndexRoute
   '/purchase-orders': typeof LayoutPurchaseOrdersIndexRoute
+  '/salaries': typeof LayoutSalariesIndexRoute
   '/supplier-bills': typeof LayoutSupplierBillsIndexRoute
   '/supplier-payments': typeof LayoutSupplierPaymentsIndexRoute
   '/worktimes': typeof LayoutWorktimesIndexRoute
@@ -575,6 +583,7 @@ export interface FileRoutesById {
   '/_layout/positions/': typeof LayoutPositionsIndexRoute
   '/_layout/projects/': typeof LayoutProjectsIndexRoute
   '/_layout/purchase-orders/': typeof LayoutPurchaseOrdersIndexRoute
+  '/_layout/salaries/': typeof LayoutSalariesIndexRoute
   '/_layout/supplier-bills/': typeof LayoutSupplierBillsIndexRoute
   '/_layout/supplier-payments/': typeof LayoutSupplierPaymentsIndexRoute
   '/_layout/worktimes/': typeof LayoutWorktimesIndexRoute
@@ -641,6 +650,7 @@ export interface FileRouteTypes {
     | '/positions/'
     | '/projects/'
     | '/purchase-orders/'
+    | '/salaries/'
     | '/supplier-bills/'
     | '/supplier-payments/'
     | '/worktimes/'
@@ -705,6 +715,7 @@ export interface FileRouteTypes {
     | '/positions'
     | '/projects'
     | '/purchase-orders'
+    | '/salaries'
     | '/supplier-bills'
     | '/supplier-payments'
     | '/worktimes'
@@ -770,6 +781,7 @@ export interface FileRouteTypes {
     | '/_layout/positions/'
     | '/_layout/projects/'
     | '/_layout/purchase-orders/'
+    | '/_layout/salaries/'
     | '/_layout/supplier-bills/'
     | '/_layout/supplier-payments/'
     | '/_layout/worktimes/'
@@ -1072,6 +1084,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LayoutPurchaseOrdersNewRouteImport
       parentRoute: typeof LayoutRoute
     }
+    '/_layout/salaries/': {
+      id: '/_layout/salaries/'
+      path: '/salaries'
+      fullPath: '/salaries/'
+      preLoaderRoute: typeof LayoutSalariesIndexRouteImport
+      parentRoute: typeof LayoutRoute
+    }
     '/_layout/supplier-bills/': {
       id: '/_layout/supplier-bills/'
       path: '/supplier-bills'
@@ -1285,6 +1304,7 @@ interface LayoutRouteChildren {
   LayoutPositionsIndexRoute: typeof LayoutPositionsIndexRoute
   LayoutProjectsIndexRoute: typeof LayoutProjectsIndexRoute
   LayoutPurchaseOrdersIndexRoute: typeof LayoutPurchaseOrdersIndexRoute
+  LayoutSalariesIndexRoute: typeof LayoutSalariesIndexRoute
   LayoutSupplierBillsIndexRoute: typeof LayoutSupplierBillsIndexRoute
   LayoutSupplierPaymentsIndexRoute: typeof LayoutSupplierPaymentsIndexRoute
   LayoutWorktimesIndexRoute: typeof LayoutWorktimesIndexRoute
@@ -1346,6 +1366,7 @@ const LayoutRouteChildren: LayoutRouteChildren = {
   LayoutPositionsIndexRoute: LayoutPositionsIndexRoute,
   LayoutProjectsIndexRoute: LayoutProjectsIndexRoute,
   LayoutPurchaseOrdersIndexRoute: LayoutPurchaseOrdersIndexRoute,
+  LayoutSalariesIndexRoute: LayoutSalariesIndexRoute,
   LayoutSupplierBillsIndexRoute: LayoutSupplierBillsIndexRoute,
   LayoutSupplierPaymentsIndexRoute: LayoutSupplierPaymentsIndexRoute,
   LayoutWorktimesIndexRoute: LayoutWorktimesIndexRoute,

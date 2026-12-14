@@ -2,6 +2,7 @@ import {
   BadgeIcon,
   CalendarDaysIcon,
   CalendarHeartIcon,
+  HandCoinsIcon,
   BanknoteIcon,
   CalendarClockIcon,
   ClockIcon,
@@ -127,6 +128,7 @@ export const menu: MenuItem<MenuKey>[] = [
       { title: 'menu.depts', to: '/depts', icon: BuildingIcon },
       { title: 'menu.positions', to: '/positions', icon: BadgeIcon },
       { title: 'menu.leaves', to: '/leaves', icon: CalendarHeartIcon, permission: 'leave:view' },
+      { title: 'menu.salaries', to: '/salaries', icon: HandCoinsIcon, permission: 'payroll:view' },
     ],
   },
   // 销售与采购共用的主数据
