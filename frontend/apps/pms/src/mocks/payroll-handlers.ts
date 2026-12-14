@@ -738,7 +738,6 @@ export const payrollHandlers = [
         account: db.bankAccounts.find((a) => a.employeeId === e.id)!,
         amount: String(totals(p.lines).net),
       })),
-      '11',
     )
     return new HttpResponse(text, {
       headers: {
