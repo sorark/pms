@@ -57,6 +57,10 @@ import com.sorark.pms.payment.PaymentDtos.AllocationRequest;
 import com.sorark.pms.payment.PaymentDtos.PaymentRequest;
 import com.sorark.pms.payment.PaymentMethod;
 import com.sorark.pms.payment.PaymentService;
+import com.sorark.pms.payroll.PayrollDtos;
+import com.sorark.pms.payroll.PayrollRateService;
+import com.sorark.pms.payroll.PayrollService;
+import com.sorark.pms.payroll.WithholdingTaxTable;
 import com.sorark.pms.position.Position;
 import com.sorark.pms.position.PositionRepository;
 import com.sorark.pms.project.ProjectBudgetService;
@@ -371,6 +375,9 @@ public class DemoDataInitializer implements ApplicationRunner {
     private final EmployeeCostRateRepository costRates;
     private final SalaryService salaries;
     private final ResidentTaxService residentTaxes;
+    private final PayrollRateService payrollRates;
+    private final WithholdingTaxTable taxTable;
+    private final PayrollService payroll;
     private final String viewerPassword;
 
     public DemoDataInitializer(
@@ -401,6 +408,9 @@ public class DemoDataInitializer implements ApplicationRunner {
             EmployeeCostRateRepository costRates,
             SalaryService salaries,
             ResidentTaxService residentTaxes,
+            PayrollRateService payrollRates,
+            WithholdingTaxTable taxTable,
+            PayrollService payroll,
             @Value("${app.demo-data.viewer-password}") String viewerPassword) {
         this.depts = depts;
         this.positions = positions;
@@ -429,6 +439,9 @@ public class DemoDataInitializer implements ApplicationRunner {
         this.costRates = costRates;
         this.salaries = salaries;
         this.residentTaxes = residentTaxes;
+        this.payrollRates = payrollRates;
+        this.taxTable = taxTable;
+        this.payroll = payroll;
         this.viewerPassword = viewerPassword;
     }
 
@@ -611,6 +624,7 @@ public class DemoDataInitializer implements ApplicationRunner {
         demoExpenses(employeeIds, accounts.get("E0003").getId(), firstOrder);
         demoCostRates(employeeIds);
         demoSalaries(employeeIds);
+        demoPayroll();
         log.info(
                 "Demo data created: {} departments, 8 positions, {} employees, role rules, accounts hr / viewer / bucho / sysops / member / keiri / bp",
                 dept.size(),
@@ -1011,6 +1025,26 @@ public class DemoDataInitializer implements ApplicationRunner {
         salaries.create(
                 employeeIds.get("E0005"),
                 salary("2026-10", 300_000, List.of(allowance("通勤手当", 15_000, false, false)), 40_000L, 360_000, 0));
+    }
+
+    /**
+     * 演示用の給与計算：料率（2026-04 から、演示値）・源泉徴収税額表（概算、2026・2027 年）と 2026-11 の給与計算（下書き）
+     */
+    private void demoPayroll() {
+        payrollRates.create(new PayrollDtos.PayrollRateRequest(
+                "2026-04",
+                new java.math.BigDecimal("9.85"),
+                new java.math.BigDecimal("1.59"),
+                new java.math.BigDecimal("18.3"),
+                new java.math.BigDecimal("0.23"),
+                new java.math.BigDecimal("0.55"),
+                java.math.BigDecimal.valueOf(160),
+                new java.math.BigDecimal("1.25"),
+                new java.math.BigDecimal("1.35"),
+                "演示値：協会けんぽ・厚生労働省の公表値で更新してください",
+                null));
+        for (var year : List.of(2026, 2027)) taxTable.replace(year, DemoTaxTable.rows(), DemoTaxTable.NOTE, null);
+        payroll.create(new PayrollDtos.PayrollRunCreateRequest("2026-11", null, null));
     }
 
     private static SalaryDtos.AllowanceItem allowance(String name, long amount, boolean taxable, boolean base) {
