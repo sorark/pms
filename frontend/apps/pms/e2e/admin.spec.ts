@@ -43,10 +43,11 @@ async function setPasswordByLink(page: Page, url: string, password: string) {
   await expect(page).toHaveURL(/\/login/)
 }
 
-async function openMenu(page: Page, name: string) {
-  const link = nav(page).getByRole('link', { name, exact: true })
-  if (!(await link.isVisible())) await nav(page).getByRole('button', { name: '人员管理' }).click()
-  await link.click()
+/** 菜单分组（折叠时先展开） */
+async function openMenu(page: Page, group: string, name: string) {
+  const button = nav(page).getByRole('button', { name: group })
+  if ((await button.getAttribute('aria-expanded')) !== 'true') await button.click()
+  await nav(page).getByRole('link', { name, exact: true }).click()
 }
 
 test('登录后进入社员一览；按部门筛选包含下级部门', async ({ page }) => {
@@ -211,7 +212,7 @@ test('有未保存的修改时，离开页面前确认', async ({ page }) => {
 
 test('部门：新建下级部门，有下级的部门不能删除', async ({ page }) => {
   await login(page)
-  await openMenu(page, '部门')
+  await openMenu(page, '基础数据', '部门')
   await expect(page.getByRole('heading', { name: '部门管理' })).toBeVisible()
   const row = page.getByRole('row', { name: /第二開発部/ })
   await row.getByRole('button', { name: '新建下级部门' }).click()
@@ -317,7 +318,7 @@ test('振込口座：経理担当が登録・変更すると本人に通知、�
   await expect(card.getByText('0001 みずほ銀行')).toBeVisible()
 
   // 本人（viewer = E0005 田中 健太）の口座を変更
-  await openMenu(page, '社员')
+  await openMenu(page, '人员管理', '社员')
   await page.getByPlaceholder('编码、姓名、片假名、罗马字、邮箱').fill('E0005')
   await page.getByRole('button', { name: '查询' }).click()
   await page.getByRole('link', { name: /田中 健太/ }).click()
@@ -355,7 +356,7 @@ test('振込口座：経理担当が登録・変更すると本人に通知、�
 
 test('マイページ：本人が連絡先を変更すると人事担当に通知、口座は申請のみ', async ({ page }) => {
   await login(page, 'viewer', 'viewer123')
-  await nav(page).getByRole('link', { name: '我的信息' }).click()
+  await openMenu(page, '我的业务', '我的信息')
   await expect(page.getByRole('heading', { name: '我的信息' })).toBeVisible()
   await expect(page.getByText('E0005')).toBeVisible()
   // 年休の残日数、明細は年休画面へ
@@ -391,7 +392,7 @@ test('マイページ：本人が連絡先を変更すると人事担当に通�
 
 test('マイページ：社員が紐付いていないユーザーには案内を表示', async ({ page }) => {
   await login(page)
-  await nav(page).getByRole('link', { name: '我的信息' }).click()
+  await openMenu(page, '我的业务', '我的信息')
   await expect(page.getByText('当前用户没有关联社员信息。如需使用请联系人事负责人')).toBeVisible()
 })
 
@@ -407,7 +408,7 @@ test('社員情報変更申請：本人が氏名の変更を申請 → 人事担
     await expect(nav(page)).toBeVisible()
   }
   await login(page, 'viewer', 'viewer123')
-  await nav(page).getByRole('link', { name: '我的信息' }).click()
+  await openMenu(page, '我的业务', '我的信息')
   const profile = page.getByTestId('my-profile')
   await profile.getByRole('button', { name: '申请变更' }).click()
   const dialog = page.getByRole('dialog', { name: '姓名等变更申请' })
@@ -438,7 +439,7 @@ test('社員情報変更申請：本人が氏名の変更を申請 → 人事担
 
   // 本人：マイページに反映
   await relogin('viewer')
-  await nav(page).getByRole('link', { name: '我的信息' }).click()
+  await openMenu(page, '我的业务', '我的信息')
   await expect(profile.getByText('鈴木 健太')).toBeVisible()
   await expect(profile.getByText('スズキ ケンタ')).toBeVisible()
   await expect(profile.getByRole('button', { name: '申请变更' })).toBeVisible()
@@ -790,7 +791,7 @@ test('給与：人事が給与一覧から社員の給与設定（手当・固�
   page,
 }) => {
   await login(page, 'hr', 'viewer123')
-  await openMenu(page, '工资')
+  await openMenu(page, '工资管理', '工资一览')
   await expect(page.getByRole('heading', { name: '工资一览' })).toBeVisible()
   await page.goto('/salaries?month=2026-11&keyword=E0005')
   const row = page.getByRole('row').filter({ hasText: 'E0005' })
@@ -819,14 +820,14 @@ test('給与：人事が給与一覧から社員の給与設定（手当・固�
   await page.goto('/employees/e-E0005')
   await expect(page.getByText('田中').first()).toBeVisible()
   await expect(page.getByTestId('employee-salaries')).toHaveCount(0)
-  await expect(nav(page).getByRole('link', { name: '工资', exact: true })).toHaveCount(0)
+  await expect(nav(page).getByRole('button', { name: '工资管理' })).toHaveCount(0)
 })
 
 test('給与計算：人事が 2026-11 の明細を確認（基本給・社保・源泉税）→ 確定で変更不可 → 差し戻し、税額表を取り込む', async ({
   page,
 }) => {
   await login(page, 'hr', 'viewer123')
-  await openMenu(page, '工资计算')
+  await openMenu(page, '工资管理', '工资计算')
   await expect(page.getByRole('heading', { name: '工资计算' })).toBeVisible()
   const runRow = page.getByRole('row').filter({ hasText: '2026-11' })
   await expect(runRow).toContainText('2026-12-25')
@@ -855,7 +856,7 @@ test('給与計算：人事が 2026-11 の明細を確認（基本給・社保�
   await expect(page.getByRole('button', { name: '重新计算' })).toBeVisible()
 
   // 料率・税額表：CSV を取り込むと、その年の税額表が置き換わる
-  await openMenu(page, '料率・税额表')
+  await openMenu(page, '工资管理', '料率・税额表')
   await expect(page.getByTestId('payroll-rates')).toContainText('2026-04')
   await page.getByTestId('tax-table-file').setInputFiles({
     name: 'tax.csv',
@@ -884,7 +885,7 @@ test('給与明細：人事が確定すると本人に通知され、本人は�
   await expect(page.getByText(/导出工资计算/).first()).toBeVisible()
   // 確定前は本人に見えない
   await switchUser(page, 'viewer')
-  await nav(page).getByRole('link', { name: '我的工资明细' }).click()
+  await openMenu(page, '我的业务', '我的工资明细')
   await expect(page.getByText('还没有确定的工资明细')).toBeVisible()
 
   await switchUser(page, 'hr')
@@ -1375,8 +1376,7 @@ test('作業時間：BP が平日を一括入力して提出 → 部長が承認
   await expect(page.getByText('已退回', { exact: true }).first()).toBeVisible()
 
   // 部長は作業時間一覧を開ける（worktime:view）：作業時間管理のメニューの下
-  await nav(page).getByRole('button', { name: '作业时间管理' }).click()
-  await nav(page).getByRole('link', { name: '作业时间一览' }).click()
+  await openMenu(page, '人员管理', '作业时间一览')
   await expect(page.getByRole('heading', { name: '作业时间一览' })).toBeVisible()
 
   // 本人：通知から作業時間を開くと、再び入力できる
@@ -1392,10 +1392,9 @@ test('作業時間：一ヶ月の毎日を並べた表に作業報告書を読�
 }) => {
   // 中村（member）は受注「販売管理システム追加開発」の担当（担当明細が 1 つなので自動で選ばれる）
   await login(page, 'member', 'viewer123')
-  await nav(page).getByRole('button', { name: '作业时间管理' }).click()
   // 一般社員には一覧のメニューは出ない
   await expect(nav(page).getByRole('link', { name: '作业时间一览' })).toHaveCount(0)
-  await nav(page).getByRole('link', { name: '作业时间申请' }).click()
+  await openMenu(page, '我的业务', '作业时间申请')
   await expect(page.getByRole('heading', { name: '作业时间申请' })).toBeVisible()
   await page.getByRole('button', { name: '下个月' }).click()
   await page.getByRole('button', { name: '上个月' }).click()
@@ -1629,7 +1628,7 @@ test('経費精算：社員が明細を入力して申請 → 部長が承認 �
   page,
 }) => {
   await login(page, 'member', 'viewer123')
-  await nav(page).getByRole('link', { name: '经费精算' }).click()
+  await openMenu(page, '我的业务', '经费精算')
   await expect(page.getByRole('heading', { name: '经费精算' })).toBeVisible()
   await page.getByRole('link', { name: '新建申请' }).click()
   await expect(page.getByRole('heading', { name: '新建申请' })).toBeVisible()
@@ -1689,7 +1688,7 @@ test('経費精算の支払：経理が確認済みを選んで支払登録 → 
   await expect(page.getByText('已登记 1 件支付')).toBeVisible()
 
   // 全件の一覧（mock では再読み込みするとデータが戻るのでメニューから開く）
-  await nav(page).getByRole('link', { name: '经费精算' }).click()
+  await openMenu(page, '我的业务', '经费精算')
   const paid = page.getByRole('row', { name: /客先訪問の交通費/ })
   await expect(paid).toContainText('已支付')
   await paid.getByRole('checkbox').check()

@@ -20,7 +20,7 @@ import { currentMonth, shiftMonth } from '@/components/invoice/form-values'
 import { usePayrollRates, usePayrollWrites, useTaxTables } from '@/services/payroll'
 import { payrollRateFormSchema, type PayrollRate, type TaxTable } from '@/types/payroll'
 
-export const Route = createFileRoute('/_layout/payroll/settings')({
+export const Route = createFileRoute('/_layout/payroll-settings')({
   beforeLoad: requirePermission('payroll:view'),
   component: PayrollSettingsPage,
 })

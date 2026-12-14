@@ -20,6 +20,7 @@ import { Route as LayoutJobsRouteImport } from './routes/_layout/jobs'
 import { Route as LayoutMeRouteImport } from './routes/_layout/me'
 import { Route as LayoutNotificationsRouteImport } from './routes/_layout/notifications'
 import { Route as LayoutPayablesRouteImport } from './routes/_layout/payables'
+import { Route as LayoutPayrollSettingsRouteImport } from './routes/_layout/payroll-settings'
 import { Route as LayoutPayslipsRouteImport } from './routes/_layout/payslips'
 import { Route as LayoutProfitsRouteImport } from './routes/_layout/profits'
 import { Route as LayoutReceivablesRouteImport } from './routes/_layout/receivables'
@@ -46,7 +47,6 @@ import { Route as LayoutPaymentsIdRouteImport } from './routes/_layout/payments/
 import { Route as LayoutPaymentsNewRouteImport } from './routes/_layout/payments/new'
 import { Route as LayoutPayrollIndexRouteImport } from './routes/_layout/payroll/index'
 import { Route as LayoutPayrollIdRouteImport } from './routes/_layout/payroll/$id'
-import { Route as LayoutPayrollSettingsRouteImport } from './routes/_layout/payroll/settings'
 import { Route as LayoutPositionsIndexRouteImport } from './routes/_layout/positions/index'
 import { Route as LayoutProjectsIndexRouteImport } from './routes/_layout/projects/index'
 import { Route as LayoutProjectsIdRouteImport } from './routes/_layout/projects/$id'
@@ -130,6 +130,11 @@ const LayoutNotificationsRoute = LayoutNotificationsRouteImport.update({
 const LayoutPayablesRoute = LayoutPayablesRouteImport.update({
   id: '/payables',
   path: '/payables',
+  getParentRoute: () => LayoutRoute,
+} as any)
+const LayoutPayrollSettingsRoute = LayoutPayrollSettingsRouteImport.update({
+  id: '/payroll-settings',
+  path: '/payroll-settings',
   getParentRoute: () => LayoutRoute,
 } as any)
 const LayoutPayslipsRoute = LayoutPayslipsRouteImport.update({
@@ -260,11 +265,6 @@ const LayoutPayrollIndexRoute = LayoutPayrollIndexRouteImport.update({
 const LayoutPayrollIdRoute = LayoutPayrollIdRouteImport.update({
   id: '/payroll/$id',
   path: '/payroll/$id',
-  getParentRoute: () => LayoutRoute,
-} as any)
-const LayoutPayrollSettingsRoute = LayoutPayrollSettingsRouteImport.update({
-  id: '/payroll/settings',
-  path: '/payroll/settings',
   getParentRoute: () => LayoutRoute,
 } as any)
 const LayoutPositionsIndexRoute = LayoutPositionsIndexRouteImport.update({
@@ -440,6 +440,7 @@ export interface FileRoutesByFullPath {
   '/me': typeof LayoutMeRoute
   '/notifications': typeof LayoutNotificationsRoute
   '/payables': typeof LayoutPayablesRoute
+  '/payroll-settings': typeof LayoutPayrollSettingsRoute
   '/payslips': typeof LayoutPayslipsRoute
   '/profits': typeof LayoutProfitsRoute
   '/receivables': typeof LayoutReceivablesRoute
@@ -456,7 +457,6 @@ export interface FileRoutesByFullPath {
   '/payments/$id': typeof LayoutPaymentsIdRoute
   '/payments/new': typeof LayoutPaymentsNewRoute
   '/payroll/$id': typeof LayoutPayrollIdRoute
-  '/payroll/settings': typeof LayoutPayrollSettingsRoute
   '/projects/$id': typeof LayoutProjectsIdRoute
   '/purchase-orders/new': typeof LayoutPurchaseOrdersNewRoute
   '/supplier-bills/generate': typeof LayoutSupplierBillsGenerateRoute
@@ -509,6 +509,7 @@ export interface FileRoutesByTo {
   '/me': typeof LayoutMeRoute
   '/notifications': typeof LayoutNotificationsRoute
   '/payables': typeof LayoutPayablesRoute
+  '/payroll-settings': typeof LayoutPayrollSettingsRoute
   '/payslips': typeof LayoutPayslipsRoute
   '/profits': typeof LayoutProfitsRoute
   '/receivables': typeof LayoutReceivablesRoute
@@ -525,7 +526,6 @@ export interface FileRoutesByTo {
   '/payments/$id': typeof LayoutPaymentsIdRoute
   '/payments/new': typeof LayoutPaymentsNewRoute
   '/payroll/$id': typeof LayoutPayrollIdRoute
-  '/payroll/settings': typeof LayoutPayrollSettingsRoute
   '/projects/$id': typeof LayoutProjectsIdRoute
   '/purchase-orders/new': typeof LayoutPurchaseOrdersNewRoute
   '/supplier-bills/generate': typeof LayoutSupplierBillsGenerateRoute
@@ -580,6 +580,7 @@ export interface FileRoutesById {
   '/_layout/me': typeof LayoutMeRoute
   '/_layout/notifications': typeof LayoutNotificationsRoute
   '/_layout/payables': typeof LayoutPayablesRoute
+  '/_layout/payroll-settings': typeof LayoutPayrollSettingsRoute
   '/_layout/payslips': typeof LayoutPayslipsRoute
   '/_layout/profits': typeof LayoutProfitsRoute
   '/_layout/receivables': typeof LayoutReceivablesRoute
@@ -596,7 +597,6 @@ export interface FileRoutesById {
   '/_layout/payments/$id': typeof LayoutPaymentsIdRoute
   '/_layout/payments/new': typeof LayoutPaymentsNewRoute
   '/_layout/payroll/$id': typeof LayoutPayrollIdRoute
-  '/_layout/payroll/settings': typeof LayoutPayrollSettingsRoute
   '/_layout/projects/$id': typeof LayoutProjectsIdRoute
   '/_layout/purchase-orders/new': typeof LayoutPurchaseOrdersNewRoute
   '/_layout/supplier-bills/generate': typeof LayoutSupplierBillsGenerateRoute
@@ -651,6 +651,7 @@ export interface FileRouteTypes {
     | '/me'
     | '/notifications'
     | '/payables'
+    | '/payroll-settings'
     | '/payslips'
     | '/profits'
     | '/receivables'
@@ -667,7 +668,6 @@ export interface FileRouteTypes {
     | '/payments/$id'
     | '/payments/new'
     | '/payroll/$id'
-    | '/payroll/settings'
     | '/projects/$id'
     | '/purchase-orders/new'
     | '/supplier-bills/generate'
@@ -720,6 +720,7 @@ export interface FileRouteTypes {
     | '/me'
     | '/notifications'
     | '/payables'
+    | '/payroll-settings'
     | '/payslips'
     | '/profits'
     | '/receivables'
@@ -736,7 +737,6 @@ export interface FileRouteTypes {
     | '/payments/$id'
     | '/payments/new'
     | '/payroll/$id'
-    | '/payroll/settings'
     | '/projects/$id'
     | '/purchase-orders/new'
     | '/supplier-bills/generate'
@@ -790,6 +790,7 @@ export interface FileRouteTypes {
     | '/_layout/me'
     | '/_layout/notifications'
     | '/_layout/payables'
+    | '/_layout/payroll-settings'
     | '/_layout/payslips'
     | '/_layout/profits'
     | '/_layout/receivables'
@@ -806,7 +807,6 @@ export interface FileRouteTypes {
     | '/_layout/payments/$id'
     | '/_layout/payments/new'
     | '/_layout/payroll/$id'
-    | '/_layout/payroll/settings'
     | '/_layout/projects/$id'
     | '/_layout/purchase-orders/new'
     | '/_layout/supplier-bills/generate'
@@ -934,6 +934,13 @@ declare module '@tanstack/react-router' {
       path: '/payables'
       fullPath: '/payables'
       preLoaderRoute: typeof LayoutPayablesRouteImport
+      parentRoute: typeof LayoutRoute
+    }
+    '/_layout/payroll-settings': {
+      id: '/_layout/payroll-settings'
+      path: '/payroll-settings'
+      fullPath: '/payroll-settings'
+      preLoaderRoute: typeof LayoutPayrollSettingsRouteImport
       parentRoute: typeof LayoutRoute
     }
     '/_layout/payslips': {
@@ -1116,13 +1123,6 @@ declare module '@tanstack/react-router' {
       path: '/payroll/$id'
       fullPath: '/payroll/$id'
       preLoaderRoute: typeof LayoutPayrollIdRouteImport
-      parentRoute: typeof LayoutRoute
-    }
-    '/_layout/payroll/settings': {
-      id: '/_layout/payroll/settings'
-      path: '/payroll/settings'
-      fullPath: '/payroll/settings'
-      preLoaderRoute: typeof LayoutPayrollSettingsRouteImport
       parentRoute: typeof LayoutRoute
     }
     '/_layout/positions/': {
@@ -1345,6 +1345,7 @@ interface LayoutRouteChildren {
   LayoutMeRoute: typeof LayoutMeRoute
   LayoutNotificationsRoute: typeof LayoutNotificationsRoute
   LayoutPayablesRoute: typeof LayoutPayablesRoute
+  LayoutPayrollSettingsRoute: typeof LayoutPayrollSettingsRoute
   LayoutPayslipsRoute: typeof LayoutPayslipsRoute
   LayoutProfitsRoute: typeof LayoutProfitsRoute
   LayoutReceivablesRoute: typeof LayoutReceivablesRoute
@@ -1361,7 +1362,6 @@ interface LayoutRouteChildren {
   LayoutPaymentsIdRoute: typeof LayoutPaymentsIdRoute
   LayoutPaymentsNewRoute: typeof LayoutPaymentsNewRoute
   LayoutPayrollIdRoute: typeof LayoutPayrollIdRoute
-  LayoutPayrollSettingsRoute: typeof LayoutPayrollSettingsRoute
   LayoutProjectsIdRoute: typeof LayoutProjectsIdRoute
   LayoutPurchaseOrdersNewRoute: typeof LayoutPurchaseOrdersNewRoute
   LayoutSupplierBillsGenerateRoute: typeof LayoutSupplierBillsGenerateRoute
@@ -1411,6 +1411,7 @@ const LayoutRouteChildren: LayoutRouteChildren = {
   LayoutMeRoute: LayoutMeRoute,
   LayoutNotificationsRoute: LayoutNotificationsRoute,
   LayoutPayablesRoute: LayoutPayablesRoute,
+  LayoutPayrollSettingsRoute: LayoutPayrollSettingsRoute,
   LayoutPayslipsRoute: LayoutPayslipsRoute,
   LayoutProfitsRoute: LayoutProfitsRoute,
   LayoutReceivablesRoute: LayoutReceivablesRoute,
@@ -1427,7 +1428,6 @@ const LayoutRouteChildren: LayoutRouteChildren = {
   LayoutPaymentsIdRoute: LayoutPaymentsIdRoute,
   LayoutPaymentsNewRoute: LayoutPaymentsNewRoute,
   LayoutPayrollIdRoute: LayoutPayrollIdRoute,
-  LayoutPayrollSettingsRoute: LayoutPayrollSettingsRoute,
   LayoutProjectsIdRoute: LayoutProjectsIdRoute,
   LayoutPurchaseOrdersNewRoute: LayoutPurchaseOrdersNewRoute,
   LayoutSupplierBillsGenerateRoute: LayoutSupplierBillsGenerateRoute,
