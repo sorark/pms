@@ -819,7 +819,7 @@ test('給与：人事が給与一覧から社員の給与設定（手当・固�
   await page.goto('/employees/e-E0005')
   await expect(page.getByText('田中').first()).toBeVisible()
   await expect(page.getByTestId('employee-salaries')).toHaveCount(0)
-  await expect(nav(page).getByRole('link', { name: '工资' })).toHaveCount(0)
+  await expect(nav(page).getByRole('link', { name: '工资', exact: true })).toHaveCount(0)
 })
 
 test('給与計算：人事が 2026-11 の明細を確認（基本給・社保・源泉税）→ 確定で変更不可 → 差し戻し、税額表を取り込む', async ({
@@ -865,6 +865,38 @@ test('給与計算：人事が 2026-11 の明細を確認（基本給・社保�
     ),
   })
   await expect(page.getByText('已导入税额表')).toBeVisible()
+})
+
+test('給与明細：人事が確定すると本人に通知され、本人は「我的工资明细」で確認できる', async ({
+  page,
+}) => {
+  await login(page, 'hr', 'viewer123')
+  await page.goto('/payroll')
+  await page.getByRole('row').filter({ hasText: '2026-11' }).getByRole('link').click()
+  await page.getByRole('button', { name: '导出 CSV' }).click()
+  await expect(page.getByText(/导出工资计算/).first()).toBeVisible()
+  // 確定前は本人に見えない
+  await switchUser(page, 'viewer')
+  await nav(page).getByRole('link', { name: '我的工资明细' }).click()
+  await expect(page.getByText('还没有确定的工资明细')).toBeVisible()
+
+  await switchUser(page, 'hr')
+  await page.goto('/payroll')
+  await page.getByRole('row').filter({ hasText: '2026-11' }).getByRole('link').click()
+  await page.getByRole('button', { name: '确定', exact: true }).click()
+  await page.getByRole('alertdialog').getByRole('button', { name: '确定' }).click()
+  await expect(page.getByRole('button', { name: '退回草稿' })).toBeVisible()
+
+  await switchUser(page, 'viewer')
+  await page.getByRole('button', { name: /通知/ }).first().click()
+  await page.getByText('2026-11 勤务月的工资明细（支付日 2026-12-25）已发布').click()
+  await expect(page).toHaveURL(/\/payslips/)
+  const row = page.getByRole('row').filter({ hasText: '2026-11' })
+  await expect(row).toContainText('2026-12-25')
+  await row.getByRole('button', { name: '2026-11' }).click()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog.getByTestId('payslip-earnings')).toContainText('300,000')
+  await expect(dialog.getByRole('button', { name: '明细 PDF' })).toBeVisible()
 })
 
 test('発注：事業部長が受注詳細から発注を作成（明細は受注明細と対応、粗利を表示）→ 承認申請 → 承認で発注済み・送付記録、一般社員には表示されない', async ({

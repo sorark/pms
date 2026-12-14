@@ -12,6 +12,7 @@ const zhCN = {
   },
   menu: {
     myPage: '我的信息',
+    myPayslips: '我的工资明细',
     personnel: '人员管理',
     approvals: '申请与承认',
     employees: '社员',
@@ -695,6 +696,17 @@ const zhCN = {
       overtimePremium: '残业割增率',
       holidayPremium: '休日割增率',
       note: '备注',
+    },
+    pdf: '明细 PDF',
+    export: '导出 CSV',
+    zengin: '全银数据（给与振込）',
+    zenginHint:
+      '按支付日生成给与振込（种别 11）的全银数据，振込到各社员的振込口座。需要与银行签订给与振込契约',
+    zenginDone: '已下载全银数据',
+    my: {
+      title: '我的工资明细',
+      description: '人事确定后的本人工资明细，可以下载 PDF',
+      empty: '还没有确定的工资明细',
     },
     taxTable: {
       title: '源泉征收税额表（月额表）',

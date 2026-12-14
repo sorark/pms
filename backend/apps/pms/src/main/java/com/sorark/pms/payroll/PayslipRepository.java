@@ -9,5 +9,7 @@ public interface PayslipRepository extends JpaRepository<Payslip, UUID> {
 
     List<Payslip> findByRunId(UUID runId);
 
+    List<Payslip> findByEmployeeId(UUID employeeId);
+
     List<Payslip> findByRunIdIn(Collection<UUID> runIds);
 }

@@ -8,6 +8,7 @@ const ja = {
   },
   menu: {
     myPage: 'マイページ',
+    myPayslips: '給与明細',
     personnel: '人員管理',
     approvals: '申請・承認',
     employees: '社員',
@@ -701,6 +702,17 @@ const ja = {
       overtimePremium: '残業の割増率',
       holidayPremium: '休日の割増率',
       note: '備考',
+    },
+    pdf: '明細書 PDF',
+    export: 'CSV 出力',
+    zengin: '全銀データ（給与振込）',
+    zenginHint:
+      '支給日を取組日とする給与振込（種別 11）の全銀データ。各社員の振込口座へ振り込みます。銀行との給与振込の契約が必要です',
+    zenginDone: '全銀データをダウンロードしました',
+    my: {
+      title: '給与明細',
+      description: '人事が確定したご自身の給与明細です。PDF をダウンロードできます',
+      empty: '確定した給与明細はまだありません',
     },
     taxTable: {
       title: '源泉徴収税額表（月額表）',

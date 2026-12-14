@@ -1,4 +1,4 @@
-import { PencilIcon, RotateCcwIcon } from 'lucide-react'
+import { FileTextIcon, PencilIcon, RotateCcwIcon } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Access, Amount, ConfirmButton, Descriptions, ModalForm } from '@sorark/raku/pro'
@@ -13,7 +13,7 @@ import {
 } from '@sorark/raku/ui/dialog'
 import { Skeleton } from '@sorark/raku/ui/skeleton'
 import { usePayrollLabels } from '@/components/payroll/use-payroll-labels'
-import { usePayrollWrites, usePayslip } from '@/services/payroll'
+import { openPayslipPdf, useMyPayslip, usePayrollWrites, usePayslip } from '@/services/payroll'
 import { hoursText } from '@/types/salary'
 import { payslipFormSchema, type Payslip, type PayslipLineItem } from '@/types/payroll'
 
@@ -158,9 +158,10 @@ export function PayslipDialog({
         ) : (
           <>
             <PayslipBody slip={slip} />
-            {draft && (
-              <Access permission="payroll:edit">
-                <div className="flex flex-wrap justify-end gap-2">
+            <div className="flex flex-wrap justify-end gap-2">
+              <PdfButton slip={slip} mine={false} />
+              {draft && (
+                <Access permission="payroll:edit">
                   {slip.adjusted && (
                     <ConfirmButton
                       variant="outline"
@@ -181,9 +182,9 @@ export function PayslipDialog({
                     <PencilIcon />
                     {t('payroll.adjust')}
                   </Button>
-                </div>
-              </Access>
-            )}
+                </Access>
+              )}
+            </div>
             <ModalForm
               title={t('payroll.adjustTitle', { name: slip.name })}
               description={t('payroll.adjustHint')}
@@ -241,6 +242,52 @@ export function PayslipDialog({
                   .then(() => undefined)
               }
             />
+          </>
+        )}
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+function PdfButton({ slip, mine }: { slip: Payslip; mine: boolean }) {
+  const { t } = useTranslation()
+  return (
+    <Button variant="outline" onClick={() => void openPayslipPdf(slip, mine)}>
+      <FileTextIcon />
+      {t('payroll.pdf')}
+    </Button>
+  )
+}
+
+/** 本人の給与明細（確定したもの。表示と PDF だけ） */
+export function MyPayslipDialog({
+  payslipId,
+  onClose,
+}: {
+  payslipId: string | undefined
+  onClose: () => void
+}) {
+  const { t } = useTranslation()
+  const { data: slip, isPending } = useMyPayslip(payslipId)
+  return (
+    <Dialog open={!!payslipId} onOpenChange={(o) => !o && onClose()}>
+      <DialogContent className="sm:max-w-3xl">
+        <DialogHeader>
+          <DialogTitle>
+            {slip ? t('payroll.payslipTitle', { month: slip.month, name: slip.name }) : ''}
+          </DialogTitle>
+          <DialogDescription>
+            {slip ? `${t('payroll.fields.payDate')}：${slip.payDate}` : ''}
+          </DialogDescription>
+        </DialogHeader>
+        {isPending || !slip ? (
+          <Skeleton className="h-64" />
+        ) : (
+          <>
+            <PayslipBody slip={slip} />
+            <div className="flex justify-end">
+              <PdfButton slip={slip} mine />
+            </div>
           </>
         )}
       </DialogContent>

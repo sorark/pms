@@ -20,6 +20,7 @@ import { Route as LayoutJobsRouteImport } from './routes/_layout/jobs'
 import { Route as LayoutMeRouteImport } from './routes/_layout/me'
 import { Route as LayoutNotificationsRouteImport } from './routes/_layout/notifications'
 import { Route as LayoutPayablesRouteImport } from './routes/_layout/payables'
+import { Route as LayoutPayslipsRouteImport } from './routes/_layout/payslips'
 import { Route as LayoutProfitsRouteImport } from './routes/_layout/profits'
 import { Route as LayoutReceivablesRouteImport } from './routes/_layout/receivables'
 import { Route as LayoutRequestsRouteImport } from './routes/_layout/requests'
@@ -129,6 +130,11 @@ const LayoutNotificationsRoute = LayoutNotificationsRouteImport.update({
 const LayoutPayablesRoute = LayoutPayablesRouteImport.update({
   id: '/payables',
   path: '/payables',
+  getParentRoute: () => LayoutRoute,
+} as any)
+const LayoutPayslipsRoute = LayoutPayslipsRouteImport.update({
+  id: '/payslips',
+  path: '/payslips',
   getParentRoute: () => LayoutRoute,
 } as any)
 const LayoutProfitsRoute = LayoutProfitsRouteImport.update({
@@ -434,6 +440,7 @@ export interface FileRoutesByFullPath {
   '/me': typeof LayoutMeRoute
   '/notifications': typeof LayoutNotificationsRoute
   '/payables': typeof LayoutPayablesRoute
+  '/payslips': typeof LayoutPayslipsRoute
   '/profits': typeof LayoutProfitsRoute
   '/receivables': typeof LayoutReceivablesRoute
   '/requests': typeof LayoutRequestsRoute
@@ -502,6 +509,7 @@ export interface FileRoutesByTo {
   '/me': typeof LayoutMeRoute
   '/notifications': typeof LayoutNotificationsRoute
   '/payables': typeof LayoutPayablesRoute
+  '/payslips': typeof LayoutPayslipsRoute
   '/profits': typeof LayoutProfitsRoute
   '/receivables': typeof LayoutReceivablesRoute
   '/requests': typeof LayoutRequestsRoute
@@ -572,6 +580,7 @@ export interface FileRoutesById {
   '/_layout/me': typeof LayoutMeRoute
   '/_layout/notifications': typeof LayoutNotificationsRoute
   '/_layout/payables': typeof LayoutPayablesRoute
+  '/_layout/payslips': typeof LayoutPayslipsRoute
   '/_layout/profits': typeof LayoutProfitsRoute
   '/_layout/receivables': typeof LayoutReceivablesRoute
   '/_layout/requests': typeof LayoutRequestsRoute
@@ -642,6 +651,7 @@ export interface FileRouteTypes {
     | '/me'
     | '/notifications'
     | '/payables'
+    | '/payslips'
     | '/profits'
     | '/receivables'
     | '/requests'
@@ -710,6 +720,7 @@ export interface FileRouteTypes {
     | '/me'
     | '/notifications'
     | '/payables'
+    | '/payslips'
     | '/profits'
     | '/receivables'
     | '/requests'
@@ -779,6 +790,7 @@ export interface FileRouteTypes {
     | '/_layout/me'
     | '/_layout/notifications'
     | '/_layout/payables'
+    | '/_layout/payslips'
     | '/_layout/profits'
     | '/_layout/receivables'
     | '/_layout/requests'
@@ -922,6 +934,13 @@ declare module '@tanstack/react-router' {
       path: '/payables'
       fullPath: '/payables'
       preLoaderRoute: typeof LayoutPayablesRouteImport
+      parentRoute: typeof LayoutRoute
+    }
+    '/_layout/payslips': {
+      id: '/_layout/payslips'
+      path: '/payslips'
+      fullPath: '/payslips'
+      preLoaderRoute: typeof LayoutPayslipsRouteImport
       parentRoute: typeof LayoutRoute
     }
     '/_layout/profits': {
@@ -1326,6 +1345,7 @@ interface LayoutRouteChildren {
   LayoutMeRoute: typeof LayoutMeRoute
   LayoutNotificationsRoute: typeof LayoutNotificationsRoute
   LayoutPayablesRoute: typeof LayoutPayablesRoute
+  LayoutPayslipsRoute: typeof LayoutPayslipsRoute
   LayoutProfitsRoute: typeof LayoutProfitsRoute
   LayoutReceivablesRoute: typeof LayoutReceivablesRoute
   LayoutRequestsRoute: typeof LayoutRequestsRoute
@@ -1391,6 +1411,7 @@ const LayoutRouteChildren: LayoutRouteChildren = {
   LayoutMeRoute: LayoutMeRoute,
   LayoutNotificationsRoute: LayoutNotificationsRoute,
   LayoutPayablesRoute: LayoutPayablesRoute,
+  LayoutPayslipsRoute: LayoutPayslipsRoute,
   LayoutProfitsRoute: LayoutProfitsRoute,
   LayoutReceivablesRoute: LayoutReceivablesRoute,
   LayoutRequestsRoute: LayoutRequestsRoute,

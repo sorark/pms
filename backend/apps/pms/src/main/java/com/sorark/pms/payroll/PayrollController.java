@@ -1,5 +1,6 @@
 package com.sorark.pms.payroll;
 
+import com.sorark.pms.payroll.PayrollDtos.MyPayslipRow;
 import com.sorark.pms.payroll.PayrollDtos.PayrollActionRequest;
 import com.sorark.pms.payroll.PayrollDtos.PayrollRateRequest;
 import com.sorark.pms.payroll.PayrollDtos.PayrollRateResponse;
@@ -14,13 +15,20 @@ import com.sorark.pms.payroll.PayrollDtos.TaxTableResponse;
 import com.sorark.raku.core.api.PageResult;
 import com.sorark.raku.core.error.ApiException;
 import com.sorark.raku.system.audit.AuditLog;
+import com.sorark.raku.system.job.JobDtos.JobResponse;
+import com.sorark.raku.system.job.JobService;
 import jakarta.validation.Valid;
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.nio.charset.Charset;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.UUID;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -43,11 +51,20 @@ public class PayrollController {
     private final PayrollService service;
     private final PayrollRateService rates;
     private final WithholdingTaxTable taxTable;
+    private final PayslipService slips;
+    private final JobService jobs;
 
-    public PayrollController(PayrollService service, PayrollRateService rates, WithholdingTaxTable taxTable) {
+    public PayrollController(
+            PayrollService service,
+            PayrollRateService rates,
+            WithholdingTaxTable taxTable,
+            PayslipService slips,
+            JobService jobs) {
         this.service = service;
         this.rates = rates;
         this.taxTable = taxTable;
+        this.slips = slips;
+        this.jobs = jobs;
     }
 
     // 料率・基準
@@ -185,6 +202,69 @@ public class PayrollController {
     public PayslipResponse recalculatePayslip(
             @PathVariable UUID runId, @PathVariable UUID id, @Valid @RequestBody PayrollActionRequest request) {
         return service.recalculatePayslip(runId, id, request.version());
+    }
+
+    /** 明細書 PDF（ブラウザで開く）。確定前は透かし「未確定」 */
+    @GetMapping(value = "/runs/{runId}/payslips/{id}/pdf", produces = MediaType.APPLICATION_PDF_VALUE)
+    @PreAuthorize("hasAuthority('payroll:view')")
+    public ResponseEntity<byte[]> payslipPdf(@PathVariable UUID runId, @PathVariable UUID id) {
+        return pdf(slips.pdf(runId, id));
+    }
+
+    /** 給与計算の CSV（後台任务） */
+    @PostMapping("/runs/{id}/export")
+    @ResponseStatus(HttpStatus.ACCEPTED)
+    @PreAuthorize("hasAuthority('payroll:view')")
+    @AuditLog(value = "payrollRun.export", target = "payrollRun")
+    public JobResponse export(@PathVariable UUID id) {
+        service.run(id);
+        return jobs.submit(PayrollExportJob.TYPE, new PayrollExportJob.Params(id));
+    }
+
+    /** 給与振込の全銀データ（種別 11、Shift_JIS）。確定した給与計算だけ。振込口座を含むので employee:bank も必要 */
+    @GetMapping("/runs/{id}/zengin")
+    @PreAuthorize("hasAuthority('payroll:edit') and hasAuthority('employee:bank')")
+    @AuditLog(value = "payrollRun.zengin", target = "payrollRun")
+    public ResponseEntity<byte[]> zengin(@PathVariable UUID id) {
+        var file = slips.zengin(id);
+        return ResponseEntity.ok()
+                .header(
+                        HttpHeaders.CONTENT_DISPOSITION,
+                        ContentDisposition.attachment()
+                                .filename(file.filename())
+                                .build()
+                                .toString())
+                .contentType(new MediaType("text", "plain", Charset.forName("Shift_JIS")))
+                .body(file.content());
+    }
+
+    // 本人の給与明細（ログインしていれば誰でも。確定した自分の明細だけ）
+
+    @GetMapping("/my")
+    public List<MyPayslipRow> mine() {
+        return slips.mine();
+    }
+
+    @GetMapping("/my/{id}")
+    public PayslipResponse myPayslip(@PathVariable UUID id) {
+        return slips.myPayslip(id);
+    }
+
+    @GetMapping(value = "/my/{id}/pdf", produces = MediaType.APPLICATION_PDF_VALUE)
+    public ResponseEntity<byte[]> myPayslipPdf(@PathVariable UUID id) {
+        return pdf(slips.myPdf(id));
+    }
+
+    private static ResponseEntity<byte[]> pdf(PayslipService.Pdf pdf) {
+        return ResponseEntity.ok()
+                .contentType(MediaType.APPLICATION_PDF)
+                .header(
+                        HttpHeaders.CONTENT_DISPOSITION,
+                        ContentDisposition.inline()
+                                .filename(pdf.filename(), StandardCharsets.UTF_8)
+                                .build()
+                                .toString())
+                .body(pdf.content());
     }
 
     private static UUID currentUserId() {

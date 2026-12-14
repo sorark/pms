@@ -14,6 +14,7 @@ import {
   BuildingIcon,
   HandshakeIcon,
   LandmarkIcon,
+  ReceiptIcon,
   ReceiptTextIcon,
   ReceiptJapaneseYenIcon,
   CircleUserRoundIcon,
@@ -44,6 +45,8 @@ type MenuKey = `menu.${keyof AppMessages['menu'] & string}` | SystemMenuKey | Ap
 export const menu: MenuItem<MenuKey>[] = [
   // 本人的社員信息（登录即可）
   { title: 'menu.myPage', to: '/me', icon: CircleUserRoundIcon },
+  // 本人の給与明細（確定したもの。正社員・契約社員以外は空）
+  { title: 'menu.myPayslips', to: '/payslips', icon: ReceiptIcon },
   // 作業時間管理：本人の入力・申請（登录即可、BP・個人事業主を含む）と一覧（事業部・経理）
   {
     title: 'menu.worktime',

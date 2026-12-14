@@ -8,6 +8,7 @@ const en = {
   },
   menu: {
     myPage: 'My profile',
+    myPayslips: 'My payslips',
     personnel: 'Personnel',
     approvals: 'Approvals',
     employees: 'Employees',
@@ -725,6 +726,17 @@ const en = {
       overtimePremium: 'Overtime premium',
       holidayPremium: 'Holiday premium',
       note: 'Note',
+    },
+    pdf: 'Payslip PDF',
+    export: 'Export CSV',
+    zengin: 'Zengin data (salary transfer)',
+    zenginHint:
+      'Zengin salary transfer data (type 11) dated on the pay date, to each employee’s bank account. Requires a salary transfer contract with the bank',
+    zenginDone: 'Downloaded the Zengin data',
+    my: {
+      title: 'My payslips',
+      description: 'Your payslips confirmed by HR. You can download them as PDF',
+      empty: 'No confirmed payslips yet',
     },
     taxTable: {
       title: 'Withholding tax tables (monthly)',

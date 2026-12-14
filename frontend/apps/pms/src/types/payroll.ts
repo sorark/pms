@@ -14,6 +14,7 @@ export type PayrollRunDetail = Schemas['PayrollRunDetail']
 export type PayslipSummary = Schemas['PayslipSummary']
 export type Payslip = Schemas['PayslipResponse']
 export type PayslipLineItem = Schemas['PayslipLineItem']
+export type MyPayslipRow = Schemas['MyPayslipRow']
 
 export const PAYROLL_STATUSES = ['draft', 'confirmed'] as const
 export type PayrollStatus = (typeof PAYROLL_STATUSES)[number]
