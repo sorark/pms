@@ -61,6 +61,14 @@ class PayrollApiTest extends ApiTestSupport {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("error.taxTableInvalid"))
                 .andExpect(jsonPath("$.fieldErrors.file").exists());
+        // 旧形式の Excel（.xls）は読めない（.xlsx の解析は WithholdingTaxXlsxTest）
+        mvc.perform(multipart("/api/payroll/tax-tables/2028")
+                        .file(new MockMultipartFile("file", "01-07.xls", "application/vnd.ms-excel", new byte[] {
+                            (byte) 0xD0, (byte) 0xCF, 0x11, (byte) 0xE0, (byte) 0xA1, (byte) 0xB1, 0x1A, (byte) 0xE1
+                        }))
+                        .header(HttpHeaders.AUTHORIZATION, hr))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("error.taxTableXls"));
     }
 
     @Test

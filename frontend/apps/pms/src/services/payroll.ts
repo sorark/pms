@@ -1,6 +1,6 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
-import { http, type PageResult } from '@sorark/raku/core'
+import { ApiError, http, type PageResult } from '@sorark/raku/core'
 import { tr } from '@sorark/raku/i18n'
 import type { Job } from '@sorark/raku/system'
 import { openPdf } from '@/services/pdf'
@@ -164,6 +164,11 @@ export function usePayrollWrites() {
       mutationFn: ({ year, file, note }: { year: number; file: File; note?: string }) =>
         payrollApi.importTaxTable(year, file, note),
       onSuccess: ok('payroll.taxTable.imported'),
+      // ファイルの誤りは項目（file）のエラーで返るが、フォームではないので通知で表示する
+      onError: (e) => {
+        if (e instanceof ApiError && e.fieldErrors)
+          toast.error(e.fieldErrors.file ?? e.message, { id: e.message })
+      },
     }),
     createRun: useMutation({
       mutationFn: payrollApi.createRun,

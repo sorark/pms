@@ -106,7 +106,10 @@ public class PayrollController {
                 .toList();
     }
 
-    /** 国税庁の月額表を CSV にしたもの（UTF-8 または Shift_JIS）を取り込み、その年の税額表を置き換える */
+    /**
+     * 税額表を取り込み、その年の税額表を置き換える。国税庁が公開している月額表の Excel（.xlsx）をそのまま、または CSV
+     * （UTF-8 / Shift_JIS）
+     */
     @PostMapping(value = "/tax-tables/{year}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @PreAuthorize("hasAuthority('payroll:edit')")
     @AuditLog(value = "taxTable.import", target = "taxTable")
@@ -116,7 +119,7 @@ public class PayrollController {
         if (file.getSize() > WithholdingTaxTable.MAX_BYTES)
             throw ApiException.badRequest("error.taxTableTooLarge").withField("file");
         try {
-            var count = taxTable.importCsv(
+            var count = taxTable.importFile(
                     year, file.getBytes(), note == null || note.isBlank() ? null : note.strip(), currentUserId());
             return new TaxTableImportResult(year, count);
         } catch (IOException e) {
