@@ -42,6 +42,7 @@ import { approveWorkMonth } from '@/mocks/worktime-handlers'
 import { WORKTIME_APPROVAL_TYPE, type WorkMonthPayload } from '@/types/worktime'
 import { seedExpenses } from '@/mocks/expense-data'
 import { seedCostRates, seedProjectBudgets } from '@/mocks/cost-rate-data'
+import { seedSalaries } from '@/mocks/salary-data'
 import { approveExpense } from '@/mocks/expense-handlers'
 import { EXPENSE_APPROVAL_TYPE, type ExpensePayload } from '@/types/expense'
 
@@ -208,6 +209,14 @@ export const system = createSystemMocks({
       ],
     },
     {
+      code: 'payroll',
+      label: { 'zh-CN': '工资', ja: '給与', en: 'Payroll' },
+      permissions: [
+        { code: 'payroll:view', label: view },
+        { code: 'payroll:edit', label: edit },
+      ],
+    },
+    {
       code: 'calendar',
       label: { 'zh-CN': '公司日历', ja: '会社カレンダー', en: 'Company calendar' },
       permissions: [{ code: 'calendar:edit', label: edit }],
@@ -285,6 +294,8 @@ export const system = createSystemMocks({
         'leave:view',
         'leave:edit',
         'employee:cost',
+        'payroll:view',
+        'payroll:edit',
         'system:user:view',
       ],
     },
@@ -966,6 +977,8 @@ function seed() {
     costRates: seedCostRates(employees),
     /** プロジェクトの予算（プロジェクト ID → 予算） */
     projectBudgets: seedProjectBudgets(),
+    /** 給与マスタ・住民税 */
+    ...seedSalaries(employees),
   }
 }
 

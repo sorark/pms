@@ -31,6 +31,7 @@ import { Skeleton } from '@sorark/raku/ui/skeleton'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@sorark/raku/ui/tabs'
 import { EmployeeBankAccount } from '@/components/employee/employee-bank-account'
 import { EmployeeCostRates } from '@/components/employee/employee-cost-rates'
+import { EmployeeResidentTaxes, EmployeeSalaries } from '@/components/employee/employee-salary'
 import { EmployeeNotFound } from '@/components/employee/employee-not-found'
 import { useEmployeeLabels } from '@/components/employee/use-employee-labels'
 import { employeeHooks, useCreateAccount } from '@/services/employees'
@@ -196,6 +197,13 @@ function Basic({ employee }: { employee: Employee }) {
       {isInternal(employee.type) && (
         <Access permission="employee:cost">
           <EmployeeCostRates employee={employee} />
+        </Access>
+      )}
+      {/* 給与マスタ・住民税：payroll:view の人だけ。正社員・契約社員だけ */}
+      {isInternal(employee.type) && (
+        <Access permission="payroll:view">
+          <EmployeeSalaries employee={employee} />
+          <EmployeeResidentTaxes employee={employee} />
         </Access>
       )}
     </>

@@ -452,7 +452,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/employees/{employeeId}/cost-rates/{id}": {
+    "/api/employees/{employeeId}/salaries/{id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -468,7 +468,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/depts/{id}": {
+    "/api/employees/{employeeId}/resident-taxes/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["updateResidentTax"];
+        post?: never;
+        delete: operations["deleteResidentTax"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/employees/{employeeId}/cost-rates/{id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -479,6 +495,22 @@ export interface paths {
         put: operations["update_16"];
         post?: never;
         delete: operations["delete_18"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/depts/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["update_17"];
+        post?: never;
+        delete: operations["delete_19"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1316,7 +1348,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/employees/{employeeId}/cost-rates": {
+    "/api/employees/{employeeId}/salaries": {
         parameters: {
             query?: never;
             header?: never;
@@ -1332,7 +1364,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/depts": {
+    "/api/employees/{employeeId}/resident-taxes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["residentTaxes"];
+        put?: never;
+        post: operations["createResidentTax"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/employees/{employeeId}/cost-rates": {
         parameters: {
             query?: never;
             header?: never;
@@ -1342,6 +1390,22 @@ export interface paths {
         get: operations["list_17"];
         put?: never;
         post: operations["create_16"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/depts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list_18"];
+        put?: never;
+        post: operations["create_17"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1579,7 +1643,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_18"];
+        get: operations["list_19"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1691,7 +1755,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_19"];
+        get: operations["list_20"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1788,6 +1852,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["money"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/salaries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["overview"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1963,7 +2043,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_20"];
+        get: operations["list_21"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2027,7 +2107,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_21"];
+        get: operations["list_22"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2075,7 +2155,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_22"];
+        get: operations["list_23"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2190,7 +2270,7 @@ export interface paths {
         get: operations["get_19"];
         put?: never;
         post?: never;
-        delete: operations["delete_19"];
+        delete: operations["delete_20"];
         options?: never;
         head?: never;
         patch?: never;
@@ -4568,6 +4648,164 @@ export interface components {
             updatedAt: string;
             updatedByName?: string | null;
         };
+        AllowanceItem: {
+            name: string;
+            /**
+             * Format: decimal
+             * @example 12345.67
+             */
+            amount: string;
+            taxable: boolean;
+            overtimeBase: boolean;
+        };
+        SalaryRequest: {
+            startMonth: string;
+            /**
+             * Format: decimal
+             * @example 12345.67
+             */
+            baseSalary: string;
+            /** @example JPY */
+            currency?: string | null;
+            allowances: components["schemas"]["AllowanceItem"][];
+            /**
+             * Format: decimal
+             * @example 12345.67
+             */
+            includedHours?: string | null;
+            /**
+             * Format: decimal
+             * @example 12345.67
+             */
+            fixedOvertimePay?: string | null;
+            socialInsurance: boolean;
+            /**
+             * Format: decimal
+             * @example 12345.67
+             */
+            healthStandard?: string | null;
+            /**
+             * Format: decimal
+             * @example 12345.67
+             */
+            pensionStandard?: string | null;
+            employmentInsurance: boolean;
+            /** @enum {string} */
+            taxColumn: "ko" | "otsu";
+            /** Format: int32 */
+            dependents: number;
+            note?: string | null;
+            /** Format: int64 */
+            version?: number | null;
+        };
+        SalaryResponse: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            employeeId: string;
+            startMonth: string;
+            endMonth?: string | null;
+            /**
+             * Format: decimal
+             * @example 12345.67
+             */
+            baseSalary: string;
+            /** @example JPY */
+            currency: string;
+            allowances: components["schemas"]["AllowanceItem"][];
+            /**
+             * Format: decimal
+             * @example 12345.67
+             */
+            allowanceTotal: string;
+            /**
+             * Format: decimal
+             * @example 12345.67
+             */
+            monthlyTotal: string;
+            /**
+             * Format: decimal
+             * @example 12345.67
+             */
+            includedHours?: string | null;
+            /**
+             * Format: decimal
+             * @example 12345.67
+             */
+            fixedOvertimePay?: string | null;
+            socialInsurance: boolean;
+            /**
+             * Format: decimal
+             * @example 12345.67
+             */
+            healthStandard?: string | null;
+            /**
+             * Format: decimal
+             * @example 12345.67
+             */
+            pensionStandard?: string | null;
+            employmentInsurance: boolean;
+            /** @enum {string} */
+            taxColumn: "ko" | "otsu";
+            /** Format: int32 */
+            dependents: number;
+            note?: string | null;
+            /** Format: int64 */
+            version: number;
+            /** Format: date-time */
+            updatedAt: string;
+            updatedByName?: string | null;
+        };
+        ResidentTaxRequest: {
+            /** Format: int32 */
+            fiscalYear: number;
+            /**
+             * Format: decimal
+             * @example 12345.67
+             */
+            juneAmount: string;
+            /**
+             * Format: decimal
+             * @example 12345.67
+             */
+            monthlyAmount: string;
+            /** @example JPY */
+            currency?: string | null;
+            note?: string | null;
+            /** Format: int64 */
+            version?: number | null;
+        };
+        ResidentTaxResponse: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            employeeId: string;
+            /** Format: int32 */
+            fiscalYear: number;
+            /**
+             * Format: decimal
+             * @example 12345.67
+             */
+            juneAmount: string;
+            /**
+             * Format: decimal
+             * @example 12345.67
+             */
+            monthlyAmount: string;
+            /**
+             * Format: decimal
+             * @example 12345.67
+             */
+            annualAmount: string;
+            /** @example JPY */
+            currency: string;
+            note?: string | null;
+            /** Format: int64 */
+            version: number;
+            /** Format: date-time */
+            updatedAt: string;
+            updatedByName?: string | null;
+        };
         CostRateRequest: {
             startMonth: string;
             /**
@@ -5259,6 +5497,74 @@ export interface components {
             currencies: string[];
             /** @example JPY */
             defaultCurrency?: string | null;
+        };
+        PageResultSalaryListRow: {
+            list: components["schemas"]["SalaryListRow"][];
+            /** Format: int64 */
+            total: number;
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            pageSize: number;
+        };
+        SalaryListRow: {
+            /** Format: uuid */
+            employeeId: string;
+            code: string;
+            name: string;
+            /** @enum {string} */
+            type: "regular" | "contract" | "freelance" | "partner";
+            /** Format: uuid */
+            deptId?: string | null;
+            /** Format: uuid */
+            salaryId?: string | null;
+            startMonth?: string | null;
+            /**
+             * Format: decimal
+             * @example 12345.67
+             */
+            baseSalary?: string | null;
+            /**
+             * Format: decimal
+             * @example 12345.67
+             */
+            allowanceTotal?: string | null;
+            /**
+             * Format: decimal
+             * @example 12345.67
+             */
+            includedHours?: string | null;
+            /**
+             * Format: decimal
+             * @example 12345.67
+             */
+            fixedOvertimePay?: string | null;
+            /**
+             * Format: decimal
+             * @example 12345.67
+             */
+            monthlyTotal?: string | null;
+            /**
+             * Format: decimal
+             * @example 12345.67
+             */
+            healthStandard?: string | null;
+            /**
+             * Format: decimal
+             * @example 12345.67
+             */
+            pensionStandard?: string | null;
+            /** @enum {string|null} */
+            taxColumn?: "ko" | "otsu" | null;
+            /** Format: int32 */
+            dependents?: number | null;
+            /**
+             * Format: decimal
+             * @example 12345.67
+             */
+            residentTax?: string | null;
+            /** @example JPY */
+            currency?: string | null;
         };
         Aging: {
             /**
@@ -7314,7 +7620,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["CostRateRequest"];
+                "application/json": components["schemas"]["SalaryRequest"];
             };
         };
         responses: {
@@ -7324,7 +7630,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["CostRateResponse"];
+                    "*/*": components["schemas"]["SalaryResponse"];
                 };
             };
         };
@@ -7352,7 +7658,107 @@ export interface operations {
             };
         };
     };
+    updateResidentTax: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                employeeId: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResidentTaxRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ResidentTaxResponse"];
+                };
+            };
+        };
+    };
+    deleteResidentTax: {
+        parameters: {
+            query: {
+                version: number;
+            };
+            header?: never;
+            path: {
+                employeeId: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     update_16: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                employeeId: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CostRateRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CostRateResponse"];
+                };
+            };
+        };
+    };
+    delete_18: {
+        parameters: {
+            query: {
+                version: number;
+            };
+            header?: never;
+            path: {
+                employeeId: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    update_17: {
         parameters: {
             query?: never;
             header?: never;
@@ -7378,7 +7784,7 @@ export interface operations {
             };
         };
     };
-    delete_18: {
+    delete_19: {
         parameters: {
             query: {
                 version: number;
@@ -9220,12 +9626,108 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["CostRateResponse"][];
+                    "*/*": components["schemas"]["SalaryResponse"][];
                 };
             };
         };
     };
     create_15: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                employeeId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SalaryRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SalaryResponse"];
+                };
+            };
+        };
+    };
+    residentTaxes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                employeeId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ResidentTaxResponse"][];
+                };
+            };
+        };
+    };
+    createResidentTax: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                employeeId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResidentTaxRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ResidentTaxResponse"];
+                };
+            };
+        };
+    };
+    list_17: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                employeeId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CostRateResponse"][];
+                };
+            };
+        };
+    };
+    create_16: {
         parameters: {
             query?: never;
             header?: never;
@@ -9251,7 +9753,7 @@ export interface operations {
             };
         };
     };
-    list_17: {
+    list_18: {
         parameters: {
             query?: never;
             header?: never;
@@ -9271,7 +9773,7 @@ export interface operations {
             };
         };
     };
-    create_16: {
+    create_17: {
         parameters: {
             query?: never;
             header?: never;
@@ -9647,7 +10149,7 @@ export interface operations {
             };
         };
     };
-    list_18: {
+    list_19: {
         parameters: {
             query?: {
                 page?: number;
@@ -9808,7 +10310,7 @@ export interface operations {
             };
         };
     };
-    list_19: {
+    list_20: {
         parameters: {
             query?: {
                 page?: number;
@@ -9968,6 +10470,33 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["MoneySettings"];
+                };
+            };
+        };
+    };
+    overview: {
+        parameters: {
+            query?: {
+                page?: number;
+                pageSize?: number;
+                month?: string;
+                keyword?: string;
+                deptId?: string;
+                type?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageResultSalaryListRow"];
                 };
             };
         };
@@ -10195,7 +10724,7 @@ export interface operations {
             };
         };
     };
-    list_20: {
+    list_21: {
         parameters: {
             query?: {
                 page?: number;
@@ -10279,7 +10808,7 @@ export interface operations {
             };
         };
     };
-    list_21: {
+    list_22: {
         parameters: {
             query?: {
                 page?: number;
@@ -10346,7 +10875,7 @@ export interface operations {
             };
         };
     };
-    list_22: {
+    list_23: {
         parameters: {
             query?: {
                 page?: number;
@@ -10525,7 +11054,7 @@ export interface operations {
             };
         };
     };
-    delete_19: {
+    delete_20: {
         parameters: {
             query?: never;
             header?: never;
