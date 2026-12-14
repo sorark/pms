@@ -1,7 +1,16 @@
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
-import { CheckIcon, PencilIcon, RefreshCwIcon, Trash2Icon, Undo2Icon } from 'lucide-react'
+import {
+  CheckIcon,
+  DownloadIcon,
+  LandmarkIcon,
+  PencilIcon,
+  RefreshCwIcon,
+  Trash2Icon,
+  Undo2Icon,
+} from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { toast } from 'sonner'
 import { z } from 'zod'
 import { requirePermission } from '@sorark/raku/core'
 import {
@@ -19,10 +28,16 @@ import { Badge } from '@sorark/raku/ui/badge'
 import { Button } from '@sorark/raku/ui/button'
 import { Card, CardContent } from '@sorark/raku/ui/card'
 import { Skeleton } from '@sorark/raku/ui/skeleton'
+import { useSubmitJob } from '@sorark/raku/system'
 import { PayslipDialog } from '@/components/payroll/payslip-dialog'
 import { usePayrollLabels } from '@/components/payroll/use-payroll-labels'
 import { useDepts } from '@/services/organization'
-import { usePayrollRun, usePayrollWrites } from '@/services/payroll'
+import {
+  downloadPayrollZengin,
+  payrollApi,
+  usePayrollRun,
+  usePayrollWrites,
+} from '@/services/payroll'
 import { optionalText } from '@/types/employee'
 import type { PayslipSummary } from '@/types/payroll'
 
@@ -48,6 +63,8 @@ function PayrollRunPage() {
   const { statusMap, warningText } = usePayrollLabels()
   const [payslipId, setPayslipId] = useState<string>()
   const [editing, setEditing] = useState(false)
+  const [downloading, setDownloading] = useState(false)
+  const exportCsv = useSubmitJob(() => payrollApi.export(id))
   const f = (
     k:
       | 'month'
@@ -122,52 +139,83 @@ function PayrollRunPage() {
       back="/payroll"
       description={t('payroll.detailDescription')}
       extra={
-        <Access permission="payroll:edit">
-          {draft ? (
-            <>
-              <ConfirmButton
+        <>
+          <Button
+            variant="outline"
+            disabled={exportCsv.isPending}
+            onClick={() => exportCsv.mutate()}
+          >
+            <DownloadIcon />
+            {t('payroll.export')}
+          </Button>
+          {!draft && (
+            <Access permission={['payroll:edit', 'employee:bank']}>
+              <Button
                 variant="outline"
-                danger
-                title={t('payroll.deleteConfirm', { month: run.month })}
-                onConfirm={async () => {
-                  await removeRun.mutateAsync({ id, version: run.version })
-                  await navigate({ to: '/payroll' })
+                title={t('payroll.zenginHint')}
+                disabled={downloading}
+                onClick={async () => {
+                  setDownloading(true)
+                  try {
+                    await downloadPayrollZengin(run)
+                    toast.success(t('payroll.zenginDone'))
+                  } finally {
+                    setDownloading(false)
+                  }
                 }}
               >
-                <Trash2Icon className="text-destructive" />
-                {t('common.delete')}
-              </ConfirmButton>
-              <Button variant="outline" onClick={() => setEditing(true)}>
-                <PencilIcon />
-                {t('common.edit')}
+                <LandmarkIcon />
+                {t('payroll.zengin')}
               </Button>
+            </Access>
+          )}
+          <Access permission="payroll:edit">
+            {draft ? (
+              <>
+                <ConfirmButton
+                  variant="outline"
+                  danger
+                  title={t('payroll.deleteConfirm', { month: run.month })}
+                  onConfirm={async () => {
+                    await removeRun.mutateAsync({ id, version: run.version })
+                    await navigate({ to: '/payroll' })
+                  }}
+                >
+                  <Trash2Icon className="text-destructive" />
+                  {t('common.delete')}
+                </ConfirmButton>
+                <Button variant="outline" onClick={() => setEditing(true)}>
+                  <PencilIcon />
+                  {t('common.edit')}
+                </Button>
+                <ConfirmButton
+                  variant="outline"
+                  title={t('payroll.recalculateConfirm')}
+                  onConfirm={() => recalculate.mutateAsync({ id, version: run.version })}
+                >
+                  <RefreshCwIcon />
+                  {t('payroll.recalculate')}
+                </ConfirmButton>
+                <ConfirmButton
+                  title={t('payroll.confirmConfirm', { month: run.month })}
+                  onConfirm={() => confirm.mutateAsync({ id, version: run.version })}
+                >
+                  <CheckIcon />
+                  {t('payroll.confirm')}
+                </ConfirmButton>
+              </>
+            ) : (
               <ConfirmButton
                 variant="outline"
-                title={t('payroll.recalculateConfirm')}
-                onConfirm={() => recalculate.mutateAsync({ id, version: run.version })}
+                title={t('payroll.reopenConfirm')}
+                onConfirm={() => reopen.mutateAsync({ id, version: run.version })}
               >
-                <RefreshCwIcon />
-                {t('payroll.recalculate')}
+                <Undo2Icon />
+                {t('payroll.reopen')}
               </ConfirmButton>
-              <ConfirmButton
-                title={t('payroll.confirmConfirm', { month: run.month })}
-                onConfirm={() => confirm.mutateAsync({ id, version: run.version })}
-              >
-                <CheckIcon />
-                {t('payroll.confirm')}
-              </ConfirmButton>
-            </>
-          ) : (
-            <ConfirmButton
-              variant="outline"
-              title={t('payroll.reopenConfirm')}
-              onConfirm={() => reopen.mutateAsync({ id, version: run.version })}
-            >
-              <Undo2Icon />
-              {t('payroll.reopen')}
-            </ConfirmButton>
-          )}
-        </Access>
+            )}
+          </Access>
+        </>
       }
     >
       <Card>

@@ -89,4 +89,28 @@ describe('給与計算', () => {
     expect(await status(payrollApi.runs({}))).toBe(403)
     expect(await status(payrollApi.rates())).toBe(403)
   })
+
+  it('本人の明細は確定後だけ見え、他人の明細は見えない', async () => {
+    loginAs('hr')
+    const run = (await payrollApi.runs({})).list.find((r) => r.month === '2026-11')!
+    const slips = (await payrollApi.run(run.id)).payslips
+    const mine = slips.find((p) => p.code === 'E0005')!
+    const other = slips.find((p) => p.code === 'E0001')!
+    loginAs('viewer')
+    expect(await payrollApi.mine()).toEqual([])
+    expect(await status(payrollApi.myPayslip(mine.id))).toBe(404)
+
+    loginAs('hr')
+    await payrollApi.confirm(run.id, run.version)
+    loginAs('viewer')
+    const rows = await payrollApi.mine()
+    expect(rows.map((r) => [r.month, r.payDate])).toEqual([['2026-11', '2026-12-25']])
+    const slip = await payrollApi.myPayslip(mine.id)
+    expect(slip.warnings).toEqual([])
+    expect(slip.net).toBe(rows[0].net)
+    expect(await status(payrollApi.myPayslip(other.id))).toBe(404)
+    // 人事向けの PDF・全銀データは使えない
+    expect(await status(payrollApi.payslipPdf(run.id, mine.id))).toBe(403)
+    expect(await status(payrollApi.zengin(run.id))).toBe(403)
+  })
 })

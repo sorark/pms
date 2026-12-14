@@ -26,6 +26,8 @@ import com.sorark.raku.core.api.Pageables;
 import com.sorark.raku.core.error.ApiException;
 import com.sorark.raku.core.error.OptimisticLock;
 import com.sorark.raku.core.money.Money;
+import com.sorark.raku.system.notification.Notification;
+import com.sorark.raku.system.notification.NotificationService;
 import com.sorark.raku.system.user.UserNames;
 import java.math.BigDecimal;
 import java.time.Clock;
@@ -36,6 +38,7 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
@@ -55,6 +58,8 @@ public class PayrollService {
     private static final Set<String> SORTABLE = Set.of("month");
     /** 支給日の既定：翌月のこの日（休日なら前の営業日） */
     static final int DEFAULT_PAY_DAY = 25;
+    /** 確定の通知（本人へ） */
+    static final String PAYSLIP_NOTIFICATION = "payroll.payslip";
 
     private final PayrollRunRepository runs;
     private final PayslipRepository payslips;
@@ -66,6 +71,7 @@ public class PayrollService {
     private final WorkMonthRepository workMonths;
     private final CalendarService calendar;
     private final UserNames userNames;
+    private final NotificationService notifications;
     private final Clock clock;
 
     public PayrollService(
@@ -79,6 +85,7 @@ public class PayrollService {
             WorkMonthRepository workMonths,
             CalendarService calendar,
             UserNames userNames,
+            NotificationService notifications,
             Clock clock) {
         this.runs = runs;
         this.payslips = payslips;
@@ -90,6 +97,7 @@ public class PayrollService {
         this.workMonths = workMonths;
         this.calendar = calendar;
         this.userNames = userNames;
+        this.notifications = notifications;
         this.clock = clock;
     }
 
@@ -174,6 +182,7 @@ public class PayrollService {
         if (payslips.findByRunId(id).isEmpty()) throw ApiException.badRequest("error.payrollRunEmpty");
         run.confirm(currentUserId(), clock.instant());
         runs.flush();
+        notifyConfirmed(run);
         return get(id);
     }
 
@@ -355,13 +364,14 @@ public class PayrollService {
                 .orElseThrow(() -> ApiException.badRequest("error.payrollRateMissing"));
     }
 
-    private PayslipResponse toResponse(PayrollRun run, Payslip s) {
+    PayslipResponse toResponse(PayrollRun run, Payslip s) {
         var e = employees.findById(s.getEmployeeId()).orElseThrow();
         var c = s.getCurrency();
         return new PayslipResponse(
                 s.getId(),
                 run.getId(),
                 YearMonth.from(run.getMonth()).toString(),
+                run.getPayDate(),
                 run.getStatus(),
                 e.getId(),
                 e.getCode(),
@@ -388,13 +398,13 @@ public class PayrollService {
                 userNames.of(s).name(s.getUpdatedBy()));
     }
 
-    private Payslip slip(UUID runId, UUID id) {
+    Payslip slip(UUID runId, UUID id) {
         return payslips.findById(id)
                 .filter(s -> s.getRunId().equals(runId))
                 .orElseThrow(() -> ApiException.notFound("error.payslipNotFound"));
     }
 
-    private PayrollRun run(UUID id) {
+    PayrollRun run(UUID id) {
         return runs.findById(id).orElseThrow(() -> ApiException.notFound("error.payrollRunNotFound"));
     }
 
@@ -404,6 +414,27 @@ public class PayrollService {
         if (version != null) OptimisticLock.check(version, run.getVersion());
         if (!run.isDraft()) throw ApiException.conflict("error.payrollRunConfirmed");
         return run;
+    }
+
+    /** 確定したら明細の本人（ユーザーのある社員）に通知する。差し戻して再確定したときも改めて通知する */
+    private void notifyConfirmed(PayrollRun run) {
+        var users =
+                employees
+                        .findAllById(payslips.findByRunId(run.getId()).stream()
+                                .map(Payslip::getEmployeeId)
+                                .toList())
+                        .stream()
+                        .map(Employee::getUserId)
+                        .filter(Objects::nonNull)
+                        .toList();
+        if (users.isEmpty()) return;
+        notifications.notify(
+                users,
+                Notification.of(
+                                PAYSLIP_NOTIFICATION,
+                                YearMonth.from(run.getMonth()).toString(),
+                                run.getPayDate().toString())
+                        .link("/payslips"));
     }
 
     private static String note(String note) {

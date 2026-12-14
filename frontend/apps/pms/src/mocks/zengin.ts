@@ -13,14 +13,19 @@ export interface ZenginAccount {
  * 全銀データ（mock：后台 ZenginService.write と同じレコード構成。名義はカナのまま、文字コードは UTF-8）。
  * 振込元は自社情報（呼び出し側で設定済みを確認する）
  */
-export function zenginFile(date: string, transfers: { account: ZenginAccount; amount: string }[]) {
+/** kind：21 総合振込（既定）/ 11 給与振込 */
+export function zenginFile(
+  date: string,
+  transfers: { account: ZenginAccount; amount: string }[],
+  kind: '21' | '11' = '21',
+) {
   const pad = (v: string, n: number) => (v + ' '.repeat(n)).slice(0, n)
   const num = (v: string | number, n: number) => String(v).padStart(n, '0')
   const type = { ordinary: '1', checking: '2', savings: '4' } as const
   const payer = db.company.payer!
   const rows = [
     pad(
-      `1210${payer.clientCode}${pad(payer.clientName, 40)}${date.slice(5, 7)}${date.slice(8)}` +
+      `1${kind}0${payer.clientCode}${pad(payer.clientName, 40)}${date.slice(5, 7)}${date.slice(8)}` +
         `${payer.bankCode}${pad('', 15)}${payer.branchCode}${pad('', 15)}` +
         `${type[payer.accountType]}${payer.accountNumber}`,
       120,

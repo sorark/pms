@@ -2,7 +2,10 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import { toast } from 'sonner'
 import { http, type PageResult } from '@sorark/raku/core'
 import { tr } from '@sorark/raku/i18n'
+import type { Job } from '@sorark/raku/system'
+import { openPdf } from '@/services/pdf'
 import type {
+  MyPayslipRow,
   Payslip,
   PayslipFormValues,
   PayrollRate,
@@ -54,6 +57,39 @@ export const payrollApi = {
     http.put<Payslip>(`/payroll/runs/${runId}/payslips/${id}`, data),
   recalculatePayslip: (runId: string, id: string, version: number) =>
     http.post<Payslip>(`/payroll/runs/${runId}/payslips/${id}/recalculate`, { version }),
+  /** 明細書 PDF（確定前は透かし入り） */
+  payslipPdf: (runId: string, id: string) => http.blob(`/payroll/runs/${runId}/payslips/${id}/pdf`),
+  /** CSV 出力（後台任务） */
+  export: (id: string) => http.post<Job>(`/payroll/runs/${id}/export`),
+  /** 給与振込の全銀データ（確定後、payroll:edit と employee:bank） */
+  zengin: (id: string) => http.blob(`/payroll/runs/${id}/zengin`),
+  // 本人（確定した自分の明細だけ）
+  mine: () => http.get<MyPayslipRow[]>('/payroll/my'),
+  myPayslip: (id: string) => http.get<Payslip>(`/payroll/my/${id}`),
+  myPayslipPdf: (id: string) => http.blob(`/payroll/my/${id}/pdf`),
+}
+
+const pdfName = (slip: Pick<Payslip, 'month' | 'code'>) => `payslip-${slip.month}-${slip.code}.pdf`
+
+/** 明細書 PDF を新しいタブで開く（mine：本人の明細） */
+export const openPayslipPdf = (
+  slip: Pick<Payslip, 'id' | 'runId' | 'month' | 'code'>,
+  mine: boolean,
+) =>
+  openPdf(
+    () => (mine ? payrollApi.myPayslipPdf(slip.id) : payrollApi.payslipPdf(slip.runId, slip.id)),
+    pdfName(slip),
+  )
+
+/** 給与振込の全銀データをダウンロードする（ファイル名は支給日） */
+export async function downloadPayrollZengin(run: Pick<PayrollRun, 'id' | 'payDate'>) {
+  const blob = await payrollApi.zengin(run.id)
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = `zengin-salary-${run.payDate.replaceAll('-', '')}.txt`
+  a.click()
+  setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
 
 const KEY = ['payroll'] as const
@@ -78,6 +114,15 @@ export const usePayslip = (runId: string, id: string | undefined) =>
   useQuery({
     queryKey: [...KEY, 'payslip', runId, id],
     queryFn: () => payrollApi.payslip(runId, id!),
+    enabled: !!id,
+  })
+
+export const useMyPayslips = () => useQuery({ queryKey: [...KEY, 'my'], queryFn: payrollApi.mine })
+
+export const useMyPayslip = (id: string | undefined) =>
+  useQuery({
+    queryKey: [...KEY, 'my', id],
+    queryFn: () => payrollApi.myPayslip(id!),
     enabled: !!id,
   })
 

@@ -122,12 +122,21 @@ public class ZenginService {
      * 支払の種類（仕入・経費など）ごとの検査は呼び出し側で行う
      */
     public ZenginFile write(LocalDate date, List<Transfer> transfers) {
+        return write("21", "zengin-", date, transfers);
+    }
+
+    /** 給与振込データ（種別 11）を作る。形式は総合振込と同じで、取組日は支給日。銀行との給与振込の契約が必要 */
+    public ZenginFile writeSalary(LocalDate date, List<Transfer> transfers) {
+        return write("11", "zengin-salary-", date, transfers);
+    }
+
+    private ZenginFile write(String kind, String prefix, LocalDate date, List<Transfer> transfers) {
         if (transfers.isEmpty()) throw ApiException.badRequest("error.zenginEmpty");
         if (transfers.size() > MAX) throw ApiException.badRequest("error.zenginTooMany");
         var payer = company.profile().map(c -> c.getPayer()).orElse(null);
         if (payer == null) throw ApiException.badRequest("error.zenginPayerMissing");
         var out = new StringBuilder();
-        out.append(header(payer, date));
+        out.append(header(kind, payer, date));
         var total = BigDecimal.ZERO;
         for (var t : transfers) {
             if (t.amount().compareTo(MAX_AMOUNT) > 0) throw ApiException.badRequest("error.zenginAmount");
@@ -141,14 +150,14 @@ public class ZenginService {
         var bytes = new ByteArrayOutputStream();
         bytes.writeBytes(out.toString().getBytes(SJIS));
         return new ZenginFile(
-                "zengin-" + date.format(DateTimeFormatter.BASIC_ISO_DATE) + ".txt",
+                prefix + date.format(DateTimeFormatter.BASIC_ISO_DATE) + ".txt",
                 bytes.toByteArray(),
                 transfers.size(),
                 total);
     }
 
-    /** ヘッダー：種別 21（総合振込）・コード区分 0（SJIS）・依頼人・取組日・振込元口座 */
-    private String header(PayerAccount payer, LocalDate date) {
+    /** ヘッダー：種別（21 総合振込 / 11 給与振込）・コード区分 0（SJIS）・依頼人・取組日・振込元口座 */
+    private String header(String kind, PayerAccount payer, LocalDate date) {
         var kana = banks.kana(payer.bankCode(), payer.branchCode());
         String name;
         try {
@@ -157,7 +166,7 @@ public class ZenginService {
             throw new ApiException(HttpStatus.BAD_REQUEST, "error.zenginCharacters", payer.clientName());
         }
         return record("1"
-                + "21"
+                + kind
                 + "0"
                 + ZenginText.digits(payer.clientCode(), 10)
                 + ZenginText.text(name, 40)

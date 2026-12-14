@@ -246,6 +246,7 @@ public final class PayrollDtos {
             UUID id,
             UUID runId,
             String month,
+            LocalDate payDate,
             PayrollRun.Status runStatus,
             UUID employeeId,
             String code,
@@ -267,6 +268,17 @@ public final class PayrollDtos {
             long version,
             Instant updatedAt,
             @Schema(nullable = true) String updatedByName) {}
+
+    /** 本人の給与明細（確定した給与計算のもの）の一覧の行 */
+    public record MyPayslipRow(
+            UUID id,
+            /** 勤務月（yyyy-MM） */
+            String month,
+            LocalDate payDate,
+            Currency currency,
+            BigDecimal gross,
+            BigDecimal deductions,
+            BigDecimal net) {}
 
     public record PayslipUpdateRequest(
             @NotNull(message = "{validation.required}") @Size(max = 50, message = "{validation.size}")
