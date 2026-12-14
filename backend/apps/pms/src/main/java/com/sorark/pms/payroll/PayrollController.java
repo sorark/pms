@@ -1,0 +1,198 @@
+package com.sorark.pms.payroll;
+
+import com.sorark.pms.payroll.PayrollDtos.PayrollActionRequest;
+import com.sorark.pms.payroll.PayrollDtos.PayrollRateRequest;
+import com.sorark.pms.payroll.PayrollDtos.PayrollRateResponse;
+import com.sorark.pms.payroll.PayrollDtos.PayrollRunCreateRequest;
+import com.sorark.pms.payroll.PayrollDtos.PayrollRunDetail;
+import com.sorark.pms.payroll.PayrollDtos.PayrollRunResponse;
+import com.sorark.pms.payroll.PayrollDtos.PayrollRunUpdateRequest;
+import com.sorark.pms.payroll.PayrollDtos.PayslipResponse;
+import com.sorark.pms.payroll.PayrollDtos.PayslipUpdateRequest;
+import com.sorark.pms.payroll.PayrollDtos.TaxTableImportResult;
+import com.sorark.pms.payroll.PayrollDtos.TaxTableResponse;
+import com.sorark.raku.core.api.PageResult;
+import com.sorark.raku.core.error.ApiException;
+import com.sorark.raku.system.audit.AuditLog;
+import jakarta.validation.Valid;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.util.List;
+import java.util.UUID;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
+
+/** 給与計算・料率・源泉徴収税額表（参照 payroll:view、編集 payroll:edit） */
+@RestController
+@RequestMapping("/api/payroll")
+public class PayrollController {
+
+    private final PayrollService service;
+    private final PayrollRateService rates;
+    private final WithholdingTaxTable taxTable;
+
+    public PayrollController(PayrollService service, PayrollRateService rates, WithholdingTaxTable taxTable) {
+        this.service = service;
+        this.rates = rates;
+        this.taxTable = taxTable;
+    }
+
+    // 料率・基準
+    @GetMapping("/rates")
+    @PreAuthorize("hasAuthority('payroll:view')")
+    public List<PayrollRateResponse> rates() {
+        return rates.list();
+    }
+
+    @PostMapping("/rates")
+    @ResponseStatus(HttpStatus.CREATED)
+    @PreAuthorize("hasAuthority('payroll:edit')")
+    @AuditLog(value = "payrollRate.create", target = "payrollRate")
+    public PayrollRateResponse createRate(@Valid @RequestBody PayrollRateRequest request) {
+        return rates.create(request);
+    }
+
+    @PutMapping("/rates/{id}")
+    @PreAuthorize("hasAuthority('payroll:edit')")
+    @AuditLog(value = "payrollRate.update", target = "payrollRate")
+    public PayrollRateResponse updateRate(@PathVariable UUID id, @Valid @RequestBody PayrollRateRequest request) {
+        return rates.update(id, request);
+    }
+
+    @DeleteMapping("/rates/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @PreAuthorize("hasAuthority('payroll:edit')")
+    @AuditLog(value = "payrollRate.delete", target = "payrollRate")
+    public void deleteRate(@PathVariable UUID id, @RequestParam long version) {
+        rates.delete(id, version);
+    }
+
+    // 源泉徴収税額表
+    @GetMapping("/tax-tables")
+    @PreAuthorize("hasAuthority('payroll:view')")
+    public List<TaxTableResponse> taxTables() {
+        return taxTable.list().stream()
+                .map(t -> new TaxTableResponse(t.year(), t.rowCount(), t.note(), t.importedAt()))
+                .toList();
+    }
+
+    /** 国税庁の月額表を CSV にしたもの（UTF-8 または Shift_JIS）を取り込み、その年の税額表を置き換える */
+    @PostMapping(value = "/tax-tables/{year}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @PreAuthorize("hasAuthority('payroll:edit')")
+    @AuditLog(value = "taxTable.import", target = "taxTable")
+    public TaxTableImportResult importTaxTable(
+            @PathVariable int year, @RequestParam MultipartFile file, @RequestParam(required = false) String note) {
+        if (year < 2000 || year > 2100) throw ApiException.badRequest("error.badRequest");
+        if (file.getSize() > WithholdingTaxTable.MAX_BYTES)
+            throw ApiException.badRequest("error.taxTableTooLarge").withField("file");
+        try {
+            var count = taxTable.importCsv(
+                    year, file.getBytes(), note == null || note.isBlank() ? null : note.strip(), currentUserId());
+            return new TaxTableImportResult(year, count);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    // 給与計算
+    @GetMapping("/runs")
+    @PreAuthorize("hasAuthority('payroll:view')")
+    public PageResult<PayrollRunResponse> runs(
+            @RequestParam(required = false) Integer page, @RequestParam(required = false) Integer pageSize) {
+        return service.list(page, pageSize);
+    }
+
+    @GetMapping("/runs/{id}")
+    @PreAuthorize("hasAuthority('payroll:view')")
+    public PayrollRunDetail run(@PathVariable UUID id) {
+        return service.get(id);
+    }
+
+    @PostMapping("/runs")
+    @ResponseStatus(HttpStatus.CREATED)
+    @PreAuthorize("hasAuthority('payroll:edit')")
+    @AuditLog(value = "payrollRun.create", target = "payrollRun")
+    public PayrollRunDetail create(@Valid @RequestBody PayrollRunCreateRequest request) {
+        return service.create(request);
+    }
+
+    @PutMapping("/runs/{id}")
+    @PreAuthorize("hasAuthority('payroll:edit')")
+    @AuditLog(value = "payrollRun.update", target = "payrollRun")
+    public PayrollRunDetail update(@PathVariable UUID id, @Valid @RequestBody PayrollRunUpdateRequest request) {
+        return service.update(id, request);
+    }
+
+    @PostMapping("/runs/{id}/recalculate")
+    @PreAuthorize("hasAuthority('payroll:edit')")
+    @AuditLog(value = "payrollRun.recalculate", target = "payrollRun")
+    public PayrollRunDetail recalculate(@PathVariable UUID id, @Valid @RequestBody PayrollActionRequest request) {
+        return service.recalculate(id, request.version());
+    }
+
+    @PostMapping("/runs/{id}/confirm")
+    @PreAuthorize("hasAuthority('payroll:edit')")
+    @AuditLog(value = "payrollRun.confirm", target = "payrollRun")
+    public PayrollRunDetail confirm(@PathVariable UUID id, @Valid @RequestBody PayrollActionRequest request) {
+        return service.confirm(id, request.version());
+    }
+
+    @PostMapping("/runs/{id}/reopen")
+    @PreAuthorize("hasAuthority('payroll:edit')")
+    @AuditLog(value = "payrollRun.reopen", target = "payrollRun")
+    public PayrollRunDetail reopen(@PathVariable UUID id, @Valid @RequestBody PayrollActionRequest request) {
+        return service.reopen(id, request.version());
+    }
+
+    @DeleteMapping("/runs/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @PreAuthorize("hasAuthority('payroll:edit')")
+    @AuditLog(value = "payrollRun.delete", target = "payrollRun")
+    public void delete(@PathVariable UUID id, @RequestParam long version) {
+        service.delete(id, version);
+    }
+
+    @GetMapping("/runs/{runId}/payslips/{id}")
+    @PreAuthorize("hasAuthority('payroll:view')")
+    public PayslipResponse payslip(@PathVariable UUID runId, @PathVariable UUID id) {
+        return service.payslip(runId, id);
+    }
+
+    @PutMapping("/runs/{runId}/payslips/{id}")
+    @PreAuthorize("hasAuthority('payroll:edit')")
+    @AuditLog(value = "payslip.update", target = "payslip")
+    public PayslipResponse adjust(
+            @PathVariable UUID runId, @PathVariable UUID id, @Valid @RequestBody PayslipUpdateRequest request) {
+        return service.adjust(runId, id, request);
+    }
+
+    @PostMapping("/runs/{runId}/payslips/{id}/recalculate")
+    @PreAuthorize("hasAuthority('payroll:edit')")
+    @AuditLog(value = "payslip.recalculate", target = "payslip")
+    public PayslipResponse recalculatePayslip(
+            @PathVariable UUID runId, @PathVariable UUID id, @Valid @RequestBody PayrollActionRequest request) {
+        return service.recalculatePayslip(runId, id, request.version());
+    }
+
+    private static UUID currentUserId() {
+        var auth = SecurityContextHolder.getContext().getAuthentication();
+        try {
+            return auth == null ? null : UUID.fromString(auth.getName());
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
+    }
+}

@@ -851,4 +851,66 @@ export const MESSAGES = {
     ja: 'CSV ファイルは 1 MB 以下にしてください',
     en: 'The CSV file must be 1 MB or smaller',
   },
+  payrollRateExists: {
+    'zh-CN': '该月已有开始适用的料率设定',
+    ja: 'この月から適用する料率はすでに登録されています',
+    en: 'A payroll rate setting already starts in this month',
+  },
+  payrollRateNotFound: {
+    'zh-CN': '找不到料率设定',
+    ja: '料率の設定が見つかりません',
+    en: 'The payroll rate setting was not found',
+  },
+  payrollRateMissing: {
+    'zh-CN': '没有适用于该月的料率，请先登记料率',
+    ja: 'この月に適用する料率がありません。先に料率を登録してください',
+    en: 'No payroll rates apply to this month. Register the rates first',
+  },
+  payrollRunExists: {
+    'zh-CN': '该月的工资计算已存在',
+    ja: 'この月の給与計算はすでにあります',
+    en: 'Payroll for this month already exists',
+  },
+  payrollRunNotFound: {
+    'zh-CN': '找不到工资计算',
+    ja: '給与計算が見つかりません',
+    en: 'The payroll was not found',
+  },
+  payrollRunConfirmed: {
+    'zh-CN': '工资计算已确定，不能修改。请先退回',
+    ja: '給与計算は確定済みのため変更できません。先に差し戻してください',
+    en: 'The payroll is confirmed and cannot be changed. Reopen it first',
+  },
+  payrollRunNotConfirmed: {
+    'zh-CN': '工资计算尚未确定',
+    ja: '給与計算はまだ確定していません',
+    en: 'The payroll is not confirmed',
+  },
+  payrollRunEmpty: {
+    'zh-CN': '没有可确定的工资明细',
+    ja: '確定する給与明細がありません',
+    en: 'There are no payslips to confirm',
+  },
+  payslipNotFound: {
+    'zh-CN': '找不到工资明细',
+    ja: '給与明細が見つかりません',
+    en: 'The payslip was not found',
+  },
+  salaryMissing: {
+    'zh-CN': '该社员没有适用于该月的给与设定',
+    ja: 'この社員にはこの月の給与設定がありません',
+    en: 'The employee has no salary setting for this month',
+  },
+  taxTableEmpty: {
+    'zh-CN': '税额表 CSV 中没有数据行',
+    ja: '税額表 CSV にデータ行がありません',
+    en: 'The tax table CSV has no rows',
+  },
 }
+
+/** 税額表 CSV の {0} 行目が不正（MESSAGES は文字列だけなので別に定義） */
+export const taxTableInvalid = (line: number) => ({
+  'zh-CN': `税额表 CSV 的第 ${line} 行格式不正确`,
+  ja: `税額表 CSV の ${line} 行目の形式が正しくありません`,
+  en: `Line ${line} of the tax table CSV is invalid`,
+})

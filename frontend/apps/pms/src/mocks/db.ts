@@ -43,6 +43,12 @@ import { WORKTIME_APPROVAL_TYPE, type WorkMonthPayload } from '@/types/worktime'
 import { seedExpenses } from '@/mocks/expense-data'
 import { seedCostRates, seedProjectBudgets } from '@/mocks/cost-rate-data'
 import { seedSalaries } from '@/mocks/salary-data'
+import {
+  seedPayrollRates,
+  seedTaxTables,
+  type MockPayrollRun,
+  type MockPayslip,
+} from '@/mocks/payroll-data'
 import { approveExpense } from '@/mocks/expense-handlers'
 import { EXPENSE_APPROVAL_TYPE, type ExpensePayload } from '@/types/expense'
 
@@ -979,6 +985,12 @@ function seed() {
     projectBudgets: seedProjectBudgets(),
     /** 給与マスタ・住民税 */
     ...seedSalaries(employees),
+    /** 給与計算の料率・源泉徴収税額表・給与計算（演示の 2026-11 は初回参照時に作る） */
+    payrollRates: seedPayrollRates(),
+    taxTables: seedTaxTables(),
+    payrollRuns: [] as MockPayrollRun[],
+    payslips: [] as MockPayslip[],
+    payrollSeeded: false,
   }
 }
 

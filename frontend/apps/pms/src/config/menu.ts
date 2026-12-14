@@ -3,6 +3,8 @@ import {
   CalendarDaysIcon,
   CalendarHeartIcon,
   HandCoinsIcon,
+  CalculatorIcon,
+  PercentIcon,
   BanknoteIcon,
   CalendarClockIcon,
   ClockIcon,
@@ -129,6 +131,13 @@ export const menu: MenuItem<MenuKey>[] = [
       { title: 'menu.positions', to: '/positions', icon: BadgeIcon },
       { title: 'menu.leaves', to: '/leaves', icon: CalendarHeartIcon, permission: 'leave:view' },
       { title: 'menu.salaries', to: '/salaries', icon: HandCoinsIcon, permission: 'payroll:view' },
+      { title: 'menu.payroll', to: '/payroll', icon: CalculatorIcon, permission: 'payroll:view' },
+      {
+        title: 'menu.payrollSettings',
+        to: '/payroll/settings',
+        icon: PercentIcon,
+        permission: 'payroll:view',
+      },
     ],
   },
   // 销售与采购共用的主数据

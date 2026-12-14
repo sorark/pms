@@ -196,6 +196,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/payroll/runs/{runId}/payslips/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["payslip"];
+        put: operations["adjust"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/payroll/runs/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["run"];
+        put: operations["update_8"];
+        post?: never;
+        delete: operations["delete_8"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/payroll/rates/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["updateRate"];
+        post?: never;
+        delete: operations["deleteRate"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/payments/{id}": {
         parameters: {
             query?: never;
@@ -204,9 +252,9 @@ export interface paths {
             cookie?: never;
         };
         get: operations["get_7"];
-        put: operations["update_8"];
+        put: operations["update_9"];
         post?: never;
-        delete: operations["delete_8"];
+        delete: operations["delete_9"];
         options?: never;
         head?: never;
         patch?: never;
@@ -220,9 +268,9 @@ export interface paths {
             cookie?: never;
         };
         get: operations["get_8"];
-        put: operations["update_9"];
+        put: operations["update_10"];
         post?: never;
-        delete: operations["delete_9"];
+        delete: operations["delete_10"];
         options?: never;
         head?: never;
         patch?: never;
@@ -254,7 +302,7 @@ export interface paths {
         get: operations["get_9"];
         put: operations["save_1"];
         post?: never;
-        delete: operations["delete_10"];
+        delete: operations["delete_11"];
         options?: never;
         head?: never;
         patch?: never;
@@ -268,9 +316,9 @@ export interface paths {
             cookie?: never;
         };
         get: operations["get_10"];
-        put: operations["update_10"];
+        put: operations["update_11"];
         post?: never;
-        delete: operations["delete_11"];
+        delete: operations["delete_12"];
         options?: never;
         head?: never;
         patch?: never;
@@ -348,9 +396,9 @@ export interface paths {
             cookie?: never;
         };
         get: operations["get_11"];
-        put: operations["update_11"];
+        put: operations["update_12"];
         post?: never;
-        delete: operations["delete_12"];
+        delete: operations["delete_13"];
         options?: never;
         head?: never;
         patch?: never;
@@ -380,9 +428,9 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put: operations["update_12"];
+        put: operations["update_13"];
         post?: never;
-        delete: operations["delete_13"];
+        delete: operations["delete_14"];
         options?: never;
         head?: never;
         patch?: never;
@@ -396,9 +444,9 @@ export interface paths {
             cookie?: never;
         };
         get: operations["get_12"];
-        put: operations["update_13"];
+        put: operations["update_14"];
         post?: never;
-        delete: operations["delete_14"];
+        delete: operations["delete_15"];
         options?: never;
         head?: never;
         patch?: never;
@@ -428,9 +476,9 @@ export interface paths {
             cookie?: never;
         };
         get: operations["get_13"];
-        put: operations["update_14"];
+        put: operations["update_15"];
         post?: never;
-        delete: operations["delete_15"];
+        delete: operations["delete_16"];
         options?: never;
         head?: never;
         patch?: never;
@@ -446,7 +494,7 @@ export interface paths {
         get: operations["get_14"];
         put: operations["save_2"];
         post?: never;
-        delete: operations["delete_16"];
+        delete: operations["delete_17"];
         options?: never;
         head?: never;
         patch?: never;
@@ -460,9 +508,9 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put: operations["update_15"];
+        put: operations["update_16"];
         post?: never;
-        delete: operations["delete_17"];
+        delete: operations["delete_18"];
         options?: never;
         head?: never;
         patch?: never;
@@ -492,9 +540,9 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put: operations["update_16"];
+        put: operations["update_17"];
         post?: never;
-        delete: operations["delete_18"];
+        delete: operations["delete_19"];
         options?: never;
         head?: never;
         patch?: never;
@@ -508,9 +556,9 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put: operations["update_17"];
+        put: operations["update_18"];
         post?: never;
-        delete: operations["delete_19"];
+        delete: operations["delete_20"];
         options?: never;
         head?: never;
         patch?: never;
@@ -900,6 +948,118 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/payroll/tax-tables/{year}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["importTaxTable"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/payroll/runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["runs"];
+        put?: never;
+        post: operations["create_8"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/payroll/runs/{runId}/payslips/{id}/recalculate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["recalculatePayslip"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/payroll/runs/{id}/reopen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["reopen_2"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/payroll/runs/{id}/recalculate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["recalculate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/payroll/runs/{id}/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["confirm_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/payroll/rates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["rates"];
+        put?: never;
+        post: operations["createRate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/payments": {
         parameters: {
             query?: never;
@@ -909,7 +1069,7 @@ export interface paths {
         };
         get: operations["list_8"];
         put?: never;
-        post: operations["create_8"];
+        post: operations["create_9"];
         delete?: never;
         options?: never;
         head?: never;
@@ -925,7 +1085,7 @@ export interface paths {
         };
         get: operations["list_9"];
         put?: never;
-        post: operations["create_9"];
+        post: operations["create_10"];
         delete?: never;
         options?: never;
         head?: never;
@@ -957,7 +1117,7 @@ export interface paths {
         };
         get: operations["list_10"];
         put?: never;
-        post: operations["create_10"];
+        post: operations["create_11"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1069,7 +1229,7 @@ export interface paths {
         };
         get: operations["list_11"];
         put?: never;
-        post: operations["create_11"];
+        post: operations["create_12"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1165,7 +1325,7 @@ export interface paths {
         };
         get: operations["list_12"];
         put?: never;
-        post: operations["create_12"];
+        post: operations["create_13"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1229,7 +1389,7 @@ export interface paths {
         };
         get: operations["list_14"];
         put?: never;
-        post: operations["create_13"];
+        post: operations["create_14"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1261,7 +1421,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["confirm_1"];
+        post: operations["confirm_2"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1325,7 +1485,7 @@ export interface paths {
         };
         get: operations["list_15"];
         put?: never;
-        post: operations["create_14"];
+        post: operations["create_15"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1357,7 +1517,7 @@ export interface paths {
         };
         get: operations["list_16"];
         put?: never;
-        post: operations["create_15"];
+        post: operations["create_16"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1389,7 +1549,7 @@ export interface paths {
         };
         get: operations["list_17"];
         put?: never;
-        post: operations["create_16"];
+        post: operations["create_17"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1405,7 +1565,7 @@ export interface paths {
         };
         get: operations["list_18"];
         put?: never;
-        post: operations["create_17"];
+        post: operations["create_18"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1988,6 +2148,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/payroll/tax-tables": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["taxTables"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/payments/open-invoices": {
         parameters: {
             query?: never;
@@ -2270,7 +2446,7 @@ export interface paths {
         get: operations["get_19"];
         put?: never;
         post?: never;
-        delete: operations["delete_20"];
+        delete: operations["delete_21"];
         options?: never;
         head?: never;
         patch?: never;
@@ -3608,6 +3784,280 @@ export interface components {
             /** Format: date-time */
             createdAt: string;
             createdByName?: string | null;
+            /** Format: date-time */
+            updatedAt: string;
+            updatedByName?: string | null;
+        };
+        PayslipLineItem: {
+            /** @enum {string} */
+            kind: "earning" | "deduction";
+            code: string;
+            name: string;
+            /**
+             * Format: decimal
+             * @example 12345.67
+             */
+            amount: string;
+            taxable: boolean;
+        };
+        PayslipUpdateRequest: {
+            lines: components["schemas"]["PayslipLineItem"][];
+            /** Format: int64 */
+            version: number;
+        };
+        PayslipResponse: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            runId: string;
+            month: string;
+            /** @enum {string} */
+            runStatus: "draft" | "confirmed";
+            /** Format: uuid */
+            employeeId: string;
+            code: string;
+            name: string;
+            /** @example JPY */
+            currency: string;
+            /**
+             * Format: decimal
+             * @example 12345.67
+             */
+            workHours: string;
+            /**
+             * Format: decimal
+             * @example 12345.67
+             */
+            overtimeHours: string;
+            /**
+             * Format: decimal
+             * @example 12345.67
+             */
+            holidayHours: string;
+            /**
+             * Format: decimal
+             * @example 12345.67
+             */
+            absenceDays: string;
+            /** Format: int32 */
+            scheduledDays: number;
+            /**
+             * Format: decimal
+             * @example 12345.67
+             */
+            hourlyUnit: string;
+            /**
+             * Format: decimal
+             * @example 12345.67
+             */
+            gross: string;
+            /**
+             * Format: decimal
+             * @example 12345.67
+             */
+            taxable: string;
+            /**
+             * Format: decimal
+             * @example 12345.67
+             */
+            deductions: string;
+            /**
+             * Format: decimal
+             * @example 12345.67
+             */
+            net: string;
+            warnings: string[];
+            adjusted: boolean;
+            lines: components["schemas"]["PayslipLineItem"][];
+            /** Format: int64 */
+            version: number;
+            /** Format: date-time */
+            updatedAt: string;
+            updatedByName?: string | null;
+        };
+        PayrollRunUpdateRequest: {
+            /** Format: date */
+            payDate: string;
+            note?: string | null;
+            /** Format: int64 */
+            version: number;
+        };
+        MissingEmployee: {
+            /** Format: uuid */
+            employeeId: string;
+            code: string;
+            name: string;
+        };
+        PayrollRunDetail: {
+            run: components["schemas"]["PayrollRunResponse"];
+            payslips: components["schemas"]["PayslipSummary"][];
+            missing: components["schemas"]["MissingEmployee"][];
+        };
+        PayrollRunResponse: {
+            /** Format: uuid */
+            id: string;
+            month: string;
+            /** Format: date */
+            payDate: string;
+            /** @enum {string} */
+            status: "draft" | "confirmed";
+            /** Format: int32 */
+            headcount: number;
+            /**
+             * Format: decimal
+             * @example 12345.67
+             */
+            gross?: string | null;
+            /**
+             * Format: decimal
+             * @example 12345.67
+             */
+            deductions?: string | null;
+            /**
+             * Format: decimal
+             * @example 12345.67
+             */
+            net?: string | null;
+            /** @example JPY */
+            currency?: string | null;
+            /** Format: int32 */
+            warningCount: number;
+            /** Format: date-time */
+            confirmedAt?: string | null;
+            confirmedByName?: string | null;
+            note?: string | null;
+            /** Format: int64 */
+            version: number;
+            /** Format: date-time */
+            createdAt: string;
+            createdByName?: string | null;
+            /** Format: date-time */
+            updatedAt: string;
+            updatedByName?: string | null;
+        };
+        PayslipSummary: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            employeeId: string;
+            code: string;
+            name: string;
+            /** Format: uuid */
+            deptId?: string | null;
+            /**
+             * Format: decimal
+             * @example 12345.67
+             */
+            gross: string;
+            /**
+             * Format: decimal
+             * @example 12345.67
+             */
+            deductions: string;
+            /**
+             * Format: decimal
+             * @example 12345.67
+             */
+            net: string;
+            /** @example JPY */
+            currency: string;
+            warnings: string[];
+            adjusted: boolean;
+        };
+        PayrollRateRequest: {
+            startMonth: string;
+            /**
+             * Format: decimal
+             * @example 12345.67
+             */
+            healthRate: string;
+            /**
+             * Format: decimal
+             * @example 12345.67
+             */
+            careRate: string;
+            /**
+             * Format: decimal
+             * @example 12345.67
+             */
+            pensionRate: string;
+            /**
+             * Format: decimal
+             * @example 12345.67
+             */
+            childRate: string;
+            /**
+             * Format: decimal
+             * @example 12345.67
+             */
+            employmentRate: string;
+            /**
+             * Format: decimal
+             * @example 12345.67
+             */
+            monthlyHours: string;
+            /**
+             * Format: decimal
+             * @example 12345.67
+             */
+            overtimePremium: string;
+            /**
+             * Format: decimal
+             * @example 12345.67
+             */
+            holidayPremium: string;
+            note?: string | null;
+            /** Format: int64 */
+            version?: number | null;
+        };
+        PayrollRateResponse: {
+            /** Format: uuid */
+            id: string;
+            startMonth: string;
+            endMonth?: string | null;
+            /**
+             * Format: decimal
+             * @example 12345.67
+             */
+            healthRate: string;
+            /**
+             * Format: decimal
+             * @example 12345.67
+             */
+            careRate: string;
+            /**
+             * Format: decimal
+             * @example 12345.67
+             */
+            pensionRate: string;
+            /**
+             * Format: decimal
+             * @example 12345.67
+             */
+            childRate: string;
+            /**
+             * Format: decimal
+             * @example 12345.67
+             */
+            employmentRate: string;
+            /**
+             * Format: decimal
+             * @example 12345.67
+             */
+            monthlyHours: string;
+            /**
+             * Format: decimal
+             * @example 12345.67
+             */
+            overtimePremium: string;
+            /**
+             * Format: decimal
+             * @example 12345.67
+             */
+            holidayPremium: string;
+            note?: string | null;
+            /** Format: int64 */
+            version: number;
             /** Format: date-time */
             updatedAt: string;
             updatedByName?: string | null;
@@ -5080,6 +5530,22 @@ export interface components {
             /** Format: int64 */
             version: number;
         };
+        TaxTableImportResult: {
+            /** Format: int32 */
+            year: number;
+            /** Format: int32 */
+            rowCount: number;
+        };
+        PayrollRunCreateRequest: {
+            month: string;
+            /** Format: date */
+            payDate?: string | null;
+            note?: string | null;
+        };
+        PayrollActionRequest: {
+            /** Format: int64 */
+            version: number;
+        };
         InvoiceCancelRequest: {
             /** Format: int64 */
             version: number;
@@ -5802,6 +6268,24 @@ export interface components {
             /** @example JPY */
             currency: string;
             amounts: components["schemas"]["ProfitAmounts"];
+        };
+        TaxTableResponse: {
+            /** Format: int32 */
+            year: number;
+            /** Format: int32 */
+            rowCount: number;
+            note?: string | null;
+            /** Format: date-time */
+            importedAt: string;
+        };
+        PageResultPayrollRunResponse: {
+            list: components["schemas"]["PayrollRunResponse"][];
+            /** Format: int64 */
+            total: number;
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            pageSize: number;
         };
         PageResultPaymentResponse: {
             list: components["schemas"]["PaymentResponse"][];
@@ -6768,6 +7252,174 @@ export interface operations {
             };
         };
     };
+    payslip: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                runId: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PayslipResponse"];
+                };
+            };
+        };
+    };
+    adjust: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                runId: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PayslipUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PayslipResponse"];
+                };
+            };
+        };
+    };
+    run: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PayrollRunDetail"];
+                };
+            };
+        };
+    };
+    update_8: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PayrollRunUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PayrollRunDetail"];
+                };
+            };
+        };
+    };
+    delete_8: {
+        parameters: {
+            query: {
+                version: number;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    updateRate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PayrollRateRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PayrollRateResponse"];
+                };
+            };
+        };
+    };
+    deleteRate: {
+        parameters: {
+            query: {
+                version: number;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     get_7: {
         parameters: {
             query?: never;
@@ -6790,7 +7442,7 @@ export interface operations {
             };
         };
     };
-    update_8: {
+    update_9: {
         parameters: {
             query?: never;
             header?: never;
@@ -6816,7 +7468,7 @@ export interface operations {
             };
         };
     };
-    delete_8: {
+    delete_9: {
         parameters: {
             query: {
                 version: number;
@@ -6860,7 +7512,7 @@ export interface operations {
             };
         };
     };
-    update_9: {
+    update_10: {
         parameters: {
             query?: never;
             header?: never;
@@ -6886,7 +7538,7 @@ export interface operations {
             };
         };
     };
-    delete_9: {
+    delete_10: {
         parameters: {
             query: {
                 version: number;
@@ -7006,7 +7658,7 @@ export interface operations {
             };
         };
     };
-    delete_10: {
+    delete_11: {
         parameters: {
             query: {
                 version: number;
@@ -7050,7 +7702,7 @@ export interface operations {
             };
         };
     };
-    update_10: {
+    update_11: {
         parameters: {
             query?: never;
             header?: never;
@@ -7076,7 +7728,7 @@ export interface operations {
             };
         };
     };
-    delete_11: {
+    delete_12: {
         parameters: {
             query: {
                 version: number;
@@ -7250,7 +7902,7 @@ export interface operations {
             };
         };
     };
-    update_11: {
+    update_12: {
         parameters: {
             query?: never;
             header?: never;
@@ -7276,7 +7928,7 @@ export interface operations {
             };
         };
     };
-    delete_12: {
+    delete_13: {
         parameters: {
             query: {
                 version: number;
@@ -7324,7 +7976,7 @@ export interface operations {
             };
         };
     };
-    update_12: {
+    update_13: {
         parameters: {
             query?: never;
             header?: never;
@@ -7350,7 +8002,7 @@ export interface operations {
             };
         };
     };
-    delete_13: {
+    delete_14: {
         parameters: {
             query: {
                 version: number;
@@ -7394,7 +8046,7 @@ export interface operations {
             };
         };
     };
-    update_13: {
+    update_14: {
         parameters: {
             query?: never;
             header?: never;
@@ -7420,7 +8072,7 @@ export interface operations {
             };
         };
     };
-    delete_14: {
+    delete_15: {
         parameters: {
             query: {
                 version: number;
@@ -7490,7 +8142,7 @@ export interface operations {
             };
         };
     };
-    update_14: {
+    update_15: {
         parameters: {
             query?: never;
             header?: never;
@@ -7516,7 +8168,7 @@ export interface operations {
             };
         };
     };
-    delete_15: {
+    delete_16: {
         parameters: {
             query: {
                 version: number;
@@ -7586,7 +8238,7 @@ export interface operations {
             };
         };
     };
-    delete_16: {
+    delete_17: {
         parameters: {
             query: {
                 version: number;
@@ -7608,7 +8260,7 @@ export interface operations {
             };
         };
     };
-    update_15: {
+    update_16: {
         parameters: {
             query?: never;
             header?: never;
@@ -7635,7 +8287,7 @@ export interface operations {
             };
         };
     };
-    delete_17: {
+    delete_18: {
         parameters: {
             query: {
                 version: number;
@@ -7708,7 +8360,7 @@ export interface operations {
             };
         };
     };
-    update_16: {
+    update_17: {
         parameters: {
             query?: never;
             header?: never;
@@ -7735,7 +8387,7 @@ export interface operations {
             };
         };
     };
-    delete_18: {
+    delete_19: {
         parameters: {
             query: {
                 version: number;
@@ -7758,7 +8410,7 @@ export interface operations {
             };
         };
     };
-    update_17: {
+    update_18: {
         parameters: {
             query?: never;
             header?: never;
@@ -7784,7 +8436,7 @@ export interface operations {
             };
         };
     };
-    delete_19: {
+    delete_20: {
         parameters: {
             query: {
                 version: number;
@@ -8650,6 +9302,233 @@ export interface operations {
             };
         };
     };
+    importTaxTable: {
+        parameters: {
+            query?: {
+                note?: string;
+            };
+            header?: never;
+            path: {
+                year: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TaxTableImportResult"];
+                };
+            };
+        };
+    };
+    runs: {
+        parameters: {
+            query?: {
+                page?: number;
+                pageSize?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageResultPayrollRunResponse"];
+                };
+            };
+        };
+    };
+    create_8: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PayrollRunCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PayrollRunDetail"];
+                };
+            };
+        };
+    };
+    recalculatePayslip: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                runId: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PayrollActionRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PayslipResponse"];
+                };
+            };
+        };
+    };
+    reopen_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PayrollActionRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PayrollRunDetail"];
+                };
+            };
+        };
+    };
+    recalculate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PayrollActionRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PayrollRunDetail"];
+                };
+            };
+        };
+    };
+    confirm_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PayrollActionRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PayrollRunDetail"];
+                };
+            };
+        };
+    };
+    rates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PayrollRateResponse"][];
+                };
+            };
+        };
+    };
+    createRate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PayrollRateRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PayrollRateResponse"];
+                };
+            };
+        };
+    };
     list_8: {
         parameters: {
             query?: {
@@ -8680,7 +9559,7 @@ export interface operations {
             };
         };
     };
-    create_8: {
+    create_9: {
         parameters: {
             query?: never;
             header?: never;
@@ -8732,7 +9611,7 @@ export interface operations {
             };
         };
     };
-    create_9: {
+    create_10: {
         parameters: {
             query?: never;
             header?: never;
@@ -8838,7 +9717,7 @@ export interface operations {
             };
         };
     };
-    create_10: {
+    create_11: {
         parameters: {
             query?: never;
             header?: never;
@@ -9027,7 +9906,7 @@ export interface operations {
             };
         };
     };
-    create_11: {
+    create_12: {
         parameters: {
             query?: never;
             header?: never;
@@ -9221,7 +10100,7 @@ export interface operations {
             };
         };
     };
-    create_12: {
+    create_13: {
         parameters: {
             query?: never;
             header?: never;
@@ -9377,7 +10256,7 @@ export interface operations {
             };
         };
     };
-    create_13: {
+    create_14: {
         parameters: {
             query?: never;
             header?: never;
@@ -9427,7 +10306,7 @@ export interface operations {
             };
         };
     };
-    confirm_1: {
+    confirm_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -9559,7 +10438,7 @@ export interface operations {
             };
         };
     };
-    create_14: {
+    create_15: {
         parameters: {
             query?: never;
             header?: never;
@@ -9631,7 +10510,7 @@ export interface operations {
             };
         };
     };
-    create_15: {
+    create_16: {
         parameters: {
             query?: never;
             header?: never;
@@ -9727,7 +10606,7 @@ export interface operations {
             };
         };
     };
-    create_16: {
+    create_17: {
         parameters: {
             query?: never;
             header?: never;
@@ -9773,7 +10652,7 @@ export interface operations {
             };
         };
     };
-    create_17: {
+    create_18: {
         parameters: {
             query?: never;
             header?: never;
@@ -10657,6 +11536,26 @@ export interface operations {
             };
         };
     };
+    taxTables: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TaxTableResponse"][];
+                };
+            };
+        };
+    };
     openInvoices: {
         parameters: {
             query: {
@@ -11054,7 +11953,7 @@ export interface operations {
             };
         };
     };
-    delete_20: {
+    delete_21: {
         parameters: {
             query?: never;
             header?: never;

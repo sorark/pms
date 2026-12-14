@@ -44,7 +44,7 @@ async function setPasswordByLink(page: Page, url: string, password: string) {
 }
 
 async function openMenu(page: Page, name: string) {
-  const link = nav(page).getByRole('link', { name })
+  const link = nav(page).getByRole('link', { name, exact: true })
   if (!(await link.isVisible())) await nav(page).getByRole('button', { name: '人员管理' }).click()
   await link.click()
 }
@@ -820,6 +820,51 @@ test('給与：人事が給与一覧から社員の給与設定（手当・固�
   await expect(page.getByText('田中').first()).toBeVisible()
   await expect(page.getByTestId('employee-salaries')).toHaveCount(0)
   await expect(nav(page).getByRole('link', { name: '工资' })).toHaveCount(0)
+})
+
+test('給与計算：人事が 2026-11 の明細を確認（基本給・社保・源泉税）→ 確定で変更不可 → 差し戻し、税額表を取り込む', async ({
+  page,
+}) => {
+  await login(page, 'hr', 'viewer123')
+  await openMenu(page, '工资计算')
+  await expect(page.getByRole('heading', { name: '工资计算' })).toBeVisible()
+  const runRow = page.getByRole('row').filter({ hasText: '2026-11' })
+  await expect(runRow).toContainText('2026-12-25')
+  await expect(runRow).toContainText('草稿')
+  await runRow.getByRole('link', { name: '2026-11' }).click()
+  await expect(page.getByRole('heading', { name: '2026-11 工资计算' })).toBeVisible()
+
+  // 明細：昇給後の基本給、社会保険・源泉税・住民税が控除される
+  const slipRow = page.getByRole('row').filter({ hasText: 'E0005' })
+  await slipRow.getByRole('button').first().click()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog.getByTestId('payslip-earnings')).toContainText('300,000')
+  const deductions = dialog.getByTestId('payslip-deductions')
+  for (const name of ['健康保险', '厚生年金', '雇用保险', '源泉所得税', '住民税'])
+    await expect(deductions).toContainText(name)
+  await page.keyboard.press('Escape')
+  await expect(dialog).toBeHidden()
+
+  // 確定すると編集・再計算はできず、差し戻すと戻る
+  await page.getByRole('button', { name: '确定', exact: true }).click()
+  await page.getByRole('alertdialog').getByRole('button', { name: '确定' }).click()
+  await expect(page.getByRole('button', { name: '退回草稿' })).toBeVisible()
+  await expect(page.getByRole('button', { name: '重新计算' })).toHaveCount(0)
+  await page.getByRole('button', { name: '退回草稿' }).click()
+  await page.getByRole('alertdialog').getByRole('button', { name: '确定' }).click()
+  await expect(page.getByRole('button', { name: '重新计算' })).toBeVisible()
+
+  // 料率・税額表：CSV を取り込むと、その年の税額表が置き換わる
+  await openMenu(page, '料率・税额表')
+  await expect(page.getByTestId('payroll-rates')).toContainText('2026-04')
+  await page.getByTestId('tax-table-csv').setInputFiles({
+    name: 'tax.csv',
+    mimeType: 'text/csv',
+    buffer: Buffer.from(
+      '以上,未満,甲0,甲1,甲2,甲3,甲4,甲5,甲6,甲7,乙\n0,88000,0,0,0,0,0,0,0,0,3.063\n',
+    ),
+  })
+  await expect(page.getByText('已导入税额表')).toBeVisible()
 })
 
 test('発注：事業部長が受注詳細から発注を作成（明細は受注明細と対応、粗利を表示）→ 承認申請 → 承認で発注済み・送付記録、一般社員には表示されない', async ({
