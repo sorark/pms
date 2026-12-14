@@ -710,8 +710,9 @@ const zhCN = {
     },
     taxTable: {
       title: '源泉征收税额表（月额表）',
-      description: '按支付日的年份使用。把国税厅的月额表做成 CSV 后导入，导入会替换该年份的税额表',
-      import: '导入 CSV',
+      description:
+        '按支付日的年份使用。直接导入国税厅公开的月额表 Excel（.xlsx），导入会替换该年份的税额表。旧格式（.xls）请用 Excel 另存为 .xlsx',
+      import: '导入 Excel / CSV',
       imported: '已导入税额表',
       year: '年份',
       yearText: '{{year}} 年',
@@ -719,7 +720,7 @@ const zhCN = {
       note: '备注',
       importedAt: '导入时间',
       format:
-        'CSV 的列：以上, 未满（最后一行留空）, 甲 0 人～7 人, 乙, 甲加算率 %, 乙加算率 %（加算率可省略）。UTF-8 或 Shift_JIS，第一行可以是标题',
+        '上传 CSV 时的列：以上, 未满（最后一行留空）, 甲 0 人～7 人, 乙, 甲加算率 %, 乙加算率 %（加算率可省略）。UTF-8 或 Shift_JIS，第一行可以是标题',
     },
   },
   purchase: {

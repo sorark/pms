@@ -305,9 +305,9 @@ function TaxTables() {
           <input
             ref={fileRef}
             type="file"
-            accept=".csv,text/csv"
+            accept=".xlsx,.xls,.csv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
             className="hidden"
-            data-testid="tax-table-csv"
+            data-testid="tax-table-file"
             onChange={(e) => {
               const file = e.target.files?.[0]
               e.target.value = ''

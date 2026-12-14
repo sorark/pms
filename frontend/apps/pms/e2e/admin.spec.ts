@@ -857,7 +857,7 @@ test('給与計算：人事が 2026-11 の明細を確認（基本給・社保�
   // 料率・税額表：CSV を取り込むと、その年の税額表が置き換わる
   await openMenu(page, '料率・税额表')
   await expect(page.getByTestId('payroll-rates')).toContainText('2026-04')
-  await page.getByTestId('tax-table-csv').setInputFiles({
+  await page.getByTestId('tax-table-file').setInputFiles({
     name: 'tax.csv',
     mimeType: 'text/csv',
     buffer: Buffer.from(
@@ -865,6 +865,13 @@ test('給与計算：人事が 2026-11 の明細を確認（基本給・社保�
     ),
   })
   await expect(page.getByText('已导入税额表')).toBeVisible()
+  // 旧形式の Excel（.xls）は .xlsx に保存し直すよう案内する
+  await page.getByTestId('tax-table-file').setInputFiles({
+    name: '01-07.xls',
+    mimeType: 'application/vnd.ms-excel',
+    buffer: Buffer.from([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1]),
+  })
+  await expect(page.getByText(/无法读取旧格式的 Excel/)).toBeVisible()
 })
 
 test('給与明細：人事が確定すると本人に通知され、本人は「我的工资明细」で確認できる', async ({

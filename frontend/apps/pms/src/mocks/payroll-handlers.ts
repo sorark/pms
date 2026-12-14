@@ -7,6 +7,7 @@ import { mockInvoicePdf } from '@/mocks/invoice-pdf'
 import { MESSAGES, taxTableInvalid } from '@/mocks/messages'
 import { zenginFile } from '@/mocks/zengin'
 import {
+  demoTaxRows,
   type MockPayrollRate,
   type MockPayrollRun,
   type MockPayslip,
@@ -472,6 +473,20 @@ export const payrollHandlers = [
     const year = Number(params.year)
     const form = await request.formData()
     const file = form.get('file') as File
+    const head = new Uint8Array(await file.slice(0, 4).arrayBuffer())
+    const note = (form.get('note') as string | null) || null
+    // 旧形式の Excel（.xls）は読めない
+    if (head[0] === 0xd0 && head[1] === 0xcf && head[2] === 0x11 && head[3] === 0xe0)
+      return mockError(request, MESSAGES.taxTableXls, 400, 'file')
+    // .xlsx（zip）：mock では解析せず、演示の税額表で置き換える（解析は后台 WithholdingTaxXlsx）
+    if (head[0] === 0x50 && head[1] === 0x4b) {
+      const rows = demoTaxRows()
+      db.taxTables = [
+        ...db.taxTables.filter((t) => t.year !== year),
+        { year, rows, note, importedAt: new Date().toISOString() },
+      ]
+      return HttpResponse.json({ year, rowCount: rows.length })
+    }
     const rows: TaxRow[] = []
     const lines = (await file.text()).replace(/^\uFEFF/, '').split(/\r?\n/)
     for (const [i, line] of lines.entries()) {
@@ -490,7 +505,6 @@ export const payrollHandlers = [
       })
     }
     if (rows.length === 0) return mockError(request, MESSAGES.taxTableEmpty, 400, 'file')
-    const note = (form.get('note') as string | null) || null
     db.taxTables = [
       ...db.taxTables.filter((t) => t.year !== year),
       { year, rows, note, importedAt: new Date().toISOString() },

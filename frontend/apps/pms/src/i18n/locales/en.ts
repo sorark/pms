@@ -741,8 +741,8 @@ const en = {
     taxTable: {
       title: 'Withholding tax tables (monthly)',
       description:
-        'The table for the pay date year is used. Convert the National Tax Agency monthly table to CSV and import it; importing replaces that year',
-      import: 'Import CSV',
+        'The table for the pay date year is used. Import the monthly table Excel file (.xlsx) published by the National Tax Agency as is; importing replaces that year. Save old .xls files as .xlsx in Excel first',
+      import: 'Import Excel / CSV',
       imported: 'Tax table imported',
       year: 'Year',
       yearText: '{{year}}',
@@ -750,7 +750,7 @@ const en = {
       note: 'Note',
       importedAt: 'Imported',
       format:
-        'CSV columns: from, below (empty on the last row), Kō 0–7 dependents, Otsu, Kō rate %, Otsu rate % (rates optional). UTF-8 or Shift_JIS; the first row may be a header',
+        'For a CSV, the columns are: from, below (empty on the last row), Kō 0–7 dependents, Otsu, Kō rate %, Otsu rate % (rates optional). UTF-8 or Shift_JIS; the first row may be a header',
     },
   },
   purchase: {
