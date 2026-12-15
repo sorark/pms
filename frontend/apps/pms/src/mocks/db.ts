@@ -40,7 +40,7 @@ import { seedWorkMonths } from '@/mocks/worktime-data'
 import { seedHolidays, type MockLeaveGrant } from '@/mocks/attendance-data'
 import { approveWorkMonth } from '@/mocks/worktime-handlers'
 import { WORKTIME_APPROVAL_TYPE, type WorkMonthPayload } from '@/types/worktime'
-import { seedExpenses } from '@/mocks/expense-data'
+import { seedExpenses, seedTravelRules } from '@/mocks/expense-data'
 import { seedCostRates, seedProjectBudgets } from '@/mocks/cost-rate-data'
 import { seedSalaries } from '@/mocks/salary-data'
 import {
@@ -979,6 +979,8 @@ function seed() {
     leaveGrants: [] as MockLeaveGrant[],
     workMonths: seedWorkMonths(employees, orders, partners, new Set(holidays.map((h) => h.date))),
     expenses: seedExpenses(employees, orders),
+    /** 旅費規程 */
+    travelRules: seedTravelRules(),
     /** 社員の原価単価 */
     costRates: seedCostRates(employees),
     /** プロジェクトの予算（プロジェクト ID → 予算） */
@@ -1241,7 +1243,9 @@ export const db = {
   /** 請求番号の採番（今年の連番、後台は invoice_number） */
   nextInvoiceNo: 2,
   /** 経費精算番号の採番（今年の連番、後台は expense_claim_number） */
-  nextExpenseNo: 4,
+  nextExpenseNo: 2,
+  /** 旅費交通費精算番号の採番（後台は travel_claim_number） */
+  nextTravelNo: 3,
   reset() {
     Object.assign(this, seed(), {
       nextId: 1,
@@ -1250,7 +1254,8 @@ export const db = {
       nextProjectNo: 8,
       nextPurchaseNo: 4,
       nextInvoiceNo: 2,
-      nextExpenseNo: 4,
+      nextExpenseNo: 2,
+      nextTravelNo: 3,
     })
     system.reset()
   },

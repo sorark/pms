@@ -6,6 +6,9 @@ import {
   CalculatorIcon,
   PercentIcon,
   BanknoteIcon,
+  BanknoteArrowUpIcon,
+  ScrollTextIcon,
+  TrainFrontIcon,
   CalendarClockIcon,
   ClockIcon,
   ArrowRightLeftIcon,
@@ -43,16 +46,48 @@ type MenuKey = `menu.${keyof AppMessages['menu'] & string}` | SystemMenuKey | Ap
 
 /** 侧边栏菜单 & 面包屑数据源：新增页面后在这里登记 */
 export const menu: MenuItem<MenuKey>[] = [
-  // 自分の業務（ログインすれば誰でも）：本人の情報・作業時間の申請・経費精算・給与明細
+  // 自分の業務（ログインすれば誰でも）：本人の情報・給与明細
   {
     title: 'menu.personal',
     icon: CircleUserRoundIcon,
     children: [
       { title: 'menu.myPage', to: '/me', icon: CircleUserRoundIcon },
-      { title: 'menu.myWorktime', to: '/worktime', icon: ClockIcon },
-      // 参照権限があれば全員の経費精算も見える
-      { title: 'menu.expenses', to: '/expenses', icon: ReceiptJapaneseYenIcon },
       { title: 'menu.myPayslips', to: '/payslips', icon: ReceiptIcon },
+    ],
+  },
+  // 作業時間：本人の申請と、管理者の一覧
+  {
+    title: 'menu.worktimeGroup',
+    icon: ClockIcon,
+    children: [
+      { title: 'menu.myWorktime', to: '/worktime', icon: ClockIcon },
+      {
+        title: 'menu.worktimes',
+        to: '/worktimes',
+        icon: CalendarClockIcon,
+        permission: 'worktime:view',
+      },
+    ],
+  },
+  // 精算：旅費交通費・経費（本人の申請、参照権限があれば全員の分）、経理の支払・旅費規程
+  {
+    title: 'menu.expenseGroup',
+    icon: ReceiptJapaneseYenIcon,
+    children: [
+      { title: 'menu.travelExpenses', to: '/travel-expenses', icon: TrainFrontIcon },
+      { title: 'menu.expenses', to: '/expenses', icon: ReceiptJapaneseYenIcon },
+      {
+        title: 'menu.expensePayments',
+        to: '/expense-payments',
+        icon: BanknoteArrowUpIcon,
+        permission: 'expense:pay',
+      },
+      {
+        title: 'menu.travelRules',
+        to: '/travel-rules',
+        icon: ScrollTextIcon,
+        permission: 'expense:pay',
+      },
     ],
   },
   // 框架提供的申请与承认（待我承认 / 我的申请），日常使用多，放在前面
@@ -117,18 +152,12 @@ export const menu: MenuItem<MenuKey>[] = [
       { title: 'menu.profits', to: '/profits', icon: ChartLineIcon, permission: 'profit:view' },
     ],
   },
-  // 人员管理（管理者）：社員・作業時間・年休
+  // 人员管理（管理者）：社員・年休
   {
     title: 'menu.personnel',
     icon: UsersIcon,
     children: [
       { title: 'menu.employees', to: '/employees', icon: IdCardIcon, permission: 'employee:view' },
-      {
-        title: 'menu.worktimes',
-        to: '/worktimes',
-        icon: CalendarClockIcon,
-        permission: 'worktime:view',
-      },
       { title: 'menu.leaves', to: '/leaves', icon: CalendarHeartIcon, permission: 'leave:view' },
     ],
   },

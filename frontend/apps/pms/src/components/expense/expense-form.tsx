@@ -12,6 +12,7 @@ import {
 import { Button } from '@sorark/raku/ui/button'
 import { Card, CardContent } from '@sorark/raku/ui/card'
 import {
+  EXPENSE_INPUT_CATEGORIES,
   expenseFormSchema,
   MAX_EXPENSE_LINES,
   type ExpenseFormInput,
@@ -37,10 +38,12 @@ function useFormFields(): FieldConfig<ExpenseFormInput>[] {
       name: 'category',
       label: lf.category,
       type: 'select',
-      options: mapToOptions(categoryMap),
+      options: mapToOptions(categoryMap).filter((o) =>
+        (EXPENSE_INPUT_CATEGORIES as readonly string[]).includes(o.value),
+      ),
       width: '8rem',
     },
-    { name: 'description', label: lf.description, span: 2, placeholder: '新宿 → 横浜（往復）' },
+    { name: 'description', label: lf.description, span: 2, placeholder: '打ち合わせ時の飲食' },
     { name: 'payee', label: lf.payee, width: '10rem' },
     {
       name: 'amount',
@@ -75,7 +78,7 @@ function useFormFields(): FieldConfig<ExpenseFormInput>[] {
     { name: 'note', label: lf.note, span: 2, group: 'more' },
   ]
   return [
-    { section: basic, name: 'title', label: f.title, placeholder: '11 月 客先訪問の交通費' },
+    { section: basic, name: 'title', label: f.title, placeholder: '技術書の購入' },
     {
       section: basic,
       name: 'currency',

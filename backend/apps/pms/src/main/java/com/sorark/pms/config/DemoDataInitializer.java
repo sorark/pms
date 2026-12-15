@@ -27,7 +27,13 @@ import com.sorark.pms.employee.Gender;
 import com.sorark.pms.expense.ExpenseCategory;
 import com.sorark.pms.expense.ExpenseDtos.ExpenseLineRequest;
 import com.sorark.pms.expense.ExpenseDtos.ExpenseRequest;
+import com.sorark.pms.expense.ExpenseDtos.TravelExpenseRequest;
+import com.sorark.pms.expense.ExpenseDtos.TravelLineRequest;
 import com.sorark.pms.expense.ExpenseService;
+import com.sorark.pms.expense.TransportMode;
+import com.sorark.pms.expense.TravelLineType;
+import com.sorark.pms.expense.TravelRuleDtos.TravelRuleRequest;
+import com.sorark.pms.expense.TravelRuleService;
 import com.sorark.pms.invoice.InvoiceDtos.GenerateRequest;
 import com.sorark.pms.invoice.InvoiceDtos.InvoiceLineRequest;
 import com.sorark.pms.invoice.InvoiceDtos.InvoiceRequest;
@@ -376,6 +382,7 @@ public class DemoDataInitializer implements ApplicationRunner {
     private final SalaryService salaries;
     private final ResidentTaxService residentTaxes;
     private final PayrollRateService payrollRates;
+    private final TravelRuleService travelRules;
     private final WithholdingTaxTable taxTable;
     private final PayrollService payroll;
     private final String viewerPassword;
@@ -409,6 +416,7 @@ public class DemoDataInitializer implements ApplicationRunner {
             SalaryService salaries,
             ResidentTaxService residentTaxes,
             PayrollRateService payrollRates,
+            TravelRuleService travelRules,
             WithholdingTaxTable taxTable,
             PayrollService payroll,
             @Value("${app.demo-data.viewer-password}") String viewerPassword) {
@@ -440,6 +448,7 @@ public class DemoDataInitializer implements ApplicationRunner {
         this.salaries = salaries;
         this.residentTaxes = residentTaxes;
         this.payrollRates = payrollRates;
+        this.travelRules = travelRules;
         this.taxTable = taxTable;
         this.payroll = payroll;
         this.viewerPassword = viewerPassword;
@@ -673,52 +682,80 @@ public class DemoDataInitializer implements ApplicationRunner {
     }
 
     /**
-     * 演示用の経費精算：田中（E0005）の 11 月の交通費は経理確認済み（支払待ち、客先訪問なので受注「基幹システム保守・開発支援」に
-     * 関連付け、月度粗利の原価に入る）、佐藤（E0002）の出張は承認済みで経理の確認待ち、中村（E0008）の書籍購入は未申請（下書き）
+     * 演示用の旅費規程と経費精算：旅費規程（2026 年 1 月から、日当 日帰り 1,000 / 宿泊 2,000、宿泊費の上限 10,000）。
+     * 田中（E0005）の 11 月の旅費交通費（客先訪問、受注「基幹システム保守・開発支援」に関連付けて月度粗利の原価に入る）は
+     * 経理確認済み（支払待ち）、佐藤（E0002）の 12 月の旅費交通費（大阪出張、宿泊費は上限超え）は承認済みで経理の確認待ち、
+     * 中村（E0008）の書籍購入の経費精算は未申請（下書き）
      */
     private void demoExpenses(Map<String, UUID> employeeIds, UUID approverId, UUID orderId) {
-        var transport = expenses.createDirectly(
+        travelRules.create(new TravelRuleRequest(
+                null, "2026-01", new BigDecimal("1000"), new BigDecimal("2000"), new BigDecimal("10000"), "演示用の旅費規程"));
+        var visits = expenses.createTravelDirectly(
                 employeeIds.get("E0005"),
-                expenseRequest(
-                        "11 月 客先訪問の交通費",
-                        new ExpenseLineRequest(
+                travelRequest(
+                        "2026-11",
+                        transportLine(
                                 LocalDate.of(2026, 11, 5),
-                                ExpenseCategory.TRANSPORT,
-                                "新宿 → 横浜（往復）",
-                                "JR 東日本",
-                                new BigDecimal("1100"),
-                                null,
-                                orderId,
-                                null),
-                        new ExpenseLineRequest(
+                                TransportMode.TRAIN,
+                                "新宿",
+                                "横浜",
+                                "550",
+                                "客先訪問（定例会）",
+                                orderId),
+                        transportLine(
                                 LocalDate.of(2026, 11, 18),
-                                ExpenseCategory.TRANSPORT,
-                                "新宿 → 品川（往復）",
-                                "JR 東日本",
-                                new BigDecimal("420"),
-                                null,
-                                orderId,
-                                null)));
-        expenses.approveDirectly(transport, approverId, true);
-        var trip = expenses.createDirectly(
+                                TransportMode.TRAIN,
+                                "新宿",
+                                "品川",
+                                "210",
+                                "客先訪問（リリース打合せ）",
+                                orderId)));
+        expenses.approveDirectly(visits, approverId, true);
+        var trip = expenses.createTravelDirectly(
                 employeeIds.get("E0002"),
-                expenseRequest(
-                        "大阪出張（採用説明会）",
-                        new ExpenseLineRequest(
+                travelRequest(
+                        "2026-12",
+                        transportLine(
                                 LocalDate.of(2026, 12, 3),
-                                ExpenseCategory.TRANSPORT,
-                                "東京 → 新大阪（新幹線・往復）",
-                                "JR 東海",
-                                new BigDecimal("29440"),
+                                TransportMode.SHINKANSEN,
+                                "東京",
+                                "新大阪",
+                                "14720",
+                                "大阪出張（採用説明会）",
+                                null),
+                        new TravelLineRequest(
+                                LocalDate.of(2026, 12, 3),
+                                TravelLineType.LODGING,
+                                null,
+                                null,
+                                null,
+                                null,
+                                new BigDecimal("12800"),
+                                "ホテル大阪ベイ 1 泊",
+                                "説明会会場近くのホテルが満室のため",
+                                null,
+                                null),
+                        new TravelLineRequest(
+                                LocalDate.of(2026, 12, 3),
+                                TravelLineType.PER_DIEM_STAY,
+                                null,
+                                null,
+                                null,
+                                null,
+                                null,
+                                "大阪出張（採用説明会）",
                                 null,
                                 null,
                                 null),
-                        new ExpenseLineRequest(
-                                LocalDate.of(2026, 12, 3),
-                                ExpenseCategory.LODGING,
-                                "ホテル 1 泊",
-                                "ホテル大阪ベイ",
-                                new BigDecimal("12800"),
+                        new TravelLineRequest(
+                                LocalDate.of(2026, 12, 4),
+                                TravelLineType.PER_DIEM_DAY,
+                                null,
+                                null,
+                                null,
+                                null,
+                                null,
+                                "大阪出張（採用説明会）",
                                 null,
                                 null,
                                 null)));
@@ -736,6 +773,27 @@ public class DemoDataInitializer implements ApplicationRunner {
                                 null,
                                 null,
                                 null)));
+    }
+
+    private static TravelExpenseRequest travelRequest(String month, TravelLineRequest... lines) {
+        return new TravelExpenseRequest(null, month, null, List.of(lines), List.of());
+    }
+
+    /** 交通費の明細（往復、fare は片道運賃） */
+    private static TravelLineRequest transportLine(
+            LocalDate date, TransportMode mode, String from, String to, String fare, String purpose, UUID orderId) {
+        return new TravelLineRequest(
+                date,
+                TravelLineType.TRANSPORT,
+                mode,
+                from,
+                to,
+                true,
+                new BigDecimal(fare),
+                purpose,
+                null,
+                orderId,
+                null);
     }
 
     private static ExpenseRequest expenseRequest(String title, ExpenseLineRequest... lines) {

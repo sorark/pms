@@ -20,7 +20,7 @@ import org.springframework.test.web.servlet.ResultActions;
 
 /**
  * 経費精算：本人の入力・申請、承認（部長）、経理の確認・差し戻し、支払・全銀データ、受注の関連付け、閲覧範囲と権限。
- * 演示数据：田中（viewer）の 11 月交通費は確認済み（受注 J2026-0001 に関連付け）、佐藤（hr）の大阪出張は承認済み（経理の確認待ち）、中村（member）の書籍は未申請。
+ * 演示数据：田中（viewer）の 11 月の旅費交通費は確認済み（受注 J2026-0001 に関連付け）、佐藤（hr）の 12 月の旅費交通費（大阪出張）は承認済み（経理の確認待ち）、中村（member）の書籍は未申請。
  */
 class ExpenseApiTest extends ApiTestSupport {
 
@@ -64,7 +64,7 @@ class ExpenseApiTest extends ApiTestSupport {
                         "null",
                         "客先打ち合わせ",
                         line("2026-12-10", "meeting", "打ち合わせ時の飲食", "2200"),
-                        line("2026-12-09", "transport", "渋谷 → 目黒（往復）", "360"))));
+                        line("2026-12-09", "meeting", "渋谷 → 目黒（往復）", "360"))));
         String id = JsonPath.read(body, "$.id");
         assertThat((String) JsonPath.read(body, "$.number")).matches("K\\d{4}-\\d{4}");
         assertThat((String) JsonPath.read(body, "$.totalAmount")).isEqualTo("2560");
@@ -173,7 +173,7 @@ class ExpenseApiTest extends ApiTestSupport {
         mvc.perform(get("/api/expenses").header(HttpHeaders.AUTHORIZATION, member))
                 .andExpect(jsonPath("$.total").value(1))
                 .andExpect(jsonPath("$.list[0].title").value("技術書の購入"));
-        var trip = idOfTitle("大阪出張（採用説明会）");
+        var trip = idOfTitle("旅費交通費 2026-12");
         mvc.perform(get("/api/expenses/" + trip).header(HttpHeaders.AUTHORIZATION, member))
                 .andExpect(status().isForbidden());
         mvc.perform(json(post("/api/expenses/" + trip + "/confirm"), member, "{\"version\":1}"))
@@ -204,13 +204,13 @@ class ExpenseApiTest extends ApiTestSupport {
     @Test
     void accountingPaysConfirmedClaimsAndExportsZengin() throws Exception {
         var keiri = login("keiri", "viewer123");
-        var transport = idOfTitle("11 月 客先訪問の交通費");
+        var transport = idOfTitle("旅費交通費 2026-11");
         mvc.perform(get("/api/expenses/" + transport).header(HttpHeaders.AUTHORIZATION, keiri))
                 .andExpect(jsonPath("$.status").value("confirmed"))
-                .andExpect(jsonPath("$.lines[0].orderNumber").value("J2026-0001"))
-                .andExpect(jsonPath("$.lines[0].orderTitle").value("基幹システム保守・開発支援"))
+                .andExpect(jsonPath("$.travelLines[0].orderNumber").value("J2026-0001"))
+                .andExpect(jsonPath("$.travelLines[0].orderTitle").value("基幹システム保守・開発支援"))
                 .andExpect(jsonPath("$.paidOn").doesNotExist());
-        var trip = idOfTitle("大阪出張（採用説明会）");
+        var trip = idOfTitle("旅費交通費 2026-12");
 
         // 経理確認済み以外は支払を登録できない
         mvc.perform(json(
@@ -283,13 +283,13 @@ class ExpenseApiTest extends ApiTestSupport {
         var order = jdbc.sql("select id from sales_order where number = 'J2026-0001'")
                 .query(String.class)
                 .single();
-        var linked = line("2026-12-10", "transport", "客先訪問", "500")
+        var linked = line("2026-12-10", "meeting", "客先訪問", "500")
                 .replace("\"note\":null", "\"note\":null,\"orderId\":\"%s\"".formatted(order));
         create(member, claim("null", "訪問交通費", linked))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.lines[0].orderId").value(order))
                 .andExpect(jsonPath("$.lines[0].orderNumber").value("J2026-0001"));
-        var missing = line("2026-12-10", "transport", "x", "500")
+        var missing = line("2026-12-10", "meeting", "x", "500")
                 .replace("\"note\":null", "\"note\":null,\"orderId\":\"00000000-0000-0000-0000-000000000000\"");
         create(member, claim("null", "x", missing))
                 .andExpect(status().isBadRequest())

@@ -2,10 +2,11 @@ import { Link } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 import { Amount, DataTable, EnumTag, SectionTitle, type DataTableColumnDef } from '@sorark/raku/pro'
 import { Card, CardContent, CardDescription, CardHeader } from '@sorark/raku/ui/card'
+import { EXPENSE_PATHS } from '@/components/expense/paths'
 import { useExpenseLabels } from '@/components/expense/use-expense-labels'
 import { useWorktimeLabels } from '@/components/worktime/use-worktime-labels'
 import { useProjectActuals, type ProjectActuals } from '@/services/projects'
-import type { ExpenseCategory, ExpenseState } from '@/types/expense'
+import type { ExpenseKind, ExpenseState } from '@/types/expense'
 import type { Project } from '@/types/project'
 import type { WorkCategory } from '@/types/worktime'
 
@@ -124,6 +125,11 @@ function ExpenseCard({
 }) {
   const { t } = useTranslation()
   const { f, lf, stateMap, categoryMap } = useExpenseLabels()
+  // 旅費交通費の日当は経費の区分にないため追加する
+  const costCategoryMap = {
+    ...categoryMap,
+    per_diem: { label: t('travel.perDiem'), color: 'default' as const },
+  }
   const columns: DataTableColumnDef<ExpenseRow>[] = [
     { accessorKey: 'expenseDate', header: lf.expenseDate, meta: { title: lf.expenseDate } },
     {
@@ -132,7 +138,7 @@ function ExpenseCard({
       meta: { title: f.number, mobile: 'hidden' },
       cell: ({ row }) => (
         <Link
-          to="/expenses/$id"
+          to={EXPENSE_PATHS[row.original.kind as ExpenseKind].detail}
           params={{ id: row.original.claimId }}
           className="text-primary hover:underline"
         >
@@ -150,9 +156,7 @@ function ExpenseCard({
       id: 'category',
       header: lf.category,
       meta: { title: lf.category },
-      cell: ({ row }) => (
-        <EnumTag value={row.original.category as ExpenseCategory} map={categoryMap} />
-      ),
+      cell: ({ row }) => <EnumTag value={row.original.category} map={costCategoryMap} />,
     },
     {
       accessorKey: 'description',

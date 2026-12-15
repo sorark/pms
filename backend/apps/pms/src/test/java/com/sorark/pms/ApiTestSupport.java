@@ -87,12 +87,13 @@ public abstract class ApiTestSupport {
                 .update();
         jdbc.sql("delete from invoice where partner_id = :id").param("id", id).update();
         // 経費精算の明細の受注（関連付けがある受注は削除できない）
-        jdbc.sql("update expense_line set order_id = null"
-                        + " where order_id in (select id from sales_order where partner_id = :id)")
-                .param("id", id)
-                .update();
+        for (var table : List.of("expense_line", "travel_line"))
+            jdbc.sql("update " + table + " set order_id = null"
+                            + " where order_id in (select id from sales_order where partner_id = :id)")
+                    .param("id", id)
+                    .update();
         // 経費精算・作業時間の明細のプロジェクト（使われているプロジェクトは削除できない）
-        for (var table : List.of("expense_line", "work_entry"))
+        for (var table : List.of("expense_line", "travel_line", "work_entry"))
             jdbc.sql("update " + table + " set project_id = null"
                             + " where project_id in (select id from project where partner_id = :id)")
                     .param("id", id)

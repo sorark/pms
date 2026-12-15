@@ -1,3 +1,4 @@
+import { costLines } from './expense-data'
 import { delay, http, HttpResponse } from 'msw'
 import { checkVersion, mockError, versionParam } from '@sorark/raku/mocks'
 import { db, ownerTexts, system } from '@/mocks/db'
@@ -77,14 +78,15 @@ function actualsOf(request: Request, project: Project) {
       .filter((c) => c.stage !== 'open')
       .flatMap((c) => {
         const emp = db.employees.find((x) => x.id === c.employeeId)
-        return c.lines
+        return costLines(c)
           .filter((l) => l.projectId === project.id)
           .map((l) => ({
             claimId: c.id,
+            kind: c.kind,
             number: c.number,
             employeeCode: emp?.code ?? '',
             employeeName: emp?.name ?? '',
-            expenseDate: l.expenseDate,
+            expenseDate: l.date,
             category: l.category,
             description: l.description,
             amount: l.amount,
@@ -294,7 +296,7 @@ export const projectHandlers = [
     if (orderCount(before.id) > 0) return mockError(request, MESSAGES.projectHasOrders, 409)
     if (
       db.workMonths.some((m) => m.entries.some((e) => e.projectId === before.id)) ||
-      db.expenses.some((c) => c.lines.some((l) => l.projectId === before.id))
+      db.expenses.some((c) => costLines(c).some((l) => l.projectId === before.id))
     )
       return mockError(request, MESSAGES.projectInUse, 409)
     db.projects = db.projects.filter((p) => p.id !== before.id)

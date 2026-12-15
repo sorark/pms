@@ -126,7 +126,7 @@ public class ProjectService {
         repository.flush();
         var used = jdbc.sql("""
                         select exists (select 1 from work_entry where project_id = :id and deleted_at is null)
-                            or exists (select 1 from expense_line where project_id = :id and deleted_at is null)
+                            or exists (select 1 from expense_cost_line where project_id = :id)
                         """).param("id", id).query(Boolean.class).single();
         if (used) throw ApiException.conflict("error.projectInUse");
         repository.delete(project);

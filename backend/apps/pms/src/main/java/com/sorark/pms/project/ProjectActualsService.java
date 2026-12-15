@@ -43,9 +43,13 @@ public class ProjectActualsService {
             boolean approved,
             BigDecimal hours) {}
 
-    /** 経費の 1 行（承認済み・経理確認済み・支払済みの申請の明細）。status は approved / confirmed / paid */
+    /**
+     * 経費・旅費交通費の 1 行（承認済み・経理確認済み・支払済みの申請の明細）。kind は expense / travel、status は
+     * approved / confirmed / paid、category は経費の区分（旅費交通費は transport / lodging / per_diem）
+     */
     public record ExpenseRow(
             UUID claimId,
+            String kind,
             String number,
             String employeeCode,
             String employeeName,
@@ -131,26 +135,26 @@ public class ProjectActualsService {
 
     private List<ExpenseRow> expenses(UUID projectId) {
         return jdbc.sql("""
-                        select c.id, c.number, e.code, e.name, l.expense_date, l.category, l.description, l.amount,
+                        select c.id, c.number, c.kind, e.code, e.name, l.line_date, l.category, l.description, l.amount,
                                c.currency, c.status, so.number as order_number
-                        from expense_line l
+                        from expense_cost_line l
                                  join expense_claim c on c.id = l.claim_id and c.deleted_at is null
                                  join employee e on e.id = c.employee_id
                                  left join sales_order so on so.id = l.order_id
-                        where l.deleted_at is null
-                          and l.project_id = :projectId
+                        where l.project_id = :projectId
                           and c.status in ('APPROVED', 'CONFIRMED', 'PAID')
-                        order by l.expense_date desc, c.number
+                        order by l.line_date desc, c.number
                         """)
                 .param("projectId", projectId)
                 .query((rs, i) -> {
                     var currency = rs.getString("currency");
                     return new ExpenseRow(
                             rs.getObject("id", UUID.class),
+                            rs.getString("kind").toLowerCase(Locale.ROOT),
                             rs.getString("number"),
                             rs.getString("code"),
                             rs.getString("name"),
-                            rs.getObject("expense_date", LocalDate.class),
+                            rs.getObject("line_date", LocalDate.class),
                             rs.getString("category").toLowerCase(Locale.ROOT),
                             rs.getString("description"),
                             Money.scaled(rs.getBigDecimal("amount"), Currency.getInstance(currency)),

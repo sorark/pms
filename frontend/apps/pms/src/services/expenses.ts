@@ -1,4 +1,4 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { createCrudHooks, http, isOptimisticLockError, type PageResult } from '@sorark/raku/core'
 import { tr } from '@sorark/raku/i18n'
@@ -10,6 +10,7 @@ import type {
   ExpenseQuery,
   ExpenseReturnValues,
 } from '@/types/expense'
+import type { TravelFormValues, TravelRule, TravelRuleFormValues } from '@/types/travel-expense'
 
 export const expensesApi = {
   /** 一覧（参照権限がない人は自分の分だけ。mine=true で自分の分だけ） */
@@ -56,6 +57,59 @@ export async function downloadExpenseZengin(claims: Pick<Expense, 'id' | 'paidOn
 }
 
 export const expenseHooks = createCrudHooks('expenses', expensesApi)
+
+/** 旅費交通費精算：新規・修正だけ専用の API（それ以外は経費精算と共通。query key も共通にして一緒に読み直す） */
+export const travelExpensesApi = {
+  ...expensesApi,
+  create: (data: TravelFormValues) => http.post<Expense>('/expenses/travel', data),
+  update: (id: string, data: TravelFormValues) => http.put<Expense>(`/expenses/travel/${id}`, data),
+}
+export const travelExpenseHooks = createCrudHooks('expenses', travelExpensesApi)
+
+/** 旅費規程（参照はログインのみ、登録・修正・削除は expense:pay） */
+export const travelRulesApi = {
+  list: () => http.get<TravelRule[]>('/travel-rules'),
+  create: (data: TravelRuleFormValues) => http.post<TravelRule>('/travel-rules', data),
+  update: (id: string, data: TravelRuleFormValues) =>
+    http.put<TravelRule>(`/travel-rules/${id}`, data),
+  remove: (id: string, version: number) =>
+    http.delete<void>(`/travel-rules/${id}`, { searchParams: { version } }),
+}
+
+const RULES_KEY = ['travel-rules'] as const
+
+export const useTravelRules = () => useQuery({ queryKey: RULES_KEY, queryFn: travelRulesApi.list })
+
+/** 旅費規程の登録・修正・削除。成功したら一覧を読み直す */
+export function useTravelRuleWrites() {
+  const qc = useQueryClient()
+  const ok =
+    (message: 'common.createSuccess' | 'common.saveSuccess' | 'common.deleteSuccess') => () => {
+      toast.success(tr(message))
+      return qc.invalidateQueries({ queryKey: RULES_KEY })
+    }
+  const onError = (e: unknown) => {
+    if (isOptimisticLockError(e)) void qc.invalidateQueries({ queryKey: RULES_KEY })
+  }
+  return {
+    create: useMutation({
+      mutationFn: travelRulesApi.create,
+      onSuccess: ok('common.createSuccess'),
+    }),
+    update: useMutation({
+      mutationFn: ({ id, data }: { id: string; data: TravelRuleFormValues }) =>
+        travelRulesApi.update(id, data),
+      onSuccess: ok('common.saveSuccess'),
+      onError,
+    }),
+    remove: useMutation({
+      mutationFn: ({ id, version }: { id: string; version: number }) =>
+        travelRulesApi.remove(id, version),
+      onSuccess: ok('common.deleteSuccess'),
+      onError,
+    }),
+  }
+}
 
 /** 申請・再申請・経理の確認・差し戻し。経費精算と承認一覧を読み直す */
 export function useExpenseActions() {

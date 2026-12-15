@@ -16,6 +16,7 @@ import { Route as LoginRouteImport } from './routes/login'
 import { Route as SetPasswordRouteImport } from './routes/set-password'
 import { Route as LayoutCalendarRouteImport } from './routes/_layout/calendar'
 import { Route as LayoutCompanyRouteImport } from './routes/_layout/company'
+import { Route as LayoutExpensePaymentsRouteImport } from './routes/_layout/expense-payments'
 import { Route as LayoutJobsRouteImport } from './routes/_layout/jobs'
 import { Route as LayoutMeRouteImport } from './routes/_layout/me'
 import { Route as LayoutNotificationsRouteImport } from './routes/_layout/notifications'
@@ -25,6 +26,7 @@ import { Route as LayoutPayslipsRouteImport } from './routes/_layout/payslips'
 import { Route as LayoutProfitsRouteImport } from './routes/_layout/profits'
 import { Route as LayoutReceivablesRouteImport } from './routes/_layout/receivables'
 import { Route as LayoutRequestsRouteImport } from './routes/_layout/requests'
+import { Route as LayoutTravelRulesRouteImport } from './routes/_layout/travel-rules'
 import { Route as LayoutWorktimeRouteImport } from './routes/_layout/worktime'
 import { Route as LayoutApprovalsIndexRouteImport } from './routes/_layout/approvals/index'
 import { Route as LayoutApprovalsIdRouteImport } from './routes/_layout/approvals/$id'
@@ -61,6 +63,8 @@ import { Route as LayoutSupplierPaymentsNewRouteImport } from './routes/_layout/
 import { Route as LayoutSystemAuditLogsRouteImport } from './routes/_layout/system/audit-logs'
 import { Route as LayoutSystemRolesRouteImport } from './routes/_layout/system/roles'
 import { Route as LayoutSystemUsersRouteImport } from './routes/_layout/system/users'
+import { Route as LayoutTravelExpensesIndexRouteImport } from './routes/_layout/travel-expenses/index'
+import { Route as LayoutTravelExpensesNewRouteImport } from './routes/_layout/travel-expenses/new'
 import { Route as LayoutWorktimesIndexRouteImport } from './routes/_layout/worktimes/index'
 import { Route as LayoutWorktimesEmployeeIdRouteImport } from './routes/_layout/worktimes/$employeeId'
 import { Route as LayoutEmployeesIdIndexRouteImport } from './routes/_layout/employees/$id/index'
@@ -77,6 +81,8 @@ import { Route as LayoutPurchaseOrdersIdIndexRouteImport } from './routes/_layou
 import { Route as LayoutPurchaseOrdersIdEditRouteImport } from './routes/_layout/purchase-orders/$id/edit'
 import { Route as LayoutSupplierBillsIdIndexRouteImport } from './routes/_layout/supplier-bills/$id/index'
 import { Route as LayoutSupplierBillsIdEditRouteImport } from './routes/_layout/supplier-bills/$id/edit'
+import { Route as LayoutTravelExpensesIdIndexRouteImport } from './routes/_layout/travel-expenses/$id/index'
+import { Route as LayoutTravelExpensesIdEditRouteImport } from './routes/_layout/travel-expenses/$id/edit'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -110,6 +116,11 @@ const LayoutCalendarRoute = LayoutCalendarRouteImport.update({
 const LayoutCompanyRoute = LayoutCompanyRouteImport.update({
   id: '/company',
   path: '/company',
+  getParentRoute: () => LayoutRoute,
+} as any)
+const LayoutExpensePaymentsRoute = LayoutExpensePaymentsRouteImport.update({
+  id: '/expense-payments',
+  path: '/expense-payments',
   getParentRoute: () => LayoutRoute,
 } as any)
 const LayoutJobsRoute = LayoutJobsRouteImport.update({
@@ -155,6 +166,11 @@ const LayoutReceivablesRoute = LayoutReceivablesRouteImport.update({
 const LayoutRequestsRoute = LayoutRequestsRouteImport.update({
   id: '/requests',
   path: '/requests',
+  getParentRoute: () => LayoutRoute,
+} as any)
+const LayoutTravelRulesRoute = LayoutTravelRulesRouteImport.update({
+  id: '/travel-rules',
+  path: '/travel-rules',
   getParentRoute: () => LayoutRoute,
 } as any)
 const LayoutWorktimeRoute = LayoutWorktimeRouteImport.update({
@@ -343,6 +359,17 @@ const LayoutSystemUsersRoute = LayoutSystemUsersRouteImport.update({
   path: '/system/users',
   getParentRoute: () => LayoutRoute,
 } as any)
+const LayoutTravelExpensesIndexRoute =
+  LayoutTravelExpensesIndexRouteImport.update({
+    id: '/travel-expenses/',
+    path: '/travel-expenses/',
+    getParentRoute: () => LayoutRoute,
+  } as any)
+const LayoutTravelExpensesNewRoute = LayoutTravelExpensesNewRouteImport.update({
+  id: '/travel-expenses/new',
+  path: '/travel-expenses/new',
+  getParentRoute: () => LayoutRoute,
+} as any)
 const LayoutWorktimesIndexRoute = LayoutWorktimesIndexRouteImport.update({
   id: '/worktimes/',
   path: '/worktimes/',
@@ -428,6 +455,18 @@ const LayoutSupplierBillsIdEditRoute =
     path: '/supplier-bills/$id/edit',
     getParentRoute: () => LayoutRoute,
   } as any)
+const LayoutTravelExpensesIdIndexRoute =
+  LayoutTravelExpensesIdIndexRouteImport.update({
+    id: '/travel-expenses/$id/',
+    path: '/travel-expenses/$id/',
+    getParentRoute: () => LayoutRoute,
+  } as any)
+const LayoutTravelExpensesIdEditRoute =
+  LayoutTravelExpensesIdEditRouteImport.update({
+    id: '/travel-expenses/$id/edit',
+    path: '/travel-expenses/$id/edit',
+    getParentRoute: () => LayoutRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -436,6 +475,7 @@ export interface FileRoutesByFullPath {
   '/set-password': typeof SetPasswordRoute
   '/calendar': typeof LayoutCalendarRoute
   '/company': typeof LayoutCompanyRoute
+  '/expense-payments': typeof LayoutExpensePaymentsRoute
   '/jobs': typeof LayoutJobsRoute
   '/me': typeof LayoutMeRoute
   '/notifications': typeof LayoutNotificationsRoute
@@ -445,6 +485,7 @@ export interface FileRoutesByFullPath {
   '/profits': typeof LayoutProfitsRoute
   '/receivables': typeof LayoutReceivablesRoute
   '/requests': typeof LayoutRequestsRoute
+  '/travel-rules': typeof LayoutTravelRulesRoute
   '/worktime': typeof LayoutWorktimeRoute
   '/approvals/$id': typeof LayoutApprovalsIdRoute
   '/employees/new': typeof LayoutEmployeesNewRoute
@@ -465,6 +506,7 @@ export interface FileRoutesByFullPath {
   '/system/audit-logs': typeof LayoutSystemAuditLogsRoute
   '/system/roles': typeof LayoutSystemRolesRoute
   '/system/users': typeof LayoutSystemUsersRoute
+  '/travel-expenses/new': typeof LayoutTravelExpensesNewRoute
   '/worktimes/$employeeId': typeof LayoutWorktimesEmployeeIdRoute
   '/approvals/': typeof LayoutApprovalsIndexRoute
   '/depts/': typeof LayoutDeptsIndexRoute
@@ -482,6 +524,7 @@ export interface FileRoutesByFullPath {
   '/salaries/': typeof LayoutSalariesIndexRoute
   '/supplier-bills/': typeof LayoutSupplierBillsIndexRoute
   '/supplier-payments/': typeof LayoutSupplierPaymentsIndexRoute
+  '/travel-expenses/': typeof LayoutTravelExpensesIndexRoute
   '/worktimes/': typeof LayoutWorktimesIndexRoute
   '/employees/$id/edit': typeof LayoutEmployeesIdEditRoute
   '/expenses/$id/edit': typeof LayoutExpensesIdEditRoute
@@ -490,6 +533,7 @@ export interface FileRoutesByFullPath {
   '/partners/$id/edit': typeof LayoutPartnersIdEditRoute
   '/purchase-orders/$id/edit': typeof LayoutPurchaseOrdersIdEditRoute
   '/supplier-bills/$id/edit': typeof LayoutSupplierBillsIdEditRoute
+  '/travel-expenses/$id/edit': typeof LayoutTravelExpensesIdEditRoute
   '/employees/$id/': typeof LayoutEmployeesIdIndexRoute
   '/expenses/$id/': typeof LayoutExpensesIdIndexRoute
   '/invoices/$id/': typeof LayoutInvoicesIdIndexRoute
@@ -497,6 +541,7 @@ export interface FileRoutesByFullPath {
   '/partners/$id/': typeof LayoutPartnersIdIndexRoute
   '/purchase-orders/$id/': typeof LayoutPurchaseOrdersIdIndexRoute
   '/supplier-bills/$id/': typeof LayoutSupplierBillsIdIndexRoute
+  '/travel-expenses/$id/': typeof LayoutTravelExpensesIdIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -505,6 +550,7 @@ export interface FileRoutesByTo {
   '/set-password': typeof SetPasswordRoute
   '/calendar': typeof LayoutCalendarRoute
   '/company': typeof LayoutCompanyRoute
+  '/expense-payments': typeof LayoutExpensePaymentsRoute
   '/jobs': typeof LayoutJobsRoute
   '/me': typeof LayoutMeRoute
   '/notifications': typeof LayoutNotificationsRoute
@@ -514,6 +560,7 @@ export interface FileRoutesByTo {
   '/profits': typeof LayoutProfitsRoute
   '/receivables': typeof LayoutReceivablesRoute
   '/requests': typeof LayoutRequestsRoute
+  '/travel-rules': typeof LayoutTravelRulesRoute
   '/worktime': typeof LayoutWorktimeRoute
   '/approvals/$id': typeof LayoutApprovalsIdRoute
   '/employees/new': typeof LayoutEmployeesNewRoute
@@ -534,6 +581,7 @@ export interface FileRoutesByTo {
   '/system/audit-logs': typeof LayoutSystemAuditLogsRoute
   '/system/roles': typeof LayoutSystemRolesRoute
   '/system/users': typeof LayoutSystemUsersRoute
+  '/travel-expenses/new': typeof LayoutTravelExpensesNewRoute
   '/worktimes/$employeeId': typeof LayoutWorktimesEmployeeIdRoute
   '/approvals': typeof LayoutApprovalsIndexRoute
   '/depts': typeof LayoutDeptsIndexRoute
@@ -551,6 +599,7 @@ export interface FileRoutesByTo {
   '/salaries': typeof LayoutSalariesIndexRoute
   '/supplier-bills': typeof LayoutSupplierBillsIndexRoute
   '/supplier-payments': typeof LayoutSupplierPaymentsIndexRoute
+  '/travel-expenses': typeof LayoutTravelExpensesIndexRoute
   '/worktimes': typeof LayoutWorktimesIndexRoute
   '/employees/$id/edit': typeof LayoutEmployeesIdEditRoute
   '/expenses/$id/edit': typeof LayoutExpensesIdEditRoute
@@ -559,6 +608,7 @@ export interface FileRoutesByTo {
   '/partners/$id/edit': typeof LayoutPartnersIdEditRoute
   '/purchase-orders/$id/edit': typeof LayoutPurchaseOrdersIdEditRoute
   '/supplier-bills/$id/edit': typeof LayoutSupplierBillsIdEditRoute
+  '/travel-expenses/$id/edit': typeof LayoutTravelExpensesIdEditRoute
   '/employees/$id': typeof LayoutEmployeesIdIndexRoute
   '/expenses/$id': typeof LayoutExpensesIdIndexRoute
   '/invoices/$id': typeof LayoutInvoicesIdIndexRoute
@@ -566,6 +616,7 @@ export interface FileRoutesByTo {
   '/partners/$id': typeof LayoutPartnersIdIndexRoute
   '/purchase-orders/$id': typeof LayoutPurchaseOrdersIdIndexRoute
   '/supplier-bills/$id': typeof LayoutSupplierBillsIdIndexRoute
+  '/travel-expenses/$id': typeof LayoutTravelExpensesIdIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -576,6 +627,7 @@ export interface FileRoutesById {
   '/set-password': typeof SetPasswordRoute
   '/_layout/calendar': typeof LayoutCalendarRoute
   '/_layout/company': typeof LayoutCompanyRoute
+  '/_layout/expense-payments': typeof LayoutExpensePaymentsRoute
   '/_layout/jobs': typeof LayoutJobsRoute
   '/_layout/me': typeof LayoutMeRoute
   '/_layout/notifications': typeof LayoutNotificationsRoute
@@ -585,6 +637,7 @@ export interface FileRoutesById {
   '/_layout/profits': typeof LayoutProfitsRoute
   '/_layout/receivables': typeof LayoutReceivablesRoute
   '/_layout/requests': typeof LayoutRequestsRoute
+  '/_layout/travel-rules': typeof LayoutTravelRulesRoute
   '/_layout/worktime': typeof LayoutWorktimeRoute
   '/_layout/approvals/$id': typeof LayoutApprovalsIdRoute
   '/_layout/employees/new': typeof LayoutEmployeesNewRoute
@@ -605,6 +658,7 @@ export interface FileRoutesById {
   '/_layout/system/audit-logs': typeof LayoutSystemAuditLogsRoute
   '/_layout/system/roles': typeof LayoutSystemRolesRoute
   '/_layout/system/users': typeof LayoutSystemUsersRoute
+  '/_layout/travel-expenses/new': typeof LayoutTravelExpensesNewRoute
   '/_layout/worktimes/$employeeId': typeof LayoutWorktimesEmployeeIdRoute
   '/_layout/approvals/': typeof LayoutApprovalsIndexRoute
   '/_layout/depts/': typeof LayoutDeptsIndexRoute
@@ -622,6 +676,7 @@ export interface FileRoutesById {
   '/_layout/salaries/': typeof LayoutSalariesIndexRoute
   '/_layout/supplier-bills/': typeof LayoutSupplierBillsIndexRoute
   '/_layout/supplier-payments/': typeof LayoutSupplierPaymentsIndexRoute
+  '/_layout/travel-expenses/': typeof LayoutTravelExpensesIndexRoute
   '/_layout/worktimes/': typeof LayoutWorktimesIndexRoute
   '/_layout/employees/$id/edit': typeof LayoutEmployeesIdEditRoute
   '/_layout/expenses/$id/edit': typeof LayoutExpensesIdEditRoute
@@ -630,6 +685,7 @@ export interface FileRoutesById {
   '/_layout/partners/$id/edit': typeof LayoutPartnersIdEditRoute
   '/_layout/purchase-orders/$id/edit': typeof LayoutPurchaseOrdersIdEditRoute
   '/_layout/supplier-bills/$id/edit': typeof LayoutSupplierBillsIdEditRoute
+  '/_layout/travel-expenses/$id/edit': typeof LayoutTravelExpensesIdEditRoute
   '/_layout/employees/$id/': typeof LayoutEmployeesIdIndexRoute
   '/_layout/expenses/$id/': typeof LayoutExpensesIdIndexRoute
   '/_layout/invoices/$id/': typeof LayoutInvoicesIdIndexRoute
@@ -637,6 +693,7 @@ export interface FileRoutesById {
   '/_layout/partners/$id/': typeof LayoutPartnersIdIndexRoute
   '/_layout/purchase-orders/$id/': typeof LayoutPurchaseOrdersIdIndexRoute
   '/_layout/supplier-bills/$id/': typeof LayoutSupplierBillsIdIndexRoute
+  '/_layout/travel-expenses/$id/': typeof LayoutTravelExpensesIdIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -647,6 +704,7 @@ export interface FileRouteTypes {
     | '/set-password'
     | '/calendar'
     | '/company'
+    | '/expense-payments'
     | '/jobs'
     | '/me'
     | '/notifications'
@@ -656,6 +714,7 @@ export interface FileRouteTypes {
     | '/profits'
     | '/receivables'
     | '/requests'
+    | '/travel-rules'
     | '/worktime'
     | '/approvals/$id'
     | '/employees/new'
@@ -676,6 +735,7 @@ export interface FileRouteTypes {
     | '/system/audit-logs'
     | '/system/roles'
     | '/system/users'
+    | '/travel-expenses/new'
     | '/worktimes/$employeeId'
     | '/approvals/'
     | '/depts/'
@@ -693,6 +753,7 @@ export interface FileRouteTypes {
     | '/salaries/'
     | '/supplier-bills/'
     | '/supplier-payments/'
+    | '/travel-expenses/'
     | '/worktimes/'
     | '/employees/$id/edit'
     | '/expenses/$id/edit'
@@ -701,6 +762,7 @@ export interface FileRouteTypes {
     | '/partners/$id/edit'
     | '/purchase-orders/$id/edit'
     | '/supplier-bills/$id/edit'
+    | '/travel-expenses/$id/edit'
     | '/employees/$id/'
     | '/expenses/$id/'
     | '/invoices/$id/'
@@ -708,6 +770,7 @@ export interface FileRouteTypes {
     | '/partners/$id/'
     | '/purchase-orders/$id/'
     | '/supplier-bills/$id/'
+    | '/travel-expenses/$id/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -716,6 +779,7 @@ export interface FileRouteTypes {
     | '/set-password'
     | '/calendar'
     | '/company'
+    | '/expense-payments'
     | '/jobs'
     | '/me'
     | '/notifications'
@@ -725,6 +789,7 @@ export interface FileRouteTypes {
     | '/profits'
     | '/receivables'
     | '/requests'
+    | '/travel-rules'
     | '/worktime'
     | '/approvals/$id'
     | '/employees/new'
@@ -745,6 +810,7 @@ export interface FileRouteTypes {
     | '/system/audit-logs'
     | '/system/roles'
     | '/system/users'
+    | '/travel-expenses/new'
     | '/worktimes/$employeeId'
     | '/approvals'
     | '/depts'
@@ -762,6 +828,7 @@ export interface FileRouteTypes {
     | '/salaries'
     | '/supplier-bills'
     | '/supplier-payments'
+    | '/travel-expenses'
     | '/worktimes'
     | '/employees/$id/edit'
     | '/expenses/$id/edit'
@@ -770,6 +837,7 @@ export interface FileRouteTypes {
     | '/partners/$id/edit'
     | '/purchase-orders/$id/edit'
     | '/supplier-bills/$id/edit'
+    | '/travel-expenses/$id/edit'
     | '/employees/$id'
     | '/expenses/$id'
     | '/invoices/$id'
@@ -777,6 +845,7 @@ export interface FileRouteTypes {
     | '/partners/$id'
     | '/purchase-orders/$id'
     | '/supplier-bills/$id'
+    | '/travel-expenses/$id'
   id:
     | '__root__'
     | '/'
@@ -786,6 +855,7 @@ export interface FileRouteTypes {
     | '/set-password'
     | '/_layout/calendar'
     | '/_layout/company'
+    | '/_layout/expense-payments'
     | '/_layout/jobs'
     | '/_layout/me'
     | '/_layout/notifications'
@@ -795,6 +865,7 @@ export interface FileRouteTypes {
     | '/_layout/profits'
     | '/_layout/receivables'
     | '/_layout/requests'
+    | '/_layout/travel-rules'
     | '/_layout/worktime'
     | '/_layout/approvals/$id'
     | '/_layout/employees/new'
@@ -815,6 +886,7 @@ export interface FileRouteTypes {
     | '/_layout/system/audit-logs'
     | '/_layout/system/roles'
     | '/_layout/system/users'
+    | '/_layout/travel-expenses/new'
     | '/_layout/worktimes/$employeeId'
     | '/_layout/approvals/'
     | '/_layout/depts/'
@@ -832,6 +904,7 @@ export interface FileRouteTypes {
     | '/_layout/salaries/'
     | '/_layout/supplier-bills/'
     | '/_layout/supplier-payments/'
+    | '/_layout/travel-expenses/'
     | '/_layout/worktimes/'
     | '/_layout/employees/$id/edit'
     | '/_layout/expenses/$id/edit'
@@ -840,6 +913,7 @@ export interface FileRouteTypes {
     | '/_layout/partners/$id/edit'
     | '/_layout/purchase-orders/$id/edit'
     | '/_layout/supplier-bills/$id/edit'
+    | '/_layout/travel-expenses/$id/edit'
     | '/_layout/employees/$id/'
     | '/_layout/expenses/$id/'
     | '/_layout/invoices/$id/'
@@ -847,6 +921,7 @@ export interface FileRouteTypes {
     | '/_layout/partners/$id/'
     | '/_layout/purchase-orders/$id/'
     | '/_layout/supplier-bills/$id/'
+    | '/_layout/travel-expenses/$id/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -906,6 +981,13 @@ declare module '@tanstack/react-router' {
       path: '/company'
       fullPath: '/company'
       preLoaderRoute: typeof LayoutCompanyRouteImport
+      parentRoute: typeof LayoutRoute
+    }
+    '/_layout/expense-payments': {
+      id: '/_layout/expense-payments'
+      path: '/expense-payments'
+      fullPath: '/expense-payments'
+      preLoaderRoute: typeof LayoutExpensePaymentsRouteImport
       parentRoute: typeof LayoutRoute
     }
     '/_layout/jobs': {
@@ -969,6 +1051,13 @@ declare module '@tanstack/react-router' {
       path: '/requests'
       fullPath: '/requests'
       preLoaderRoute: typeof LayoutRequestsRouteImport
+      parentRoute: typeof LayoutRoute
+    }
+    '/_layout/travel-rules': {
+      id: '/_layout/travel-rules'
+      path: '/travel-rules'
+      fullPath: '/travel-rules'
+      preLoaderRoute: typeof LayoutTravelRulesRouteImport
       parentRoute: typeof LayoutRoute
     }
     '/_layout/worktime': {
@@ -1223,6 +1312,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LayoutSystemUsersRouteImport
       parentRoute: typeof LayoutRoute
     }
+    '/_layout/travel-expenses/': {
+      id: '/_layout/travel-expenses/'
+      path: '/travel-expenses'
+      fullPath: '/travel-expenses/'
+      preLoaderRoute: typeof LayoutTravelExpensesIndexRouteImport
+      parentRoute: typeof LayoutRoute
+    }
+    '/_layout/travel-expenses/new': {
+      id: '/_layout/travel-expenses/new'
+      path: '/travel-expenses/new'
+      fullPath: '/travel-expenses/new'
+      preLoaderRoute: typeof LayoutTravelExpensesNewRouteImport
+      parentRoute: typeof LayoutRoute
+    }
     '/_layout/worktimes/': {
       id: '/_layout/worktimes/'
       path: '/worktimes'
@@ -1335,12 +1438,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LayoutSupplierBillsIdEditRouteImport
       parentRoute: typeof LayoutRoute
     }
+    '/_layout/travel-expenses/$id/': {
+      id: '/_layout/travel-expenses/$id/'
+      path: '/travel-expenses/$id'
+      fullPath: '/travel-expenses/$id/'
+      preLoaderRoute: typeof LayoutTravelExpensesIdIndexRouteImport
+      parentRoute: typeof LayoutRoute
+    }
+    '/_layout/travel-expenses/$id/edit': {
+      id: '/_layout/travel-expenses/$id/edit'
+      path: '/travel-expenses/$id/edit'
+      fullPath: '/travel-expenses/$id/edit'
+      preLoaderRoute: typeof LayoutTravelExpensesIdEditRouteImport
+      parentRoute: typeof LayoutRoute
+    }
   }
 }
 
 interface LayoutRouteChildren {
   LayoutCalendarRoute: typeof LayoutCalendarRoute
   LayoutCompanyRoute: typeof LayoutCompanyRoute
+  LayoutExpensePaymentsRoute: typeof LayoutExpensePaymentsRoute
   LayoutJobsRoute: typeof LayoutJobsRoute
   LayoutMeRoute: typeof LayoutMeRoute
   LayoutNotificationsRoute: typeof LayoutNotificationsRoute
@@ -1350,6 +1468,7 @@ interface LayoutRouteChildren {
   LayoutProfitsRoute: typeof LayoutProfitsRoute
   LayoutReceivablesRoute: typeof LayoutReceivablesRoute
   LayoutRequestsRoute: typeof LayoutRequestsRoute
+  LayoutTravelRulesRoute: typeof LayoutTravelRulesRoute
   LayoutWorktimeRoute: typeof LayoutWorktimeRoute
   LayoutApprovalsIdRoute: typeof LayoutApprovalsIdRoute
   LayoutEmployeesNewRoute: typeof LayoutEmployeesNewRoute
@@ -1370,6 +1489,7 @@ interface LayoutRouteChildren {
   LayoutSystemAuditLogsRoute: typeof LayoutSystemAuditLogsRoute
   LayoutSystemRolesRoute: typeof LayoutSystemRolesRoute
   LayoutSystemUsersRoute: typeof LayoutSystemUsersRoute
+  LayoutTravelExpensesNewRoute: typeof LayoutTravelExpensesNewRoute
   LayoutWorktimesEmployeeIdRoute: typeof LayoutWorktimesEmployeeIdRoute
   LayoutApprovalsIndexRoute: typeof LayoutApprovalsIndexRoute
   LayoutDeptsIndexRoute: typeof LayoutDeptsIndexRoute
@@ -1387,6 +1507,7 @@ interface LayoutRouteChildren {
   LayoutSalariesIndexRoute: typeof LayoutSalariesIndexRoute
   LayoutSupplierBillsIndexRoute: typeof LayoutSupplierBillsIndexRoute
   LayoutSupplierPaymentsIndexRoute: typeof LayoutSupplierPaymentsIndexRoute
+  LayoutTravelExpensesIndexRoute: typeof LayoutTravelExpensesIndexRoute
   LayoutWorktimesIndexRoute: typeof LayoutWorktimesIndexRoute
   LayoutEmployeesIdEditRoute: typeof LayoutEmployeesIdEditRoute
   LayoutExpensesIdEditRoute: typeof LayoutExpensesIdEditRoute
@@ -1395,6 +1516,7 @@ interface LayoutRouteChildren {
   LayoutPartnersIdEditRoute: typeof LayoutPartnersIdEditRoute
   LayoutPurchaseOrdersIdEditRoute: typeof LayoutPurchaseOrdersIdEditRoute
   LayoutSupplierBillsIdEditRoute: typeof LayoutSupplierBillsIdEditRoute
+  LayoutTravelExpensesIdEditRoute: typeof LayoutTravelExpensesIdEditRoute
   LayoutEmployeesIdIndexRoute: typeof LayoutEmployeesIdIndexRoute
   LayoutExpensesIdIndexRoute: typeof LayoutExpensesIdIndexRoute
   LayoutInvoicesIdIndexRoute: typeof LayoutInvoicesIdIndexRoute
@@ -1402,11 +1524,13 @@ interface LayoutRouteChildren {
   LayoutPartnersIdIndexRoute: typeof LayoutPartnersIdIndexRoute
   LayoutPurchaseOrdersIdIndexRoute: typeof LayoutPurchaseOrdersIdIndexRoute
   LayoutSupplierBillsIdIndexRoute: typeof LayoutSupplierBillsIdIndexRoute
+  LayoutTravelExpensesIdIndexRoute: typeof LayoutTravelExpensesIdIndexRoute
 }
 
 const LayoutRouteChildren: LayoutRouteChildren = {
   LayoutCalendarRoute: LayoutCalendarRoute,
   LayoutCompanyRoute: LayoutCompanyRoute,
+  LayoutExpensePaymentsRoute: LayoutExpensePaymentsRoute,
   LayoutJobsRoute: LayoutJobsRoute,
   LayoutMeRoute: LayoutMeRoute,
   LayoutNotificationsRoute: LayoutNotificationsRoute,
@@ -1416,6 +1540,7 @@ const LayoutRouteChildren: LayoutRouteChildren = {
   LayoutProfitsRoute: LayoutProfitsRoute,
   LayoutReceivablesRoute: LayoutReceivablesRoute,
   LayoutRequestsRoute: LayoutRequestsRoute,
+  LayoutTravelRulesRoute: LayoutTravelRulesRoute,
   LayoutWorktimeRoute: LayoutWorktimeRoute,
   LayoutApprovalsIdRoute: LayoutApprovalsIdRoute,
   LayoutEmployeesNewRoute: LayoutEmployeesNewRoute,
@@ -1436,6 +1561,7 @@ const LayoutRouteChildren: LayoutRouteChildren = {
   LayoutSystemAuditLogsRoute: LayoutSystemAuditLogsRoute,
   LayoutSystemRolesRoute: LayoutSystemRolesRoute,
   LayoutSystemUsersRoute: LayoutSystemUsersRoute,
+  LayoutTravelExpensesNewRoute: LayoutTravelExpensesNewRoute,
   LayoutWorktimesEmployeeIdRoute: LayoutWorktimesEmployeeIdRoute,
   LayoutApprovalsIndexRoute: LayoutApprovalsIndexRoute,
   LayoutDeptsIndexRoute: LayoutDeptsIndexRoute,
@@ -1453,6 +1579,7 @@ const LayoutRouteChildren: LayoutRouteChildren = {
   LayoutSalariesIndexRoute: LayoutSalariesIndexRoute,
   LayoutSupplierBillsIndexRoute: LayoutSupplierBillsIndexRoute,
   LayoutSupplierPaymentsIndexRoute: LayoutSupplierPaymentsIndexRoute,
+  LayoutTravelExpensesIndexRoute: LayoutTravelExpensesIndexRoute,
   LayoutWorktimesIndexRoute: LayoutWorktimesIndexRoute,
   LayoutEmployeesIdEditRoute: LayoutEmployeesIdEditRoute,
   LayoutExpensesIdEditRoute: LayoutExpensesIdEditRoute,
@@ -1461,6 +1588,7 @@ const LayoutRouteChildren: LayoutRouteChildren = {
   LayoutPartnersIdEditRoute: LayoutPartnersIdEditRoute,
   LayoutPurchaseOrdersIdEditRoute: LayoutPurchaseOrdersIdEditRoute,
   LayoutSupplierBillsIdEditRoute: LayoutSupplierBillsIdEditRoute,
+  LayoutTravelExpensesIdEditRoute: LayoutTravelExpensesIdEditRoute,
   LayoutEmployeesIdIndexRoute: LayoutEmployeesIdIndexRoute,
   LayoutExpensesIdIndexRoute: LayoutExpensesIdIndexRoute,
   LayoutInvoicesIdIndexRoute: LayoutInvoicesIdIndexRoute,
@@ -1468,6 +1596,7 @@ const LayoutRouteChildren: LayoutRouteChildren = {
   LayoutPartnersIdIndexRoute: LayoutPartnersIdIndexRoute,
   LayoutPurchaseOrdersIdIndexRoute: LayoutPurchaseOrdersIdIndexRoute,
   LayoutSupplierBillsIdIndexRoute: LayoutSupplierBillsIdIndexRoute,
+  LayoutTravelExpensesIdIndexRoute: LayoutTravelExpensesIdIndexRoute,
 }
 
 const LayoutRouteWithChildren =

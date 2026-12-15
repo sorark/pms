@@ -12,6 +12,7 @@ import { FileList } from '@/components/file-list'
 import { expenseHooks, useExpenseActions } from '@/services/expenses'
 import type { ExpensePayload } from '@/types/expense'
 import { ExpenseLines } from './expense-lines'
+import { EXPENSE_PATHS } from './paths'
 import { useExpenseLabels } from './use-expense-labels'
 
 const payloadOf = (detail: ApprovalDetail) => detail.payload as unknown as ExpensePayload
@@ -35,6 +36,7 @@ export function ExpenseApprovalDetail({ detail }: { detail: ApprovalDetail }) {
   const items: DescriptionItem[] = [
     { label: f.number, value: expense.number },
     { label: f.employee, value: `${expense.employeeCode} ${expense.employeeName}` },
+    { label: f.kind, value: t(`travel.kinds.${expense.kind}`) },
     { label: f.title, value: expense.title },
     { label: f.period, value: periodText(expense.firstDate, expense.lastDate) },
     { label: f.files, value: <FileList files={expense.files} />, span: 2 },
@@ -50,7 +52,7 @@ export function ExpenseApprovalDetail({ detail }: { detail: ApprovalDetail }) {
       <Descriptions items={items} columns={2} />
       <ExpenseLines expense={expense} />
       <Button asChild variant="outline" size="sm">
-        <Link to="/expenses/$id" params={{ id: expense.id }}>
+        <Link to={EXPENSE_PATHS[expense.kind].detail} params={{ id: expense.id }}>
           <ExternalLinkIcon />
           {t('expense.approval.open')}
         </Link>
@@ -74,6 +76,7 @@ export function ExpenseApprovalResubmit({
   const { t } = useTranslation()
   const { resubmit } = useExpenseActions()
   const claimId = payloadOf(detail).claimId
+  const { data: expense } = expenseHooks.useDetail(claimId)
   return (
     <ModalForm
       open={open}
@@ -84,7 +87,7 @@ export function ExpenseApprovalResubmit({
           <span className="block">{detail.request.summary}</span>
           <span className="block">{t('expense.approval.resubmitDescription')}</span>
           <Button asChild variant="outline" size="sm">
-            <Link to="/expenses/$id/edit" params={{ id: claimId }}>
+            <Link to={EXPENSE_PATHS[expense?.kind ?? 'expense'].edit} params={{ id: claimId }}>
               <PencilIcon />
               {t('expense.approval.edit')}
             </Link>

@@ -120,9 +120,9 @@ public class ProjectBudgetService {
                   and so.project_id = :projectId
                 group by b.billing_month""", projectId, currency, (a, v) -> a.purchase = a.purchase.add(v));
         sum(months, "expense", """
-                select date_trunc('month', l.expense_date)::date as month, sum(l.amount) as amount
-                from expense_line l join expense_claim c on c.id = l.claim_id
-                where c.status in ('CONFIRMED', 'PAID') and c.deleted_at is null and l.deleted_at is null
+                select date_trunc('month', l.line_date)::date as month, sum(l.amount) as amount
+                from expense_cost_line l join expense_claim c on c.id = l.claim_id
+                where c.status in ('CONFIRMED', 'PAID') and c.deleted_at is null
                   and c.currency = :currency and l.project_id = :projectId
                 group by 1""", projectId, currency, (a, v) -> a.expense = a.expense.add(v));
         var unrated = BigDecimal.ZERO;
