@@ -761,6 +761,46 @@ export const MESSAGES = {
     ja: '支払済みの経費精算だけ選択できます',
     en: 'Only paid claims can be selected',
   },
+  expenseCategoryTravel: {
+    'zh-CN': '交通费・住宿费请在旅费交通费精算中申请',
+    ja: '交通費・宿泊費は旅費交通費精算で申請してください',
+    en: 'Transportation and lodging go on the travel expense claim',
+  },
+  travelMonthExists: {
+    'zh-CN': '该月的旅费交通费精算已存在',
+    ja: 'この月の旅費交通費精算はすでにあります',
+    en: 'A travel expense claim for this month already exists',
+  },
+  travelMonthFixed: {
+    'zh-CN': '旅费交通费精算的对象月不能修改',
+    ja: '旅費交通費精算の対象月は変更できません',
+    en: 'The month of a travel expense claim cannot be changed',
+  },
+  travelLineMonth: {
+    'zh-CN': '请输入对象月内的日期',
+    ja: '対象月内の日付を入力してください',
+    en: 'Enter a date within the claim month',
+  },
+  perDiemDuplicate: {
+    'zh-CN': '日当每天只能有 1 条',
+    ja: '日当は 1 日 1 件です',
+    en: 'Only one daily allowance per day',
+  },
+  perDiemNotSet: {
+    'zh-CN': '该日适用的旅费规程没有设定日当',
+    ja: 'この日に適用される旅費規程に日当が設定されていません',
+    en: 'No daily allowance is set in the travel rules for this date',
+  },
+  travelRuleExists: {
+    'zh-CN': '该月已有开始适用的旅费规程',
+    ja: 'この月から適用する旅費規程はすでに登録されています',
+    en: 'A travel rule already starts in this month',
+  },
+  travelRuleNotFound: {
+    'zh-CN': '找不到旅费规程',
+    ja: '旅費規程が見つかりません',
+    en: 'The travel rule was not found',
+  },
   orderHasExpenses: {
     'zh-CN': '有经费精算明细关联了该受注，不能删除',
     ja: '経費精算の明細に関連付けられているため削除できません',

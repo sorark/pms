@@ -16,6 +16,9 @@ import com.sorark.pms.expense.ExpenseDtos.ExpenseQuery;
 import com.sorark.pms.expense.ExpenseDtos.ExpenseRequest;
 import com.sorark.pms.expense.ExpenseDtos.ExpenseResponse;
 import com.sorark.pms.expense.ExpenseDtos.ExpenseReturnRequest;
+import com.sorark.pms.expense.ExpenseDtos.TravelExpenseRequest;
+import com.sorark.pms.expense.ExpenseDtos.TravelLineRequest;
+import com.sorark.pms.expense.ExpenseDtos.TravelLineResponse;
 import com.sorark.pms.order.SalesOrder;
 import com.sorark.pms.order.SalesOrderRepository;
 import com.sorark.pms.project.Project;
@@ -41,6 +44,7 @@ import jakarta.persistence.criteria.Predicate;
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.LocalDate;
+import java.time.YearMonth;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
@@ -97,6 +101,7 @@ public class ExpenseService {
     private final Currencies currencies;
     private final JdbcClient jdbc;
     private final RakuSystemProperties system;
+    private final TravelRuleService travelRules;
     private final Clock clock;
 
     /** ApprovalService は承認申請の handler（→ ExpenseService）を持つので、循環しないよう遅延取得する */
@@ -115,6 +120,7 @@ public class ExpenseService {
             Currencies currencies,
             JdbcClient jdbc,
             RakuSystemProperties system,
+            TravelRuleService travelRules,
             Clock clock) {
         this.repository = repository;
         this.employees = employees;
@@ -130,6 +136,7 @@ public class ExpenseService {
         this.currencies = currencies;
         this.jdbc = jdbc;
         this.system = system;
+        this.travelRules = travelRules;
         this.clock = clock;
     }
 
@@ -184,7 +191,7 @@ public class ExpenseService {
     public ExpenseResponse create(ExpenseRequest r) {
         var employee = me();
         if (!ELIGIBLE.contains(employee.getType())) throw ApiException.badRequest("error.expenseNotEligible");
-        var claim = new ExpenseClaim(nextNumber(), employee.getId());
+        var claim = new ExpenseClaim(nextNumber(ExpenseKind.EXPENSE), employee.getId());
         write(claim, r);
         repository.saveAndFlush(claim);
         return responses(List.of(claim)).apply(claim);
@@ -193,7 +200,7 @@ public class ExpenseService {
     /** 本人の確認をせずに作る（演示数据用）。ID を返す */
     @Transactional
     public UUID createDirectly(UUID employeeId, ExpenseRequest r) {
-        var claim = new ExpenseClaim(nextNumber(), employeeId);
+        var claim = new ExpenseClaim(nextNumber(ExpenseKind.EXPENSE), employeeId);
         write(claim, r);
         repository.saveAndFlush(claim);
         return claim.getId();
@@ -203,6 +210,7 @@ public class ExpenseService {
     public ExpenseResponse update(UUID id, ExpenseRequest r) {
         var claim = find(id);
         checkOwner(claim);
+        if (claim.getKind() != ExpenseKind.EXPENSE) throw ApiException.badRequest("error.badRequest");
         OptimisticLock.check(r.version(), claim.getVersion());
         checkEditable(claim);
         write(claim, r);
@@ -223,52 +231,26 @@ public class ExpenseService {
         var currency = currencies.resolve(r.currency());
         var lines = new ArrayList<ExpenseLine>();
         var total = BigDecimal.ZERO;
-        var orderMap = orders
-                .findAllById(r.lines().stream()
-                        .map(ExpenseLineRequest::orderId)
-                        .filter(Objects::nonNull)
-                        .collect(Collectors.toSet()))
-                .stream()
-                .collect(Collectors.toMap(SalesOrder::getId, o -> o));
-        var projectIds = projects
-                .findAllById(r.lines().stream()
-                        .map(ExpenseLineRequest::projectId)
-                        .filter(Objects::nonNull)
-                        .collect(Collectors.toSet()))
-                .stream()
-                .map(Project::getId)
-                .collect(Collectors.toSet());
+        var refs = references(r.lines().stream()
+                .map(l -> new LineRef(l.orderId(), l.projectId()))
+                .toList());
         for (int i = 0; i < r.lines().size(); i++) {
             var l = r.lines().get(i);
             var field = "lines[" + i + "].";
+            // 交通費・宿泊費は旅費交通費精算で申請する（既存のデータは表示だけ）
+            if (l.category() == ExpenseCategory.TRANSPORT || l.category() == ExpenseCategory.LODGING)
+                throw ApiException.badRequest("error.expenseCategoryTravel").withField(field + "category");
             try {
                 Money.requireScale(l.amount(), currency);
             } catch (ApiException e) {
                 throw e.withField(field + "amount");
             }
-            var projectId = l.projectId();
-            if (l.orderId() != null) {
-                var order = orderMap.get(l.orderId());
-                if (order == null)
-                    throw ApiException.badRequest("error.orderNotFound").withField(field + "orderId");
-                // 受注の経費は受注のプロジェクト
-                if (projectId != null && !projectId.equals(order.getProjectId()))
-                    throw ApiException.badRequest("error.expenseOrderProject").withField(field + "projectId");
-                projectId = order.getProjectId();
-            } else if (projectId != null && !projectIds.contains(projectId)) {
-                throw ApiException.badRequest("error.projectNotFound").withField(field + "projectId");
-            }
+            var projectId = refs.projectId(l.orderId(), l.projectId(), field);
             lines.add(line(l, projectId));
             total = total.add(l.amount());
         }
         lines.sort(Comparator.comparing(ExpenseLine::expenseDate));
-        var known = Set.copyOf(claim.getFileIds());
-        var added = r.files().stream().filter(f -> !known.contains(f)).toList();
-        if (!added.isEmpty()
-                && files.list(added, SecurityContextHolder.getContext().getAuthentication())
-                                .size()
-                        != added.size())
-            throw ApiException.badRequest("error.fileNotFound").withField("files");
+        checkFiles(claim, r.files());
         claim.update(
                 r.title().strip(),
                 currency,
@@ -288,6 +270,202 @@ public class ExpenseService {
                 blank(l.note()),
                 l.orderId(),
                 projectId);
+    }
+
+    // ---------------------------------------------------------------- 旅費交通費（本人）
+
+    @Transactional
+    public ExpenseResponse createTravel(TravelExpenseRequest r) {
+        var employee = me();
+        if (!ELIGIBLE.contains(employee.getType())) throw ApiException.badRequest("error.expenseNotEligible");
+        var claim = newTravel(employee.getId(), r);
+        return responses(List.of(claim)).apply(claim);
+    }
+
+    /** 本人の確認をせずに作る（演示数据用）。ID を返す */
+    @Transactional
+    public UUID createTravelDirectly(UUID employeeId, TravelExpenseRequest r) {
+        return newTravel(employeeId, r).getId();
+    }
+
+    private ExpenseClaim newTravel(UUID employeeId, TravelExpenseRequest r) {
+        var month = YearMonth.parse(r.month());
+        var exists = jdbc.sql("""
+                        select exists(select 1 from expense_claim where kind = 'TRAVEL' and employee_id = :employeeId
+                                      and target_month = :month and deleted_at is null)""")
+                .param("employeeId", employeeId)
+                .param("month", month.atDay(1))
+                .query(Boolean.class)
+                .single();
+        if (exists) throw ApiException.conflict("error.travelMonthExists").withField("month");
+        var claim = ExpenseClaim.travel(nextNumber(ExpenseKind.TRAVEL), employeeId, month.atDay(1));
+        writeTravel(claim, r);
+        repository.saveAndFlush(claim);
+        return claim;
+    }
+
+    @Transactional
+    public ExpenseResponse updateTravel(UUID id, TravelExpenseRequest r) {
+        var claim = find(id);
+        checkOwner(claim);
+        if (claim.getKind() != ExpenseKind.TRAVEL) throw ApiException.badRequest("error.badRequest");
+        OptimisticLock.check(r.version(), claim.getVersion());
+        checkEditable(claim);
+        if (!YearMonth.parse(r.month()).atDay(1).equals(claim.getTargetMonth()))
+            throw ApiException.badRequest("error.travelMonthFixed").withField("month");
+        writeTravel(claim, r);
+        repository.flush();
+        return responses(List.of(claim)).apply(claim);
+    }
+
+    /**
+     * 旅費交通費の明細を検査して金額を計算する：利用日は対象月内、交通費は交通手段・出発・到着・運賃が必須で 運賃 ×（往復なら 2）、
+     * 宿泊費は金額が必須、日当は利用日に適用される旅費規程の定額（規程がない・空なら申請できない）で 1 日 1 件
+     */
+    private void writeTravel(ExpenseClaim claim, TravelExpenseRequest r) {
+        var currency = currencies.defaultCurrency();
+        var month =
+                claim.getTargetMonth() == null ? YearMonth.parse(r.month()) : YearMonth.from(claim.getTargetMonth());
+        var rules = travelRules.rulesDesc();
+        var refs = references(r.lines().stream()
+                .map(l -> new LineRef(l.orderId(), l.projectId()))
+                .toList());
+        var lines = new ArrayList<TravelLine>();
+        var total = BigDecimal.ZERO;
+        var perDiemDays = new HashSet<LocalDate>();
+        for (int i = 0; i < r.lines().size(); i++) {
+            var l = r.lines().get(i);
+            var field = "lines[" + i + "].";
+            if (!YearMonth.from(l.lineDate()).equals(month))
+                throw ApiException.badRequest("error.travelLineMonth").withField(field + "lineDate");
+            var projectId = refs.projectId(l.orderId(), l.projectId(), field);
+            BigDecimal unit;
+            BigDecimal amount;
+            switch (l.type()) {
+                case TRANSPORT -> {
+                    if (l.transport() == null) throw required(field + "transport");
+                    if (blank(l.fromPlace()) == null) throw required(field + "fromPlace");
+                    if (blank(l.toPlace()) == null) throw required(field + "toPlace");
+                    unit = requiredAmount(l, currency, field);
+                    amount = Boolean.TRUE.equals(l.roundTrip()) ? unit.multiply(BigDecimal.TWO) : unit;
+                }
+                case LODGING -> {
+                    unit = requiredAmount(l, currency, field);
+                    amount = unit;
+                }
+                default -> {
+                    if (!perDiemDays.add(l.lineDate()))
+                        throw ApiException.badRequest("error.perDiemDuplicate").withField(field + "type");
+                    var rule = travelRules.ruleOn(rules, l.lineDate()).orElse(null);
+                    unit = rule == null
+                            ? null
+                            : l.type() == TravelLineType.PER_DIEM_DAY ? rule.getPerDiemDay() : rule.getPerDiemStay();
+                    if (unit == null)
+                        throw ApiException.badRequest("error.perDiemNotSet").withField(field + "type");
+                    amount = unit;
+                }
+            }
+            var transport = l.type() == TravelLineType.TRANSPORT;
+            lines.add(new TravelLine(
+                    l.lineDate(),
+                    l.type(),
+                    transport ? l.transport() : null,
+                    transport ? blank(l.fromPlace()) : null,
+                    transport ? blank(l.toPlace()) : null,
+                    transport && Boolean.TRUE.equals(l.roundTrip()),
+                    unit,
+                    amount,
+                    l.purpose().strip(),
+                    blank(l.note()),
+                    l.orderId(),
+                    projectId));
+            total = total.add(amount);
+        }
+        lines.sort(Comparator.comparing(TravelLine::lineDate));
+        checkFiles(claim, r.files());
+        claim.updateTravel(
+                "旅費交通費 " + month,
+                currency,
+                blank(r.note()),
+                lines,
+                total,
+                r.files().stream().distinct().toList());
+    }
+
+    private static BigDecimal requiredAmount(TravelLineRequest l, java.util.Currency currency, String field) {
+        if (l.amount() == null) throw required(field + "amount");
+        try {
+            Money.requireScale(l.amount(), currency);
+        } catch (ApiException e) {
+            throw e.withField(field + "amount");
+        }
+        return l.amount();
+    }
+
+    private static ApiException required(String field) {
+        return ApiException.badRequest("validation.required").withField(field);
+    }
+
+    private record LineRef(UUID orderId, UUID projectId) {}
+
+    /** 明細の受注・プロジェクトの検査（受注を指定した明細は受注のプロジェクト） */
+    private final class References {
+        private final Map<UUID, SalesOrder> orderMap;
+        private final Set<UUID> projectIds;
+
+        References(Map<UUID, SalesOrder> orderMap, Set<UUID> projectIds) {
+            this.orderMap = orderMap;
+            this.projectIds = projectIds;
+        }
+
+        UUID projectId(UUID orderId, UUID projectId, String field) {
+            if (orderId != null) {
+                var order = orderMap.get(orderId);
+                if (order == null)
+                    throw ApiException.badRequest("error.orderNotFound").withField(field + "orderId");
+                if (projectId != null && !projectId.equals(order.getProjectId()))
+                    throw ApiException.badRequest("error.expenseOrderProject").withField(field + "projectId");
+                return order.getProjectId();
+            }
+            if (projectId != null && !projectIds.contains(projectId))
+                throw ApiException.badRequest("error.projectNotFound").withField(field + "projectId");
+            return projectId;
+        }
+    }
+
+    private References references(List<LineRef> refs) {
+        var orderMap = orders
+                .findAllById(refs.stream()
+                        .map(LineRef::orderId)
+                        .filter(Objects::nonNull)
+                        .collect(Collectors.toSet()))
+                .stream()
+                .collect(Collectors.toMap(SalesOrder::getId, o -> o));
+        var projectIds = projects
+                .findAllById(refs.stream()
+                        .map(LineRef::projectId)
+                        .filter(Objects::nonNull)
+                        .collect(Collectors.toSet()))
+                .stream()
+                .map(Project::getId)
+                .collect(Collectors.toSet());
+        return new References(orderMap, projectIds);
+    }
+
+    /** 添付：新しく追加したファイルは閲覧できるものだけ */
+    private void checkFiles(ExpenseClaim claim, List<UUID> requested) {
+        var known = Set.copyOf(claim.getFileIds());
+        var added = requested.stream().filter(f -> !known.contains(f)).toList();
+        if (!added.isEmpty()
+                && files.list(added, SecurityContextHolder.getContext().getAuthentication())
+                                .size()
+                        != added.size())
+            throw ApiException.badRequest("error.fileNotFound").withField("files");
+    }
+
+    /** 画面のパス（通知のリンク） */
+    private static String link(ExpenseClaim c) {
+        return (c.getKind() == ExpenseKind.TRAVEL ? "/travel-expenses/" : "/expenses/") + c.getId();
     }
 
     // ---------------------------------------------------------------- 申請・承認
@@ -341,7 +519,7 @@ public class ExpenseService {
                                 claim.getNumber(),
                                 applicant == null ? "" : applicant.getName(),
                                 claim.getTitle())
-                        .link("/expenses/" + claim.getId()));
+                        .link(link(claim)));
     }
 
     /** 承認を経ずに承認済み・確認済みにする（演示数据用） */
@@ -383,7 +561,7 @@ public class ExpenseService {
                                     claim.getNumber(),
                                     claim.getTitle(),
                                     r.reason().strip())
-                            .link("/expenses/" + claim.getId()));
+                            .link(link(claim)));
         return responses(List.of(claim)).apply(claim);
     }
 
@@ -419,7 +597,7 @@ public class ExpenseService {
                                     c.getNumber(),
                                     c.getTitle(),
                                     r.paidOn().toString())
-                            .link("/expenses/" + c.getId()));
+                            .link(link(c)));
         }
         return claims.size();
     }
@@ -472,16 +650,16 @@ public class ExpenseService {
                         .collect(Collectors.toMap(FileResponse::id, f -> f));
         var orderMap = orders
                 .findAllById(claims.stream()
-                        .flatMap(c -> c.getLines().stream())
-                        .map(ExpenseLine::orderId)
+                        .flatMap(ExpenseService::refs)
+                        .map(LineRef::orderId)
                         .filter(Objects::nonNull)
                         .collect(Collectors.toSet()))
                 .stream()
                 .collect(Collectors.toMap(SalesOrder::getId, o -> o));
         var projectMap = projects
                 .findAllById(claims.stream()
-                        .flatMap(c -> c.getLines().stream())
-                        .map(ExpenseLine::projectId)
+                        .flatMap(ExpenseService::refs)
+                        .map(LineRef::projectId)
                         .filter(Objects::nonNull)
                         .collect(Collectors.toSet()))
                 .stream()
@@ -499,6 +677,9 @@ public class ExpenseService {
         var active = activeApprovals(claims);
         var me = currentUserIdOrNull();
         var canPay = permitted(PmsPermissions.EXPENSE_PAY);
+        var rules = claims.stream().anyMatch(c -> c.getKind() == ExpenseKind.TRAVEL)
+                ? travelRules.rulesDesc()
+                : List.<TravelRule>of();
         return c -> {
             var e = employeeMap.get(c.getEmployeeId());
             var currency = c.getCurrency();
@@ -506,6 +687,10 @@ public class ExpenseService {
             var state = state(c, ref);
             var own = e != null && e.getUserId() != null && e.getUserId().equals(me);
             var lines = c.getLines();
+            var travel = c.getTravelLines();
+            var dates = c.getKind() == ExpenseKind.TRAVEL
+                    ? travel.stream().map(TravelLine::lineDate).toList()
+                    : lines.stream().map(ExpenseLine::expenseDate).toList();
             return new ExpenseResponse(
                     c.getId(),
                     c.getVersion(),
@@ -514,6 +699,10 @@ public class ExpenseService {
                     e == null ? "" : e.getCode(),
                     e == null ? "" : e.getName(),
                     e == null || e.getDeptId() == null ? null : deptMap.get(e.getDeptId()),
+                    c.getKind(),
+                    c.getTargetMonth() == null
+                            ? null
+                            : YearMonth.from(c.getTargetMonth()).toString(),
                     c.getTitle(),
                     currency,
                     Money.scaled(c.getTotalAmount(), currency),
@@ -535,18 +724,32 @@ public class ExpenseService {
                                     projectOf(projectMap, l.projectId(), Project::getNumber),
                                     projectOf(projectMap, l.projectId(), Project::getName)))
                             .toList(),
+                    travel.stream()
+                            .map(l -> new TravelLineResponse(
+                                    l.lineDate(),
+                                    l.type(),
+                                    l.transport(),
+                                    l.fromPlace(),
+                                    l.toPlace(),
+                                    l.roundTrip(),
+                                    Money.scaled(l.unitAmount(), currency),
+                                    Money.scaled(l.amount(), currency),
+                                    l.purpose(),
+                                    l.note(),
+                                    l.orderId(),
+                                    orderOf(orderMap, l.orderId(), SalesOrder::getNumber),
+                                    orderOf(orderMap, l.orderId(), SalesOrder::getTitle),
+                                    l.projectId(),
+                                    projectOf(projectMap, l.projectId(), Project::getNumber),
+                                    projectOf(projectMap, l.projectId(), Project::getName),
+                                    overLimit(rules, l)))
+                            .toList(),
                     c.getFileIds().stream()
                             .map(fileMap::get)
                             .filter(Objects::nonNull)
                             .toList(),
-                    lines.stream()
-                            .map(ExpenseLine::expenseDate)
-                            .min(Comparator.naturalOrder())
-                            .orElse(null),
-                    lines.stream()
-                            .map(ExpenseLine::expenseDate)
-                            .max(Comparator.naturalOrder())
-                            .orElse(null),
+                    dates.stream().min(Comparator.naturalOrder()).orElse(null),
+                    dates.stream().max(Comparator.naturalOrder()).orElse(null),
                     own && (state == ExpenseState.OPEN || state == ExpenseState.RETURNED),
                     canPay && state == ExpenseState.APPROVED,
                     c.getPaidOn(),
@@ -561,6 +764,22 @@ public class ExpenseService {
                     c.getUpdatedAt(),
                     names.name(c.getUpdatedBy()));
         };
+    }
+
+    private static java.util.stream.Stream<LineRef> refs(ExpenseClaim c) {
+        return java.util.stream.Stream.concat(
+                c.getLines().stream().map(l -> new LineRef(l.orderId(), l.projectId())),
+                c.getTravelLines().stream().map(l -> new LineRef(l.orderId(), l.projectId())));
+    }
+
+    /** 宿泊費が利用日の旅費規程の上限を超えているか */
+    private boolean overLimit(List<TravelRule> rules, TravelLine l) {
+        if (l.type() != TravelLineType.LODGING) return false;
+        var limit = travelRules
+                .ruleOn(rules, l.lineDate())
+                .map(TravelRule::getLodgingLimit)
+                .orElse(null);
+        return limit != null && l.amount().compareTo(limit) > 0;
     }
 
     private static String orderOf(Map<UUID, SalesOrder> orderMap, UUID orderId, Function<SalesOrder, String> value) {
@@ -612,6 +831,12 @@ public class ExpenseService {
                                 && deptService.selfAndDescendants(q.deptId()).contains(e.getDeptId()))
                         .map(Employee::getId)
                         .toList();
+        ExpenseKind kind;
+        try {
+            kind = q.kind() == null || q.kind().isBlank() ? null : ExpenseKind.from(q.kind());
+        } catch (IllegalArgumentException e) {
+            throw ApiException.badRequest("error.badRequest");
+        }
         return (root, query, cb) -> {
             var ps = new ArrayList<Predicate>();
             if (!all) {
@@ -620,6 +845,7 @@ public class ExpenseService {
             }
             if (q.employeeId() != null) ps.add(cb.equal(root.get("employeeId"), q.employeeId()));
             if (q.paidOn() != null) ps.add(cb.equal(root.get("paidOn"), q.paidOn()));
+            if (kind != null) ps.add(cb.equal(root.get("kind"), kind));
             if (deptEmployees != null) {
                 if (deptEmployees.isEmpty()) return cb.disjunction();
                 ps.add(root.get("employeeId").in(deptEmployees));
@@ -711,14 +937,17 @@ public class ExpenseService {
         return repository.findById(id).orElseThrow(() -> ApiException.notFound("error.expenseNotFound"));
     }
 
-    /** K2026-0001 形式：登録日（業務時区）の年ごとの連番（同時登録でも重複しない） */
-    private String nextNumber() {
+    /** K2026-0001（経費）/ T2026-0001（旅費交通費）形式：登録日（業務時区）の年ごとの連番（同時登録でも重複しない） */
+    private String nextNumber(ExpenseKind kind) {
         var year = LocalDate.now(clock.withZone(system.zone())).getYear();
-        var no = jdbc.sql("""
-                        insert into expense_claim_number (year, last_no) values (:year, 1)
-                        on conflict (year) do update set last_no = expense_claim_number.last_no + 1
-                        returning last_no""").param("year", year).query(Integer.class).single();
-        return "K%d-%04d".formatted(year, no);
+        var table = kind == ExpenseKind.TRAVEL ? "travel_claim_number" : "expense_claim_number";
+        var no = jdbc.sql("insert into " + table + " (year, last_no) values (:year, 1)"
+                        + " on conflict (year) do update set last_no = " + table + ".last_no + 1"
+                        + " returning last_no")
+                .param("year", year)
+                .query(Integer.class)
+                .single();
+        return "%s%d-%04d".formatted(kind == ExpenseKind.TRAVEL ? "T" : "K", year, no);
     }
 
     private static String blank(String s) {

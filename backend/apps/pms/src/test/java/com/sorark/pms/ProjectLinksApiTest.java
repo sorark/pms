@@ -134,7 +134,7 @@ class ProjectLinksApiTest extends ApiTestSupport {
         var internal = id("project", number('P', 7));
         var other = id("project", number('P', 6));
         var line = """
-                {"expenseDate":"2026-12-10","category":"transport","description":"移動","payee":null,"amount":"500","note":null,
+                {"expenseDate":"2026-12-10","category":"meeting","description":"移動","payee":null,"amount":"500","note":null,
                  "orderId":%s,"projectId":%s}""";
         var claim = "{\"version\":null,\"title\":\"テスト\",\"note\":null,\"lines\":[%s],\"files\":[]}";
         // 受注のプロジェクトと異なる

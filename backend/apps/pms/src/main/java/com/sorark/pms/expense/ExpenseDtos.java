@@ -7,6 +7,7 @@ import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -66,6 +67,82 @@ public final class ExpenseDtos {
         }
     }
 
+    /**
+     * 旅費交通費の明細。交通費は交通手段・出発・到着・片道運賃（amount）・往復が必須、宿泊費は金額が必須、日当は金額不要
+     * （旅費規程の定額）
+     */
+    public record TravelLineRequest(
+            @NotNull(message = "{validation.required}") LocalDate lineDate,
+            @NotNull(message = "{validation.required}") TravelLineType type,
+            @Schema(nullable = true) TransportMode transport,
+
+            @Schema(nullable = true) @Size(max = 100, message = "{validation.size}")
+            String fromPlace,
+
+            @Schema(nullable = true) @Size(max = 100, message = "{validation.size}")
+            String toPlace,
+
+            @Schema(nullable = true) Boolean roundTrip,
+
+            /** 交通費は片道運賃、宿泊費は金額。日当では使わない */
+            @Schema(nullable = true)
+            @DecimalMin(value = "0", inclusive = false, message = "{validation.range}")
+            @Digits(integer = 13, fraction = 2, message = "{validation.amount}")
+            BigDecimal amount,
+
+            @NotBlank(message = "{validation.required}") @Size(max = 200, message = "{validation.size}")
+            String purpose,
+
+            @Schema(nullable = true) @Size(max = 200, message = "{validation.size}")
+            String note,
+
+            @Schema(nullable = true) UUID orderId,
+            @Schema(nullable = true) UUID projectId) {}
+
+    /** 旅費交通費の新規・修正（本人のみ）。month は対象月（yyyy-MM）、新規後は変えられない。通貨は既定の通貨 */
+    public record TravelExpenseRequest(
+            @Schema(nullable = true) Long version,
+
+            @NotBlank(message = "{validation.required}")
+            @Pattern(regexp = "\\d{4}-(0[1-9]|1[0-2])", message = "{validation.month}")
+            String month,
+
+            @Schema(nullable = true) @Size(max = 500, message = "{validation.size}")
+            String note,
+
+            @NotNull(message = "{error.expenseLinesRequired}")
+            @Size(min = 1, max = 200, message = "{error.travelLinesSize}")
+            List<@Valid @NotNull TravelLineRequest> lines,
+
+            @Schema(nullable = true) @Size(max = 20, message = "{validation.size}")
+            List<@NotNull UUID> files) {
+
+        public TravelExpenseRequest {
+            files = files == null ? List.of() : files;
+        }
+    }
+
+    public record TravelLineResponse(
+            LocalDate lineDate,
+            TravelLineType type,
+            @Schema(nullable = true) TransportMode transport,
+            @Schema(nullable = true) String fromPlace,
+            @Schema(nullable = true) String toPlace,
+            boolean roundTrip,
+            /** 入力額（交通費は片道運賃、宿泊費は金額、日当は規程額） */
+            BigDecimal unitAmount,
+            BigDecimal amount,
+            String purpose,
+            @Schema(nullable = true) String note,
+            @Schema(nullable = true) UUID orderId,
+            @Schema(nullable = true) String orderNumber,
+            @Schema(nullable = true) String orderTitle,
+            @Schema(nullable = true) UUID projectId,
+            @Schema(nullable = true) String projectNumber,
+            @Schema(nullable = true) String projectName,
+            /** 宿泊費が旅費規程の上限を超えている（保存はできる） */
+            boolean overLimit) {}
+
     public record ExpenseLineResponse(
             LocalDate expenseDate,
             ExpenseCategory category,
@@ -93,13 +170,19 @@ public final class ExpenseDtos {
             String employeeCode,
             String employeeName,
             @Schema(nullable = true) String deptName,
+            ExpenseKind kind,
+            /** 旅費交通費の対象月（yyyy-MM） */
+            @Schema(nullable = true) String month,
             String title,
             Currency currency,
             BigDecimal totalAmount,
             ExpenseState status,
             @Schema(nullable = true) ExpenseApproval approval,
             @Schema(nullable = true) String note,
+            /** 経費精算の明細（旅費交通費は空） */
             List<ExpenseLineResponse> lines,
+            /** 旅費交通費の明細（経費精算は空） */
+            List<TravelLineResponse> travelLines,
             List<FileResponse> files,
             /** 利用日の範囲（明細の最小・最大） */
             LocalDate firstDate,
@@ -123,7 +206,8 @@ public final class ExpenseDtos {
 
     /**
      * 一覧の条件。参照権限（expense:view・expense:approve・expense:pay）がない人は自分の分だけ。mine=true で権限があっても
-     * 自分の分だけ。deptId は申請者の部署（下位部署を含む）。paidOn は支払日（全銀データの対象を選ぶとき）。
+     * 自分の分だけ。deptId は申請者の部署（下位部署を含む）。paidOn は支払日（全銀データの対象を選ぶとき）。kind は
+     * expense / travel（省略は両方）。
      * sort は number / totalAmount / paidOn / updatedAt
      */
     public record ExpenseQuery(
@@ -135,7 +219,8 @@ public final class ExpenseDtos {
             UUID deptId,
             String status,
             Boolean mine,
-            LocalDate paidOn) {}
+            LocalDate paidOn,
+            String kind) {}
 
     /** 申請・確認：読み込んだときの version */
     public record ExpenseVersionRequest(

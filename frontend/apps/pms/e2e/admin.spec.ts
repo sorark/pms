@@ -1376,7 +1376,7 @@ test('作業時間：BP が平日を一括入力して提出 → 部長が承認
   await expect(page.getByText('已退回', { exact: true }).first()).toBeVisible()
 
   // 部長は作業時間一覧を開ける（worktime:view）：作業時間管理のメニューの下
-  await openMenu(page, '人员管理', '作业时间一览')
+  await openMenu(page, '作业时间', '作业时间一览')
   await expect(page.getByRole('heading', { name: '作业时间一览' })).toBeVisible()
 
   // 本人：通知から作業時間を開くと、再び入力できる
@@ -1394,7 +1394,7 @@ test('作業時間：一ヶ月の毎日を並べた表に作業報告書を読�
   await login(page, 'member', 'viewer123')
   // 一般社員には一覧のメニューは出ない
   await expect(nav(page).getByRole('link', { name: '作业时间一览' })).toHaveCount(0)
-  await openMenu(page, '我的业务', '作业时间申请')
+  await openMenu(page, '作业时间', '作业时间申请')
   await expect(page.getByRole('heading', { name: '作业时间申请' })).toBeVisible()
   await page.getByRole('button', { name: '下个月' }).click()
   await page.getByRole('button', { name: '上个月' }).click()
@@ -1628,21 +1628,21 @@ test('経費精算：社員が明細を入力して申請 → 部長が承認 �
   page,
 }) => {
   await login(page, 'member', 'viewer123')
-  await openMenu(page, '我的业务', '经费精算')
+  await openMenu(page, '费用精算', '经费精算')
   await expect(page.getByRole('heading', { name: '经费精算' })).toBeVisible()
   await page.getByRole('link', { name: '新建申请' }).click()
   await expect(page.getByRole('heading', { name: '新建申请' })).toBeVisible()
 
   const cell = (label: string, row: number) => page.getByLabel(`${label}（第 ${row} 行）`)
-  await page.getByLabel('件名', { exact: true }).fill('客先訪問の交通費')
-  await cell('内容（交通费为区间）', 1).fill('新宿 → 横浜（往復）')
+  await page.getByLabel('件名', { exact: true }).fill('勉強会の書籍')
+  await cell('内容', 1).fill('『実践 TypeScript』')
   await cell('金额（含税）', 1).fill('1100')
   await page.getByRole('button', { name: '添加明细' }).click()
-  await cell('内容（交通费为区间）', 2).fill('新宿 → 品川（往復）')
+  await cell('内容', 2).fill('『SQL 実践入門』')
   await cell('金额（含税）', 2).fill('420')
   await page.getByRole('button', { name: '保存' }).click()
 
-  await expect(page.getByRole('heading', { name: '客先訪問の交通費' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: '勉強会の書籍' })).toBeVisible()
   await expect(page.getByRole('main')).toContainText('1,520')
   await page.getByRole('button', { name: '申请', exact: true }).click()
   await page.getByRole('alertdialog').getByRole('button', { name: '确定' }).click()
@@ -1656,7 +1656,7 @@ test('経費精算：社員が明細を入力して申請 → 部長が承認 �
   await nav(page)
     .getByRole('link', { name: /待我承认/ })
     .click()
-  await page.getByRole('link', { name: /中村 愛 客先訪問の交通費/ }).click()
+  await page.getByRole('link', { name: /中村 愛 勉強会の書籍/ }).click()
   await page.getByRole('main').getByRole('button', { name: '承认', exact: true }).click()
   await page.getByRole('dialog', { name: '承认' }).getByRole('button', { name: '承认' }).click()
   await expect(page.getByText('已承认').first()).toBeVisible()
@@ -1664,8 +1664,8 @@ test('経費精算：社員が明細を入力して申請 → 部長が承認 �
   // 経理：通知から開いて確認する
   await switchUser(page, 'keiri')
   await page.getByRole('button', { name: /通知/ }).click()
-  await page.getByText(/客先訪問の交通費）已承认，请确认内容/).click()
-  await expect(page.getByRole('heading', { name: '客先訪問の交通費' })).toBeVisible()
+  await page.getByText(/勉強会の書籍）已承认，请确认内容/).click()
+  await expect(page.getByRole('heading', { name: '勉強会の書籍' })).toBeVisible()
   await expect(page.getByText('已承认，等待经理确认')).toBeVisible()
   await page.getByRole('button', { name: '确认', exact: true }).click()
   await page.getByRole('alertdialog').getByRole('button', { name: '确定' }).click()
@@ -1673,23 +1673,40 @@ test('経費精算：社員が明細を入力して申請 → 部長が承認 �
   await expect(page.getByRole('button', { name: '确认', exact: true })).toHaveCount(0)
 })
 
-test('経費精算の支払：経理が確認済みを選んで支払登録 → 全銀データをダウンロード', async ({
-  page,
-}) => {
+test('旅費交通費精算：往復の交通費は運賃の 2 倍（金額は後台で計算）', async ({ page }) => {
+  await login(page, 'member', 'viewer123')
+  await openMenu(page, '费用精算', '旅费交通费精算')
+  await expect(page.getByRole('heading', { name: '旅费交通费精算' })).toBeVisible()
+  await page.getByRole('link', { name: '新建申请' }).click()
+
+  const cell = (label: string, row: number) => page.getByLabel(`${label}（第 ${row} 行）`)
+  await cell('出发', 1).fill('新宿')
+  await cell('到达', 1).fill('横浜')
+  await cell('金额', 1).fill('550')
+  await cell('访问地・目的', 1).fill('客先訪問（定例会）')
+  await page.getByRole('button', { name: '保存' }).click()
+
+  // 往復は運賃の 2 倍
+  await expect(page.getByRole('heading', { name: /^旅費交通費 \d{4}-\d{2}$/ })).toBeVisible()
+  await expect(page.getByRole('main')).toContainText('1,100')
+  await expect(page.getByRole('main')).toContainText('新宿 → 横浜')
+})
+
+test('精算の支払：経理が確認済みを選んで支払登録 → 全銀データをダウンロード', async ({ page }) => {
   await login(page, 'keiri', 'viewer123')
-  await page.goto('/expenses?status=confirmed')
-  const row = page.getByRole('row', { name: /客先訪問の交通費/ })
+  await page.goto('/expense-payments?status=confirmed')
+  const row = page.getByRole('row', { name: /旅費交通費 2026-11/ })
   await expect(row).toContainText('经理已确认')
   await row.getByRole('checkbox').click()
   await page.getByRole('button', { name: '登记支付（1）' }).click()
   const dialog = page.getByRole('dialog', { name: '登记支付' })
-  await expect(dialog).toContainText('把选中的 1 件经费精算登记为已支付')
+  await expect(dialog).toContainText('把选中的 1 件精算登记为已支付')
   await dialog.getByRole('button', { name: '登记支付' }).click()
   await expect(page.getByText('已登记 1 件支付')).toBeVisible()
 
   // 全件の一覧（mock では再読み込みするとデータが戻るのでメニューから開く）
-  await openMenu(page, '我的业务', '经费精算')
-  const paid = page.getByRole('row', { name: /客先訪問の交通費/ })
+  await openMenu(page, '费用精算', '精算支付')
+  const paid = page.getByRole('row', { name: /旅費交通費 2026-11/ })
   await expect(paid).toContainText('已支付')
   await paid.getByRole('checkbox').check()
   const zengin = page.getByRole('button', { name: '全银数据（1）' })

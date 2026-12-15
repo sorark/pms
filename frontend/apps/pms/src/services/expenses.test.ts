@@ -1,8 +1,9 @@
 import { useAuthStore, type ApiError } from '@sorark/raku/core'
 import { approvalsApi, notificationsApi } from '@sorark/raku/system'
-import { expensesApi } from '@/services/expenses'
+import { expensesApi, travelExpensesApi } from '@/services/expenses'
 import { profitsApi } from '@/services/profits'
 import { expenseFormSchema, type ExpenseFormInput, type ExpenseLineInput } from '@/types/expense'
+import { travelFormSchema, type TravelLineInput } from '@/types/travel-expense'
 
 function loginAs(username: string) {
   useAuthStore.getState().setAuth(`mock-token-u-${username}`, {
@@ -16,16 +17,16 @@ function loginAs(username: string) {
 
 const line = (patch: Partial<ExpenseLineInput> = {}): ExpenseLineInput => ({
   expenseDate: '2026-12-10',
-  category: 'transport',
-  description: '新宿 → 渋谷',
-  payee: 'JR 東日本',
+  category: 'meeting',
+  description: '打合せ（飲料）',
+  payee: 'コンビニ',
   amount: '200',
   note: '',
   ...patch,
 })
 const form = (patch: Partial<ExpenseFormInput> = {}) =>
   expenseFormSchema.parse({
-    title: '12 月 交通費',
+    title: '12 月 会議費',
     currency: 'JPY',
     note: '',
     lines: [line(), line({ expenseDate: '2026-12-05', amount: '1300' })],
@@ -53,6 +54,8 @@ describe('経費精算', () => {
     expect(errors({ lines: [] })).toEqual(['lines'])
     expect(errors({ lines: [line({ amount: '0' })] })).toEqual(['lines.0.amount'])
     expect(errors({ lines: [line({ amount: '10.5' })] })).toEqual(['lines.0.amount'])
+    // 交通費・宿泊費は旅費交通費精算で申請する
+    expect(errors({ lines: [line({ category: 'transport' })] })).toEqual(['lines.0.category'])
   })
 
   it('本人が入力・申請 → 部長が承認 → 経理が確認。合計は後台で計算、明細は日付順', async () => {
@@ -70,7 +73,7 @@ describe('経費精算', () => {
     expect(created.lines.map((l) => l.expenseDate)).toEqual(['2026-12-05', '2026-12-10'])
 
     const request = await expensesApi.submit(created.id, created.version)
-    expect(request.summary).toBe(`${created.number} 中村 愛 12 月 交通費 JPY 1500`)
+    expect(request.summary).toBe(`${created.number} 中村 愛 12 月 会議費 JPY 1500`)
     const pending = await expensesApi.detail(created.id)
     expect(pending).toMatchObject({ status: 'pending', editable: false })
     // 承認中は変更・削除できない
@@ -117,8 +120,8 @@ describe('経費精算', () => {
   it('経理の差し戻し：理由を本人に通知し、再び入力できる', async () => {
     loginAs('keiri')
     const { list } = await expensesApi.list({ page: 1, pageSize: 20, status: 'approved' })
-    const trip = list.find((c) => c.title === '大阪出張（採用説明会）')!
-    expect(trip).toMatchObject({ employeeCode: 'E0002', totalAmount: '42240' })
+    const trip = list.find((c) => c.title === '旅費交通費 2026-12')!
+    expect(trip).toMatchObject({ kind: 'travel', employeeCode: 'E0002', totalAmount: '45240' })
     const reopened = await expensesApi.returnToApplicant(trip.id, {
       version: trip.version,
       reason: '宿泊費の領収書を添付してください',
@@ -127,7 +130,10 @@ describe('経費精算', () => {
 
     loginAs('hr')
     const { list: notices } = await notificationsApi.list({})
-    expect(notices[0]).toMatchObject({ type: 'expense.returned', link: `/expenses/${trip.id}` })
+    expect(notices[0]).toMatchObject({
+      type: 'expense.returned',
+      link: `/travel-expenses/${trip.id}`,
+    })
     expect((await expensesApi.detail(trip.id)).editable).toBe(true)
   })
 
@@ -150,8 +156,8 @@ describe('経費精算', () => {
   it('経理：確認済みを支払登録 → 全銀データ（申請者ごと）→ 取消すと確認済みに戻る', async () => {
     loginAs('keiri')
     const { list } = await expensesApi.list({ page: 1, pageSize: 20, status: 'confirmed' })
-    const transport = list.find((c) => c.title === '11 月 客先訪問の交通費')!
-    expect(transport.lines[0]).toMatchObject({ orderTitle: '基幹システム保守・開発支援' })
+    const transport = list.find((c) => c.title === '旅費交通費 2026-11')!
+    expect(transport.travelLines[0]).toMatchObject({ orderTitle: '基幹システム保守・開発支援' })
 
     // 確認済み以外は支払登録できない
     const approved = (await expensesApi.list({ page: 1, pageSize: 20, status: 'approved' })).list[0]
@@ -177,7 +183,68 @@ describe('経費精算', () => {
 
     loginAs('viewer')
     const { list: notices } = await notificationsApi.list({})
-    expect(notices[0]).toMatchObject({ type: 'expense.paid', link: `/expenses/${transport.id}` })
+    expect(notices[0]).toMatchObject({
+      type: 'expense.paid',
+      link: `/travel-expenses/${transport.id}`,
+    })
+  })
+
+  it('旅費交通費：往復は運賃の 2 倍、日当は旅費規程の額、宿泊費の上限超過は表示のみ。1 人 1 か月 1 件', async () => {
+    const tline = (patch: Partial<TravelLineInput>): TravelLineInput => ({
+      lineDate: '2026-12-10',
+      type: 'transport',
+      transport: 'train',
+      fromPlace: '新宿',
+      toPlace: '横浜',
+      roundTrip: true,
+      amount: '550',
+      purpose: '客先訪問',
+      note: '',
+      ...patch,
+    })
+    const travel = (lines: TravelLineInput[]) =>
+      travelFormSchema.parse({ month: '2026-12', note: '', lines, files: [], version: null })
+    // 対象月外の日付は入力できない
+    expect(
+      travelFormSchema
+        .safeParse({ month: '2026-12', lines: [tline({ lineDate: '2026-11-30' })] })
+        .error?.issues.map((i) => i.path.join('.')),
+    ).toEqual(['lines.0.lineDate'])
+
+    loginAs('member')
+    const created = await travelExpensesApi.create(
+      travel([
+        tline({}),
+        tline({ lineDate: '2026-12-11', type: 'lodging', transport: null, amount: '15000' }),
+        tline({ lineDate: '2026-12-11', type: 'per_diem_stay', transport: null, amount: null }),
+      ]),
+    )
+    expect(created).toMatchObject({
+      kind: 'travel',
+      month: '2026-12',
+      title: '旅費交通費 2026-12',
+      totalAmount: '18100',
+    })
+    expect(created.number).toMatch(/^T\d{4}-\d{4}$/)
+    expect(created.travelLines.map((l) => [l.amount, l.overLimit])).toEqual([
+      ['1100', false],
+      ['15000', true],
+      ['2000', false],
+    ])
+    // 同じ日に日当は 1 つ
+    const dup = await fails(
+      travelExpensesApi.update(
+        created.id,
+        travel([
+          tline({ type: 'per_diem_day', transport: null, amount: null }),
+          tline({ type: 'per_diem_stay', transport: null, amount: null }),
+        ]),
+      ),
+    )
+    expect(dup.status).toBe(400)
+    expect(Object.keys(dup.fieldErrors ?? {})).toEqual(['lines[1].type'])
+    // 同じ月の 2 件目は登録できない
+    expect((await fails(travelExpensesApi.create(travel([tline({})])))).status).toBe(409)
   })
 
   it('受注に関連付けた経費は月度粗利の原価（利用日の月）に入る', async () => {

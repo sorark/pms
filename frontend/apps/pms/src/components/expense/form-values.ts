@@ -3,7 +3,7 @@ import type { Expense, ExpenseFormInput, ExpenseLineInput } from '@/types/expens
 
 export const newExpenseLine = (): ExpenseLineInput => ({
   expenseDate: tokyoToday(),
-  category: 'transport',
+  category: 'meeting',
   description: '',
   payee: '',
   amount: '',

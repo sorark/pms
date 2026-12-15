@@ -8,6 +8,7 @@ import com.sorark.pms.expense.ExpenseDtos.ExpenseResponse;
 import com.sorark.pms.expense.ExpenseDtos.ExpenseResubmitRequest;
 import com.sorark.pms.expense.ExpenseDtos.ExpenseReturnRequest;
 import com.sorark.pms.expense.ExpenseDtos.ExpenseVersionRequest;
+import com.sorark.pms.expense.ExpenseDtos.TravelExpenseRequest;
 import com.sorark.raku.core.api.PageResult;
 import com.sorark.raku.system.approval.ApprovalDtos.ApprovalResponse;
 import com.sorark.raku.system.audit.AuditLog;
@@ -34,7 +35,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * 経費精算。本人の申請はログインのみ（正社員・契約社員）、全員の分の参照は expense:view / expense:approve / expense:pay、
+ * 経費精算・旅費交通費精算（/travel で新規・修正、それ以外は共通）。本人の申請はログインのみ（正社員・契約社員）、全員の分の参照は expense:view / expense:approve / expense:pay、
  * 承認は /api/approvals（expense:approve）、確認・差し戻し・支払は expense:pay。本人かどうかの判定は Service で行う。
  */
 @RestController
@@ -70,6 +71,20 @@ public class ExpenseController {
     @AuditLog(value = "expense.update", target = "expense")
     public ExpenseResponse update(@PathVariable UUID id, @Valid @RequestBody ExpenseRequest request) {
         return service.update(id, request);
+    }
+
+    /** 旅費交通費精算の新規（本人、社員ごと・月ごとに 1 件） */
+    @PostMapping("/travel")
+    @ResponseStatus(HttpStatus.CREATED)
+    @AuditLog(value = "expense.create", target = "expense")
+    public ExpenseResponse createTravel(@Valid @RequestBody TravelExpenseRequest request) {
+        return service.createTravel(request);
+    }
+
+    @PutMapping("/travel/{id}")
+    @AuditLog(value = "expense.update", target = "expense")
+    public ExpenseResponse updateTravel(@PathVariable UUID id, @Valid @RequestBody TravelExpenseRequest request) {
+        return service.updateTravel(id, request);
     }
 
     @DeleteMapping("/{id}")

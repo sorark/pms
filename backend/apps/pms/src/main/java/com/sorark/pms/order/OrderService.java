@@ -167,8 +167,8 @@ public class OrderService {
         if (purchases.existsBySalesOrderId(id)) throw ApiException.conflict("error.orderHasPurchases");
         // 経費精算の明細から関連付けられている受注は削除しない（月度粗利の原価に入るため）
         var hasExpenses = jdbc.sql("""
-                        select exists(select 1 from expense_line l join expense_claim c on c.id = l.claim_id
-                                      where l.order_id = :id and l.deleted_at is null and c.deleted_at is null)""").param("id", id).query(Boolean.class).single();
+                        select exists(select 1 from expense_cost_line l join expense_claim c on c.id = l.claim_id
+                                      where l.order_id = :id and c.deleted_at is null)""").param("id", id).query(Boolean.class).single();
         if (hasExpenses) throw ApiException.conflict("error.orderHasExpenses");
         repository.delete(order);
     }

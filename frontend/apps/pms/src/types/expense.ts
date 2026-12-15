@@ -16,6 +16,15 @@ export const EXPENSE_CATEGORIES = [
   'other',
 ] as const
 export type ExpenseCategory = (typeof EXPENSE_CATEGORIES)[number]
+/** 経費精算で選べる区分（交通費・宿泊費は旅費交通費精算で申請する。既存のデータは表示だけ） */
+export const TRAVEL_CATEGORIES: readonly ExpenseCategory[] = ['transport', 'lodging']
+export const EXPENSE_INPUT_CATEGORIES = EXPENSE_CATEGORIES.filter(
+  (c) => !TRAVEL_CATEGORIES.includes(c),
+)
+
+/** 精算の種類：経費精算 / 旅費交通費精算 */
+export const EXPENSE_KINDS = ['expense', 'travel'] as const
+export type ExpenseKind = (typeof EXPENSE_KINDS)[number]
 
 /** 状態：未申請（却下・取下げを含む）/ 承認中 / 差し戻し / 承認済み / 経理確認済み / 支払済み */
 export const EXPENSE_STATES = [
@@ -50,6 +59,8 @@ export interface ExpenseQuery extends PageParams {
   mine?: boolean
   /** 支払日（yyyy-MM-dd） */
   paidOn?: string
+  /** 種類（省略は両方） */
+  kind?: ExpenseKind
 }
 
 const requiredDate = z.string().min(1, zodMsg('validation.required'))
@@ -57,10 +68,12 @@ const requiredDate = z.string().min(1, zodMsg('validation.required'))
 /** 明細の 1 行。规则与后台 ExpenseLineRequest 一致（金額は税込、0 より大きい） */
 export const expenseLineSchema = z.object({
   expenseDate: requiredDate,
-  category: z.enum(
-    EXPENSE_CATEGORIES,
-    zodMsg('validation.select', () => ({ label: tr('expense.line.category') })),
-  ),
+  category: z
+    .enum(
+      EXPENSE_CATEGORIES,
+      zodMsg('validation.select', () => ({ label: tr('expense.line.category') })),
+    )
+    .refine((c) => !TRAVEL_CATEGORIES.includes(c), zodMsg('expense.categoryTravel')),
   description: nameSchema(200),
   payee: optionalText(100),
   amount: amountSchema().refine((v) => !/^0*(\.0*)?$/.test(v), zodMsg('expense.amountPositive')),
@@ -125,9 +138,10 @@ export type ExpensePayValues = z.output<typeof expensePaySchema>
 // 编译期检查：枚举、表单与后台契约一致
 export const _expenseContract: [
   AssertEqual<ExpenseCategory, ExpenseLine['category']>,
+  AssertEqual<ExpenseKind, Expense['kind']>,
   AssertEqual<ExpenseState, Expense['status']>,
   AssertEqual<z.output<typeof expenseLineSchema>, Schemas['ExpenseLineRequest']>,
   AssertEqual<ExpenseFormValues, Schemas['ExpenseRequest']>,
   AssertEqual<ExpenseReturnValues, Schemas['ExpenseReturnRequest']>,
   AssertEqual<ExpensePayValues, Schemas['ExpensePayRequest']>,
-] = [true, true, true, true, true, true]
+] = [true, true, true, true, true, true, true]

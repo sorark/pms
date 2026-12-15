@@ -1,3 +1,4 @@
+import { costLines } from './expense-data'
 import { http, HttpResponse } from 'msw'
 import { mockError } from '@sorark/raku/mocks'
 import { currentMonth, shiftMonth } from '@/components/invoice/form-values'
@@ -87,10 +88,10 @@ export function profitSummary(q: Record<string, string | null>): ProfitSummary |
     ...db.expenses
       .filter((c) => c.stage === 'confirmed' || c.stage === 'paid')
       .flatMap((c) =>
-        c.lines
-          .filter((l) => l.orderId && inRange(l.expenseDate.slice(0, 7)))
+        costLines(c)
+          .filter((l) => l.orderId && inRange(l.date.slice(0, 7)))
           .map((l) => ({
-            month: l.expenseDate.slice(0, 7),
+            month: l.date.slice(0, 7),
             currency: c.currency,
             deptId: db.orders.find((o) => o.id === l.orderId)?.deptId ?? null,
             orderId: l.orderId ?? null,

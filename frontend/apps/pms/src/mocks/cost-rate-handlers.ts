@@ -1,3 +1,4 @@
+import { costLines } from './expense-data'
 import { delay, http, HttpResponse } from 'msw'
 import { checkAmountScale, checkVersion, mockError, versionParam } from '@sorark/raku/mocks'
 import { shiftMonth } from '@/components/invoice/form-values'
@@ -70,8 +71,8 @@ export function budgetOf(projectId: string, version: number): ProjectBudget {
   }
   for (const c of db.expenses)
     if (c.stage === 'confirmed' || c.stage === 'paid')
-      for (const l of c.lines)
-        if (l.projectId === projectId) acc(l.expenseDate.slice(0, 7)).expense += Number(l.amount)
+      for (const l of costLines(c))
+        if (l.projectId === projectId) acc(l.date.slice(0, 7)).expense += Number(l.amount)
   let unrated = 0
   for (const m of db.workMonths) {
     if (!m.approved) continue
