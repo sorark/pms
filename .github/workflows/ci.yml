@@ -160,11 +160,18 @@ jobs:
       - uses: jdx/mise-action@v5
         with:
           install_args: java
+      # Maven 本体（mvnw 用 wget 下载，偶尔失败）按 wrapper 版本单独缓存；没有缓存时下一步重试下载
+      - uses: actions/cache@v6
+        with:
+          path: ~/.m2/wrapper
+          key: maven-wrapper-${{ runner.os }}-${{ hashFiles('backend/.mvn/wrapper/maven-wrapper.properties') }}
       - uses: actions/cache@v6
         with:
           path: ~/.m2/repository
           key: maven-${{ runner.os }}-${{ hashFiles('backend/**/pom.xml') }}
           restore-keys: maven-${{ runner.os }}-
+      - name: 准备 Maven（下载失败时重试）
+        run: for i in 1 2 3 4 5; do ./mvnw -B -v && exit 0; sleep $((i * 10)); done; exit 1
       - name: 格式检查 + 编译 + 集成测试（Testcontainers）
         run: ./mvnw -B -ntp spotless:check verify
 

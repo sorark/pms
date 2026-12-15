@@ -27,6 +27,9 @@ COPY framework/raku-security/pom.xml framework/raku-security/
 COPY framework/raku-system/pom.xml framework/raku-system/
 COPY framework/raku-ai/pom.xml framework/raku-ai/
 COPY --from=poms /apps apps
+# Maven 本体的下载偶尔被 Maven Central 限流（429），失败时等一会儿重试
+RUN --mount=type=cache,target=/root/.m2 for i in 1 2 3 4 5; do ./mvnw -B -v >/dev/null && break; \
+      [ $i = 5 ] && exit 1; sleep $((i * 10)); done
 RUN --mount=type=cache,target=/root/.m2 ./mvnw -B -q -pl apps/${APP} -am dependency:go-offline
 
 COPY framework framework
