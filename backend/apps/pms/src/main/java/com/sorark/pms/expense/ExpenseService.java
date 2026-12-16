@@ -101,7 +101,6 @@ public class ExpenseService {
     private final Currencies currencies;
     private final JdbcClient jdbc;
     private final RakuSystemProperties system;
-    private final TravelRuleService travelRules;
     private final Clock clock;
 
     /** ApprovalService は承認申請の handler（→ ExpenseService）を持つので、循環しないよう遅延取得する */
@@ -120,7 +119,6 @@ public class ExpenseService {
             Currencies currencies,
             JdbcClient jdbc,
             RakuSystemProperties system,
-            TravelRuleService travelRules,
             Clock clock) {
         this.repository = repository;
         this.employees = employees;
@@ -136,7 +134,6 @@ public class ExpenseService {
         this.currencies = currencies;
         this.jdbc = jdbc;
         this.system = system;
-        this.travelRules = travelRules;
         this.clock = clock;
     }
 
@@ -320,52 +317,31 @@ public class ExpenseService {
 
     /**
      * 旅費交通費の明細を検査して金額を計算する：利用日は対象月内、交通費は交通手段・出発・到着・運賃が必須で 運賃 ×（往復なら 2）、
-     * 宿泊費は金額が必須、日当は利用日に適用される旅費規程の定額（規程がない・空なら申請できない）で 1 日 1 件
+     * 宿泊費は金額が必須
      */
     private void writeTravel(ExpenseClaim claim, TravelExpenseRequest r) {
         var currency = currencies.defaultCurrency();
         var month =
                 claim.getTargetMonth() == null ? YearMonth.parse(r.month()) : YearMonth.from(claim.getTargetMonth());
-        var rules = travelRules.rulesDesc();
         var refs = references(r.lines().stream()
                 .map(l -> new LineRef(l.orderId(), l.projectId()))
                 .toList());
         var lines = new ArrayList<TravelLine>();
         var total = BigDecimal.ZERO;
-        var perDiemDays = new HashSet<LocalDate>();
         for (int i = 0; i < r.lines().size(); i++) {
             var l = r.lines().get(i);
             var field = "lines[" + i + "].";
             if (!YearMonth.from(l.lineDate()).equals(month))
                 throw ApiException.badRequest("error.travelLineMonth").withField(field + "lineDate");
             var projectId = refs.projectId(l.orderId(), l.projectId(), field);
-            BigDecimal unit;
-            BigDecimal amount;
-            switch (l.type()) {
-                case TRANSPORT -> {
-                    if (l.transport() == null) throw required(field + "transport");
-                    if (blank(l.fromPlace()) == null) throw required(field + "fromPlace");
-                    if (blank(l.toPlace()) == null) throw required(field + "toPlace");
-                    unit = requiredAmount(l, currency, field);
-                    amount = Boolean.TRUE.equals(l.roundTrip()) ? unit.multiply(BigDecimal.TWO) : unit;
-                }
-                case LODGING -> {
-                    unit = requiredAmount(l, currency, field);
-                    amount = unit;
-                }
-                default -> {
-                    if (!perDiemDays.add(l.lineDate()))
-                        throw ApiException.badRequest("error.perDiemDuplicate").withField(field + "type");
-                    var rule = travelRules.ruleOn(rules, l.lineDate()).orElse(null);
-                    unit = rule == null
-                            ? null
-                            : l.type() == TravelLineType.PER_DIEM_DAY ? rule.getPerDiemDay() : rule.getPerDiemStay();
-                    if (unit == null)
-                        throw ApiException.badRequest("error.perDiemNotSet").withField(field + "type");
-                    amount = unit;
-                }
-            }
             var transport = l.type() == TravelLineType.TRANSPORT;
+            if (transport) {
+                if (l.transport() == null) throw required(field + "transport");
+                if (blank(l.fromPlace()) == null) throw required(field + "fromPlace");
+                if (blank(l.toPlace()) == null) throw required(field + "toPlace");
+            }
+            var unit = requiredAmount(l, currency, field);
+            var amount = transport && Boolean.TRUE.equals(l.roundTrip()) ? unit.multiply(BigDecimal.TWO) : unit;
             lines.add(new TravelLine(
                     l.lineDate(),
                     l.type(),
@@ -677,9 +653,6 @@ public class ExpenseService {
         var active = activeApprovals(claims);
         var me = currentUserIdOrNull();
         var canPay = permitted(PmsPermissions.EXPENSE_PAY);
-        var rules = claims.stream().anyMatch(c -> c.getKind() == ExpenseKind.TRAVEL)
-                ? travelRules.rulesDesc()
-                : List.<TravelRule>of();
         return c -> {
             var e = employeeMap.get(c.getEmployeeId());
             var currency = c.getCurrency();
@@ -741,8 +714,7 @@ public class ExpenseService {
                                     orderOf(orderMap, l.orderId(), SalesOrder::getTitle),
                                     l.projectId(),
                                     projectOf(projectMap, l.projectId(), Project::getNumber),
-                                    projectOf(projectMap, l.projectId(), Project::getName),
-                                    overLimit(rules, l)))
+                                    projectOf(projectMap, l.projectId(), Project::getName)))
                             .toList(),
                     c.getFileIds().stream()
                             .map(fileMap::get)
@@ -770,16 +742,6 @@ public class ExpenseService {
         return java.util.stream.Stream.concat(
                 c.getLines().stream().map(l -> new LineRef(l.orderId(), l.projectId())),
                 c.getTravelLines().stream().map(l -> new LineRef(l.orderId(), l.projectId())));
-    }
-
-    /** 宿泊費が利用日の旅費規程の上限を超えているか */
-    private boolean overLimit(List<TravelRule> rules, TravelLine l) {
-        if (l.type() != TravelLineType.LODGING) return false;
-        var limit = travelRules
-                .ruleOn(rules, l.lineDate())
-                .map(TravelRule::getLodgingLimit)
-                .orElse(null);
-        return limit != null && l.amount().compareTo(limit) > 0;
     }
 
     private static String orderOf(Map<UUID, SalesOrder> orderMap, UUID orderId, Function<SalesOrder, String> value) {

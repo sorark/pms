@@ -2,7 +2,6 @@ import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { FieldValues } from 'react-hook-form'
 import { useMoneySettings, type FileInfo } from '@sorark/raku/core'
-import { useLocale } from '@sorark/raku/i18n'
 import {
   FileUpload,
   mapToOptions,
@@ -15,9 +14,7 @@ import { Card, CardContent } from '@sorark/raku/ui/card'
 import { currentMonth, shiftMonth } from '@/components/invoice/form-values'
 import { projectRemoteOptions } from '@/services/projects'
 import { salesOrderRemoteOptions } from '@/services/purchase-orders'
-import { useTravelRules } from '@/services/expenses'
 import {
-  isPerDiem,
   MAX_TRAVEL_LINES,
   travelFormSchemaFor,
   type TravelFormInput,
@@ -83,9 +80,6 @@ function useFormFields(editing: boolean, month: string): FieldConfig<TravelFormI
       type: 'amount',
       currency,
       width: '9rem',
-      // 日当は旅費規程の額（后台で計算）
-      disabled: (row) => isPerDiem(String(row.type)),
-      disabledValue: '',
     },
     { name: 'purpose', label: tl.purpose, span: 2, placeholder: '客先訪問（定例会）' },
     {
@@ -156,29 +150,6 @@ function useFormFields(editing: boolean, month: string): FieldConfig<TravelFormI
   ]
 }
 
-/** 現在の旅費規程（日当・宿泊費の上限）の案内 */
-function RuleNotice() {
-  const { t } = useTranslation()
-  const { formatAmount } = useLocale()
-  const { data: rules } = useTravelRules()
-  if (!rules) return null
-  const today = currentMonth()
-  const rule = rules.find((r) => r.startMonth <= today)
-  const amount = (v?: string | null) =>
-    v ? formatAmount(v, { currency: rule?.currency }) : t('travel.rules.unset')
-  return (
-    <p className="rounded-md border bg-muted/40 px-3 py-2 text-sm text-muted-foreground">
-      {rule
-        ? t('travel.hints.rule', {
-            day: amount(rule.perDiemDay),
-            stay: amount(rule.perDiemStay),
-            limit: amount(rule.lodgingLimit),
-          })
-        : t('travel.hints.noRule')}
-    </p>
-  )
-}
-
 /** 旅費交通費精算の新建 / 编辑表单（独立页面中使用）。金額・合計は后台で計算 */
 export function TravelForm({
   defaultValues,
@@ -201,7 +172,6 @@ export function TravelForm({
   return (
     <Card className="max-w-7xl pb-0">
       <CardContent className="space-y-4">
-        <RuleNotice />
         <SchemaForm
           schema={schema}
           columns={2}

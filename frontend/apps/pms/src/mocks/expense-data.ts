@@ -2,7 +2,7 @@ import type { AuditFields } from '@sorark/raku/core'
 import { seeded } from '@sorark/raku/mocks'
 import type { Employee } from '@/types/employee'
 import type { Expense, ExpenseKind, ExpenseLine } from '@/types/expense'
-import type { TravelLine, TravelRule } from '@/types/travel-expense'
+import type { TravelLine } from '@/types/travel-expense'
 import type { Order } from '@/types/order'
 
 /** 経費精算（保存形式、后台 expense_claim）。状態の承認中・差し戻しは承認の進行状況から決める */
@@ -21,7 +21,7 @@ export interface MockExpense extends AuditFields {
   stage: 'open' | 'approved' | 'confirmed' | 'paid'
   note: string | null
   lines: ExpenseLine[]
-  /** 旅費交通費の明細（受注・プロジェクトの名称と上限超えは表示時に付ける） */
+  /** 旅費交通費の明細（受注・プロジェクトの名称は表示時に付ける） */
   travelLines: MockTravelLine[]
   files: Expense['files']
   approvedAt: string | null
@@ -35,32 +35,12 @@ export interface MockExpense extends AuditFields {
 
 export type MockTravelLine = Omit<
   TravelLine,
-  'orderNumber' | 'orderTitle' | 'projectNumber' | 'projectName' | 'overLimit'
+  'orderNumber' | 'orderTitle' | 'projectNumber' | 'projectName'
 >
-
-/** 旅費規程（保存形式、后台 travel_rule。endMonth は表示時に計算） */
-export type MockTravelRule = Omit<TravelRule, 'endMonth'>
 
 /** 経費精算 K年-連番 / 旅費交通費精算 T年-連番（与后台 ExpenseService.nextNumber 一致） */
 export const expenseNumber = (no: number, kind: ExpenseKind = 'expense') =>
   `${kind === 'travel' ? 'T' : 'K'}${new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Tokyo', year: 'numeric' }).format(new Date())}-${String(no).padStart(4, '0')}`
-
-/** 演示用の旅費規程（与后台 DemoDataInitializer.demoExpenses 相同） */
-export function seedTravelRules(): MockTravelRule[] {
-  return [
-    {
-      id: 'trule-1',
-      startMonth: '2026-01',
-      currency: 'JPY',
-      perDiemDay: '1000',
-      perDiemStay: '2000',
-      lodgingLimit: '10000',
-      note: '演示用の旅費規程',
-      version: 0,
-      ...seeded(),
-    },
-  ]
-}
 
 export const sumLineAmounts = (lines: { amount: string }[]) =>
   String(lines.reduce((s, l) => s + Number(l.amount), 0))
@@ -214,8 +194,6 @@ export function seedExpenses(employees: Employee[], orders: Order[]): MockExpens
         travel('2026-12-03', 'lodging', '12800', 'ホテル大阪ベイ 1 泊', {
           note: '説明会会場近くのホテルが満室のため',
         }),
-        travel('2026-12-03', 'per_diem_stay', '2000', '大阪出張（採用説明会）'),
-        travel('2026-12-04', 'per_diem_day', '1000', '大阪出張（採用説明会）'),
       ],
       '2026-12',
     ),
@@ -231,7 +209,7 @@ export function seedExpenses(employees: Employee[], orders: Order[]): MockExpens
 
 /**
  * 経費・旅費交通費の明細をまとめた原価の明細（与后台 view expense_cost_line 一致）。category は経費の区分、旅費交通費は
- * transport / lodging / per_diem
+ * transport / lodging
  */
 export const costLines = (c: MockExpense) => [
   ...c.lines.map((l) => ({
@@ -244,7 +222,7 @@ export const costLines = (c: MockExpense) => [
   })),
   ...c.travelLines.map((l) => ({
     date: l.lineDate,
-    category: l.type.startsWith('per_diem') ? 'per_diem' : l.type,
+    category: l.type as string,
     description: l.purpose,
     amount: l.amount,
     orderId: l.orderId ?? null,

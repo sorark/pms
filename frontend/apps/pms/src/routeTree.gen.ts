@@ -26,7 +26,6 @@ import { Route as LayoutPayslipsRouteImport } from './routes/_layout/payslips'
 import { Route as LayoutProfitsRouteImport } from './routes/_layout/profits'
 import { Route as LayoutReceivablesRouteImport } from './routes/_layout/receivables'
 import { Route as LayoutRequestsRouteImport } from './routes/_layout/requests'
-import { Route as LayoutTravelRulesRouteImport } from './routes/_layout/travel-rules'
 import { Route as LayoutWorktimeRouteImport } from './routes/_layout/worktime'
 import { Route as LayoutApprovalsIndexRouteImport } from './routes/_layout/approvals/index'
 import { Route as LayoutApprovalsIdRouteImport } from './routes/_layout/approvals/$id'
@@ -166,11 +165,6 @@ const LayoutReceivablesRoute = LayoutReceivablesRouteImport.update({
 const LayoutRequestsRoute = LayoutRequestsRouteImport.update({
   id: '/requests',
   path: '/requests',
-  getParentRoute: () => LayoutRoute,
-} as any)
-const LayoutTravelRulesRoute = LayoutTravelRulesRouteImport.update({
-  id: '/travel-rules',
-  path: '/travel-rules',
   getParentRoute: () => LayoutRoute,
 } as any)
 const LayoutWorktimeRoute = LayoutWorktimeRouteImport.update({
@@ -485,7 +479,6 @@ export interface FileRoutesByFullPath {
   '/profits': typeof LayoutProfitsRoute
   '/receivables': typeof LayoutReceivablesRoute
   '/requests': typeof LayoutRequestsRoute
-  '/travel-rules': typeof LayoutTravelRulesRoute
   '/worktime': typeof LayoutWorktimeRoute
   '/approvals/$id': typeof LayoutApprovalsIdRoute
   '/employees/new': typeof LayoutEmployeesNewRoute
@@ -560,7 +553,6 @@ export interface FileRoutesByTo {
   '/profits': typeof LayoutProfitsRoute
   '/receivables': typeof LayoutReceivablesRoute
   '/requests': typeof LayoutRequestsRoute
-  '/travel-rules': typeof LayoutTravelRulesRoute
   '/worktime': typeof LayoutWorktimeRoute
   '/approvals/$id': typeof LayoutApprovalsIdRoute
   '/employees/new': typeof LayoutEmployeesNewRoute
@@ -637,7 +629,6 @@ export interface FileRoutesById {
   '/_layout/profits': typeof LayoutProfitsRoute
   '/_layout/receivables': typeof LayoutReceivablesRoute
   '/_layout/requests': typeof LayoutRequestsRoute
-  '/_layout/travel-rules': typeof LayoutTravelRulesRoute
   '/_layout/worktime': typeof LayoutWorktimeRoute
   '/_layout/approvals/$id': typeof LayoutApprovalsIdRoute
   '/_layout/employees/new': typeof LayoutEmployeesNewRoute
@@ -714,7 +705,6 @@ export interface FileRouteTypes {
     | '/profits'
     | '/receivables'
     | '/requests'
-    | '/travel-rules'
     | '/worktime'
     | '/approvals/$id'
     | '/employees/new'
@@ -789,7 +779,6 @@ export interface FileRouteTypes {
     | '/profits'
     | '/receivables'
     | '/requests'
-    | '/travel-rules'
     | '/worktime'
     | '/approvals/$id'
     | '/employees/new'
@@ -865,7 +854,6 @@ export interface FileRouteTypes {
     | '/_layout/profits'
     | '/_layout/receivables'
     | '/_layout/requests'
-    | '/_layout/travel-rules'
     | '/_layout/worktime'
     | '/_layout/approvals/$id'
     | '/_layout/employees/new'
@@ -1051,13 +1039,6 @@ declare module '@tanstack/react-router' {
       path: '/requests'
       fullPath: '/requests'
       preLoaderRoute: typeof LayoutRequestsRouteImport
-      parentRoute: typeof LayoutRoute
-    }
-    '/_layout/travel-rules': {
-      id: '/_layout/travel-rules'
-      path: '/travel-rules'
-      fullPath: '/travel-rules'
-      preLoaderRoute: typeof LayoutTravelRulesRouteImport
       parentRoute: typeof LayoutRoute
     }
     '/_layout/worktime': {
@@ -1468,7 +1449,6 @@ interface LayoutRouteChildren {
   LayoutProfitsRoute: typeof LayoutProfitsRoute
   LayoutReceivablesRoute: typeof LayoutReceivablesRoute
   LayoutRequestsRoute: typeof LayoutRequestsRoute
-  LayoutTravelRulesRoute: typeof LayoutTravelRulesRoute
   LayoutWorktimeRoute: typeof LayoutWorktimeRoute
   LayoutApprovalsIdRoute: typeof LayoutApprovalsIdRoute
   LayoutEmployeesNewRoute: typeof LayoutEmployeesNewRoute
@@ -1540,7 +1520,6 @@ const LayoutRouteChildren: LayoutRouteChildren = {
   LayoutProfitsRoute: LayoutProfitsRoute,
   LayoutReceivablesRoute: LayoutReceivablesRoute,
   LayoutRequestsRoute: LayoutRequestsRoute,
-  LayoutTravelRulesRoute: LayoutTravelRulesRoute,
   LayoutWorktimeRoute: LayoutWorktimeRoute,
   LayoutApprovalsIdRoute: LayoutApprovalsIdRoute,
   LayoutEmployeesNewRoute: LayoutEmployeesNewRoute,

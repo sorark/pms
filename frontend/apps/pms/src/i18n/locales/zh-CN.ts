@@ -15,7 +15,6 @@ const zhCN = {
     expenseGroup: '费用精算',
     travelExpenses: '旅费交通费精算',
     expensePayments: '精算支付',
-    travelRules: '旅费规程',
     personal: '我的业务',
     myPage: '我的信息',
     myPayslips: '我的工资明细',
@@ -1082,7 +1081,7 @@ const zhCN = {
   travel: {
     title: '旅费交通费精算',
     description:
-      '交通费・出差住宿费・日当按月申请（每人每月 1 件）。承认后由经理确认，与经费精算一起支付',
+      '交通费・出差住宿费按月申请（每人每月 1 件）。承认后由经理确认，与经费精算一起支付',
     create: '新建申请',
     edit: '编辑：{{name}}',
     notFound: '旅费交通费精算不存在（可能已被删除）',
@@ -1103,16 +1102,11 @@ const zhCN = {
       project: '项目',
       add: '添加明细',
       route: '区间',
-      overLimit: '超过住宿费上限',
     },
     types: {
       transport: '交通费',
       lodging: '住宿费',
-      per_diem_day: '日当（当日往返）',
-      per_diem_stay: '日当（住宿）',
     },
-    /** 原価の明細（项目实绩）での日当の区分 */
-    perDiem: '日当',
     modes: {
       train: '电车',
       bus: '巴士',
@@ -1122,37 +1116,13 @@ const zhCN = {
       other: '其他',
     },
     hints: {
-      amount: '交通费填单程运费（往返时自动 ×2），住宿费填金额，日当不用填（按旅费规程）',
+      amount: '交通费填单程运费（往返时自动 ×2），住宿费填金额',
       month: '每人每月 1 件，保存后对象月不能修改',
-      rule: '当前旅费规程：日当 当日往返 {{day}}・住宿 {{stay}}，住宿费上限 {{limit}}/晚',
-      noRule: '尚未设定旅费规程，不能申请日当',
-      overLimit: '有超过旅费规程上限的住宿费，请在备注中说明理由',
     },
     kinds: { expense: '经费精算', travel: '旅费交通费' },
     payments: {
       title: '精算支付',
       description: '选择经理已确认的旅费交通费・经费精算登记支付；全银数据按申请人合计为一笔振込',
-    },
-    rules: {
-      title: '旅费规程',
-      description:
-        '出差的日当（当日往返・住宿）与住宿费上限（1 晚）。从适用开始月起到下一个设定的前月有效',
-      create: '新建规程',
-      edit: '编辑规程',
-      deleteConfirm: '删除 {{month}} 起适用的规程？',
-      unset: '未设定',
-      fields: {
-        startMonth: '适用开始月',
-        period: '适用期间',
-        perDiemDay: '日当（当日往返）',
-        perDiemStay: '日当（住宿）',
-        lodgingLimit: '住宿费上限（1 晚）',
-        note: '备注',
-      },
-      hints: {
-        perDiem: '空白时不能申请该日当',
-        lodgingLimit: '超过时也能保存，画面上提示',
-      },
     },
   },
   worktime: {

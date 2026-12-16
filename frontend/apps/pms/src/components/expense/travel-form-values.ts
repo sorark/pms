@@ -25,7 +25,7 @@ export const emptyTravelFormValues = (): TravelFormInput => ({
   version: null,
 })
 
-/** 詳細 → 編集フォーム。入力額は単価（交通費は片道運賃、日当は空） */
+/** 詳細 → 編集フォーム。入力額は単価（交通費は片道運賃） */
 export const toTravelFormValues = (e: Expense): TravelFormInput => ({
   month: e.month ?? currentMonth(),
   note: e.note ?? '',
@@ -36,7 +36,7 @@ export const toTravelFormValues = (e: Expense): TravelFormInput => ({
     fromPlace: l.fromPlace ?? '',
     toPlace: l.toPlace ?? '',
     roundTrip: l.roundTrip,
-    amount: l.type === 'per_diem_day' || l.type === 'per_diem_stay' ? '' : l.unitAmount,
+    amount: l.unitAmount,
     purpose: l.purpose,
     note: l.note ?? '',
     orderId: l.orderId ?? '',

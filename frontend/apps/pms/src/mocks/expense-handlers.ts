@@ -6,7 +6,6 @@ import {
   sumLineAmounts,
   type MockExpense,
   type MockTravelLine,
-  type MockTravelRule,
 } from '@/mocks/expense-data'
 import { fill } from '@/mocks/invoice-issue'
 import { MESSAGES } from '@/mocks/messages'
@@ -20,7 +19,7 @@ import {
   type ExpensePayload,
   type ExpenseState,
 } from '@/types/expense'
-import type { TravelFormValues, TravelRuleFormValues } from '@/types/travel-expense'
+import type { TravelFormValues } from '@/types/travel-expense'
 
 const API = '*/api'
 
@@ -41,12 +40,6 @@ const findClaim = (id: unknown) => db.expenses.find((c) => c.id === id)
 /** 画面のパス（通知のリンク） */
 const linkOf = (c: MockExpense) =>
   `${c.kind === 'travel' ? '/travel-expenses' : '/expenses'}/${c.id}`
-
-/** 日付に適用される旅費規程（適用開始月の新しい順に探す） */
-const ruleOn = (date: string) =>
-  [...db.travelRules]
-    .sort((a, b) => b.startMonth.localeCompare(a.startMonth))
-    .find((r) => r.startMonth <= date.slice(0, 7))
 
 const refNames = (l: { orderId?: string | null; projectId?: string | null }) => {
   const o = db.orders.find((x) => x.id === l.orderId)
@@ -79,14 +72,7 @@ function present(request: Request, c: MockExpense): Expense {
   return {
     ...rest,
     lines: c.lines.map((l) => ({ ...l, ...refNames(l) })),
-    travelLines: c.travelLines.map((l) => {
-      const limit = l.type === 'lodging' ? ruleOn(l.lineDate)?.lodgingLimit : null
-      return {
-        ...l,
-        ...refNames(l),
-        overLimit: !!limit && Number(l.amount) > Number(limit),
-      }
-    }),
+    travelLines: c.travelLines.map((l) => ({ ...l, ...refNames(l) })),
     employeeCode: e?.code ?? '',
     employeeName: e?.name ?? '',
     deptName: db.depts.find((d) => d.id === e?.deptId)?.name ?? null,
@@ -162,7 +148,6 @@ function toTravel(
   const month = current?.month ?? body.month
   if (!body.lines?.length) return mockError(request, MESSAGES.required, 400, 'lines')
   const lines: MockTravelLine[] = []
-  const perDiemDays = new Set<string>()
   for (const [i, l] of body.lines.entries()) {
     const field = `lines[${i}].`
     if (!l.lineDate.startsWith(`${month}-`))
@@ -174,26 +159,12 @@ function toTravel(
       return mockError(request, MESSAGES.expenseOrderProject, 400, `${field}projectId`)
     if (!order && l.projectId && !db.projects.some((p) => p.id === l.projectId))
       return mockError(request, MESSAGES.projectNotFound, 400, `${field}projectId`)
-    let unit: string | null | undefined
-    let amount: string
-    if (l.type === 'transport') {
-      for (const name of ['transport', 'fromPlace', 'toPlace', 'amount'] as const)
+    if (l.type === 'transport')
+      for (const name of ['transport', 'fromPlace', 'toPlace'] as const)
         if (!l[name]) return mockError(request, MESSAGES.required, 400, `${field}${name}`)
-      unit = l.amount!
-      amount = String(Number(unit) * (l.roundTrip ? 2 : 1))
-    } else if (l.type === 'lodging') {
-      if (!l.amount) return mockError(request, MESSAGES.required, 400, `${field}amount`)
-      unit = l.amount
-      amount = unit
-    } else {
-      if (perDiemDays.has(l.lineDate))
-        return mockError(request, MESSAGES.perDiemDuplicate, 400, `${field}type`)
-      perDiemDays.add(l.lineDate)
-      const rule = ruleOn(l.lineDate)
-      unit = l.type === 'per_diem_day' ? rule?.perDiemDay : rule?.perDiemStay
-      if (!unit) return mockError(request, MESSAGES.perDiemNotSet, 400, `${field}type`)
-      amount = unit
-    }
+    if (!l.amount) return mockError(request, MESSAGES.required, 400, `${field}amount`)
+    const unit = l.amount
+    const amount = String(Number(unit) * (l.type === 'transport' && l.roundTrip ? 2 : 1))
     const invalid = checkAmountScale(request, unit, 'JPY')
     if (invalid) return invalid
     const transport = l.type === 'transport'
@@ -264,87 +235,6 @@ export function approveExpense(p: ExpensePayload, request: Request) {
     link: linkOf(c),
   })
 }
-
-/** 旅費規程の表示形式：endMonth は次の設定の前月 */
-function presentRules() {
-  const sorted = [...db.travelRules].sort((a, b) => b.startMonth.localeCompare(a.startMonth))
-  return sorted.map((r, i) => {
-    const next = sorted[i - 1]?.startMonth
-    let endMonth: string | null = null
-    if (next) {
-      const [y, m] = next.split('-').map(Number)
-      const d = new Date(Date.UTC(y, m - 2, 1))
-      endMonth = `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`
-    }
-    return { ...r, endMonth }
-  })
-}
-
-function ruleValues(request: Request, body: TravelRuleFormValues, id?: string) {
-  if (!body.startMonth) return mockError(request, MESSAGES.required, 400, 'startMonth')
-  if (db.travelRules.some((r) => r.startMonth === body.startMonth && r.id !== id))
-    return mockError(request, MESSAGES.travelRuleExists, 409, 'startMonth')
-  for (const name of ['perDiemDay', 'perDiemStay', 'lodgingLimit'] as const) {
-    const invalid = checkAmountScale(request, body[name], 'JPY')
-    if (invalid) return invalid
-  }
-  return {
-    startMonth: body.startMonth,
-    perDiemDay: body.perDiemDay ?? null,
-    perDiemStay: body.perDiemStay ?? null,
-    lodgingLimit: body.lodgingLimit ?? null,
-    note: body.note?.trim() || null,
-  }
-}
-
-const travelRuleHandlers = [
-  http.get(`${API}/travel-rules`, ({ request }) => {
-    const denied = system.authorize(request)
-    if (denied) return denied
-    return HttpResponse.json(presentRules())
-  }),
-  http.post(`${API}/travel-rules`, async ({ request }) => {
-    const denied = system.authorize(request, 'expense:pay')
-    if (denied) return denied
-    const values = ruleValues(request, (await request.json()) as TravelRuleFormValues)
-    if (values instanceof Response) return values
-    const rule: MockTravelRule = {
-      ...values,
-      id: `trule-new-${db.nextId++}`,
-      currency: 'JPY',
-      version: 0,
-      ...system.created(request),
-    }
-    db.travelRules.push(rule)
-    return HttpResponse.json(
-      presentRules().find((r) => r.id === rule.id),
-      { status: 201 },
-    )
-  }),
-  http.put(`${API}/travel-rules/:id`, async ({ params, request }) => {
-    const denied = system.authorize(request, 'expense:pay')
-    if (denied) return denied
-    const rule = db.travelRules.find((r) => r.id === params.id)
-    if (!rule) return mockError(request, MESSAGES.travelRuleNotFound, 404)
-    const body = (await request.json()) as TravelRuleFormValues
-    const conflict = checkVersion(request, rule, body)
-    if (conflict) return conflict
-    const values = ruleValues(request, body, rule.id)
-    if (values instanceof Response) return values
-    Object.assign(rule, values, { version: rule.version + 1, ...system.touched(request) })
-    return HttpResponse.json(presentRules().find((r) => r.id === rule.id))
-  }),
-  http.delete(`${API}/travel-rules/:id`, ({ params, request }) => {
-    const denied = system.authorize(request, 'expense:pay')
-    if (denied) return denied
-    const rule = db.travelRules.find((r) => r.id === params.id)
-    if (!rule) return mockError(request, MESSAGES.travelRuleNotFound, 404)
-    const conflict = checkVersion(request, rule, versionParam(request))
-    if (conflict) return conflict
-    db.travelRules = db.travelRules.filter((r) => r.id !== rule.id)
-    return new HttpResponse(null, { status: 204 })
-  }),
-]
 
 /** 旅費交通費精算の新規・修正（本人、1 人 1 か月 1 件） */
 const travelHandlers = [
@@ -427,7 +317,6 @@ const travelHandlers = [
 ]
 
 export const expenseHandlers = [
-  ...travelRuleHandlers,
   ...travelHandlers,
   http.get(`${API}/expenses`, async ({ request }) => {
     const denied = system.authorize(request)

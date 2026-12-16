@@ -121,7 +121,7 @@ describe('経費精算', () => {
     loginAs('keiri')
     const { list } = await expensesApi.list({ page: 1, pageSize: 20, status: 'approved' })
     const trip = list.find((c) => c.title === '旅費交通費 2026-12')!
-    expect(trip).toMatchObject({ kind: 'travel', employeeCode: 'E0002', totalAmount: '45240' })
+    expect(trip).toMatchObject({ kind: 'travel', employeeCode: 'E0002', totalAmount: '42240' })
     const reopened = await expensesApi.returnToApplicant(trip.id, {
       version: trip.version,
       reason: '宿泊費の領収書を添付してください',
@@ -189,7 +189,7 @@ describe('経費精算', () => {
     })
   })
 
-  it('旅費交通費：往復は運賃の 2 倍、日当は旅費規程の額、宿泊費の上限超過は表示のみ。1 人 1 か月 1 件', async () => {
+  it('旅費交通費：往復は運賃の 2 倍、宿泊費は入力額。1 人 1 か月 1 件', async () => {
     const tline = (patch: Partial<TravelLineInput>): TravelLineInput => ({
       lineDate: '2026-12-10',
       type: 'transport',
@@ -216,33 +216,22 @@ describe('経費精算', () => {
       travel([
         tline({}),
         tline({ lineDate: '2026-12-11', type: 'lodging', transport: null, amount: '15000' }),
-        tline({ lineDate: '2026-12-11', type: 'per_diem_stay', transport: null, amount: null }),
       ]),
     )
     expect(created).toMatchObject({
       kind: 'travel',
       month: '2026-12',
       title: '旅費交通費 2026-12',
-      totalAmount: '18100',
+      totalAmount: '16100',
     })
     expect(created.number).toMatch(/^T\d{4}-\d{4}$/)
-    expect(created.travelLines.map((l) => [l.amount, l.overLimit])).toEqual([
-      ['1100', false],
-      ['15000', true],
-      ['2000', false],
-    ])
-    // 同じ日に日当は 1 つ
-    const dup = await fails(
-      travelExpensesApi.update(
-        created.id,
-        travel([
-          tline({ type: 'per_diem_day', transport: null, amount: null }),
-          tline({ type: 'per_diem_stay', transport: null, amount: null }),
-        ]),
-      ),
-    )
-    expect(dup.status).toBe(400)
-    expect(Object.keys(dup.fieldErrors ?? {})).toEqual(['lines[1].type'])
+    expect(created.travelLines.map((l) => l.amount)).toEqual(['1100', '15000'])
+    // 宿泊費も金額が必須
+    expect(
+      travelFormSchema
+        .safeParse({ month: '2026-12', lines: [tline({ type: 'lodging', amount: null })] })
+        .error?.issues.map((i) => i.path.join('.')),
+    ).toEqual(['lines.0.amount'])
     // 同じ月の 2 件目は登録できない
     expect((await fails(travelExpensesApi.create(travel([tline({})])))).status).toBe(409)
   })

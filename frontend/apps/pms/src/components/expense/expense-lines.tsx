@@ -1,6 +1,4 @@
-import { useTranslation } from 'react-i18next'
 import { Amount, DataTable, EnumTag, type DataTableColumnDef } from '@sorark/raku/pro'
-import { Badge } from '@sorark/raku/ui/badge'
 import type { Expense, ExpenseLine } from '@/types/expense'
 import type { TravelLine } from '@/types/travel-expense'
 import { useExpenseLabels } from './use-expense-labels'
@@ -38,11 +36,9 @@ const refText = (number?: string | null, name?: string | null) =>
     '-'
   )
 
-/** 旅費交通費：日付・種類・区間（交通手段・往復）・訪問先・単価・金額。宿泊費の上限超えに印 */
+/** 旅費交通費：日付・種類・区間（交通手段・往復）・訪問先・単価・金額 */
 function TravelLines({ expense }: { expense: Expense }) {
-  const { t } = useTranslation()
   const { tl, typeMap, modeMap } = useExpenseLabels()
-  const over = expense.travelLines.some((l) => l.overLimit)
   const columns: DataTableColumnDef<TravelLine>[] = [
     { accessorKey: 'lineDate', header: tl.lineDate },
     {
@@ -78,16 +74,7 @@ function TravelLines({ expense }: { expense: Expense }) {
       id: 'amount',
       header: tl.amount,
       meta: { align: 'right' },
-      cell: ({ row }) => (
-        <span className="inline-flex items-center gap-1">
-          {row.original.overLimit && (
-            <Badge variant="outline" className="border-warning text-warning">
-              {t('travel.line.overLimit')}
-            </Badge>
-          )}
-          <Amount value={row.original.amount} currency={expense.currency} />
-        </span>
-      ),
+      cell: ({ row }) => <Amount value={row.original.amount} currency={expense.currency} />,
     },
     {
       id: 'order',
@@ -110,11 +97,6 @@ function TravelLines({ expense }: { expense: Expense }) {
   ]
   return (
     <div className="space-y-2">
-      {over && (
-        <p className="rounded-md border border-warning/50 bg-warning/10 px-3 py-2 text-sm">
-          {t('travel.hints.overLimit')}
-        </p>
-      )}
       <DataTable columns={columns} data={expense.travelLines} />
       <Total expense={expense} />
     </div>
