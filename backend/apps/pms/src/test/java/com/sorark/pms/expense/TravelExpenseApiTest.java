@@ -51,7 +51,7 @@ class TravelExpenseApiTest extends ApiTestSupport {
     }
 
     @Test
-    void amountsAreCalculatedFromFaresAndTheTravelRules() throws Exception {
+    void amountsAreCalculatedFromFares() throws Exception {
         var member = login("member", "viewer123");
         var body = body(json(
                 post("/api/expenses/travel"),
@@ -60,24 +60,20 @@ class TravelExpenseApiTest extends ApiTestSupport {
                         "null",
                         "2026-12",
                         transport("2026-12-10", "渋谷", "目黒", "180", true),
-                        line("2026-12-08", "lodging", "\"12000\""),
-                        line("2026-12-08", "per_diem_stay", "null"),
-                        line("2026-12-09", "per_diem_day", "\"99999\""))));
+                        line("2026-12-08", "lodging", "\"12000\""))));
         String id = JsonPath.read(body, "$.id");
         assertThat((String) JsonPath.read(body, "$.number")).matches("T\\d{4}-\\d{4}");
         assertThat((String) JsonPath.read(body, "$.kind")).isEqualTo("travel");
         assertThat((String) JsonPath.read(body, "$.month")).isEqualTo("2026-12");
         assertThat((String) JsonPath.read(body, "$.title")).isEqualTo("旅費交通費 2026-12");
-        // 往復 180 × 2 = 360、宿泊 12,000（上限 10,000 超え）、日当は規程額（入力額は使わない）
-        assertThat((String) JsonPath.read(body, "$.totalAmount")).isEqualTo("15360");
+        // 往復 180 × 2 = 360、宿泊 12,000
+        assertThat((String) JsonPath.read(body, "$.totalAmount")).isEqualTo("12360");
         assertThat((String) JsonPath.read(body, "$.travelLines[0].lineDate")).isEqualTo("2026-12-08");
         assertThat((String) JsonPath.read(body, "$.travelLines[0].type")).isEqualTo("lodging");
-        assertThat((Boolean) JsonPath.read(body, "$.travelLines[0].overLimit")).isTrue();
-        assertThat((String) JsonPath.read(body, "$.travelLines[1].amount")).isEqualTo("2000");
-        assertThat((String) JsonPath.read(body, "$.travelLines[2].amount")).isEqualTo("1000");
-        assertThat((String) JsonPath.read(body, "$.travelLines[3].unitAmount")).isEqualTo("180");
-        assertThat((String) JsonPath.read(body, "$.travelLines[3].amount")).isEqualTo("360");
-        assertThat((Boolean) JsonPath.read(body, "$.travelLines[3].roundTrip")).isTrue();
+        assertThat((String) JsonPath.read(body, "$.travelLines[0].amount")).isEqualTo("12000");
+        assertThat((String) JsonPath.read(body, "$.travelLines[1].unitAmount")).isEqualTo("180");
+        assertThat((String) JsonPath.read(body, "$.travelLines[1].amount")).isEqualTo("360");
+        assertThat((Boolean) JsonPath.read(body, "$.travelLines[1].roundTrip")).isTrue();
         assertThat((Integer) JsonPath.read(body, "$.lines.length()")).isZero();
 
         // 同じ月は 1 件
@@ -143,25 +139,12 @@ class TravelExpenseApiTest extends ApiTestSupport {
                         claim("null", "2026-12", line("2026-12-01", "lodging", "null"))))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.fieldErrors['lines[0].amount']").exists());
-        // 日当は 1 日 1 件
+        // 日当はない
         mvc.perform(json(
                         post("/api/expenses/travel"),
                         member,
-                        claim(
-                                "null",
-                                "2026-12",
-                                line("2026-12-01", "per_diem_day", "null"),
-                                line("2026-12-01", "per_diem_stay", "null"))))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.fieldErrors['lines[1].type']").exists());
-        // 規程の適用前（2025 年）の日当は申請できない
-        mvc.perform(json(
-                        post("/api/expenses/travel"),
-                        member,
-                        claim("null", "2025-12", line("2025-12-01", "per_diem_day", "null"))))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.fieldErrors['lines[0].type']").exists())
-                .andExpect(jsonPath("$.code").value("error.perDiemNotSet"));
+                        claim("null", "2026-12", line("2026-12-01", "per_diem_day", "\"1000\""))))
+                .andExpect(status().isBadRequest());
         // 経費精算では交通費・宿泊費の区分を使えない
         mvc.perform(json(post("/api/expenses"), member, """
                         {"title":"x","lines":[{"expenseDate":"2026-12-10","category":"transport",
@@ -209,36 +192,5 @@ class TravelExpenseApiTest extends ApiTestSupport {
                         .query(String.class)
                         .list())
                 .anyMatch(link -> link.equals("/travel-expenses/" + travelId));
-    }
-
-    @Test
-    void travelRulesAreMaintainedByAccounting() throws Exception {
-        var member = login("member", "viewer123");
-        var keiri = login("keiri", "viewer123");
-        mvc.perform(get("/api/travel-rules").header(HttpHeaders.AUTHORIZATION, member))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].startMonth").value("2026-01"))
-                .andExpect(jsonPath("$[0].perDiemStay").value("2000"))
-                .andExpect(jsonPath("$[0].currency").value("JPY"));
-        var rule = """
-                {"startMonth":"2027-04","perDiemDay":"1500","perDiemStay":"3000","lodgingLimit":null,"note":null}""";
-        mvc.perform(json(post("/api/travel-rules"), member, rule)).andExpect(status().isForbidden());
-        var created = body(json(post("/api/travel-rules"), keiri, rule));
-        mvc.perform(json(post("/api/travel-rules"), keiri, rule))
-                .andExpect(status().isConflict())
-                .andExpect(jsonPath("$.fieldErrors.startMonth").exists());
-        mvc.perform(get("/api/travel-rules").header(HttpHeaders.AUTHORIZATION, keiri))
-                .andExpect(jsonPath("$[0].startMonth").value("2027-04"))
-                .andExpect(jsonPath("$[1].endMonth").value("2027-03"));
-        // 新しい規程の日当が使われる
-        mvc.perform(json(
-                        post("/api/expenses/travel"),
-                        member,
-                        claim("null", "2027-04", line("2027-04-01", "per_diem_day", "null"))))
-                .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.totalAmount").value("1500"));
-        String id = JsonPath.read(created, "$.id");
-        mvc.perform(delete("/api/travel-rules/" + id).param("version", "0").header(HttpHeaders.AUTHORIZATION, keiri))
-                .andExpect(status().isNoContent());
     }
 }

@@ -11,7 +11,6 @@ const ja = {
     expenseGroup: '精算',
     travelExpenses: '旅費交通費精算',
     expensePayments: '精算の支払',
-    travelRules: '旅費規程',
     personal: '自分の業務',
     myPage: 'マイページ',
     myPayslips: '給与明細',
@@ -1100,7 +1099,7 @@ const ja = {
   travel: {
     title: '旅費交通費精算',
     description:
-      '交通費・出張の宿泊費・日当を月ごとに申請します（1 人 1 か月 1 件）。承認後に経理が確認し、経費精算と合わせて支払います',
+      '交通費・出張の宿泊費を月ごとに申請します（1 人 1 か月 1 件）。承認後に経理が確認し、経費精算と合わせて支払います',
     create: '新規申請',
     edit: '編集：{{name}}',
     notFound: '旅費交通費精算が見つかりません（削除された可能性があります）',
@@ -1121,16 +1120,11 @@ const ja = {
       project: 'プロジェクト',
       add: '明細を追加',
       route: '区間',
-      overLimit: '宿泊費の上限超え',
     },
     types: {
       transport: '交通費',
       lodging: '宿泊費',
-      per_diem_day: '日当（日帰り）',
-      per_diem_stay: '日当（宿泊）',
     },
-    /** 原価の明細（项目实绩）での日当の区分 */
-    perDiem: '日当',
     modes: {
       train: '電車',
       bus: 'バス',
@@ -1140,39 +1134,14 @@ const ja = {
       other: 'その他',
     },
     hints: {
-      amount:
-        '交通費は片道運賃（往復は自動で 2 倍）、宿泊費は金額を入力します。日当は入力不要です（旅費規程の額）',
+      amount: '交通費は片道運賃（往復は自動で 2 倍）、宿泊費は金額を入力します',
       month: '1 人 1 か月 1 件です。保存後は対象月を変更できません',
-      rule: '現在の旅費規程：日当 日帰り {{day}}・宿泊 {{stay}}、宿泊費の上限 {{limit}}/泊',
-      noRule: '旅費規程が未設定のため、日当は申請できません',
-      overLimit: '旅費規程の上限を超える宿泊費があります。備考に理由を記入してください',
     },
     kinds: { expense: '経費精算', travel: '旅費交通費' },
     payments: {
       title: '精算の支払',
       description:
         '経理確認済みの旅費交通費・経費精算を選んで支払を登録します。全銀データは申請者ごとに合計して 1 件の振込にします',
-    },
-    rules: {
-      title: '旅費規程',
-      description:
-        '出張の日当（日帰り・宿泊）と宿泊費の上限（1 泊）。適用開始月から次の設定の前月まで有効です',
-      create: '規程を登録',
-      edit: '規程を編集',
-      deleteConfirm: '{{month}} から適用の規程を削除しますか？',
-      unset: '未設定',
-      fields: {
-        startMonth: '適用開始月',
-        period: '適用期間',
-        perDiemDay: '日当（日帰り）',
-        perDiemStay: '日当（宿泊）',
-        lodgingLimit: '宿泊費の上限（1 泊）',
-        note: '備考',
-      },
-      hints: {
-        perDiem: '空欄の日当は申請できません',
-        lodgingLimit: '超えても保存できます（画面で注意を表示）',
-      },
     },
   },
   worktime: {

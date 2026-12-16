@@ -32,8 +32,6 @@ import com.sorark.pms.expense.ExpenseDtos.TravelLineRequest;
 import com.sorark.pms.expense.ExpenseService;
 import com.sorark.pms.expense.TransportMode;
 import com.sorark.pms.expense.TravelLineType;
-import com.sorark.pms.expense.TravelRuleDtos.TravelRuleRequest;
-import com.sorark.pms.expense.TravelRuleService;
 import com.sorark.pms.invoice.InvoiceDtos.GenerateRequest;
 import com.sorark.pms.invoice.InvoiceDtos.InvoiceLineRequest;
 import com.sorark.pms.invoice.InvoiceDtos.InvoiceRequest;
@@ -382,7 +380,6 @@ public class DemoDataInitializer implements ApplicationRunner {
     private final SalaryService salaries;
     private final ResidentTaxService residentTaxes;
     private final PayrollRateService payrollRates;
-    private final TravelRuleService travelRules;
     private final WithholdingTaxTable taxTable;
     private final PayrollService payroll;
     private final String viewerPassword;
@@ -416,7 +413,6 @@ public class DemoDataInitializer implements ApplicationRunner {
             SalaryService salaries,
             ResidentTaxService residentTaxes,
             PayrollRateService payrollRates,
-            TravelRuleService travelRules,
             WithholdingTaxTable taxTable,
             PayrollService payroll,
             @Value("${app.demo-data.viewer-password}") String viewerPassword) {
@@ -448,7 +444,6 @@ public class DemoDataInitializer implements ApplicationRunner {
         this.salaries = salaries;
         this.residentTaxes = residentTaxes;
         this.payrollRates = payrollRates;
-        this.travelRules = travelRules;
         this.taxTable = taxTable;
         this.payroll = payroll;
         this.viewerPassword = viewerPassword;
@@ -682,14 +677,11 @@ public class DemoDataInitializer implements ApplicationRunner {
     }
 
     /**
-     * 演示用の旅費規程と経費精算：旅費規程（2026 年 1 月から、日当 日帰り 1,000 / 宿泊 2,000、宿泊費の上限 10,000）。
-     * 田中（E0005）の 11 月の旅費交通費（客先訪問、受注「基幹システム保守・開発支援」に関連付けて月度粗利の原価に入る）は
-     * 経理確認済み（支払待ち）、佐藤（E0002）の 12 月の旅費交通費（大阪出張、宿泊費は上限超え）は承認済みで経理の確認待ち、
+     * 演示用の経費精算：田中（E0005）の 11 月の旅費交通費（客先訪問、受注「基幹システム保守・開発支援」に関連付けて月度粗利の原価に入る）は
+     * 経理確認済み（支払待ち）、佐藤（E0002）の 12 月の旅費交通費（大阪出張）は承認済みで経理の確認待ち、
      * 中村（E0008）の書籍購入の経費精算は未申請（下書き）
      */
     private void demoExpenses(Map<String, UUID> employeeIds, UUID approverId, UUID orderId) {
-        travelRules.create(new TravelRuleRequest(
-                null, "2026-01", new BigDecimal("1000"), new BigDecimal("2000"), new BigDecimal("10000"), "演示用の旅費規程"));
         var visits = expenses.createTravelDirectly(
                 employeeIds.get("E0005"),
                 travelRequest(
@@ -733,30 +725,6 @@ public class DemoDataInitializer implements ApplicationRunner {
                                 new BigDecimal("12800"),
                                 "ホテル大阪ベイ 1 泊",
                                 "説明会会場近くのホテルが満室のため",
-                                null,
-                                null),
-                        new TravelLineRequest(
-                                LocalDate.of(2026, 12, 3),
-                                TravelLineType.PER_DIEM_STAY,
-                                null,
-                                null,
-                                null,
-                                null,
-                                null,
-                                "大阪出張（採用説明会）",
-                                null,
-                                null,
-                                null),
-                        new TravelLineRequest(
-                                LocalDate.of(2026, 12, 4),
-                                TravelLineType.PER_DIEM_DAY,
-                                null,
-                                null,
-                                null,
-                                null,
-                                null,
-                                "大阪出張（採用説明会）",
-                                null,
                                 null,
                                 null)));
         expenses.approveDirectly(trip, approverId, false);

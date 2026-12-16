@@ -84,7 +84,7 @@ public final class ExpenseDtos {
 
             @Schema(nullable = true) Boolean roundTrip,
 
-            /** 交通費は片道運賃、宿泊費は金額。日当では使わない */
+            /** 交通費は片道運賃、宿泊費は金額 */
             @Schema(nullable = true)
             @DecimalMin(value = "0", inclusive = false, message = "{validation.range}")
             @Digits(integer = 13, fraction = 2, message = "{validation.amount}")
@@ -129,7 +129,7 @@ public final class ExpenseDtos {
             @Schema(nullable = true) String fromPlace,
             @Schema(nullable = true) String toPlace,
             boolean roundTrip,
-            /** 入力額（交通費は片道運賃、宿泊費は金額、日当は規程額） */
+            /** 入力額（交通費は片道運賃、宿泊費は金額） */
             BigDecimal unitAmount,
             BigDecimal amount,
             String purpose,
@@ -139,9 +139,7 @@ public final class ExpenseDtos {
             @Schema(nullable = true) String orderTitle,
             @Schema(nullable = true) UUID projectId,
             @Schema(nullable = true) String projectNumber,
-            @Schema(nullable = true) String projectName,
-            /** 宿泊費が旅費規程の上限を超えている（保存はできる） */
-            boolean overLimit) {}
+            @Schema(nullable = true) String projectName) {}
 
     public record ExpenseLineResponse(
             LocalDate expenseDate,

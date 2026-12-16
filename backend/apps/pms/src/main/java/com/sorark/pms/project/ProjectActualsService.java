@@ -45,7 +45,7 @@ public class ProjectActualsService {
 
     /**
      * 経費・旅費交通費の 1 行（承認済み・経理確認済み・支払済みの申請の明細）。kind は expense / travel、status は
-     * approved / confirmed / paid、category は経費の区分（旅費交通費は transport / lodging / per_diem）
+     * approved / confirmed / paid、category は経費の区分（旅費交通費は transport / lodging）
      */
     public record ExpenseRow(
             UUID claimId,

@@ -11,7 +11,6 @@ const en = {
     expenseGroup: 'Expense claims',
     travelExpenses: 'Travel expenses',
     expensePayments: 'Claim payments',
-    travelRules: 'Travel rules',
     personal: 'My work',
     myPage: 'My profile',
     myPayslips: 'My payslips',
@@ -1136,7 +1135,7 @@ const en = {
   travel: {
     title: 'Travel expenses',
     description:
-      'Claim transportation, lodging and daily allowances per month (one claim per person per month). After approval, accounting checks it and pays it together with expense claims',
+      'Claim transportation and lodging per month (one claim per person per month). After approval, accounting checks it and pays it together with expense claims',
     create: 'New claim',
     edit: 'Edit: {{name}}',
     notFound: 'The travel expense claim was not found (it may have been deleted)',
@@ -1157,16 +1156,11 @@ const en = {
       project: 'Project',
       add: 'Add line',
       route: 'Route',
-      overLimit: 'Over the lodging limit',
     },
     types: {
       transport: 'Transportation',
       lodging: 'Lodging',
-      per_diem_day: 'Daily allowance (day trip)',
-      per_diem_stay: 'Daily allowance (overnight)',
     },
-    /** 原価の明細（项目实绩）での日当の区分 */
-    perDiem: 'Per diem',
     modes: {
       train: 'Train',
       bus: 'Bus',
@@ -1177,38 +1171,14 @@ const en = {
     },
     hints: {
       amount:
-        'Enter the one-way fare for transportation (doubled for round trips) and the amount for lodging. Daily allowances need no amount (set by the travel rules)',
+        'Enter the one-way fare for transportation (doubled for round trips) and the amount for lodging',
       month: 'One claim per person per month. The month cannot be changed after saving',
-      rule: 'Current travel rules: daily allowance {{day}} (day trip) / {{stay}} (overnight), lodging limit {{limit}} per night',
-      noRule: 'No travel rules are set, so daily allowances cannot be claimed',
-      overLimit: 'Some lodging exceeds the travel rule limit. Explain why in the note',
     },
     kinds: { expense: 'Expense claim', travel: 'Travel expenses' },
     payments: {
       title: 'Claim payments',
       description:
         'Register payments for travel and expense claims confirmed by accounting. Zengin data totals each applicant into one transfer',
-    },
-    rules: {
-      title: 'Travel rules',
-      description:
-        'Daily allowances (day trip / overnight) and the lodging limit per night. Valid from the start month until the month before the next setting',
-      create: 'New rule',
-      edit: 'Edit rule',
-      deleteConfirm: 'Delete the rule starting {{month}}?',
-      unset: 'Not set',
-      fields: {
-        startMonth: 'Start month',
-        period: 'Period',
-        perDiemDay: 'Daily allowance (day trip)',
-        perDiemStay: 'Daily allowance (overnight)',
-        lodgingLimit: 'Lodging limit (per night)',
-        note: 'Note',
-      },
-      hints: {
-        perDiem: 'A blank allowance cannot be claimed',
-        lodgingLimit: 'Claims over the limit can still be saved (a notice is shown)',
-      },
     },
   },
   worktime: {

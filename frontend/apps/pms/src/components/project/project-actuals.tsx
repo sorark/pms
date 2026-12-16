@@ -6,7 +6,7 @@ import { EXPENSE_PATHS } from '@/components/expense/paths'
 import { useExpenseLabels } from '@/components/expense/use-expense-labels'
 import { useWorktimeLabels } from '@/components/worktime/use-worktime-labels'
 import { useProjectActuals, type ProjectActuals } from '@/services/projects'
-import type { ExpenseKind, ExpenseState } from '@/types/expense'
+import type { ExpenseCategory, ExpenseKind, ExpenseState } from '@/types/expense'
 import type { Project } from '@/types/project'
 import type { WorkCategory } from '@/types/worktime'
 
@@ -125,11 +125,6 @@ function ExpenseCard({
 }) {
   const { t } = useTranslation()
   const { f, lf, stateMap, categoryMap } = useExpenseLabels()
-  // 旅費交通費の日当は経費の区分にないため追加する
-  const costCategoryMap = {
-    ...categoryMap,
-    per_diem: { label: t('travel.perDiem'), color: 'default' as const },
-  }
   const columns: DataTableColumnDef<ExpenseRow>[] = [
     { accessorKey: 'expenseDate', header: lf.expenseDate, meta: { title: lf.expenseDate } },
     {
@@ -156,7 +151,9 @@ function ExpenseCard({
       id: 'category',
       header: lf.category,
       meta: { title: lf.category },
-      cell: ({ row }) => <EnumTag value={row.original.category} map={costCategoryMap} />,
+      cell: ({ row }) => (
+        <EnumTag value={row.original.category as ExpenseCategory} map={categoryMap} />
+      ),
     },
     {
       accessorKey: 'description',

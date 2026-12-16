@@ -40,7 +40,7 @@ import { seedWorkMonths } from '@/mocks/worktime-data'
 import { seedHolidays, type MockLeaveGrant } from '@/mocks/attendance-data'
 import { approveWorkMonth } from '@/mocks/worktime-handlers'
 import { WORKTIME_APPROVAL_TYPE, type WorkMonthPayload } from '@/types/worktime'
-import { seedExpenses, seedTravelRules } from '@/mocks/expense-data'
+import { seedExpenses } from '@/mocks/expense-data'
 import { seedCostRates, seedProjectBudgets } from '@/mocks/cost-rate-data'
 import { seedSalaries } from '@/mocks/salary-data'
 import {
@@ -980,7 +980,6 @@ function seed() {
     workMonths: seedWorkMonths(employees, orders, partners, new Set(holidays.map((h) => h.date))),
     expenses: seedExpenses(employees, orders),
     /** 旅費規程 */
-    travelRules: seedTravelRules(),
     /** 社員の原価単価 */
     costRates: seedCostRates(employees),
     /** プロジェクトの予算（プロジェクト ID → 予算） */
