@@ -50,9 +50,37 @@ async function openMenu(page: Page, group: string, name: string) {
   await nav(page).getByRole('link', { name, exact: true }).click()
 }
 
-test('登录后进入社员一览；按部门筛选包含下级部门', async ({ page }) => {
+/** 登录后从菜单打开社员一览（首页为 dashboard） */
+async function loginToEmployees(page: Page, username = 'admin', password = 'admin123') {
+  await login(page, username, password)
+  await openMenu(page, '人员管理', '社员')
+  await expect(page.getByRole('heading', { name: '社员管理' })).toBeVisible()
+}
+
+test('首页：按权限显示我的待办・经营・受注・请求', async ({ page }) => {
+  // 一般社員：自分の待ち作業と受注だけ（経営・請求は表示しない）
+  await login(page, 'member', 'viewer123')
+  await expect(page.getByRole('heading', { name: '首页' })).toBeVisible()
+  const my = page.getByRole('region', { name: '我的待办' })
+  await expect(my).toContainText('作业时间')
+  await expect(my.getByRole('link', { name: /未申请/ })).toBeVisible()
+  await expect(page.getByRole('region', { name: '受注' })).toBeVisible()
+  await expect(page.getByRole('region', { name: '经营' })).toHaveCount(0)
+  await expect(page.getByRole('region', { name: '请求・入金' })).toHaveCount(0)
+
+  // 部長：経営（粗利の推移）も表示
+  await switchUser(page, 'bucho')
+  await expect(page.getByRole('region', { name: '经营' })).toBeVisible()
+  await expect(page.getByTestId('profit-trend')).toBeVisible()
+  // 経理：請求・入金
+  await switchUser(page, 'keiri')
+  await expect(page.getByRole('region', { name: '请求・入金' })).toContainText('还没做请求书的受注')
+})
+
+test('登录后进入首页；社员一览按部门筛选包含下级部门', async ({ page }) => {
   await login(page)
-  await expect(page).toHaveURL(/\/employees/)
+  await expect(page).toHaveURL(/\/dashboard/)
+  await openMenu(page, '人员管理', '社员')
   await expect(page.getByRole('heading', { name: '社员管理' })).toBeVisible()
   await expect(page.getByText('共 16 条')).toBeVisible()
 
@@ -66,7 +94,7 @@ test('登录后进入社员一览；按部门筛选包含下级部门', async ({
 test('新建社员（独立页面）：离开输入框时平假名转为片假名，退职日早于入职日时显示在退职日下', async ({
   page,
 }) => {
-  await login(page)
+  await loginToEmployees(page)
   await page.getByRole('link', { name: '新建社员' }).click()
   await expect(page).toHaveURL(/\/employees\/new/)
   await expect(page.getByRole('heading', { name: '新建社员' })).toBeVisible()
@@ -111,7 +139,7 @@ test('新建社员（独立页面）：离开输入框时平假名转为片假�
 })
 
 test('新建社员时同时创建登录用户', async ({ page }) => {
-  await login(page)
+  await loginToEmployees(page)
   await page.getByRole('link', { name: '新建社员' }).click()
   await page.getByLabel('社员编码').fill('E9003')
   await page.getByLabel('姓名', { exact: true }).fill('同時 五郎')
@@ -150,7 +178,7 @@ test('新建社员时同时创建登录用户', async ({ page }) => {
 })
 
 test('编辑社员后返回详细页面，修改历史中可以看到变更', async ({ page }) => {
-  await login(page)
+  await loginToEmployees(page)
   await page
     .getByRole('row', { name: /山田 太郎/ })
     .getByRole('link', { name: '编辑' })
@@ -168,7 +196,7 @@ test('编辑社员后返回详细页面，修改历史中可以看到变更', as
 })
 
 test('编辑还没有用户的社员时可以创建登录用户', async ({ page }) => {
-  await login(page)
+  await loginToEmployees(page)
   await page
     .getByRole('row', { name: /高橋 美咲/ })
     .getByRole('link', { name: '编辑' })
@@ -191,7 +219,7 @@ test('编辑还没有用户的社员时可以创建登录用户', async ({ page 
 })
 
 test('有未保存的修改时，离开页面前确认', async ({ page }) => {
-  await login(page)
+  await loginToEmployees(page)
   await page.getByRole('link', { name: '新建社员' }).click()
   const breadcrumb = page.getByRole('navigation', { name: 'breadcrumb' })
   // 没有修改时直接离开
@@ -236,7 +264,7 @@ test('部门：新建下级部门，有下级的部门不能删除', async ({ pa
 })
 
 test('只读用户：可以查看社员详细，不能新建和编辑', async ({ page }) => {
-  await login(page, 'viewer', 'viewer123')
+  await loginToEmployees(page, 'viewer', 'viewer123')
   await expect(page.getByText('共 16 条')).toBeVisible()
   await expect(page.getByRole('link', { name: '新建社员' })).toHaveCount(0)
   await expect(page.getByRole('columnheader', { name: '操作' })).toHaveCount(0)
@@ -253,7 +281,7 @@ test('只读用户：可以查看社员详细，不能新建和编辑', async ({
 })
 
 test('从社员画面创建登录用户，用新用户登录', async ({ page }) => {
-  await login(page)
+  await loginToEmployees(page)
   await page.getByPlaceholder('编码、姓名、片假名、罗马字、邮箱').fill('E0007')
   await page.getByRole('button', { name: '查询' }).click()
   await page.getByRole('link', { name: /渡辺 翔/ }).click()
@@ -279,13 +307,15 @@ test('从社员画面创建登录用户，用新用户登录', async ({ page }) 
   await page.getByLabel('用户名').fill('sho.watanabe')
   await page.getByLabel('密码').fill('watanabe-pass')
   await page.getByRole('button', { name: '登录' }).click()
+  await expect(page).toHaveURL(/\/dashboard/)
+  await openMenu(page, '人员管理', '社员')
   await expect(page.getByRole('heading', { name: '社员管理' })).toBeVisible()
   await expect(page.getByRole('link', { name: '新建社员' })).toHaveCount(0)
 })
 
 test('振込口座：経理担当が登録・変更すると本人に通知、閲覧者には表示されない', async ({ page }) => {
   // 口座は財務経理部の経理担当（権限ルールで付与）
-  await login(page, 'keiri', 'viewer123')
+  await loginToEmployees(page, 'keiri', 'viewer123')
   // 未登録の社員に登録（名義の初期値は社員のカナ、確認画面あり）
   await page.getByPlaceholder('编码、姓名、片假名、罗马字、邮箱').fill('E0007')
   await page.getByRole('button', { name: '查询' }).click()
@@ -349,6 +379,7 @@ test('振込口座：経理担当が登録・変更すると本人に通知、�
   await page.getByRole('button', { name: '通知（1 条未读）' }).click()
   await expect(page.getByText('加藤 由美 修改了你的振込口座。如有疑问请联系管理员。')).toBeVisible()
   await page.keyboard.press('Escape')
+  await openMenu(page, '人员管理', '社员')
   await page.getByRole('link', { name: /田中 健太/ }).click()
   await expect(page.getByRole('heading', { name: '田中 健太' })).toBeVisible()
   await expect(page.getByTestId('bank-account')).toHaveCount(0)
@@ -1499,8 +1530,7 @@ test('休暇：本人が作業時間で年休を設定（時刻は入力不可�
 
   // 人事：年休管理（leave:view）の一覧
   await switchUser(page, 'hr')
-  // 人事のトップは社員一覧（人員管理のメニューが開いている）
-  await nav(page).getByRole('link', { name: '年休管理' }).click()
+  await openMenu(page, '人员管理', '年休管理')
   await expect(page.getByRole('heading', { name: '年休管理' })).toBeVisible()
   await expect(page.getByRole('row').filter({ hasText: 'E0005' })).toBeVisible()
   // BP は対象外なので一覧に出ない

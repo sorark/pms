@@ -7,6 +7,7 @@ const en = {
       'Development users: admin / admin123, hr / viewer123 (HR), viewer / viewer123 (read-only)',
   },
   menu: {
+    dashboard: 'Home',
     worktimeGroup: 'Work time',
     expenseGroup: 'Expense claims',
     travelExpenses: 'Travel expenses',
@@ -1186,6 +1187,60 @@ const en = {
       title: 'Claim payments',
       description:
         'Register payments for travel and expense claims confirmed by accounting. Zengin data totals each applicant into one transfer',
+    },
+  },
+  /** ホーム（ダッシュボード） */
+  dashboard: {
+    title: 'Home',
+    description: 'Your pending tasks and a business overview. Click an item to open its screen',
+    count: '{{count}}',
+    none: 'None',
+    my: {
+      title: 'Your tasks',
+      approvals: 'Awaiting your approval',
+      noEmployee:
+        'You are not registered as an employee, so there is no work time, expense or leave',
+      worktime: 'Work time',
+      hours: '{{hours}} h',
+      expenses: 'Expense and travel claims',
+      noExpenses: 'No pending claims',
+      expenseStates: {
+        returned: 'Returned (fix and resubmit)',
+        open: 'Not submitted',
+        pending: 'Awaiting approval',
+        approved: 'Awaiting accounting check',
+        confirmed: 'Awaiting payment',
+      },
+      leave: 'Annual leave',
+      leaveRemaining: 'Remaining',
+      days: '{{days}} days',
+      leaveExpiring: '{{days}} days expire on {{date}}',
+    },
+    profit: {
+      title: 'Business',
+      description:
+        'Sales, cost and gross profit (fixed invoices, supplier bills and expenses, as in monthly gross profit)',
+      more: 'Monthly gross profit',
+      thisMonth: 'Gross profit this month ({{month}})',
+      lastMonth: 'Gross profit last month ({{month}})',
+      lowRate: 'Orders with a low margin (last 3 months)',
+    },
+    orders: {
+      title: 'Orders',
+      more: 'Orders',
+      expiring: 'Orders ending within {{days}} days ({{count}})',
+      endDate: 'Ends {{date}}',
+      renewed: 'Renewed',
+      newThisMonth: 'Orders this month',
+      prospects: 'Prospects',
+    },
+    billing: {
+      title: 'Billing and payments',
+      more: 'Receivables',
+      unbilled: 'Orders without an invoice',
+      receivables: 'Receivables',
+      balance: 'Balance ({{count}} invoices)',
+      overdue: 'Past due',
     },
   },
   worktime: {

@@ -6,7 +6,10 @@ test('手机：社员一览为卡片，新建社员（原生日期框）', async
   await page.getByLabel('用户名').fill('admin')
   await page.getByLabel('密码').fill('admin123')
   await page.getByRole('button', { name: '登录' }).click()
-  await expect(page).toHaveURL(/\/employees/)
+  // 登录后为首页（手机上为一列）
+  await expect(page).toHaveURL(/\/dashboard/)
+  await expect(page.getByRole('region', { name: '我的待办' })).toBeVisible()
+  await page.goto('/employees')
   await expect(page.getByText('共 16 条')).toBeVisible()
 
   // 列表为卡片，没有横向滚动
