@@ -109,7 +109,7 @@ const transport = (
 
 /**
  * 演示数据（与后台 DemoDataInitializer.demoExpenses 相同）：田中（E0005）の 11 月の旅費交通費は経理確認済み（受注
- * 「基幹システム保守・開発支援」に関連付け）、佐藤（E0002）の 12 月の旅費交通費（大阪出張、宿泊費は上限超え）は承認済みで
+ * 「基幹システム保守・開発支援」に関連付け）、佐藤（E0002）の 12 月の旅費交通費（大阪出張）は承認済みで
  * 経理の確認待ち、中村（E0008）の書籍購入の経費精算は未申請（下書き）
  */
 export function seedExpenses(employees: Employee[], orders: Order[]): MockExpense[] {

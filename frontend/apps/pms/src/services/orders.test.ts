@@ -1,5 +1,11 @@
 import { useAuthStore, type ApiError } from '@sorark/raku/core'
-import { emptyFormValues, newLine, toFormValues } from '@/components/order/form-values'
+import {
+  emptyFormValues,
+  newLine,
+  nextPeriod,
+  renewalFormValues,
+  toFormValues,
+} from '@/components/order/form-values'
 import { partnersApi } from '@/services/partners'
 import { ordersApi } from '@/services/orders'
 import { orderFormSchema, type OrderFormInput, type OrderLineInput } from '@/types/order'
@@ -144,6 +150,59 @@ describe('受注 API（MSW）', () => {
 
     await ordersApi.remove(updated.id, updated.version)
     await expect(ordersApi.detail(updated.id)).rejects.toMatchObject({ status: 404 })
+  })
+
+  it('契約更新の期間：月単位なら同じ月数の月末まで、それ以外は同じ日数', () => {
+    expect(nextPeriod('2026-04-01', '2026-06-30')).toEqual({
+      startDate: '2026-07-01',
+      endDate: '2026-09-30',
+    })
+    expect(nextPeriod('2026-11-01', '2027-01-31')).toEqual({
+      startDate: '2027-02-01',
+      endDate: '2027-04-30',
+    })
+    expect(nextPeriod('2026-04-15', '2026-05-14')).toEqual({
+      startDate: '2026-05-15',
+      endDate: '2026-06-13',
+    })
+  })
+
+  it('契約更新：前の受注をコピーし、期間の途中で終わった明細は引き継がず、新規として保存する', async () => {
+    loginAs('bucho')
+    const prev = await ordersApi.create(
+      orderFormSchema.parse(
+        input({
+          startDate: '2026-04-01',
+          endDate: '2026-06-30',
+          customerOrderNo: 'PO-123',
+          lines: [
+            line({ item: '継続', startDate: '2026-04-01', endDate: '2026-06-30' }),
+            line({ item: '途中退場', startDate: '2026-04-01', endDate: '2026-05-31' }),
+            line({ item: '期間なし' }),
+          ],
+        }),
+      ),
+    )
+    const values = renewalFormValues(prev)
+    expect(values).toMatchObject({
+      projectId: prev.projectId,
+      partnerId: prev.partnerId,
+      title: prev.title,
+      status: 'prospect',
+      orderDate: '',
+      startDate: '2026-07-01',
+      endDate: '2026-09-30',
+      customerOrderNo: '',
+      files: [],
+      version: undefined,
+    })
+    expect(values.lines.map((l) => [l.item, l.startDate, l.endDate, 'id' in l])).toEqual([
+      ['継続', '2026-07-01', '2026-09-30', false],
+      ['期間なし', '', '', false],
+    ])
+    const next = await ordersApi.create(orderFormSchema.parse(values))
+    expect(next.number).not.toBe(prev.number)
+    expect(next).toMatchObject({ projectId: prev.projectId, startDate: '2026-07-01' })
   })
 
   it('受注がある取引先は削除できず、顧客の区分も外せない', async () => {

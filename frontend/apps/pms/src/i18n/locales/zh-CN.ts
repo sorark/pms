@@ -337,6 +337,13 @@ const zhCN = {
     description: '顾客的受注（契约）。金额为税抜，由明细的单价 × 数量计算',
     create: '新建受注',
     edit: '编辑「{{name}}」',
+    /** 契約更新（前の受注をコピーして次の期間） */
+    renewal: {
+      button: '契约更新',
+      title: '契约更新：{{name}}',
+      description:
+        '复制受注 {{number}}，期间接到下一期。请确认单价・要员・期间后保存（状态为预计，受注日・先方注文番号・附件需重新填写）',
+    },
     deleteConfirm: '删除受注「{{name}}」？',
     notFound: '受注不存在（可能已被删除）',
     backToList: '返回受注一览',
@@ -1065,7 +1072,7 @@ const zhCN = {
     },
     sections: { basic: '基本信息', lines: '明细', other: '附件・备注' },
     hints: {
-      order: '关联受注后，经理确认的经费计入该受注的月度粗利原价',
+      order: '关联受注或项目后，经理确认的经费计入月度粗利的原价',
       project: '受注以外也可关联项目（社内项目等）。选择了受注时为该受注的项目',
       number: '番号在保存时自动采番',
       approvedWaiting: '已承认，等待经理确认',

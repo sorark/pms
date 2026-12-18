@@ -87,12 +87,14 @@ public class ProfitService {
                     where b.status = 'CONFIRMED' and b.deleted_at is null
                       and b.billing_month between :from and :to
                     union all
-                    select date_trunc('month', l.line_date)::date, c.currency, so.dept_id, l.order_id,
-                           so.project_id, 0::numeric, l.amount
+                    select date_trunc('month', l.line_date)::date, c.currency, coalesce(so.dept_id, p.dept_id),
+                           l.order_id, coalesce(so.project_id, l.project_id), 0::numeric, l.amount
                     from expense_cost_line l
                     join expense_claim c on c.id = l.claim_id
-                    join sales_order so on so.id = l.order_id
-                    where c.status in ('CONFIRMED', 'PAID') and c.deleted_at is null
+                    left join sales_order so on so.id = l.order_id
+                    left join project p on p.id = l.project_id
+                    where (l.order_id is not null or l.project_id is not null)
+                      and c.status in ('CONFIRMED', 'PAID') and c.deleted_at is null
                       and l.line_date between :from and :toEnd
                 ), filtered as (select * from lines where true""" + deptFilter + ")\n";
         var monthSql = base + """
