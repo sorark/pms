@@ -16,6 +16,7 @@ import { Route as LoginRouteImport } from './routes/login'
 import { Route as SetPasswordRouteImport } from './routes/set-password'
 import { Route as LayoutCalendarRouteImport } from './routes/_layout/calendar'
 import { Route as LayoutCompanyRouteImport } from './routes/_layout/company'
+import { Route as LayoutDashboardRouteImport } from './routes/_layout/dashboard'
 import { Route as LayoutExpensePaymentsRouteImport } from './routes/_layout/expense-payments'
 import { Route as LayoutJobsRouteImport } from './routes/_layout/jobs'
 import { Route as LayoutMeRouteImport } from './routes/_layout/me'
@@ -115,6 +116,11 @@ const LayoutCalendarRoute = LayoutCalendarRouteImport.update({
 const LayoutCompanyRoute = LayoutCompanyRouteImport.update({
   id: '/company',
   path: '/company',
+  getParentRoute: () => LayoutRoute,
+} as any)
+const LayoutDashboardRoute = LayoutDashboardRouteImport.update({
+  id: '/dashboard',
+  path: '/dashboard',
   getParentRoute: () => LayoutRoute,
 } as any)
 const LayoutExpensePaymentsRoute = LayoutExpensePaymentsRouteImport.update({
@@ -469,6 +475,7 @@ export interface FileRoutesByFullPath {
   '/set-password': typeof SetPasswordRoute
   '/calendar': typeof LayoutCalendarRoute
   '/company': typeof LayoutCompanyRoute
+  '/dashboard': typeof LayoutDashboardRoute
   '/expense-payments': typeof LayoutExpensePaymentsRoute
   '/jobs': typeof LayoutJobsRoute
   '/me': typeof LayoutMeRoute
@@ -543,6 +550,7 @@ export interface FileRoutesByTo {
   '/set-password': typeof SetPasswordRoute
   '/calendar': typeof LayoutCalendarRoute
   '/company': typeof LayoutCompanyRoute
+  '/dashboard': typeof LayoutDashboardRoute
   '/expense-payments': typeof LayoutExpensePaymentsRoute
   '/jobs': typeof LayoutJobsRoute
   '/me': typeof LayoutMeRoute
@@ -619,6 +627,7 @@ export interface FileRoutesById {
   '/set-password': typeof SetPasswordRoute
   '/_layout/calendar': typeof LayoutCalendarRoute
   '/_layout/company': typeof LayoutCompanyRoute
+  '/_layout/dashboard': typeof LayoutDashboardRoute
   '/_layout/expense-payments': typeof LayoutExpensePaymentsRoute
   '/_layout/jobs': typeof LayoutJobsRoute
   '/_layout/me': typeof LayoutMeRoute
@@ -695,6 +704,7 @@ export interface FileRouteTypes {
     | '/set-password'
     | '/calendar'
     | '/company'
+    | '/dashboard'
     | '/expense-payments'
     | '/jobs'
     | '/me'
@@ -769,6 +779,7 @@ export interface FileRouteTypes {
     | '/set-password'
     | '/calendar'
     | '/company'
+    | '/dashboard'
     | '/expense-payments'
     | '/jobs'
     | '/me'
@@ -844,6 +855,7 @@ export interface FileRouteTypes {
     | '/set-password'
     | '/_layout/calendar'
     | '/_layout/company'
+    | '/_layout/dashboard'
     | '/_layout/expense-payments'
     | '/_layout/jobs'
     | '/_layout/me'
@@ -969,6 +981,13 @@ declare module '@tanstack/react-router' {
       path: '/company'
       fullPath: '/company'
       preLoaderRoute: typeof LayoutCompanyRouteImport
+      parentRoute: typeof LayoutRoute
+    }
+    '/_layout/dashboard': {
+      id: '/_layout/dashboard'
+      path: '/dashboard'
+      fullPath: '/dashboard'
+      preLoaderRoute: typeof LayoutDashboardRouteImport
       parentRoute: typeof LayoutRoute
     }
     '/_layout/expense-payments': {
@@ -1439,6 +1458,7 @@ declare module '@tanstack/react-router' {
 interface LayoutRouteChildren {
   LayoutCalendarRoute: typeof LayoutCalendarRoute
   LayoutCompanyRoute: typeof LayoutCompanyRoute
+  LayoutDashboardRoute: typeof LayoutDashboardRoute
   LayoutExpensePaymentsRoute: typeof LayoutExpensePaymentsRoute
   LayoutJobsRoute: typeof LayoutJobsRoute
   LayoutMeRoute: typeof LayoutMeRoute
@@ -1510,6 +1530,7 @@ interface LayoutRouteChildren {
 const LayoutRouteChildren: LayoutRouteChildren = {
   LayoutCalendarRoute: LayoutCalendarRoute,
   LayoutCompanyRoute: LayoutCompanyRoute,
+  LayoutDashboardRoute: LayoutDashboardRoute,
   LayoutExpensePaymentsRoute: LayoutExpensePaymentsRoute,
   LayoutJobsRoute: LayoutJobsRoute,
   LayoutMeRoute: LayoutMeRoute,

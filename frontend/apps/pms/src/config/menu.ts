@@ -26,6 +26,7 @@ import {
   PackageCheckIcon,
   IdCardIcon,
   InboxIcon,
+  LayoutDashboardIcon,
   SettingsIcon,
   StampIcon,
   UsersIcon,
@@ -45,6 +46,8 @@ type MenuKey = `menu.${keyof AppMessages['menu'] & string}` | SystemMenuKey | Ap
 
 /** 侧边栏菜单 & 面包屑数据源：新增页面后在这里登记 */
 export const menu: MenuItem<MenuKey>[] = [
+  // ホーム：自分の待ち作業と、権限に応じた経営・受注・請求の概況
+  { title: 'menu.dashboard', to: '/dashboard', icon: LayoutDashboardIcon },
   // 自分の業務（ログインすれば誰でも）：本人の情報・給与明細
   {
     title: 'menu.personal',

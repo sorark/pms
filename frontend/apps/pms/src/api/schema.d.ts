@@ -2628,6 +2628,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/dashboard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_20"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/banks": {
         parameters: {
             query?: never;
@@ -2715,7 +2731,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_20"];
+        get: operations["get_21"];
         put?: never;
         post?: never;
         delete?: never;
@@ -6753,6 +6769,105 @@ export interface components {
             id: string;
             code: string;
             name: string;
+        };
+        BillingSummary: {
+            unbilled: components["schemas"]["UnbilledMonth"][];
+            receivables: components["schemas"]["ReceivableAmount"][];
+        };
+        CountAmount: {
+            /** @example JPY */
+            currency: string;
+            /** Format: int32 */
+            count: number;
+            /**
+             * Format: decimal
+             * @example 12345.67
+             */
+            amount: string;
+        };
+        DashboardResponse: {
+            me?: components["schemas"]["MySummary"] | null;
+            orders?: components["schemas"]["OrderSummary"] | null;
+            billing?: components["schemas"]["BillingSummary"] | null;
+        };
+        ExpenseCounts: {
+            /** Format: int32 */
+            open: number;
+            /** Format: int32 */
+            returned: number;
+            /** Format: int32 */
+            pending: number;
+            /** Format: int32 */
+            approved: number;
+            /** Format: int32 */
+            confirmed: number;
+        };
+        ExpiringOrder: {
+            /** Format: uuid */
+            id: string;
+            number: string;
+            title: string;
+            partnerName: string;
+            /** Format: date */
+            endDate: string;
+            renewed: boolean;
+        };
+        LeaveSummary: {
+            /**
+             * Format: decimal
+             * @example 12345.67
+             */
+            remaining: string;
+            /**
+             * Format: decimal
+             * @example 12345.67
+             */
+            expiring: string;
+            /** Format: date */
+            expireDate?: string | null;
+        };
+        MySummary: {
+            worktime: components["schemas"]["MyWorkMonth"][];
+            expenses: components["schemas"]["ExpenseCounts"];
+            leave?: components["schemas"]["LeaveSummary"] | null;
+        };
+        MyWorkMonth: {
+            month: string;
+            /** @enum {string} */
+            status: "open" | "pending" | "returned" | "approved";
+            /**
+             * Format: decimal
+             * @example 12345.67
+             */
+            totalHours: string;
+        };
+        OrderSummary: {
+            expiring: components["schemas"]["ExpiringOrder"][];
+            /** Format: int32 */
+            expiringCount: number;
+            newThisMonth: components["schemas"]["CountAmount"][];
+            prospects: components["schemas"]["CountAmount"][];
+        };
+        ReceivableAmount: {
+            /** @example JPY */
+            currency: string;
+            /** Format: int32 */
+            invoiceCount: number;
+            /**
+             * Format: decimal
+             * @example 12345.67
+             */
+            total: string;
+            /**
+             * Format: decimal
+             * @example 12345.67
+             */
+            overdue: string;
+        };
+        UnbilledMonth: {
+            month: string;
+            /** Format: int32 */
+            orders: number;
         };
         BankOption: {
             code: string;
@@ -12442,6 +12557,26 @@ export interface operations {
             };
         };
     };
+    get_20: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DashboardResponse"];
+                };
+            };
+        };
+    };
     banks: {
         parameters: {
             query?: {
@@ -12554,7 +12689,7 @@ export interface operations {
             };
         };
     };
-    get_20: {
+    get_21: {
         parameters: {
             query?: never;
             header?: never;

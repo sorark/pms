@@ -1,20 +1,8 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { DownloadIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import {
-  Bar,
-  CartesianGrid,
-  ComposedChart,
-  Legend,
-  Line,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from 'recharts'
 import { z } from 'zod'
 import { cn, requirePermission } from '@sorark/raku/core'
-import { useLocale } from '@sorark/raku/i18n'
 import {
   Amount,
   DataTable,
@@ -25,9 +13,10 @@ import {
 } from '@sorark/raku/pro'
 import { useSubmitJob } from '@sorark/raku/system'
 import { Button } from '@sorark/raku/ui/button'
-import { Card, CardContent, CardDescription, CardHeader } from '@sorark/raku/ui/card'
+import { Card, CardContent } from '@sorark/raku/ui/card'
 import { Skeleton } from '@sorark/raku/ui/skeleton'
 import { currentMonth, shiftMonth } from '@/components/invoice/form-values'
+import { ProfitTrend, Rate } from '@/components/profit/profit-chart'
 import { useDepts } from '@/services/organization'
 import { projectRemoteOptions } from '@/services/projects'
 import { profitsApi, useProfits } from '@/services/profits'
@@ -35,8 +24,8 @@ import { deptOptions } from '@/types/dept'
 import { MONTH_PATTERN } from '@/types/invoice'
 import {
   MAX_PROFIT_MONTHS,
+  negative,
   PROFIT_GROUPS,
-  type ProfitAmounts,
   type ProfitQuery,
   type ProfitRow,
 } from '@/types/profit'
@@ -67,8 +56,6 @@ function monthChoices(selected?: string) {
 }
 
 /** 粗利がマイナスの値は目立たせる */
-const negative = (v: string) => v.startsWith('-')
-
 /** 月度粗利：売上（確定した請求書）− 原価（確定した仕入）を対象月で集計。推移・部署別 / 受注別 */
 function ProfitsPage() {
   const { t } = useTranslation()
@@ -226,7 +213,7 @@ function ProfitsPage() {
             </section>
           ))}
           {data.totals.map((x) => (
-            <Trend
+            <ProfitTrend
               key={x.currency}
               currency={x.currency}
               months={data.months.filter((m) => m.currency === x.currency)}
@@ -248,99 +235,5 @@ function ProfitsPage() {
         </div>
       )}
     </PageContainer>
-  )
-}
-
-function Rate({ value, className }: { value?: string | null; className?: string }) {
-  if (value == null) return <span className={cn('text-muted-foreground', className)}>-</span>
-  return (
-    <span className={cn('tabular-nums', negative(value) && 'text-destructive', className)}>
-      {value}%
-    </span>
-  )
-}
-
-/** 推移グラフ：売上・原価は棒、粗利は線（通貨ごと） */
-function Trend({
-  currency,
-  months,
-  multiple,
-}: {
-  currency: string
-  months: { month: string; amounts: ProfitAmounts }[]
-  multiple: boolean
-}) {
-  const { t } = useTranslation()
-  const { formatAmount } = useLocale()
-  // グラフ表示のための数値化（計算はしない）
-  const data = months.map((m) => ({
-    month: m.month,
-    sales: Number(m.amounts.sales),
-    cost: Number(m.amounts.cost),
-    profit: Number(m.amounts.profit),
-  }))
-  const format = (v: unknown) =>
-    typeof v === 'number' ? formatAmount(String(v), { currency }) : String(v)
-  return (
-    <Card data-testid="profit-trend">
-      <CardHeader>
-        <SectionTitle as="h2" className="text-base">
-          {t('profit.trend.title')}
-          {multiple && ` (${currency})`}
-        </SectionTitle>
-        <CardDescription>{t('profit.trend.description')}</CardDescription>
-      </CardHeader>
-      <CardContent className="h-72">
-        <ResponsiveContainer width="100%" height="100%">
-          <ComposedChart data={data} margin={{ left: 8, right: 8 }}>
-            <CartesianGrid vertical={false} stroke="var(--border)" />
-            <XAxis
-              dataKey="month"
-              tickLine={false}
-              axisLine={false}
-              fontSize={12}
-              stroke="var(--muted-foreground)"
-            />
-            <YAxis
-              tickLine={false}
-              axisLine={false}
-              fontSize={12}
-              width={80}
-              stroke="var(--muted-foreground)"
-              tickFormatter={(v: number) => format(v)}
-            />
-            <Tooltip
-              formatter={(v) => format(v)}
-              contentStyle={{
-                background: 'var(--popover)',
-                border: '1px solid var(--border)',
-                borderRadius: 8,
-                color: 'var(--popover-foreground)',
-              }}
-            />
-            <Legend />
-            <Bar
-              dataKey="sales"
-              name={t('profit.fields.sales')}
-              fill="var(--chart-1)"
-              radius={[4, 4, 0, 0]}
-            />
-            <Bar
-              dataKey="cost"
-              name={t('profit.fields.cost')}
-              fill="var(--chart-2)"
-              radius={[4, 4, 0, 0]}
-            />
-            <Line
-              dataKey="profit"
-              name={t('profit.fields.profit')}
-              stroke="var(--chart-3)"
-              strokeWidth={2}
-              dot={{ r: 3 }}
-            />
-          </ComposedChart>
-        </ResponsiveContainer>
-      </CardContent>
-    </Card>
   )
 }

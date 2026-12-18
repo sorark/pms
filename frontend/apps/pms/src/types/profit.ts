@@ -21,3 +21,6 @@ export interface ProfitQuery {
   deptId?: string
   projectId?: string
 }
+
+/** マイナスの金額・率（文字列の先頭で判定、計算はしない） */
+export const negative = (v: string) => v.startsWith('-')
