@@ -167,4 +167,45 @@ class ProjectLinksApiTest extends ApiTestSupport {
                         "$.expenses.length()"))
                 .isEqualTo(0);
     }
+
+    @Test
+    void expensesLinkedOnlyToAProjectCountInMonthlyProfit() throws Exception {
+        var member = login("member", "viewer123");
+        var keiri = login("keiri", "viewer123");
+        var bucho = login("bucho", "viewer123");
+        var internal = id("project", number('P', 7));
+        var created = body(json(post("/api/expenses"), member, """
+                {"version":null,"title":"社内勉強会","note":null,"files":[],"lines":[{"expenseDate":"2026-12-10",
+                 "category":"meeting","description":"会場","payee":null,"amount":"500","note":null,
+                 "orderId":null,"projectId":"%s"}]}""".formatted(internal)));
+        String id = JsonPath.read(created, "$.id");
+        var request = body(json(post("/api/expenses/" + id + "/approval"), member, "{\"version\":0}"));
+        approval(bucho, JsonPath.read(request, "$.id"), "approve", null).andExpect(status().isOk());
+        var approved = body(get("/api/expenses/" + id).header(HttpHeaders.AUTHORIZATION, keiri));
+        mvc.perform(json(post("/api/expenses/" + id + "/confirm"), keiri, "{\"version\":%d}".formatted((int)
+                                JsonPath.read(approved, "$.version"))))
+                .andExpect(status().isOk());
+
+        // 受注を経由しない経費もプロジェクト別の粗利の原価に入る（部署はプロジェクトの部署）
+        mvc.perform(get("/api/profits")
+                        .param("from", "2026-12")
+                        .param("to", "2026-12")
+                        .param("groupBy", "project")
+                        .param("projectId", internal)
+                        .header(HttpHeaders.AUTHORIZATION, bucho))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.rows.length()").value(1))
+                .andExpect(jsonPath("$.rows[0].id").value(internal))
+                .andExpect(jsonPath("$.rows[0].amounts.cost").value("500"));
+        // 受注別では「受注なし」
+        mvc.perform(get("/api/profits")
+                        .param("from", "2026-12")
+                        .param("to", "2026-12")
+                        .param("groupBy", "order")
+                        .param("projectId", internal)
+                        .header(HttpHeaders.AUTHORIZATION, bucho))
+                .andExpect(jsonPath("$.rows.length()").value(1))
+                .andExpect(jsonPath("$.rows[0].id").doesNotExist())
+                .andExpect(jsonPath("$.rows[0].amounts.cost").value("500"));
+    }
 }

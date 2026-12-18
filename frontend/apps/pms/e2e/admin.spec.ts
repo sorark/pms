@@ -593,6 +593,24 @@ test('取引先の振込口座・所属社員：経理担当が協力会社の�
   await expect(card.getByRole('button', { name: '登记' })).toHaveCount(0)
 })
 
+test('受注の契約更新：前の受注をコピーして次の期間（同じ長さ）の受注を登録', async ({ page }) => {
+  await login(page, 'bucho', 'viewer123')
+  await page.goto('/orders')
+  await page.getByRole('link', { name: '基幹システム保守・開発支援' }).click()
+  await page.getByRole('link', { name: '契约更新' }).click()
+  await expect(
+    page.getByRole('heading', { name: '契约更新：基幹システム保守・開発支援' }),
+  ).toBeVisible()
+  await expect(page.getByLabel('件名')).toHaveValue('基幹システム保守・開発支援')
+  await expect(page.getByLabel('品目（第 2 行）')).toHaveValue('PG（開発支援）')
+  await page.getByRole('button', { name: '保存' }).click()
+
+  // 2026-04-01〜2027-03-31 の次は 2027-04-01〜2028-03-31（見込み）
+  await expect(page.getByRole('heading', { name: '基幹システム保守・開発支援' })).toBeVisible()
+  await expect(page.getByRole('main')).toContainText('2028-03-31')
+  await expect(page.getByRole('main')).toContainText('预计')
+})
+
 test('受注：事業部長が明細付きで登録（番号は自動採番、金額は保存時に計算）、取引先詳細にも表示、一般社員は参照のみ', async ({
   page,
 }) => {

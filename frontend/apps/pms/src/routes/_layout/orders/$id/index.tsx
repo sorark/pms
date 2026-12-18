@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
-import { DownloadIcon, FileIcon, PencilIcon, Trash2Icon } from 'lucide-react'
+import { DownloadIcon, FileIcon, PencilIcon, RefreshCwIcon, Trash2Icon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { z } from 'zod'
 import { filesApi, formatFileSize, requirePermission, useAccess } from '@sorark/raku/core'
@@ -93,6 +93,13 @@ function OrderDetailPage() {
             <Trash2Icon className="text-destructive" />
             {t('common.delete')}
           </ConfirmButton>
+          {/* 契約更新：この受注をコピーして次の期間の受注を登録する */}
+          <Button variant="outline" asChild>
+            <Link to="/orders/new" search={{ renewFrom: id }}>
+              <RefreshCwIcon />
+              {t('order.renewal.button')}
+            </Link>
+          </Button>
           <Button asChild>
             <Link to="/orders/$id/edit" params={{ id }}>
               <PencilIcon />

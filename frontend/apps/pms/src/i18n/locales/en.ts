@@ -348,6 +348,13 @@ const en = {
       'Orders (contracts) from customers. Amounts exclude tax and are calculated from line unit price × quantity',
     create: 'New order',
     edit: 'Edit "{{name}}"',
+    /** 契約更新（前の受注をコピーして次の期間） */
+    renewal: {
+      button: 'Renew contract',
+      title: 'Renew contract: {{name}}',
+      description:
+        'Copied from order {{number}} with the next period. Check the prices, staff and period before saving (the status is prospect; enter the order date, customer order number and attachments again)',
+    },
     deleteConfirm: 'Delete order "{{name}}"?',
     notFound: 'Order not found (it may have been deleted)',
     backToList: 'Back to orders',
@@ -1118,7 +1125,7 @@ const en = {
     sections: { basic: 'Basic info', lines: 'Lines', other: 'Attachments and note' },
     hints: {
       order:
-        'When an order is selected, the checked expense is counted as a cost of that order in the monthly gross profit',
+        'When an order or project is selected, the checked expense is counted as a cost in the monthly gross profit',
       project:
         'Expenses can be linked to a project (such as an internal project) even without an order. When an order is selected, its project is used',
       number: 'The number is assigned when you save',

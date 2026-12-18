@@ -41,6 +41,8 @@ interface Line {
   currency: string
   deptId: string | null
   orderId: string | null
+  /** 受注を経由しないプロジェクト（経費のみ） */
+  projectId?: string | null
   sales: number
   cost: number
 }
@@ -84,24 +86,29 @@ export function profitSummary(q: Record<string, string | null>): ProfitSummary |
           cost: Number(b.subtotal),
         }
       }),
-    // 受注に関連付けた経費（経理確認済み・支払済み、税込）は利用日の月の原価
+    // 受注・プロジェクトに関連付けた経費（経理確認済み・支払済み、税込）は利用日の月の原価。
+    // 部署は受注の部署、受注がなければプロジェクトの部署
     ...db.expenses
       .filter((c) => c.stage === 'confirmed' || c.stage === 'paid')
       .flatMap((c) =>
         costLines(c)
-          .filter((l) => l.orderId && inRange(l.date.slice(0, 7)))
+          .filter((l) => (l.orderId || l.projectId) && inRange(l.date.slice(0, 7)))
           .map((l) => ({
             month: l.date.slice(0, 7),
             currency: c.currency,
-            deptId: db.orders.find((o) => o.id === l.orderId)?.deptId ?? null,
+            deptId:
+              (l.orderId
+                ? db.orders.find((o) => o.id === l.orderId)?.deptId
+                : db.projects.find((p) => p.id === l.projectId)?.deptId) ?? null,
             orderId: l.orderId ?? null,
+            projectId: l.orderId ? null : l.projectId,
             sales: 0,
             cost: Number(l.amount),
           })),
       ),
   ]
-    .filter((l) => !depts || (l.deptId && depts.has(l.deptId)))
-    .filter((l) => !q.projectId || projectOf(l.orderId) === q.projectId)
+    .filter((l: Line) => !depts || (l.deptId && depts.has(l.deptId)))
+    .filter((l: Line) => !q.projectId || (l.projectId ?? projectOf(l.orderId)) === q.projectId)
 
   const sum = (list: Line[]) => list.reduce((s, l) => [s[0] + l.sales, s[1] + l.cost], [0, 0])
   const currencies = [...new Set(lines.map((l) => l.currency))].sort()
@@ -115,7 +122,11 @@ export function profitSummary(q: Record<string, string | null>): ProfitSummary |
   const groups = new Map<string, Line[]>()
   for (const l of lines) {
     const id =
-      groupBy === 'dept' ? l.deptId : groupBy === 'project' ? projectOf(l.orderId) : l.orderId
+      groupBy === 'dept'
+        ? l.deptId
+        : groupBy === 'project'
+          ? (l.projectId ?? projectOf(l.orderId))
+          : l.orderId
     const key = `${id ?? ''}|${l.currency}`
     groups.set(key, [...(groups.get(key) ?? []), l])
   }
