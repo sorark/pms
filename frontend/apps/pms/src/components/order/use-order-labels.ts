@@ -69,7 +69,7 @@ const LINE_KEYS = [
 
 /** 受注画面共用的显示：字段名、状態・契約形態の標籤与颜色、単位・精算条件 */
 export function useOrderLabels() {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const { formatAmount } = useLocale()
   const f = Object.fromEntries(FIELD_KEYS.map((k) => [k, t(`order.fields.${k}`)])) as Record<
     (typeof FIELD_KEYS)[number],
@@ -103,6 +103,11 @@ export function useOrderLabels() {
         })
       : settlementLabel('none')
 
+  // 明細の「単位」「精算」欄の幅：英語は選択肢が長い（Person-month / No settlement）
+  const en = i18n.language.startsWith('en')
+  const unitWidth = en ? '10.5rem' : '6rem'
+  const settlementWidth = en ? '10rem' : '7.5rem'
+
   return {
     f,
     lf,
@@ -114,5 +119,7 @@ export function useOrderLabels() {
     settlementOptions,
     periodLabel,
     settlementText,
+    unitWidth,
+    settlementWidth,
   }
 }

@@ -34,7 +34,7 @@ const notMonth = (r: FieldValues) => row(r).unit !== 'month'
 const notRange = (r: FieldValues) => notMonth(r) || row(r).settlement !== 'range'
 
 function useLineFields(currency: (values: FieldValues) => string | undefined): ListItemField[] {
-  const { lf, unitOptions, settlementOptions } = useOrderLabels()
+  const { lf, unitOptions, settlementOptions, unitWidth, settlementWidth } = useOrderLabels()
   const amount = (name: string, label: string, hidden?: (r: FieldValues) => boolean) =>
     ({
       name,
@@ -56,7 +56,7 @@ function useLineFields(currency: (values: FieldValues) => string | undefined): L
       span: 2,
       width: '13rem',
     },
-    { name: 'unit', label: lf.unit, type: 'select', options: unitOptions, width: '6rem' },
+    { name: 'unit', label: lf.unit, type: 'select', options: unitOptions, width: unitWidth },
     { ...amount('unitPrice', lf.unitPrice), width: LIST_AMOUNT_WIDTH },
     { name: 'quantity', label: lf.quantity, placeholder: '1', width: '5.5rem' },
     {
@@ -67,7 +67,7 @@ function useLineFields(currency: (values: FieldValues) => string | undefined): L
       // 人月以外は「无」固定（列は表示）
       disabled: notMonth,
       disabledValue: 'none',
-      width: '7.5rem',
+      width: settlementWidth,
     },
     { name: 'lowerHours', label: lf.lowerHours, placeholder: '140', width: '8rem', ...settlement },
     { name: 'upperHours', label: lf.upperHours, placeholder: '180', width: '8rem', ...settlement },
