@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { z } from 'zod'
 import { requirePermission } from '@sorark/raku/core'
 import {
+  Amount,
   DataTable,
   EnumTag,
   mapToOptions,
@@ -86,6 +87,17 @@ function YearEndsPage() {
       id: 'status',
       header: f('status'),
       cell: ({ row }) => <EnumTag value={row.original.status} map={stateMap} />,
+    },
+    {
+      id: 'difference',
+      header: t('yearEnd.result.difference'),
+      meta: { align: 'right' },
+      cell: ({ row }) =>
+        row.original.difference == null ? (
+          '-'
+        ) : (
+          <Amount value={row.original.difference} currency="JPY" />
+        ),
     },
     {
       id: 'updatedAt',

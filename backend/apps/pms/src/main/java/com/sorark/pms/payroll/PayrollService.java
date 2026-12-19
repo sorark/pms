@@ -21,6 +21,8 @@ import com.sorark.pms.worktime.WorkCategory;
 import com.sorark.pms.worktime.WorkEntry;
 import com.sorark.pms.worktime.WorkMonth;
 import com.sorark.pms.worktime.WorkMonthRepository;
+import com.sorark.pms.yearend.YearEndResult;
+import com.sorark.pms.yearend.YearEndResultRepository;
 import com.sorark.raku.core.api.PageResult;
 import com.sorark.raku.core.api.Pageables;
 import com.sorark.raku.core.error.ApiException;
@@ -72,6 +74,8 @@ public class PayrollService {
     private final CalendarService calendar;
     private final UserNames userNames;
     private final NotificationService notifications;
+    private final YearEndSettlement yearEnd;
+    private final YearEndResultRepository yearEndResults;
     private final Clock clock;
 
     public PayrollService(
@@ -86,6 +90,8 @@ public class PayrollService {
             CalendarService calendar,
             UserNames userNames,
             NotificationService notifications,
+            YearEndSettlement yearEnd,
+            YearEndResultRepository yearEndResults,
             Clock clock) {
         this.runs = runs;
         this.payslips = payslips;
@@ -98,6 +104,8 @@ public class PayrollService {
         this.calendar = calendar;
         this.userNames = userNames;
         this.notifications = notifications;
+        this.yearEnd = yearEnd;
+        this.yearEndResults = yearEndResults;
         this.clock = clock;
     }
 
@@ -199,6 +207,7 @@ public class PayrollService {
     @Transactional
     public void delete(UUID id, long version) {
         var run = draft(id, version);
+        yearEndResults.deleteAll(yearEndResults.findByRunId(id));
         payslips.deleteAll(payslips.findByRunId(id));
         runs.delete(run);
     }
@@ -222,7 +231,9 @@ public class PayrollService {
             } catch (ApiException e) {
                 throw e.withField("lines[" + i + "].amount");
             }
-            if (l.kind() == PayslipLine.Kind.DEDUCTION && l.amount().signum() < 0)
+            if (l.kind() == PayslipLine.Kind.DEDUCTION
+                    && l.amount().signum() < 0
+                    && !YearEndSettlement.LINE_CODE.equals(l.code().strip()))
                 throw ApiException.badRequest("validation.range").withField("lines[" + i + "].amount");
             lines.add(new PayslipLine(
                     l.kind(),
@@ -246,7 +257,9 @@ public class PayrollService {
         var employee = employees.findById(slip.getEmployeeId()).orElseThrow();
         var salary = salaryAt(List.of(employee.getId()), month).get(employee.getId());
         if (salary == null) throw ApiException.badRequest("error.salaryMissing");
-        slip.apply(calculate(run, employee, salary, rate(month)));
+        yearEndResults.deleteAll(yearEndResults.findByPayslipIdIn(List.of(slip.getId())));
+        yearEndResults.flush();
+        applyCalculation(run, employee, salary, rate(month), slip);
         payslips.flush();
         return toResponse(run, slip);
     }
@@ -258,6 +271,10 @@ public class PayrollService {
         var current = salaryAt(people.stream().map(Employee::getId).toList(), month);
         var existing =
                 payslips.findByRunId(run.getId()).stream().collect(Collectors.toMap(Payslip::getEmployeeId, s -> s));
+        // 年末調整の計算結果は明細とともに作り直す
+        yearEndResults.deleteAll(yearEndResults.findByRunId(run.getId()));
+        // 論理削除の UPDATE は INSERT の後に実行されるので、一意索引に当たらないよう先に反映する
+        yearEndResults.flush();
         for (var e : people) {
             var salary = current.get(e.getId());
             var slip = existing.remove(e.getId());
@@ -266,12 +283,21 @@ public class PayrollService {
                 continue;
             }
             if (slip == null) slip = new Payslip(run.getId(), e.getId());
-            slip.apply(calculate(run, e, salary, rate));
-            payslips.save(slip);
+            applyCalculation(run, e, salary, rate, slip);
         }
         // 対象外になった社員（退職日の変更・種別の変更など）
         payslips.deleteAll(existing.values());
         payslips.flush();
+    }
+
+    /** 明細を計算して保存する。12 月に支給する給与は年末調整の過不足も精算し、計算結果を残す */
+    private void applyCalculation(PayrollRun run, Employee e, EmployeeSalary salary, PayrollRate rate, Payslip slip) {
+        var settled = yearEnd.apply(run, e, salary, calculate(run, e, salary, rate));
+        slip.apply(settled.result());
+        var saved = payslips.save(slip);
+        if (settled.yearEnd() != null)
+            yearEndResults.save(
+                    new YearEndResult(saved.getId(), run.getId(), settled.declaration(), settled.yearEnd()));
     }
 
     private PayrollCalculator.Result calculate(PayrollRun run, Employee e, EmployeeSalary salary, PayrollRate rate) {

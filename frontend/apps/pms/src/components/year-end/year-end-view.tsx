@@ -37,6 +37,7 @@ import {
 } from '@/types/year-end'
 import { useYearEndLabels } from './use-year-end-labels'
 import { YearEndForm } from './year-end-form'
+import { YearEndResultCard } from './year-end-result'
 
 /**
  * 年末調整の申告（社員 × 年）の表示と入力・提出。employeeId を省略すると自分の申告、
@@ -102,7 +103,10 @@ export function YearEndView({
           onDone={() => setEditing(false)}
         />
       ) : (
-        <YearEndSummary data={data} />
+        <>
+          <YearEndResultCard data={data} />
+          <YearEndSummary data={data} />
+        </>
       )}
     </div>
   )

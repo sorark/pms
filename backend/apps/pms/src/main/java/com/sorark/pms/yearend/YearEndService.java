@@ -7,6 +7,7 @@ import com.sorark.pms.dept.DeptService;
 import com.sorark.pms.employee.Employee;
 import com.sorark.pms.employee.EmployeeRepository;
 import com.sorark.pms.employee.EmployeeType;
+import com.sorark.pms.payroll.PayrollRunRepository;
 import com.sorark.pms.yearend.YearEndDtos.DependentRequest;
 import com.sorark.pms.yearend.YearEndDtos.DependentResponse;
 import com.sorark.pms.yearend.YearEndDtos.YearEndApprovalRef;
@@ -15,6 +16,7 @@ import com.sorark.pms.yearend.YearEndDtos.YearEndQuery;
 import com.sorark.pms.yearend.YearEndDtos.YearEndReopenRequest;
 import com.sorark.pms.yearend.YearEndDtos.YearEndRequest;
 import com.sorark.pms.yearend.YearEndDtos.YearEndResponse;
+import com.sorark.pms.yearend.YearEndDtos.YearEndResultResponse;
 import com.sorark.pms.yearend.YearEndDtos.YearEndRow;
 import com.sorark.raku.core.api.PageResult;
 import com.sorark.raku.core.error.ApiException;
@@ -37,6 +39,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.Year;
+import java.time.YearMonth;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -55,7 +58,7 @@ import org.springframework.transaction.annotation.Transactional;
 /**
  * 年末調整の申告（第 1 段階）。正社員・契約社員が自分の申告を入力・提出し、人事（payroll:edit）が承認すると確定する。
  * 本人はいつでも自分の申告を見られる。payroll:view は一覧と他人の申告、payroll:edit は代理入力と確定後の差し戻し。
- * 年税額の計算は第 2 段階
+ * 年税額は 12 月に支給する給与の計算で求める（{@code YearEndResult}、第 2 段階）
  */
 @Service
 @Transactional(readOnly = true)
@@ -74,6 +77,8 @@ public class YearEndService {
     private final UserNames userNames;
     private final JdbcClient jdbc;
     private final RakuSystemProperties system;
+    private final YearEndResultRepository results;
+    private final PayrollRunRepository payrollRuns;
     private final Clock clock;
 
     public YearEndService(
@@ -86,6 +91,8 @@ public class YearEndService {
             UserNames userNames,
             JdbcClient jdbc,
             RakuSystemProperties system,
+            YearEndResultRepository results,
+            PayrollRunRepository payrollRuns,
             Clock clock) {
         this.repository = repository;
         this.employees = employees;
@@ -96,6 +103,8 @@ public class YearEndService {
         this.userNames = userNames;
         this.jdbc = jdbc;
         this.system = system;
+        this.results = results;
+        this.payrollRuns = payrollRuns;
         this.clock = clock;
     }
 
@@ -141,7 +150,10 @@ public class YearEndService {
                 select e.id, e.code, e.name, e.type, d.name as dept_name, y.id as declaration_id, y.status,
                        y.updated_at,
                        (select count(*) from year_end_dependent yd
-                         where yd.declaration_id = y.id and yd.deleted_at is null) as dependents
+                         where yd.declaration_id = y.id and yd.deleted_at is null) as dependents,
+                       (select r.difference from year_end_result r
+                         where r.declaration_id = y.id and r.deleted_at is null and r.excluded is null
+                         order by r.created_at desc limit 1) as difference
                 from employee e
                          left join dept d on d.id = e.dept_id and d.deleted_at is null
                          left join year_end_declaration y
@@ -178,7 +190,8 @@ public class YearEndService {
                 UUID declarationId,
                 String status,
                 Instant updatedAt,
-                int dependents) {}
+                int dependents,
+                BigDecimal difference) {}
         var raws = jdbc.sql(sql.toString())
                 .params(params)
                 .query((rs, i) -> {
@@ -192,7 +205,8 @@ public class YearEndService {
                             rs.getObject("declaration_id", UUID.class),
                             rs.getString("status"),
                             updated == null ? null : updated.toInstant(),
-                            rs.getInt("dependents"));
+                            rs.getInt("dependents"),
+                            rs.getBigDecimal("difference"));
                 })
                 .list();
         var active = activeApprovals(
@@ -208,6 +222,7 @@ public class YearEndService {
                         r.declarationId(),
                         state(r.status(), r.declarationId() == null ? null : active.get(r.declarationId())),
                         r.dependents(),
+                        r.difference() == null ? null : Money.scaled(r.difference(), JPY),
                         r.updatedAt()))
                 .filter(r -> filter == null || r.status() == filter)
                 .toList();
@@ -466,7 +481,48 @@ public class YearEndService {
                 m == null ? null : m.getConfirmedAt(),
                 m == null || m.getConfirmedBy() == null ? null : names.name(m.getConfirmedBy()),
                 m == null ? null : m.getUpdatedAt(),
-                m == null || m.getUpdatedBy() == null ? null : names.name(m.getUpdatedBy()));
+                m == null || m.getUpdatedBy() == null ? null : names.name(m.getUpdatedBy()),
+                m == null ? null : result(m, employee));
+    }
+
+    /** 年税額の計算結果：人事（payroll:view）はいつでも、本人は給与計算の確定後 */
+    private YearEndResultResponse result(YearEndDeclaration m, Employee employee) {
+        var r = results.findFirstByDeclarationIdOrderByCreatedAtDesc(m.getId()).orElse(null);
+        if (r == null) return null;
+        var run = payrollRuns.findById(r.getRunId()).orElse(null);
+        if (run == null) return null;
+        var hr = permitted(PmsPermissions.PAYROLL_VIEW) || permitted(PmsPermissions.PAYROLL_EDIT);
+        if (!hr && run.isDraft()) return null;
+        return new YearEndResultResponse(
+                run.getId(),
+                YearMonth.from(run.getMonth()).toString(),
+                run.getPayDate(),
+                !run.isDraft(),
+                r.getDeclarationVersion() != m.getVersion() || m.getStatus() != YearEndDeclaration.Status.CONFIRMED,
+                r.getExcluded() == null ? null : r.getExcluded().name().toLowerCase(java.util.Locale.ROOT),
+                Money.scaled(r.getSalary(), JPY),
+                Money.scaled(r.getSalaryIncome(), JPY),
+                Money.scaled(r.getIncomeAdjustment(), JPY),
+                Money.scaled(r.getAdjustedIncome(), JPY),
+                Money.scaled(r.getTotalIncome(), JPY),
+                Money.scaled(r.getSocialInsurance(), JPY),
+                Money.scaled(r.getLifeInsurance(), JPY),
+                Money.scaled(r.getEarthquakeInsurance(), JPY),
+                Money.scaled(r.getSpouseDeduction(), JPY),
+                Money.scaled(r.getSpecificRelative(), JPY),
+                Money.scaled(r.getDependentDeduction(), JPY),
+                Money.scaled(r.getDisabilityDeduction(), JPY),
+                Money.scaled(r.getWidowDeduction(), JPY),
+                Money.scaled(r.getWorkingStudentDeduction(), JPY),
+                Money.scaled(r.getBasicDeduction(), JPY),
+                Money.scaled(r.getDeductionTotal(), JPY),
+                Money.scaled(r.getTaxableIncome(), JPY),
+                Money.scaled(r.getComputedTax(), JPY),
+                Money.scaled(r.getHousingLoanCredit(), JPY),
+                Money.scaled(r.getIncomeTax(), JPY),
+                Money.scaled(r.getAnnualTax(), JPY),
+                Money.scaled(r.getWithheldTax(), JPY),
+                Money.scaled(r.getDifference(), JPY));
     }
 
     private List<FileResponse> fileList(YearEndDeclaration m) {

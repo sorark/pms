@@ -106,6 +106,8 @@ function present(request: Request, e: Employee, year: number): YearEnd {
     confirmedByName: y?.confirmedByName ?? null,
     updatedAt: y?.updatedAt ?? null,
     updatedByName: y?.updatedByName ?? null,
+    // 年税額の計算（12 月の給与計算での精算）は mock では行わない
+    result: null,
   } as YearEnd
 }
 
@@ -182,6 +184,7 @@ export const yearEndHandlers = [
           declarationId: y?.id ?? null,
           status: stateOf(y),
           dependents: y?.dependents.length ?? 0,
+          difference: null,
           updatedAt: y?.updatedAt ?? null,
         }
       })

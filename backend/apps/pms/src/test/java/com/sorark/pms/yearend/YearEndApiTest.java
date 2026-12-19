@@ -11,6 +11,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.jayway.jsonpath.JsonPath;
 import com.sorark.pms.ApiTestSupport;
+import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -162,6 +164,104 @@ class YearEndApiTest extends ApiTestSupport {
         save(member, me, 2026, 5, "")
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("error.optimisticLock"));
+    }
+
+    /**
+     * 12 月に支給する給与（演示：2026-11 の給与計算、支給日 2026-12-25）で年税額を計算し、過不足を「年末調整過不足」行で精算する。
+     * 田中（E0005、viewer）は前職分あり。人事は計算結果をいつでも、本人は給与計算の確定後に見られる
+     */
+    @Test
+    void decemberPayrollSettlesTheYear() throws Exception {
+        var viewer = login("viewer", "viewer123");
+        var hr = login("hr", "viewer123");
+        var me = employeeId("E0005");
+        var saved =
+                body(json(put("/api/year-end/employees/" + me).param("year", "2026"), viewer, """
+                {"version":null,"lifeNewGeneral":"80000","prevPayment":"2000000","prevSocialInsurance":"300000",
+                 "prevTax":"40000","dependents":[%s]}""".formatted(CHILD)));
+        String id = JsonPath.read(saved, "$.id");
+        var approval = body(json(
+                post("/api/year-end/employees/" + me + "/approval").param("year", "2026"),
+                viewer,
+                "{\"version\":%d}".formatted((Integer) JsonPath.read(saved, "$.version"))));
+        approval(hr, JsonPath.read(approval, "$.id"), "approve", null).andExpect(status().isOk());
+
+        // 給与計算をやり直すと年末調整の行が付く
+        var runs = body(get("/api/payroll/runs").header(HttpHeaders.AUTHORIZATION, hr));
+        String runId = JsonPath.read(runs, "$.list[0].id");
+        int runVersion = JsonPath.read(runs, "$.list[0].version");
+        var detail = body(json(
+                post("/api/payroll/runs/" + runId + "/recalculate"), hr, "{\"version\":%d}".formatted(runVersion)));
+        List<String> slipIds = JsonPath.read(detail, "$.payslips[?(@.code == 'E0005')].id");
+        var slip = body(get("/api/payroll/runs/" + runId + "/payslips/" + slipIds.getFirst())
+                .header(HttpHeaders.AUTHORIZATION, hr));
+        var taxable = new BigDecimal((String) JsonPath.read(slip, "$.taxable"));
+        var social = sum(slip, "HEALTH", "CARE", "CHILD", "PENSION", "EMPLOYMENT");
+        var withheld = sum(slip, "INCOME_TAX");
+        var expected = YearEndCalculator.calculate(
+                YearEndRules.of(2026).orElseThrow(),
+                new YearEndCalculator.Input(
+                        2026,
+                        taxable.longValue() + 2_000_000,
+                        social.longValue() + 300_000,
+                        withheld.longValue() + 40_000,
+                        Disability.NONE,
+                        WidowStatus.NONE,
+                        false,
+                        0,
+                        new YearEndCalculator.Insurance(80_000, 0, 0, 0, 0, 0, 0),
+                        List.of(new YearEndCalculator.Dependent(
+                                DependentRelation.CHILD, LocalDate.of(2010, 6, 15), 0, true, Disability.GENERAL)),
+                        0));
+        // 16 歳の子（一般の扶養親族・障害者）・基礎控除 104 万円
+        assertThat(expected.dependent()).isEqualTo(380_000);
+        assertThat(expected.disability()).isEqualTo(270_000);
+        assertThat(expected.basic()).isEqualTo(1_040_000);
+        assertThat(expected.difference()).isNotZero();
+        assertThat(sum(slip, "YEAR_END")).isEqualByComparingTo(BigDecimal.valueOf(expected.difference()));
+
+        // 人事：計算結果（給与計算は下書き）
+        var hrView = body(get("/api/year-end/" + id).header(HttpHeaders.AUTHORIZATION, hr));
+        assertThat((String) JsonPath.read(hrView, "$.result.annualTax"))
+                .isEqualTo(String.valueOf(expected.annualTax()));
+        assertThat((String) JsonPath.read(hrView, "$.result.withheldTax"))
+                .isEqualTo(String.valueOf(expected.withheldTax()));
+        assertThat((String) JsonPath.read(hrView, "$.result.difference"))
+                .isEqualTo(String.valueOf(expected.difference()));
+        assertThat((Boolean) JsonPath.read(hrView, "$.result.runConfirmed")).isFalse();
+        assertThat((Boolean) JsonPath.read(hrView, "$.result.stale")).isFalse();
+        mvc.perform(get("/api/year-end")
+                        .param("year", "2026")
+                        .param("keyword", "E0005")
+                        .header(HttpHeaders.AUTHORIZATION, hr))
+                .andExpect(jsonPath("$.list[0].difference").value(String.valueOf(expected.difference())));
+        // 本人：確定前は見えない → 確定後に見える
+        mvc.perform(get("/api/year-end/mine").param("year", "2026").header(HttpHeaders.AUTHORIZATION, viewer))
+                .andExpect(jsonPath("$.result").doesNotExist());
+        int version = JsonPath.read(detail, "$.run.version");
+        mvc.perform(json(post("/api/payroll/runs/" + runId + "/confirm"), hr, "{\"version\":%d}".formatted(version)))
+                .andExpect(status().isOk());
+        mvc.perform(get("/api/year-end/mine").param("year", "2026").header(HttpHeaders.AUTHORIZATION, viewer))
+                .andExpect(jsonPath("$.result.difference").value(String.valueOf(expected.difference())));
+
+        // 申告のない社員には警告、計算後に申告を差し戻すと「再計算が必要」
+        List<String> memberWarnings = JsonPath.read(detail, "$.payslips[?(@.code == 'E0008')].warnings[*]");
+        assertThat(memberWarnings).contains("year_end_not_confirmed");
+        int confirmedVersion = JsonPath.read(hrView, "$.version");
+        mvc.perform(json(post("/api/year-end/" + id + "/reopen"), hr, """
+                        {"version":%d,"reason":"再確認"}""".formatted(confirmedVersion)))
+                .andExpect(status().isOk());
+        mvc.perform(get("/api/year-end/" + id).header(HttpHeaders.AUTHORIZATION, hr))
+                .andExpect(jsonPath("$.result.stale").value(true));
+    }
+
+    private static BigDecimal sum(String slip, String... codes) {
+        var total = BigDecimal.ZERO;
+        for (var code : codes) {
+            List<String> amounts = JsonPath.read(slip, "$.lines[?(@.code == '%s')].amount".formatted(code));
+            for (var a : amounts) total = total.add(new BigDecimal(a));
+        }
+        return total;
     }
 
     @Test
