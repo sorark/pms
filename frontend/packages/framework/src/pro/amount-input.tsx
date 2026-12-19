@@ -1,4 +1,4 @@
-import { useState, type ComponentProps } from 'react'
+import { useLayoutEffect, useRef, useState, type ComponentProps } from 'react'
 import { amountScale, currencyDigits, formatAmount, isAmount, normalizeAmount } from '../core/money'
 import { useLocale } from '../i18n/use-locale'
 import { cn } from '../lib/utils'
@@ -18,6 +18,8 @@ interface AmountInputProps extends Omit<ComponentProps<'input'>, 'value' | 'onCh
  *
  * 输入框里的值始终是原始数字，分隔符格式用覆盖在上面的文字显示：聚焦时值不变，
  * 浏览器的全选（Tab 进入）和光标位置都不受影响。
+ *
+ * 右侧币种只占文字的实际宽度（量出宽度后设置右内边距），数字可用的宽度尽量大；量不到（测试环境等）时留固定宽度。
  */
 export function AmountInput({
   value,
@@ -30,6 +32,21 @@ export function AmountInput({
 }: AmountInputProps) {
   const { lang } = useLocale()
   const [editing, setEditing] = useState(false)
+  const label = useRef<HTMLSpanElement>(null)
+  const [labelWidth, setLabelWidth] = useState(0)
+  // 币种文字的宽度（字体加载后会变，用 ResizeObserver 跟随）
+  useLayoutEffect(() => {
+    const el = label.current
+    if (!el) return
+    const measure = () => setLabelWidth(el.offsetWidth)
+    measure()
+    if (typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(measure)
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [currency])
+  // 右内边距：币种文字距右边框 12px + 文字宽度 + 与数字的间隔 6px
+  const padRight = currency && labelWidth > 0 ? { paddingRight: 12 + labelWidth + 6 } : undefined
   const raw = value ?? ''
   // 只格式化合法且小数位不超过币种的值；不合法的原样显示，避免四舍五入掩盖错误（JPY 1000.5 不能显示成 1,001）
   const formatted =
@@ -44,10 +61,11 @@ export function AmountInput({
         {...props}
         className={cn(
           'text-right tabular-nums',
-          currency && 'pr-14',
+          currency && !padRight && 'pr-14',
           formatted && 'text-transparent',
           className,
         )}
+        style={{ ...padRight, ...props.style }}
         value={raw}
         onChange={(e) => onChange?.(e.target.value)}
         onFocus={(e) => {
@@ -67,15 +85,19 @@ export function AmountInput({
           data-slot="amount-display"
           className={cn(
             'pointer-events-none absolute inset-y-0 right-px flex items-center text-base tabular-nums md:text-sm',
-            currency ? 'pr-14' : 'pr-3',
+            !currency ? 'pr-3' : !padRight && 'pr-14',
             props.disabled && 'opacity-50',
           )}
+          style={padRight}
         >
           {formatted}
         </span>
       )}
       {currency && (
-        <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-sm text-muted-foreground">
+        <span
+          ref={label}
+          className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-sm text-muted-foreground"
+        >
           {currency}
         </span>
       )}
