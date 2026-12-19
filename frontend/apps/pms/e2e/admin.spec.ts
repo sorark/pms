@@ -1852,3 +1852,53 @@ test('AI 报告：売掛金画面生成报告草稿（后台任务），完成�
   await page.goto('/employees')
   await expect(page.getByRole('button', { name: 'AI 人员报告' })).toBeVisible()
 })
+
+test('年末调整：本人填写扶养亲属・保险料并提交，人事承认后确定', async ({ page }) => {
+  await login(page, 'member', 'viewer123')
+  await openMenu(page, '我的业务', '我的年末调整')
+  await expect(page.getByRole('heading', { name: '年末调整申告' })).toBeVisible()
+  await expect(page.getByText('没有配偶者・扶养亲属')).toBeVisible()
+
+  await page.getByRole('button', { name: '填写' }).click()
+  const cell = (label: string, row: number) => page.getByLabel(`${label}（第 ${row} 行）`)
+  await page.getByRole('button', { name: '添加', exact: true }).click()
+  await cell('姓名', 1).fill('中村 陽')
+  // 出生日期：日历中选择本月 1 日
+  await cell('出生日期', 1).click()
+  await page
+    .getByRole('dialog')
+    .last()
+    .getByRole('button')
+    .filter({ hasText: /^1$/ })
+    .first()
+    .click()
+  await page.getByLabel('一般生命保险料（新）').fill('80000')
+  await page.getByRole('button', { name: '保存' }).click()
+  await expect(page.getByText('已保存')).toBeVisible()
+  const summary = page.getByTestId('year-end-summary')
+  await expect(summary).toContainText('中村 陽')
+  await expect(summary).toContainText('80,000')
+
+  await page.getByRole('button', { name: '提交' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: '提交' }).click()
+  await expect(page.getByText('申告承认中，不能修改')).toBeVisible()
+  await expect(page.getByRole('button', { name: '填写' })).toHaveCount(0)
+
+  // 人事：待我承认 → 承认すると確定
+  await switchUser(page, 'hr')
+  await nav(page).getByRole('button', { name: '申请与承认' }).click()
+  await nav(page)
+    .getByRole('link', { name: /待我承认/ })
+    .click()
+  await page.getByRole('link', { name: /E0008 中村 愛 \d{4}/ }).click()
+  await expect(page.getByTestId('year-end-approval-detail')).toContainText('中村 陽')
+  await page.getByRole('main').getByRole('button', { name: '承认', exact: true }).click()
+  await page.getByRole('dialog', { name: '承认' }).getByRole('button', { name: '承认' }).click()
+  await expect(page.getByText('已承认').first()).toBeVisible()
+
+  // 人事：年末调整一览で確定を確認
+  await openMenu(page, '工资管理', '年末调整')
+  await expect(page.getByRole('heading', { name: '年末调整' })).toBeVisible()
+  const row = page.getByRole('row').filter({ hasText: '中村 愛' })
+  await expect(row).toContainText('已确定')
+})

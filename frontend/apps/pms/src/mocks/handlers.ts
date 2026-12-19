@@ -31,6 +31,7 @@ import { paymentHandlers } from '@/mocks/payment-handlers'
 import { profitHandlers } from '@/mocks/profit-handlers'
 import { receivableHandlers } from '@/mocks/receivable-handlers'
 import { worktimeHandlers } from '@/mocks/worktime-handlers'
+import { yearEndHandlers } from '@/mocks/year-end-handlers'
 import { attendanceHandlers } from '@/mocks/attendance-handlers'
 import { dashboardHandlers } from '@/mocks/dashboard-handlers'
 import { expenseHandlers } from '@/mocks/expense-handlers'
@@ -346,6 +347,7 @@ export const handlers = [
   ...invoiceHandlers,
   ...paymentHandlers,
   ...worktimeHandlers,
+  ...yearEndHandlers,
   ...attendanceHandlers,
   ...expenseHandlers,
   ...dashboardHandlers,

@@ -1,4 +1,6 @@
 import {
+  ClipboardCheckIcon,
+  FileCheck2Icon,
   BadgeIcon,
   CalendarDaysIcon,
   CalendarHeartIcon,
@@ -53,6 +55,8 @@ export const menu: MenuItem<MenuKey>[] = [
     children: [
       { title: 'menu.myPage', to: '/me', icon: CircleUserRoundIcon },
       { title: 'menu.myPayslips', to: '/payslips', icon: ReceiptIcon },
+      // 年末調整の申告（正社員・契約社員、それ以外は画面で案内）
+      { title: 'menu.myYearEnd', to: '/year-end', icon: FileCheck2Icon },
     ],
   },
   // 作業時間：本人の申請と、管理者の一覧
@@ -160,6 +164,12 @@ export const menu: MenuItem<MenuKey>[] = [
     children: [
       { title: 'menu.salaries', to: '/salaries', icon: HandCoinsIcon, permission: 'payroll:view' },
       { title: 'menu.payroll', to: '/payroll', icon: CalculatorIcon, permission: 'payroll:view' },
+      {
+        title: 'menu.yearEnds',
+        to: '/year-ends',
+        icon: ClipboardCheckIcon,
+        permission: 'payroll:view',
+      },
       {
         title: 'menu.payrollSettings',
         to: '/payroll-settings',
