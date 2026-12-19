@@ -154,17 +154,6 @@ function notifyCancelled(request: Request, inv: Invoice) {
   })
 }
 
-/** 請求していない明細がある受注の件数（ホーム、与后台 DashboardService.billing 一致） */
-export function unbilledOrders(month: string) {
-  const invoiced = invoicedLineIds(ctx(), month)
-  return db.orders
-    .filter((o) => o.status === 'ordered')
-    .filter((o) => {
-      const lines = billableLines(o, month)
-      return lines.length > 0 && lines.some((l) => !invoiced.has(l.id))
-    }).length
-}
-
 /** 請求書・自社情報（与后台 InvoiceController / CompanyController 相同的接口与检查） */
 export const invoiceHandlers = [
   http.get(`${API}/invoices/candidates`, ({ request }) => {

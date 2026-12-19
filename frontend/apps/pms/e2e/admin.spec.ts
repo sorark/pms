@@ -57,25 +57,20 @@ async function loginToEmployees(page: Page, username = 'admin', password = 'admi
   await expect(page.getByRole('heading', { name: '社员管理' })).toBeVisible()
 }
 
-test('首页：按权限显示我的待办・经营・受注・请求', async ({ page }) => {
-  // 一般社員：自分の待ち作業と受注だけ（経営・請求は表示しない）
+test('首页：显示我的待办，有权限时显示经营', async ({ page }) => {
+  // 一般社員：自分の待ち作業だけ（経営は表示しない）
   await login(page, 'member', 'viewer123')
   await expect(page.getByRole('heading', { name: /(早上|下午|晚上)好，中村 愛/ })).toBeVisible()
   await expect(page.getByTestId('stat-approvals')).toBeVisible()
   const my = page.getByRole('region', { name: '我的待办' })
   await expect(my).toContainText('作业时间')
   await expect(my.getByRole('link', { name: /未申请/ })).toBeVisible()
-  await expect(page.getByRole('region', { name: '受注' })).toBeVisible()
   await expect(page.getByRole('region', { name: '经营' })).toHaveCount(0)
-  await expect(page.getByRole('region', { name: '请求・入金' })).toHaveCount(0)
 
   // 部長：経営（粗利の推移）も表示
   await switchUser(page, 'bucho')
   await expect(page.getByRole('region', { name: '经营' })).toBeVisible()
   await expect(page.getByTestId('profit-trend')).toBeVisible()
-  // 経理：請求・入金
-  await switchUser(page, 'keiri')
-  await expect(page.getByRole('region', { name: '请求・入金' })).toContainText('还没做请求书的受注')
 })
 
 test('登录后进入首页；社员一览按部门筛选包含下级部门', async ({ page }) => {

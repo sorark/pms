@@ -2,27 +2,23 @@ import { Link, type LinkProps } from '@tanstack/react-router'
 import {
   CalendarHeartIcon,
   ClockIcon,
-  FileSignatureIcon,
   ReceiptJapaneseYenIcon,
-  ReceiptTextIcon,
   StampIcon,
-  WalletIcon,
   type LucideIcon,
 } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { cn } from '@sorark/raku/core'
-import { Amount, EnumTag } from '@sorark/raku/pro'
+import { EnumTag } from '@sorark/raku/pro'
 import { useApprovalInboxCount } from '@sorark/raku/system'
 import { useWorktimeLabels } from '@/components/worktime/use-worktime-labels'
 import type { Dashboard } from '@/types/dashboard'
 
-type Tone = 'default' | 'warning' | 'destructive'
+type Tone = 'default' | 'warning'
 
 const ICON_TONE: Record<Tone, string> = {
   default: 'bg-primary/10 text-primary',
   warning: 'bg-warning/15 text-warning',
-  destructive: 'bg-destructive/10 text-destructive',
 }
 
 /** 指標タイル：アイコン・ラベル・大きな値・補足。画面へのリンク */
@@ -59,14 +55,7 @@ function StatTile({
       </span>
       <span className="w-full min-w-0 space-y-0.5">
         <span className="block truncate text-xs text-muted-foreground">{label}</span>
-        <span
-          className={cn(
-            'block truncate text-xl font-semibold tabular-nums',
-            tone === 'destructive' && 'text-destructive',
-          )}
-        >
-          {value}
-        </span>
+        <span className="block truncate text-xl font-semibold tabular-nums">{value}</span>
         {hint && (
           <span className="flex min-h-5 items-center gap-1 truncate text-xs text-muted-foreground">
             {hint}
@@ -77,23 +66,18 @@ function StatTile({
   )
 }
 
-const isZero = (v: string) => /^0*(\.0*)?$/.test(v)
-
-/** ホーム上部の指標：権限・社員登録の有無に応じて並べる（数値はすべて後台の値） */
+/** ホーム上部の指標：社員登録の有無に応じて並べる（数値はすべて後台の値） */
 export function DashboardStats({ data }: { data: Dashboard }) {
   const { t } = useTranslation()
   // 時間・日数の末尾の 0 を省く（8.00 → 8）
   const { stateMap, hoursText: trim } = useWorktimeLabels()
   const inbox = useApprovalInboxCount() ?? 0
-  const { me, orders, billing } = data
+  const { me } = data
   const thisMonth = me?.worktime.at(-1)
   const lastMonth = me && me.worktime.length > 1 ? me.worktime[0] : undefined
   const e = me?.expenses
   // 件数の合計（金額ではない）
   const activeExpenses = e ? e.open + e.returned + e.pending + e.approved + e.confirmed : 0
-  const newOrders = orders?.newThisMonth.reduce((n, x) => n + x.count, 0) ?? 0
-  const unbilled = billing?.unbilled[0]
-  const receivable = billing?.receivables[0]
   return (
     <div className="grid grid-cols-2 gap-3 xl:grid-cols-4" data-testid="dashboard-stats">
       <StatTile
@@ -160,49 +144,6 @@ export function DashboardStats({ data }: { data: Dashboard }) {
             ) : undefined
           }
           link={{ to: '/me' }}
-        />
-      )}
-      {orders && (
-        <StatTile
-          testId="stat-expiring"
-          icon={FileSignatureIcon}
-          label={t('dashboard.stats.expiring', { days: 60 })}
-          value={t('dashboard.count', { count: orders.expiringCount })}
-          hint={t('dashboard.stats.newThisMonth', { count: newOrders })}
-          link={{ to: '/orders' }}
-        />
-      )}
-      {unbilled && (
-        <StatTile
-          testId="stat-unbilled"
-          icon={ReceiptTextIcon}
-          label={t('dashboard.stats.unbilled')}
-          value={t('dashboard.count', { count: unbilled.orders })}
-          hint={t('dashboard.stats.unbilledMonth', { month: unbilled.month })}
-          tone={unbilled.orders > 0 ? 'warning' : 'default'}
-          link={{ to: '/invoices', search: { month: unbilled.month } }}
-        />
-      )}
-      {billing && (
-        <StatTile
-          testId="stat-overdue"
-          icon={WalletIcon}
-          label={t('dashboard.stats.overdue')}
-          value={
-            receivable ? <Amount value={receivable.overdue} currency={receivable.currency} /> : '-'
-          }
-          hint={
-            receivable ? (
-              <>
-                {t('dashboard.stats.balance')}
-                <Amount value={receivable.total} currency={receivable.currency} />
-              </>
-            ) : (
-              t('dashboard.stats.noReceivables')
-            )
-          }
-          tone={receivable && !isZero(receivable.overdue) ? 'destructive' : 'default'}
-          link={{ to: '/receivables' }}
         />
       )}
     </div>
