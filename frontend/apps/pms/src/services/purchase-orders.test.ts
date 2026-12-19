@@ -7,6 +7,7 @@ import {
 } from '@/components/purchase/form-values'
 import { approvalsApi } from '@sorark/raku/system'
 import { ordersApi } from '@/services/orders'
+import { projectsApi } from '@/services/projects'
 import { purchaseOrdersApi } from '@/services/purchase-orders'
 import {
   paymentWarning,
@@ -174,5 +175,37 @@ describe('発注 API（MSW）', () => {
   it('一般社員は発注を参照できない', async () => {
     loginAs('member')
     await expect(purchaseOrdersApi.list({})).rejects.toMatchObject({ status: 403 })
+  })
+})
+
+describe('発注とプロジェクト（MSW、与后台相同）', () => {
+  it('受注があれば受注のプロジェクト、受注のない発注は社内プロジェクトにも付けられる', async () => {
+    loginAs('bucho')
+    const internal = (await projectsApi.list({ keyword: '工数管理' })).list[0]
+    const order = (await ordersApi.list({ keyword: 'データ入力' })).list[0]
+
+    // 受注を指定：プロジェクトは受注のもの、違うプロジェクトは 400
+    await expect(
+      purchaseOrdersApi.create(
+        purchaseFormSchema.parse(input({ salesOrderId: order.id, projectId: internal.id })),
+      ),
+    ).rejects.toMatchObject({ fieldErrors: { projectId: expect.any(String) } })
+    const withOrder = await purchaseOrdersApi.create(
+      purchaseFormSchema.parse(input({ salesOrderId: order.id })),
+    )
+    expect(withOrder.projectId).toBe(order.projectId)
+
+    // 受注なし：社内プロジェクトを指定でき、一覧はプロジェクトで絞り込める
+    const created = await purchaseOrdersApi.create(
+      purchaseFormSchema.parse(input({ projectId: internal.id })),
+    )
+    expect(created.project?.code).toBe(internal.number)
+    const page = await purchaseOrdersApi.list({ projectId: internal.id })
+    expect(page.list.map((p) => p.id)).toEqual([created.id])
+
+    // 発注が付いているプロジェクトは削除できない
+    await expect(projectsApi.remove(internal.id, internal.version)).rejects.toMatchObject({
+      status: 409,
+    })
   })
 })

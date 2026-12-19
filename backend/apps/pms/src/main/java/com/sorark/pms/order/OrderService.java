@@ -154,7 +154,10 @@ public class OrderService {
         var currency = currencies.resolve(r.currency());
         validate(r, order);
         var lines = lines(r, currency, order.getLines());
+        var projectChanged = !r.projectId().equals(order.getProjectId());
         order.update(header(r, currency, lines), lines, r.files());
+        // 発注のプロジェクトは受注のプロジェクトに合わせる
+        if (projectChanged) purchases.findAllBySalesOrderIdOrderByNumber(id).forEach(p -> p.moveProject(r.projectId()));
         repository.flush(); // 让返回的 version 是更新后的值
         return responses(List.of(order)).apply(order);
     }

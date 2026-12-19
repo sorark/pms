@@ -3569,6 +3569,8 @@ export interface components {
             contactId?: string | null;
             /** Format: uuid */
             salesOrderId?: string | null;
+            /** Format: uuid */
+            projectId?: string | null;
             title: string;
             /** @enum {string} */
             contractType: "quasi_mandate" | "contract_work" | "dispatch" | "other";
@@ -3680,6 +3682,9 @@ export interface components {
             /** Format: uuid */
             salesOrderId?: string | null;
             salesOrder?: components["schemas"]["CodeName"] | null;
+            /** Format: uuid */
+            projectId?: string | null;
+            project?: components["schemas"]["CodeName"] | null;
             title: string;
             /** @enum {string} */
             contractType: "quasi_mandate" | "contract_work" | "dispatch" | "other";
@@ -9389,6 +9394,7 @@ export interface operations {
                 keyword?: string;
                 partnerId?: string;
                 salesOrderId?: string;
+                projectId?: string;
                 status?: string;
                 contractType?: string;
                 deptId?: string;

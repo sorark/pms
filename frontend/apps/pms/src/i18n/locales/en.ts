@@ -811,6 +811,7 @@ const en = {
       number: 'PO number',
       partner: 'Supplier',
       salesOrder: 'Sales order',
+      project: 'Project',
       title: 'Title',
       contractType: 'Contract type',
       status: 'Status',
@@ -859,6 +860,8 @@ const en = {
       lineDates: 'Same as the purchase order period when empty',
       salesOrder:
         'The sales order this purchase is for (optional). Lines can then be linked to its lines',
+      project:
+        'Purchases without an order (outsourcing for internal projects, work at the proposal stage, etc.) can also be linked to a project. When an order is chosen, its project is used',
       salesLine:
         'The sales order line for the same engineer: margin = sales unit price − purchase unit price (same unit only)',
     },
@@ -874,6 +877,11 @@ const en = {
         'Sales amount − purchase amount (excluding cancelled purchase orders). All amounts exclude tax',
       create: 'Create purchase order',
       empty: 'No purchase orders yet',
+    },
+    projectCard: {
+      title: 'Purchase orders',
+      description:
+        'Purchase orders of this project (including those linked directly to the project without an order)',
     },
     partnerCard: {
       title: 'Purchase orders',

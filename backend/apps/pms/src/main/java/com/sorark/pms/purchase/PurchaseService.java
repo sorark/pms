@@ -16,6 +16,8 @@ import com.sorark.pms.partner.Partner;
 import com.sorark.pms.partner.PartnerContact;
 import com.sorark.pms.partner.PartnerContactRepository;
 import com.sorark.pms.partner.PartnerRepository;
+import com.sorark.pms.project.Project;
+import com.sorark.pms.project.ProjectRepository;
 import com.sorark.pms.purchase.PurchaseDtos.MarginLine;
 import com.sorark.pms.purchase.PurchaseDtos.MarginResponse;
 import com.sorark.pms.purchase.PurchaseDtos.PurchaseApproval;
@@ -109,6 +111,7 @@ public class PurchaseService {
     private final PurchasePdfRenderer pdfRenderer;
     private final CompanyService company;
     private final ApprovalService approvals;
+    private final ProjectRepository projects;
 
     /** ApprovalService は承認申請の handler（→ PurchaseService）を持つので、循環しないよう遅延取得する */
     public PurchaseService(
@@ -128,7 +131,9 @@ public class PurchaseService {
             PurchaseDeliveryRepository deliveries,
             PurchasePdfRenderer pdfRenderer,
             CompanyService company,
-            @Lazy ApprovalService approvals) {
+            @Lazy ApprovalService approvals,
+            ProjectRepository projects) {
+        this.projects = projects;
         this.repository = repository;
         this.salesOrders = salesOrders;
         this.partners = partners;
@@ -167,10 +172,10 @@ public class PurchaseService {
         if (r.status() != PurchaseStatus.DRAFT)
             throw ApiException.badRequest("error.purchaseNeedsApproval").withField("status");
         var currency = currencies.resolve(r.currency());
-        validate(r, currency, null);
+        var projectId = validate(r, currency, null);
         var lines = lines(r, currency, List.of());
-        var order = repository.save(
-                new PurchaseOrder(nextNumber(), header(r, currency, lines, r.status(), null), lines, r.files()));
+        var order = repository.save(new PurchaseOrder(
+                nextNumber(), header(r, projectId, currency, lines, r.status(), null), lines, r.files()));
         repository.flush();
         return responses(List.of(order)).apply(order);
     }
@@ -189,7 +194,7 @@ public class PurchaseService {
         if (approval != null && approval.status() == ApprovalStatus.PENDING)
             throw ApiException.conflict("error.purchaseInApproval");
         var currency = currencies.resolve(r.currency());
-        validate(r, currency, order);
+        var projectId = validate(r, currency, order);
         var lines = lines(r, currency, order.getLines());
 
         var status = r.status();
@@ -198,7 +203,7 @@ public class PurchaseService {
             if (status != PurchaseStatus.DRAFT && status != PurchaseStatus.CANCELLED)
                 throw ApiException.badRequest("error.purchaseNeedsApproval").withField("status");
         } else if (status != PurchaseStatus.CANCELLED) {
-            var next = header(r, currency, lines, status, orderDate);
+            var next = header(r, projectId, currency, lines, status, orderDate);
             var changed = !next.essential().equals(order.header().essential())
                     || !content(lines).equals(content(order.getLines()));
             if (changed || status == PurchaseStatus.DRAFT) {
@@ -206,7 +211,7 @@ public class PurchaseService {
                 orderDate = null;
             }
         }
-        order.update(header(r, currency, lines, status, orderDate), lines, r.files());
+        order.update(header(r, projectId, currency, lines, status, orderDate), lines, r.files());
         repository.flush(); // 让返回的 version 是更新后的值
         return responses(List.of(order)).apply(order);
     }
@@ -257,6 +262,7 @@ public class PurchaseService {
                 r.partnerId(),
                 r.contactId(),
                 r.salesOrderId(),
+                r.projectId(),
                 r.title(),
                 r.contractType(),
                 r.status(),
@@ -463,8 +469,8 @@ public class PurchaseService {
 
     // ---------------------------------------------------------------- 検査・計算
 
-    /** 业务规则检查（各错误显示在对应输入项下）。current 为空表示新建 */
-    private void validate(PurchaseRequest r, Currency currency, PurchaseOrder current) {
+    /** 业务规则检查（各错误显示在对应输入项下）。current 为空表示新建。返回保存するプロジェクト */
+    private UUID validate(PurchaseRequest r, Currency currency, PurchaseOrder current) {
         if (current == null || !r.partnerId().equals(current.getPartnerId())) {
             var partner = partners.findById(r.partnerId())
                     .orElseThrow(() ->
@@ -504,6 +510,7 @@ public class PurchaseService {
             if (sales != null && !sales.getCurrency().equals(currency))
                 throw ApiException.badRequest("error.purchaseCurrencyMismatch").withField("currency");
         }
+        var projectId = projectOf(r, sales, current);
 
         // 新しく指定した要員・受注明細だけ確認する
         var knownEmployees = new HashSet<UUID>();
@@ -545,6 +552,25 @@ public class PurchaseService {
                                 .size()
                         != added.size())
             throw ApiException.badRequest("error.fileNotFound").withField("files");
+        return projectId;
+    }
+
+    /**
+     * プロジェクト：受注があれば受注のプロジェクト（違うプロジェクトを指定すると 400）、なければ指定したもの（社内プロジェクトも可）。
+     * 受注が削除済みで変えていないときは今のまま
+     */
+    private UUID projectOf(PurchaseRequest r, SalesOrder sales, PurchaseOrder current) {
+        if (sales != null) {
+            if (r.projectId() != null && !r.projectId().equals(sales.getProjectId()))
+                throw ApiException.badRequest("error.purchaseOrderProject").withField("projectId");
+            return sales.getProjectId();
+        }
+        if (r.salesOrderId() != null) return current.getProjectId();
+        if (r.projectId() != null
+                && (current == null || !r.projectId().equals(current.getProjectId()))
+                && !projects.existsById(r.projectId()))
+            throw ApiException.badRequest("error.projectNotFound").withField("projectId");
+        return r.projectId();
     }
 
     private void validateLine(PurchaseRequest r, PurchaseLineRequest line, int i) {
@@ -606,6 +632,7 @@ public class PurchaseService {
 
     private static PurchaseOrder.Header header(
             PurchaseRequest r,
+            UUID projectId,
             Currency currency,
             List<PurchaseOrderLine> lines,
             PurchaseStatus status,
@@ -617,6 +644,7 @@ public class PurchaseService {
                 r.partnerId(),
                 r.contactId(),
                 r.salesOrderId(),
+                projectId,
                 r.title(),
                 r.contractType(),
                 status,
@@ -670,6 +698,14 @@ public class PurchaseService {
             return list;
         }));
         var salesMap = codeNames(salesList, SalesOrder::getId, s -> new CodeName(s.getNumber(), s.getTitle()));
+        var projectMap = codeNames(
+                projects.findAllById(ids(orders, o -> {
+                    var list = new ArrayList<UUID>();
+                    list.add(o.getProjectId());
+                    return list;
+                })),
+                Project::getId,
+                p -> new CodeName(p.getNumber(), p.getName()));
         // 受注明細（発注の受注の明細だけ）：受注 ID → 明細 ID → 明細
         var salesLines = new HashMap<UUID, Map<UUID, SalesOrderLine>>();
         salesList.forEach(s -> {
@@ -768,6 +804,8 @@ public class PurchaseService {
                     o.getContactId() == null ? null : contactMap.get(o.getContactId()),
                     o.getSalesOrderId(),
                     o.getSalesOrderId() == null ? null : salesMap.get(o.getSalesOrderId()),
+                    o.getProjectId(),
+                    o.getProjectId() == null ? null : projectMap.get(o.getProjectId()),
                     o.getTitle(),
                     o.getContractType(),
                     o.getStatus(),
@@ -878,6 +916,7 @@ public class PurchaseService {
         if (q.partnerId() != null) specs.add((root, query, cb) -> cb.equal(root.get("partnerId"), q.partnerId()));
         if (q.salesOrderId() != null)
             specs.add((root, query, cb) -> cb.equal(root.get("salesOrderId"), q.salesOrderId()));
+        if (q.projectId() != null) specs.add((root, query, cb) -> cb.equal(root.get("projectId"), q.projectId()));
         if (q.status() != null && !q.status().isBlank()) {
             var status = parse(q.status(), PurchaseStatus::from);
             specs.add((root, query, cb) -> cb.equal(root.get("status"), status));

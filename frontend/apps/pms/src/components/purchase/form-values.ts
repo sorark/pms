@@ -25,6 +25,7 @@ export function toPurchaseFormValues(o: Purchase): PurchaseFormInput {
     partnerId: o.partnerId,
     contactId: o.contactId ?? '',
     salesOrderId: o.salesOrderId ?? '',
+    projectId: o.projectId ?? '',
     title: o.title,
     contractType: o.contractType,
     status: o.status,
@@ -61,11 +62,12 @@ export function toPurchaseFormValues(o: Purchase): PurchaseFormInput {
 
 /** 新建：表单初始值（下書き・準委任、明細 1 行）。取引先を指定して開いた場合はその取引先 */
 export const emptyPurchaseFormValues = (
-  defaults: { partnerId?: string; currency?: string } = {},
+  defaults: { partnerId?: string; projectId?: string; currency?: string } = {},
 ): PurchaseFormInput => ({
   partnerId: defaults.partnerId ?? '',
   contactId: '',
   salesOrderId: '',
+  projectId: defaults.projectId ?? '',
   title: '',
   contractType: 'quasi_mandate',
   status: 'draft',
@@ -90,6 +92,7 @@ export const emptyPurchaseFormValues = (
 export const purchaseFromOrder = (o: Order): PurchaseFormInput => ({
   ...emptyPurchaseFormValues({ currency: o.currency }),
   salesOrderId: o.id,
+  projectId: o.projectId,
   title: o.title,
   contractType: o.contractType,
   startDate: o.startDate,

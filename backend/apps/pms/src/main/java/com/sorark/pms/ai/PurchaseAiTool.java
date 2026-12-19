@@ -139,6 +139,7 @@ public class PurchaseAiTool implements AiTool<PurchaseAiTool.Params> {
                 AiLookup.blank(p.keyword()),
                 lookup.partner(p.partnerCode()),
                 lookup.order(p.salesOrderNumber()),
+                null,
                 AiLookup.blank(p.status()),
                 AiLookup.blank(p.contractType()),
                 lookup.dept(p.deptCode()),

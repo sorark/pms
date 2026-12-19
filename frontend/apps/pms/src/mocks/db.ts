@@ -947,7 +947,7 @@ function seed() {
   const { partners, contacts, partnerBankAccounts } = seedPartners(employees)
   const projects = seedProjects(depts, employees, partners)
   const orders = seedOrders(depts, employees, partners, projects)
-  const purchases = seedPurchases(depts, employees, partners, orders, contacts)
+  const purchases = seedPurchases(depts, employees, partners, orders, contacts, projects)
   const supplierBills = seedSupplierBills(purchases, partners)
   const employeeName = (id: string) => employees.find((e) => e.id === id)?.name ?? null
   const seededInvoices = seedInvoices({ partners, contacts, orders }, employeeName)

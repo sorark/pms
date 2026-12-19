@@ -82,6 +82,7 @@ export function profitSummary(q: Record<string, string | null>): ProfitSummary |
           currency: b.currency,
           deptId: po?.deptId ?? null,
           orderId: po?.salesOrderId ?? null,
+          projectId: po?.salesOrderId ? null : (po?.projectId ?? null),
           sales: 0,
           cost: Number(b.subtotal),
         }

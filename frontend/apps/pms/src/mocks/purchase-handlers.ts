@@ -64,6 +64,16 @@ async function validate(
   const sales = d.salesOrderId ? db.orders.find((o) => o.id === d.salesOrderId) : undefined
   if (d.salesOrderId && !sales && current?.salesOrderId !== d.salesOrderId)
     return mockError(request, MESSAGES.orderNotFound, 400, 'salesOrderId')
+  // プロジェクト：受注があれば受注のもの、なければ指定したもの（与后台 projectOf 相同）
+  if (sales && d.projectId && d.projectId !== sales.projectId)
+    return mockError(request, MESSAGES.purchaseOrderProject, 400, 'projectId')
+  if (
+    !d.salesOrderId &&
+    d.projectId &&
+    current?.projectId !== d.projectId &&
+    !db.projects.some((p) => p.id === d.projectId)
+  )
+    return mockError(request, MESSAGES.projectNotFound, 400, 'projectId')
 
   const known = new Set(current?.lines.map((l) => l.employeeId) ?? [])
   for (const [i, l] of d.lines.entries()) {
@@ -105,6 +115,12 @@ async function validate(
   if (added.some((id) => !system.state.files.has(id)))
     return mockError(request, MESSAGES.fileNotFound, 400, 'files')
   return null
+}
+
+/** プロジェクト ID → 応答のプロジェクト（番号・名称） */
+export function projectRef(id?: string | null) {
+  const p = id ? db.projects.find((x) => x.id === id) : undefined
+  return { projectId: id ?? null, project: p ? { code: p.number, name: p.name } : null }
 }
 
 /** 请求 → 発注（与后台 PurchaseService.lines / responses 相同） */
@@ -163,6 +179,7 @@ function toPurchase(d: PurchaseFormValues, currency: string, current?: Purchase)
     paymentWarning: paymentWarning(d.closingDay, d.paymentMonth, d.paymentDay),
     salesOrderId: d.salesOrderId ?? null,
     salesOrder: sales ? { code: sales.number, name: sales.title } : null,
+    ...projectRef(sales ? sales.projectId : d.salesOrderId ? current?.projectId : d.projectId),
     title: d.title,
     contractType: d.contractType,
     status: d.status,
@@ -282,9 +299,10 @@ export const purchaseHandlers = [
       (contractType && !(CONTRACT_TYPES as readonly string[]).includes(contractType))
     )
       return mockError(request, MESSAGES.badRequest, 400)
-    const [partnerId, salesOrderId, deptId, ownerId, from, to] = [
+    const [partnerId, salesOrderId, projectId, deptId, ownerId, from, to] = [
       'partnerId',
       'salesOrderId',
+      'projectId',
       'deptId',
       'ownerId',
       'from',
@@ -308,6 +326,7 @@ export const purchaseHandlers = [
             .some((v) => v.toLowerCase().includes(keyword))) &&
         (!partnerId || o.partnerId === partnerId) &&
         (!salesOrderId || o.salesOrderId === salesOrderId) &&
+        (!projectId || o.projectId === projectId) &&
         (!status || o.status === status) &&
         (!contractType || o.contractType === contractType) &&
         (!deptId || o.deptId === deptId) &&

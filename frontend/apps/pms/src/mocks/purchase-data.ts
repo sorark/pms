@@ -3,6 +3,7 @@ import type { Dept } from '@/types/dept'
 import type { Employee } from '@/types/employee'
 import type { ContractType, Order, OrderUnit } from '@/types/order'
 import type { Partner, PartnerContact } from '@/types/partner'
+import type { Project } from '@/types/project'
 import {
   paymentWarning,
   type Margin,
@@ -73,6 +74,7 @@ export function seedPurchases(
   partners: Partner[],
   orders: Order[],
   contacts: PartnerContact[],
+  projects: Project[],
 ): Purchase[] {
   const dept = (code: string) => {
     const d = depts.find((x) => x.code === code)!
@@ -150,6 +152,11 @@ export function seedPurchases(
     ...partner(partnerName),
     salesOrderId: salesOrder?.id ?? null,
     salesOrder: salesOrder ? { code: salesOrder.number, name: salesOrder.title } : null,
+    // プロジェクトは受注のプロジェクト
+    ...(() => {
+      const p = salesOrder ? projects.find((x) => x.id === salesOrder.projectId) : undefined
+      return { projectId: p?.id ?? null, project: p ? { code: p.number, name: p.name } : null }
+    })(),
     title,
     contractType,
     status,

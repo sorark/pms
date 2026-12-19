@@ -202,15 +202,20 @@ export const MESSAGES = {
     ja: '社内開発は社内プロジェクト、提案は顧客のプロジェクト（提案中・進行中）を選択してください',
     en: 'For internal development select an internal project; for proposals select a customer project that is in proposal or active',
   },
+  purchaseOrderProject: {
+    'zh-CN': '与所选受注的项目不同',
+    ja: '選択した受注のプロジェクトと異なります',
+    en: 'The project differs from the project of the selected order',
+  },
   expenseOrderProject: {
     'zh-CN': '与所选受注的项目不同',
     ja: '選択した受注のプロジェクトと異なります',
     en: 'The project differs from the project of the selected order',
   },
   projectInUse: {
-    'zh-CN': '作业时间・经费精算中使用了该项目，不能删除',
-    ja: '作業時間・経費精算で使われているため削除できません',
-    en: 'This project is used by work time or expenses and cannot be deleted',
+    'zh-CN': '作业时间・经费精算・发注中使用了该项目，不能删除',
+    ja: '作業時間・経費精算・発注で使われているため削除できません',
+    en: 'This project is used by work time, expenses or purchase orders and cannot be deleted',
   },
   costRateExists: {
     'zh-CN': '该月已有适用开始的单价',

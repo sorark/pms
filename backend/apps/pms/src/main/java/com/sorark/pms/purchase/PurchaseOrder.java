@@ -40,6 +40,7 @@ public class PurchaseOrder extends AuditableEntity {
             UUID partnerId,
             UUID contactId,
             UUID salesOrderId,
+            UUID projectId,
             String title,
             ContractType contractType,
             PurchaseStatus status,
@@ -55,12 +56,13 @@ public class PurchaseOrder extends AuditableEntity {
             Integer paymentDay,
             String note) {
 
-        /** 注文書に載る内容（発注先・件名・期間・通貨・金額・支払条件）。部署・担当者・状態・備考は含まない */
+        /** 注文書に載る内容（発注先・件名・期間・通貨・金額・支払条件）。プロジェクト・部署・担当者・状態・備考は含まない */
         Header essential() {
             return new Header(
                     partnerId,
                     contactId,
                     salesOrderId,
+                    null,
                     title,
                     contractType,
                     null,
@@ -94,6 +96,10 @@ public class PurchaseOrder extends AuditableEntity {
     private UUID contactId;
 
     private UUID salesOrderId;
+
+    /** プロジェクト（受注があれば受注のプロジェクト。受注のプロジェクトが変わると一緒に変わる） */
+    @Column(name = "project_id")
+    private UUID projectId;
 
     @Column(nullable = false, length = 200)
     private String title;
@@ -170,6 +176,7 @@ public class PurchaseOrder extends AuditableEntity {
         this.partnerId = h.partnerId();
         this.contactId = h.contactId();
         this.salesOrderId = h.salesOrderId();
+        this.projectId = h.projectId();
         this.title = h.title();
         this.contractType = h.contractType();
         this.status = h.status();
@@ -202,6 +209,7 @@ public class PurchaseOrder extends AuditableEntity {
                 partnerId,
                 contactId,
                 salesOrderId,
+                projectId,
                 title,
                 contractType,
                 status,
@@ -224,6 +232,15 @@ public class PurchaseOrder extends AuditableEntity {
         this.orderDate = on;
         this.orderedAt = at;
         this.orderedBy = applicant;
+    }
+
+    /** 受注のプロジェクトが変わったとき（受注の更新から呼ぶ） */
+    public void moveProject(UUID projectId) {
+        this.projectId = projectId;
+    }
+
+    public UUID getProjectId() {
+        return projectId;
     }
 
     void attachPdf(UUID fileId) {
