@@ -60,7 +60,8 @@ async function loginToEmployees(page: Page, username = 'admin', password = 'admi
 test('首页：按权限显示我的待办・经营・受注・请求', async ({ page }) => {
   // 一般社員：自分の待ち作業と受注だけ（経営・請求は表示しない）
   await login(page, 'member', 'viewer123')
-  await expect(page.getByRole('heading', { name: '首页' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: /(早上|下午|晚上)好，中村 愛/ })).toBeVisible()
+  await expect(page.getByTestId('stat-approvals')).toBeVisible()
   const my = page.getByRole('region', { name: '我的待办' })
   await expect(my).toContainText('作业时间')
   await expect(my.getByRole('link', { name: /未申请/ })).toBeVisible()
