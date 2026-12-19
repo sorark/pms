@@ -5,14 +5,9 @@ import { NativeSelect, NativeSelectOption } from '../../ui/native-select'
 import { Skeleton } from '../../ui/skeleton'
 import { cn } from '../../lib/utils'
 import type { DataTableFeatures } from './features'
+import { columnTitle } from './column-title'
 
 type Col<TData extends RowData> = Column<DataTableFeatures, TData>
-
-/** 列标题：优先 meta.title，其次字符串形式的 header */
-function columnTitle<TData extends RowData>(column: Col<TData>): string {
-  const { meta, header } = column.columnDef
-  return meta?.title ?? (typeof header === 'string' ? header : column.id)
-}
 
 /** 按 meta.mobile 把可见列分为标题、字段、操作三组 */
 function layout<TData extends RowData>(columns: Col<TData>[]) {
