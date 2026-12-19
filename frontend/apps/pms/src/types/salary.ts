@@ -27,7 +27,7 @@ const _taxColumn: [AssertEqual<TaxColumn, Schemas['SalaryResponse']['taxColumn']
 void _taxColumn
 
 /** 200.00 → 200、187.50 → 187.5 */
-export const trimDecimal = (h: string) => String(Number(h))
+export const hoursText = (h: string) => String(Number(h))
 
 export interface SalaryListQuery {
   page?: number

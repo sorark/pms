@@ -15,7 +15,7 @@ import { cn } from '@sorark/raku/core'
 import { Amount, EnumTag } from '@sorark/raku/pro'
 import { useApprovalInboxCount } from '@sorark/raku/system'
 import { useWorktimeLabels } from '@/components/worktime/use-worktime-labels'
-import { trimDecimal, type Dashboard } from '@/types/dashboard'
+import type { Dashboard } from '@/types/dashboard'
 
 type Tone = 'default' | 'warning' | 'destructive'
 
@@ -82,7 +82,8 @@ const isZero = (v: string) => /^0*(\.0*)?$/.test(v)
 /** ホーム上部の指標：権限・社員登録の有無に応じて並べる（数値はすべて後台の値） */
 export function DashboardStats({ data }: { data: Dashboard }) {
   const { t } = useTranslation()
-  const { stateMap } = useWorktimeLabels()
+  // 時間・日数の末尾の 0 を省く（8.00 → 8）
+  const { stateMap, hoursText: trim } = useWorktimeLabels()
   const inbox = useApprovalInboxCount() ?? 0
   const { me, orders, billing } = data
   const thisMonth = me?.worktime.at(-1)
@@ -109,7 +110,7 @@ export function DashboardStats({ data }: { data: Dashboard }) {
           testId="stat-worktime"
           icon={ClockIcon}
           label={t('dashboard.stats.worktime')}
-          value={t('dashboard.my.hours', { hours: trimDecimal(thisMonth.totalHours) })}
+          value={t('dashboard.my.hours', { hours: trim(thisMonth.totalHours) })}
           hint={
             lastMonth ? (
               <span className="text-warning">
@@ -147,12 +148,12 @@ export function DashboardStats({ data }: { data: Dashboard }) {
           testId="stat-leave"
           icon={CalendarHeartIcon}
           label={t('dashboard.stats.leave')}
-          value={t('dashboard.my.days', { days: trimDecimal(me.leave.remaining) })}
+          value={t('dashboard.my.days', { days: trim(me.leave.remaining) })}
           hint={
             me.leave.expireDate ? (
               <span className="text-warning">
                 {t('dashboard.stats.leaveExpiring', {
-                  days: trimDecimal(me.leave.expiring),
+                  days: trim(me.leave.expiring),
                   date: me.leave.expireDate,
                 })}
               </span>

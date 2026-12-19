@@ -43,7 +43,7 @@ function OpenLink({ wm, children }: { wm: WorkMonth; children: React.ReactNode }
 /** 承認画面：提出された作業表（現在の内容。提出後に変わっていれば注意を表示） */
 export function WorkMonthApprovalDetail({ detail }: { detail: ApprovalDetail }) {
   const { t } = useTranslation()
-  const { f, trimDecimal } = useWorktimeLabels()
+  const { f, hoursText } = useWorktimeLabels()
   const p = payloadOf(detail)
   const { data: wm, isPending } = useWorkMonthDetail(p.workMonthId)
   // 承認・差し戻し・取下げで作業表の状態が変わるので読み直す
@@ -57,7 +57,7 @@ export function WorkMonthApprovalDetail({ detail }: { detail: ApprovalDetail }) 
   const items: DescriptionItem[] = [
     { label: f.employee, value: `${wm.employeeCode} ${wm.employeeName}` },
     { label: f.month, value: wm.month },
-    { label: f.totalHours, value: t('worktime.hours', { hours: trimDecimal(wm.totalHours) }) },
+    { label: f.totalHours, value: t('worktime.hours', { hours: hoursText(wm.totalHours) }) },
     { label: f.days, value: wm.days },
   ]
   return (

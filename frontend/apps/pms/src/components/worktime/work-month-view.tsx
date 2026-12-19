@@ -133,8 +133,8 @@ function Header({
   proxy: boolean
 }) {
   const { t } = useTranslation()
-  const { f, stateMap, trimDecimal, daysText, shiftTitle } = useWorktimeLabels()
-  const hours = (h: string) => t('worktime.hoursUnit', { hours: trimDecimal(h) })
+  const { f, stateMap, hoursText, daysText, shiftTitle } = useWorktimeLabels()
+  const hours = (h: string) => t('worktime.hoursUnit', { hours: hoursText(h) })
   // シフト表：1 つで名称がなければ従来どおり 1 行、複数あれば「シフト名 標準作業時間…」を並べる
   const shiftLines = wm.shifts.map((s, i) => {
     const summary = t('worktime.standardSummary', {
@@ -218,7 +218,7 @@ function Header({
                 {
                   label: f.utilization,
                   value: wm.utilization != null ? `${wm.utilization}%` : '—',
-                  sub: t('worktime.orderHoursSub', { hours: trimDecimal(wm.orderHours) }),
+                  sub: t('worktime.orderHoursSub', { hours: hoursText(wm.orderHours) }),
                   title: t('worktime.utilizationHint'),
                 },
                 { label: f.leaveDays, value: daysText(wm.leaveDays) },
@@ -307,7 +307,7 @@ function ReportMenu({ wm }: { wm: WorkMonth }) {
 function SubmitButton({ wm }: { wm: WorkMonth }) {
   const { t } = useTranslation()
   const { submit, resubmit } = useWorkMonthActions()
-  const { trimDecimal } = useWorktimeLabels()
+  const { hoursText } = useWorktimeLabels()
   const returned = wm.status === 'returned' && wm.approval
   const label = returned ? t('worktime.resubmit') : t('worktime.submit')
   return (
@@ -315,7 +315,7 @@ function SubmitButton({ wm }: { wm: WorkMonth }) {
       title={returned ? t('worktime.resubmit') : t('worktime.submitTitle')}
       description={t('worktime.submitDescription', {
         month: wm.month,
-        hours: trimDecimal(wm.totalHours),
+        hours: hoursText(wm.totalHours),
       })}
       trigger={
         <Button>
@@ -374,12 +374,12 @@ interface EntryRow {
 /** 明細の一覧：その月の毎日を 1 行ずつ並べ、作業のない日は「—」。土日は日付を赤字にする */
 export function Entries({ wm }: { wm: WorkMonth }) {
   const { t } = useTranslation()
-  const { f, dateLabel, targetLabel, trimDecimal, categoryLabel, shiftTitle } = useWorktimeLabels()
+  const { f, dateLabel, targetLabel, hoursText, categoryLabel, shiftTitle } = useWorktimeLabels()
   const holidays = new Set(wm.holidays.map((h) => h.date))
   const multiShift = wm.shifts.length > 1
   const holidayNames = new Map(wm.holidays.map((h) => [h.date, h.name]))
   /** 0 は空欄 */
-  const hoursOrBlank = (h?: string) => (Number(h) ? trimDecimal(h!) : '')
+  const hoursOrBlank = (h?: string) => (Number(h) ? hoursText(h!) : '')
   const rows = daysOf(wm.month).flatMap((date): EntryRow[] => {
     const entries = wm.entries.filter((e) => e.date === date)
     const leave = entries.find((e) => isLeave(e.category))
@@ -466,7 +466,7 @@ export function Entries({ wm }: { wm: WorkMonth }) {
       meta: { align: 'right' },
       cell: ({ row }) => {
         const { work } = row.original
-        return work ? trimDecimal(work.hours) : ''
+        return work ? hoursText(work.hours) : ''
       },
     },
     {

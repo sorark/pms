@@ -23,12 +23,7 @@ import { currentMonth, shiftMonth } from '@/components/invoice/form-values'
 import { ProfitTrend, Rate } from '@/components/profit/profit-chart'
 import { useWorktimeLabels } from '@/components/worktime/use-worktime-labels'
 import { useProfits } from '@/services/profits'
-import {
-  trimDecimal,
-  type BillingSummary,
-  type MySummary,
-  type OrderSummary,
-} from '@/types/dashboard'
+import type { BillingSummary, MySummary, OrderSummary } from '@/types/dashboard'
 import { negative } from '@/types/profit'
 
 /** カード：アイコン付きの見出し・説明・右上のリンク */
@@ -123,7 +118,8 @@ const EXPENSE_STATES = ['returned', 'open', 'pending', 'approved', 'confirmed'] 
 /** ① 自分の待ち作業：作業時間・経費・年休・承認待ち（全員） */
 export function MyTasks({ me }: { me: MySummary | null }) {
   const { t } = useTranslation()
-  const { stateMap } = useWorktimeLabels()
+  // 時間・日数の末尾の 0 を省く（8.00 → 8）
+  const { stateMap, hoursText: trim } = useWorktimeLabels()
   const inbox = useApprovalInboxCount()
   const expenseRows = me ? EXPENSE_STATES.filter((s) => me.expenses[s] > 0) : []
   return (
@@ -147,7 +143,7 @@ export function MyTasks({ me }: { me: MySummary | null }) {
                 value={
                   <>
                     <span className="text-muted-foreground">
-                      {t('dashboard.my.hours', { hours: trimDecimal(w.totalHours) })}
+                      {t('dashboard.my.hours', { hours: trim(w.totalHours) })}
                     </span>
                     <EnumTag value={w.status} map={stateMap} />
                   </>
@@ -174,13 +170,13 @@ export function MyTasks({ me }: { me: MySummary | null }) {
             <Group title={t('dashboard.my.leave')}>
               <Row
                 label={t('dashboard.my.leaveRemaining')}
-                value={t('dashboard.my.days', { days: trimDecimal(me.leave.remaining) })}
+                value={t('dashboard.my.days', { days: trim(me.leave.remaining) })}
                 link={{ to: '/me' }}
               />
               {me.leave.expireDate && (
                 <p className="px-2 text-xs text-warning">
                   {t('dashboard.my.leaveExpiring', {
-                    days: trimDecimal(me.leave.expiring),
+                    days: trim(me.leave.expiring),
                     date: me.leave.expireDate,
                   })}
                 </p>

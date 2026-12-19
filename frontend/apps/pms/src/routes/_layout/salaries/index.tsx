@@ -16,7 +16,7 @@ import { useDepts } from '@/services/organization'
 import { useSalaryOverview } from '@/services/salaries'
 import { deptOptions } from '@/types/dept'
 import { MONTH_PATTERN } from '@/types/invoice'
-import { trimDecimal, type SalaryListRow } from '@/types/salary'
+import { hoursText, type SalaryListRow } from '@/types/salary'
 
 const searchSchema = z.object({
   page: z.coerce.number().int().positive().optional().catch(undefined),
@@ -125,7 +125,7 @@ function SalariesPage() {
           <span className="tabular-nums">
             <Amount value={row.original.fixedOvertimePay} currency={row.original.currency} />
             <span className="ml-1 text-xs text-muted-foreground">
-              {t('salary.includedHoursText', { hours: trimDecimal(row.original.includedHours) })}
+              {t('salary.includedHoursText', { hours: hoursText(row.original.includedHours) })}
             </span>
           </span>
         ) : (

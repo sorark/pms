@@ -21,7 +21,7 @@ export function OrderWorkActuals({ order }: { order: Order }) {
 function ActualsCard({ order }: { order: Order }) {
   const { t } = useTranslation()
   const can = useAccess()
-  const { f, trimDecimal } = useWorktimeLabels()
+  const { f, hoursText } = useWorktimeLabels()
   const { data = [], isFetching } = useOrderWorkActuals(order.id)
   const lineOf = (id: string) => order.lines.find((l) => l.id === id)
   const approvalMap = {
@@ -36,12 +36,12 @@ function ActualsCard({ order }: { order: Order }) {
       return null
     const h = Number(r.hours)
     if (h > Number(line.upperHours))
-      return t('worktime.actuals.over', { upper: trimDecimal(line.upperHours) })
+      return t('worktime.actuals.over', { upper: hoursText(line.upperHours) })
     if (h < Number(line.lowerHours))
-      return t('worktime.actuals.under', { lower: trimDecimal(line.lowerHours) })
+      return t('worktime.actuals.under', { lower: hoursText(line.lowerHours) })
     return t('worktime.actuals.within', {
-      lower: trimDecimal(line.lowerHours),
-      upper: trimDecimal(line.upperHours),
+      lower: hoursText(line.lowerHours),
+      upper: hoursText(line.upperHours),
     })
   }
 
@@ -79,7 +79,7 @@ function ActualsCard({ order }: { order: Order }) {
         const note = rangeNote(row.original)
         return (
           <span className="whitespace-nowrap">
-            {t('worktime.hours', { hours: trimDecimal(row.original.hours) })}
+            {t('worktime.hours', { hours: hoursText(row.original.hours) })}
             {note && <span className="block text-xs text-muted-foreground">{note}</span>}
           </span>
         )
@@ -127,7 +127,7 @@ export function ApprovedHours({
   entered?: string | null
 }) {
   const { t } = useTranslation()
-  const { trimDecimal } = useWorktimeLabels()
+  const { hoursText } = useWorktimeLabels()
   if (approved == null) return null
   const differs = entered == null || entered === '' || Number(entered) !== Number(approved)
   return (
@@ -135,7 +135,7 @@ export function ApprovedHours({
       className={`block text-xs ${differs ? 'text-warning' : 'text-muted-foreground'}`}
       data-testid="approved-hours"
     >
-      {t('worktime.actuals.approvedHours', { hours: trimDecimal(approved) })}
+      {t('worktime.actuals.approvedHours', { hours: hoursText(approved) })}
       {differs && `（${t('worktime.actuals.differs')}）`}
     </span>
   )

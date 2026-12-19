@@ -57,7 +57,7 @@ function WorktimesPage() {
   const { page = 1, pageSize = 20, month = currentMonth(), deptId, status, keyword } = search
   const { data, isFetching } = useWorkMonthList({ page, pageSize, month, deptId, status, keyword })
   const { data: depts } = useDepts()
-  const { f, stateMap, trimDecimal } = useWorktimeLabels()
+  const { f, stateMap, hoursText } = useWorktimeLabels()
   const { typeMap } = useEmployeeLabels()
   const remind = useRemindUnsubmitted()
   const [selected, setSelected] = useState<WorkMonthRow[]>([])
@@ -93,19 +93,19 @@ function WorktimesPage() {
       id: 'totalHours',
       header: f.totalHours,
       meta: { align: 'right' },
-      cell: ({ row }) => trimDecimal(row.original.totalHours),
+      cell: ({ row }) => hoursText(row.original.totalHours),
     },
     {
       id: 'overtimeHours',
       header: f.overtimeHours,
       meta: { align: 'right' },
-      cell: ({ row }) => trimDecimal(row.original.overtimeHours),
+      cell: ({ row }) => hoursText(row.original.overtimeHours),
     },
     {
       id: 'holidayHours',
       header: f.holidayHours,
       meta: { align: 'right', mobile: 'hidden' },
-      cell: ({ row }) => trimDecimal(row.original.holidayHours),
+      cell: ({ row }) => hoursText(row.original.holidayHours),
     },
     {
       id: 'leaveDays',
