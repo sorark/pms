@@ -16,6 +16,7 @@ const zhCN = {
     approvals: '申请与承认',
     examples: '组件示例',
     formExample: '表单控件',
+    tabsExample: '路由页签',
   },
   dashboard: {
     title: '仪表盘',
@@ -99,6 +100,15 @@ const zhCN = {
       active: '合作中',
       inactive: '已停止',
     },
+  },
+  tabsExample: {
+    title: '路由页签',
+    description: '几个相关画面合成一个菜单项，用页签切换（每个页签是一个路由，按权限显示）',
+    overview: '概要',
+    settings: '设置',
+    overviewText: '这是「概要」页签的画面。网址为 /examples/tabs',
+    settingsText:
+      '这是「设置」页签的画面（需要用户管理的查看权限）。网址为 /examples/tabs-settings，菜单仍高亮「路由页签」',
   },
   examples: {
     title: '表单控件',

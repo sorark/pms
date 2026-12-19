@@ -4,14 +4,14 @@ import { useTranslation } from 'react-i18next'
 import { useAccess } from '../core/hooks/use-access'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '../ui/collapsible'
 import { Tooltip, TooltipContent, TooltipTrigger } from '../ui/tooltip'
-import { filterMenu, useLayoutConfig, useMenuTitle, type MenuItem } from './menu'
+import { filterMenu, menuItemMatches, useLayoutConfig, useMenuTitle, type MenuItem } from './menu'
 import { cn } from '../lib/utils'
 
 const itemClass =
   'flex h-9 w-full items-center gap-2 rounded-md px-2 text-sm text-sidebar-foreground/80 transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground [&_svg]:size-4 [&_svg]:shrink-0'
 
 function isActive(item: MenuItem, pathname: string): boolean {
-  if (item.to) return pathname === item.to || pathname.startsWith(`${item.to}/`)
+  if (item.to) return menuItemMatches(item, pathname)
   return !!item.children?.some((c) => isActive(c, pathname))
 }
 
@@ -37,14 +37,18 @@ function MenuBadge({
   )
 }
 
+const activeClass = 'bg-sidebar-accent text-sidebar-primary font-medium'
+
 function NavLink({
   item,
   collapsed,
   depth,
+  pathname,
 }: {
   item: MenuItem
   collapsed: boolean
   depth: number
+  pathname: string
 }) {
   const menuTitle = useMenuTitle()
   const title = menuTitle(item.title)
@@ -52,8 +56,14 @@ function NavLink({
   const link = (
     <Link
       to={item.to!}
-      className={cn(itemClass, 'relative', depth > 0 && !collapsed && 'pl-8')}
-      activeProps={{ className: 'bg-sidebar-accent text-sidebar-primary font-medium' }}
+      className={cn(
+        itemClass,
+        'relative',
+        depth > 0 && !collapsed && 'pl-8',
+        // match の路径（页签合并的其他画面）也高亮
+        item.match && menuItemMatches(item, pathname) && activeClass,
+      )}
+      activeProps={{ className: activeClass }}
     >
       {Icon ? (
         <Icon />
@@ -88,7 +98,7 @@ function NavGroup({
     return (
       <>
         {item.children!.map((c) => (
-          <NavLink key={c.to ?? c.title} item={c} collapsed depth={1} />
+          <NavLink key={c.to ?? c.title} item={c} collapsed depth={1} pathname={pathname} />
         ))}
       </>
     )
@@ -103,7 +113,7 @@ function NavGroup({
       </CollapsibleTrigger>
       <CollapsibleContent className="space-y-1 pt-1">
         {item.children!.map((c) => (
-          <NavLink key={c.to ?? c.title} item={c} collapsed={false} depth={1} />
+          <NavLink key={c.to ?? c.title} item={c} collapsed={false} depth={1} pathname={pathname} />
         ))}
       </CollapsibleContent>
     </Collapsible>
@@ -122,7 +132,7 @@ export function SidebarNav({ collapsed = false }: { collapsed?: boolean }) {
         item.children ? (
           <NavGroup key={item.title} item={item} collapsed={collapsed} pathname={pathname} />
         ) : (
-          <NavLink key={item.to} item={item} collapsed={collapsed} depth={0} />
+          <NavLink key={item.to} item={item} collapsed={collapsed} depth={0} pathname={pathname} />
         ),
       )}
     </nav>

@@ -4,6 +4,7 @@ import {
   FileTextIcon,
   FormInputIcon,
   LayoutDashboardIcon,
+  PanelTopIcon,
   SettingsIcon,
   StampIcon,
 } from 'lucide-react'
@@ -36,6 +37,15 @@ export const menu: MenuItem<MenuKey>[] = [
   {
     title: 'menu.examples',
     icon: FormInputIcon,
-    children: [{ title: 'menu.formExample', to: '/examples/form', icon: FileTextIcon }],
+    children: [
+      { title: 'menu.formExample', to: '/examples/form', icon: FileTextIcon },
+      // 路由页签：/examples/tabs-settings も同じメニュー項目（match）
+      {
+        title: 'menu.tabsExample',
+        to: '/examples/tabs',
+        match: ['/examples/tabs-settings'],
+        icon: PanelTopIcon,
+      },
+    ],
   },
 ]

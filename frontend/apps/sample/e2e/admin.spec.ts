@@ -809,3 +809,17 @@ test('AI 分析：对话中显示统计图表；AI 报告草稿在后台生成�
   expect(md).toContain('# 客户概况（草稿）')
   expect(md).toContain('| 重点客户 |')
 })
+
+test('路由页签：两个画面合成一个菜单项，切换页签时菜单保持高亮', async ({ page }) => {
+  await login(page)
+  await page.goto('/examples/tabs')
+  await expect(page.getByRole('heading', { name: '路由页签' })).toBeVisible()
+  await page.getByRole('tab', { name: '设置' }).click()
+  await expect(page).toHaveURL(/\/examples\/tabs-settings/)
+  await expect(page.getByText('这是「设置」页签的画面')).toBeVisible()
+  // match のパスでもメニューの選択・パンくずは「路由页签」
+  await expect(
+    page.getByRole('navigation', { name: '主导航' }).getByRole('link', { name: '路由页签' }),
+  ).toHaveClass(/font-medium/)
+  await expect(page.getByRole('navigation', { name: 'breadcrumb' })).toContainText('路由页签')
+})

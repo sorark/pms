@@ -12,6 +12,7 @@ const en = {
     approvals: 'Requests',
     examples: 'Examples',
     formExample: 'Form controls',
+    tabsExample: 'Route tabs',
   },
   dashboard: {
     title: 'Dashboard',
@@ -95,6 +96,16 @@ const en = {
       active: 'Active',
       inactive: 'Inactive',
     },
+  },
+  tabsExample: {
+    title: 'Route tabs',
+    description:
+      'Related screens merged into one menu item and switched with tabs (each tab is a route, shown by permission)',
+    overview: 'Overview',
+    settings: 'Settings',
+    overviewText: 'This is the Overview tab. Its URL is /examples/tabs',
+    settingsText:
+      'This is the Settings tab (requires permission to view users). Its URL is /examples/tabs-settings and the menu still highlights Route tabs',
   },
   examples: {
     title: 'Form controls',
