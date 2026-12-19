@@ -10,6 +10,7 @@ import { Skeleton } from '@sorark/raku/ui/skeleton'
 import { receivablesApi, useReceivables } from '@/services/receivables'
 import { partnerLabel } from '@/types/partner'
 import { AGING_BUCKETS, type Aging, type ReceivableRow } from '@/types/receivable'
+import { ReceivableTabs } from '@/components/finance-tabs'
 
 export const Route = createFileRoute('/_layout/receivables')({
   beforeLoad: requirePermission('invoice:view'),
@@ -129,6 +130,7 @@ function ReceivablesPage() {
         </>
       }
     >
+      <ReceivableTabs />
       {!data ? (
         <Skeleton className="h-64" />
       ) : (

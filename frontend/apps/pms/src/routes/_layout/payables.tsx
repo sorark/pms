@@ -26,6 +26,7 @@ import type { PayableRow } from '@/types/payable'
 import { partnerLabel } from '@/types/partner'
 import type { SupplierBill } from '@/types/supplier-bill'
 import { MAX_BATCH_BILLS, supplierPaymentBatchSchema } from '@/types/supplier-payment'
+import { PayableTabs } from '@/components/finance-tabs'
 
 const searchSchema = z.object({
   partnerId: z.string().optional().catch(undefined),
@@ -109,6 +110,7 @@ function PayablesPage() {
       title={t('payable.title')}
       description={data ? t('payable.description', { date: data.asOf }) : undefined}
     >
+      <PayableTabs />
       {!data ? (
         <Skeleton className="h-64" />
       ) : (

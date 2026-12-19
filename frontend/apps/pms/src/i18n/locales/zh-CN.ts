@@ -38,6 +38,8 @@ const zhCN = {
     invoices: '请求',
     payments: '入金',
     receivables: '売掛金',
+    receivablesAndPayments: '入金・売掛金',
+    payablesAndPayments: '支付・買掛金',
     profits: '月度粗利',
     myWorktime: '作业时间申请',
     worktimes: '作业时间一览',

@@ -1190,7 +1190,8 @@ test('入金・消込：経理担当が一部入金に変更 → 請求書は一
 }) => {
   await login(page, 'keiri', 'viewer123')
   await nav(page).getByRole('button', { name: '受注管理' }).click()
-  await nav(page).getByRole('link', { name: '入金' }).click()
+  await nav(page).getByRole('link', { name: '入金・売掛金' }).click()
+  await page.getByRole('tab', { name: '入金' }).click()
   await expect(page.getByRole('heading', { name: '入金管理' })).toBeVisible()
   const demo = page.getByRole('row', { name: /株式会社さくらシステムズ/ })
   await expect(demo).toContainText('1,621,840')
@@ -1279,12 +1280,14 @@ test('売掛金残高：一部入金にすると残高が取引先別・年齢�
 }) => {
   await login(page, 'keiri', 'viewer123')
   await nav(page).getByRole('button', { name: '受注管理' }).click()
-  await nav(page).getByRole('link', { name: '売掛金' }).click()
+  await nav(page).getByRole('link', { name: '入金・売掛金' }).click()
   await expect(page.getByRole('heading', { name: '売掛金残高' })).toBeVisible()
   await expect(page.getByText('没有未结清的请求书')).toBeVisible()
 
   // 演示の入金を 1,000,000 に変更（消込も 1,000,000、手数料なし）→ 残高 622,500
-  await nav(page).getByRole('link', { name: '入金' }).click()
+  await page.getByRole('tab', { name: '入金' }).click()
+  // 入金の画面でもメニューは「入金・売掛金」
+  await expect(nav(page).getByRole('link', { name: '入金・売掛金' })).toHaveClass(/font-medium/)
   const demo = page.getByRole('row', { name: /株式会社さくらシステムズ/ })
   await demo.getByRole('link', { name: '编辑' }).click()
   await page.getByLabel('入金额', { exact: true }).fill('1000000')
@@ -1293,7 +1296,7 @@ test('売掛金残高：一部入金にすると残高が取引先別・年齢�
   await page.getByRole('button', { name: '保存' }).click()
   await expect(page.getByRole('heading', { name: '入金管理' })).toBeVisible()
 
-  await nav(page).getByRole('link', { name: '売掛金' }).click()
+  await page.getByRole('tab', { name: '売掛金' }).click()
   const row = page.getByRole('row', { name: /株式会社さくらシステムズ/ })
   await expect(row).toContainText('2026-11-30')
   await expect(row).toContainText('622,500')
@@ -1314,7 +1317,7 @@ test('買掛金・支払：経理担当が支払予定の仕入をまとめて�
 }) => {
   await login(page, 'keiri', 'viewer123')
   await nav(page).getByRole('button', { name: '发注管理' }).click()
-  await nav(page).getByRole('link', { name: '買掛金' }).click()
+  await nav(page).getByRole('link', { name: '支付・買掛金' }).click()
   await expect(page.getByRole('heading', { name: '買掛金', exact: true })).toBeVisible()
   await expect(page.getByTestId('payable-totals')).toContainText('601,920')
 

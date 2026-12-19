@@ -10,8 +10,6 @@ import {
   TrainFrontIcon,
   CalendarClockIcon,
   ClockIcon,
-  ArrowRightLeftIcon,
-  ChartColumnStackedIcon,
   ChartLineIcon,
   BuildingIcon,
   HandshakeIcon,
@@ -88,7 +86,7 @@ export const menu: MenuItem<MenuKey>[] = [
   },
   // 框架提供的申请与承认（待我承认 / 我的申请），日常使用多，放在前面
   { title: 'menu.approvals', icon: StampIcon, children: approvalMenuItems },
-  // 受注管理：项目 → 受注 → 请求 → 入金 → 売掛金（与采购对称）
+  // 受注管理：项目 → 受注 → 请求 → 入金・売掛金（与采购对称）
   {
     title: 'menu.sales',
     icon: FileSignatureIcon,
@@ -106,16 +104,17 @@ export const menu: MenuItem<MenuKey>[] = [
         icon: ReceiptTextIcon,
         permission: 'invoice:view',
       },
-      { title: 'menu.payments', to: '/payments', icon: BanknoteIcon, permission: 'invoice:view' },
+      // 入金・売掛金：売掛金と入金を页签で切り替える（入金の画面も同じメニュー項目）
       {
-        title: 'menu.receivables',
+        title: 'menu.receivablesAndPayments',
         to: '/receivables',
-        icon: ChartColumnStackedIcon,
+        match: ['/payments'],
+        icon: BanknoteIcon,
         permission: 'invoice:view',
       },
     ],
   },
-  // 発注管理：发注 → 仕入 → 支付 → 買掛金
+  // 発注管理：发注 → 仕入 → 支付・買掛金
   {
     title: 'menu.purchasing',
     icon: PackageCheckIcon,
@@ -132,13 +131,14 @@ export const menu: MenuItem<MenuKey>[] = [
         icon: InboxIcon,
         permission: 'purchase:view',
       },
+      // 支付・買掛金：買掛金と支払を页签で切り替える（支払の画面も同じメニュー項目）
       {
-        title: 'menu.supplierPayments',
-        to: '/supplier-payments',
-        icon: ArrowRightLeftIcon,
+        title: 'menu.payablesAndPayments',
+        to: '/payables',
+        match: ['/supplier-payments'],
+        icon: WalletIcon,
         permission: 'payable:view',
       },
-      { title: 'menu.payables', to: '/payables', icon: WalletIcon, permission: 'payable:view' },
     ],
   },
   {

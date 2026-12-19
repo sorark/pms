@@ -34,6 +34,8 @@ const ja = {
     invoices: '請求',
     payments: '入金',
     receivables: '売掛金',
+    receivablesAndPayments: '入金・売掛金',
+    payablesAndPayments: '支払・買掛金',
     profits: '月次粗利',
     myWorktime: '作業時間申請',
     worktimes: '作業時間一覧',
