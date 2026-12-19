@@ -202,7 +202,6 @@ export function YearEndSummary({ data }: { data: YearEnd }) {
   const previous: DescriptionItem[] = [
     { label: f('prevCompany'), value: data.prevCompany ?? '-' },
     ...PREV_AMOUNT_FIELDS.map((k) => ({ label: f(k), value: yen(data[k]) })),
-    { label: f('housingLoanCredit'), value: yen(data.housingLoanCredit) },
   ]
   const columns: DataTableColumnDef<YearEndDependent>[] = [
     {
@@ -252,7 +251,7 @@ export function YearEndSummary({ data }: { data: YearEnd }) {
       <CardContent className="space-y-6">
         <section className="space-y-3">
           <SectionTitle>{t('yearEnd.sections.self')}</SectionTitle>
-          <Descriptions items={self} columns={2} />
+          <Descriptions items={self} columns={4} />
         </section>
         <section className="space-y-3">
           <SectionTitle>{t('yearEnd.sections.dependents')}</SectionTitle>
@@ -266,13 +265,18 @@ export function YearEndSummary({ data }: { data: YearEnd }) {
         </section>
         <section className="space-y-3">
           <SectionTitle>{t('yearEnd.sections.insurance')}</SectionTitle>
-          <Descriptions items={insurance} columns={3} />
+          <Descriptions items={insurance} columns={4} />
         </section>
         <section className="space-y-3">
-          <SectionTitle>
-            {t('yearEnd.sections.previous')}・{t('yearEnd.sections.housing')}
-          </SectionTitle>
-          <Descriptions items={previous} columns={3} />
+          <SectionTitle>{t('yearEnd.sections.previous')}</SectionTitle>
+          <Descriptions items={previous} columns={4} />
+        </section>
+        <section className="space-y-3">
+          <SectionTitle>{t('yearEnd.sections.housing')}</SectionTitle>
+          <Descriptions
+            items={[{ label: f('housingLoanCredit'), value: yen(data.housingLoanCredit) }]}
+            columns={4}
+          />
         </section>
         <section className="space-y-3">
           <SectionTitle>{t('yearEnd.sections.other')}</SectionTitle>
@@ -281,7 +285,7 @@ export function YearEndSummary({ data }: { data: YearEnd }) {
               { label: f('files'), value: <FileList files={data.files} /> },
               { label: f('note'), value: data.note ?? '-' },
             ]}
-            columns={2}
+            columns={1}
           />
         </section>
       </CardContent>
