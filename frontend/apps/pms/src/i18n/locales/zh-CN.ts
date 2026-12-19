@@ -1252,7 +1252,6 @@ const zhCN = {
       disability: '障害者',
       nonResident: '国外居住',
       dependentNote: '备注',
-      dependentDetail: '详细',
     },
     hints: {
       otherIncome: '副业、不动产等工资以外的合计所得的预计额（没有时为 0）',

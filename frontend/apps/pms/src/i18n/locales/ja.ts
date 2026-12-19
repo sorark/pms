@@ -1274,7 +1274,6 @@ const ja = {
       disability: '障害者',
       nonResident: '国外居住',
       dependentNote: '備考',
-      dependentDetail: '詳細',
     },
     hints: {
       otherIncome: '副業・不動産など給与以外の合計所得の見積額（なければ 0）',

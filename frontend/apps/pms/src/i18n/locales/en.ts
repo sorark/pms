@@ -1318,7 +1318,6 @@ const en = {
       disability: 'Disability',
       nonResident: 'Lives abroad',
       dependentNote: 'Note',
-      dependentDetail: 'Details',
     },
     hints: {
       otherIncome:
