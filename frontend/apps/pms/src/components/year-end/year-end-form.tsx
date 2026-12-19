@@ -24,7 +24,7 @@ export function YearEndForm({ data, onDone }: { data: YearEnd; onDone: () => voi
   const l = useYearEndLabels()
   const f = (k: string) => t(`yearEnd.fields.${k}` as never)
   const s = (k: string) => t(`yearEnd.sections.${k}` as never)
-  const amount = (name: string, section: string, description?: string) =>
+  const amount = (name: string, section: string, description?: string, span?: 2) =>
     ({
       name,
       label: f(name),
@@ -32,6 +32,7 @@ export function YearEndForm({ data, onDone }: { data: YearEnd; onDone: () => voi
       currency: YEN,
       section,
       description,
+      span,
     }) as FieldConfig<YearEndFormInput>
 
   const fields: FieldConfig<YearEndFormInput>[] = [
@@ -41,6 +42,7 @@ export function YearEndForm({ data, onDone }: { data: YearEnd; onDone: () => voi
       type: 'select',
       options: l.selfDisabilityOptions,
       required: false,
+      span: 2,
       section: s('self'),
     },
     {
@@ -49,10 +51,17 @@ export function YearEndForm({ data, onDone }: { data: YearEnd; onDone: () => voi
       type: 'select',
       options: l.widowOptions,
       required: false,
+      span: 2,
       section: s('self'),
     },
-    { name: 'workingStudent', label: f('workingStudent'), type: 'switch', section: s('self') },
-    amount('otherIncome', s('self'), t('yearEnd.hints.otherIncome')),
+    {
+      name: 'workingStudent',
+      label: f('workingStudent'),
+      type: 'switch',
+      span: 2,
+      section: s('self'),
+    },
+    amount('otherIncome', s('self'), t('yearEnd.hints.otherIncome'), 2),
     {
       name: 'dependents',
       label: f('dependentCount'),
@@ -112,18 +121,18 @@ export function YearEndForm({ data, onDone }: { data: YearEnd; onDone: () => voi
     ),
     { name: 'prevCompany', label: f('prevCompany'), section: s('previous') },
     ...PREV_AMOUNT_FIELDS.map((k) => amount(k, s('previous'))),
-    amount('housingLoanCredit', s('housing'), t('yearEnd.hints.housingLoanCredit')),
+    amount('housingLoanCredit', s('housing'), t('yearEnd.hints.housingLoanCredit'), 2),
     {
       name: 'files',
       label: f('files'),
-      span: 2,
+      span: 4,
       section: s('other'),
       description: t('yearEnd.hints.files'),
       render: (field) => (
         <FileUpload value={field.value as FileInfo[]} onChange={field.onChange} maxCount={20} />
       ),
     },
-    { name: 'note', label: f('note'), type: 'textarea', span: 2, section: s('other') },
+    { name: 'note', label: f('note'), type: 'textarea', span: 4, section: s('other') },
   ]
 
   return (
@@ -132,7 +141,7 @@ export function YearEndForm({ data, onDone }: { data: YearEnd; onDone: () => voi
         <SchemaForm
           schema={yearEndFormSchema}
           fields={fields}
-          columns={2}
+          columns={4}
           defaultValues={toYearEndValues(data)}
           confirmLeave
           onSubmit={async (values) => {
