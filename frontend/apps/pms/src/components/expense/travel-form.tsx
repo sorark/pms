@@ -13,7 +13,6 @@ import { Button } from '@sorark/raku/ui/button'
 import { Card, CardContent } from '@sorark/raku/ui/card'
 import { currentMonth, shiftMonth } from '@/components/invoice/form-values'
 import { projectRemoteOptions } from '@/services/projects'
-import { salesOrderRemoteOptions } from '@/services/purchase-orders'
 import {
   MAX_TRAVEL_LINES,
   travelFormSchemaFor,
@@ -23,6 +22,7 @@ import {
 import { newTravelLine } from './travel-form-values'
 import { useExpenseLabels } from './use-expense-labels'
 import { LIST_AMOUNT_WIDTH } from '@/components/form-widths'
+import { ProjectOrderSelect } from '@/components/expense/project-order-select'
 
 function useFormFields(editing: boolean, month: string): FieldConfig<TravelFormInput>[] {
   const { t } = useTranslation()
@@ -83,16 +83,7 @@ function useFormFields(editing: boolean, month: string): FieldConfig<TravelFormI
       width: LIST_AMOUNT_WIDTH,
     },
     { name: 'purpose', label: tl.purpose, span: 2, placeholder: '客先訪問（定例会）' },
-    {
-      name: 'orderId',
-      label: tl.order,
-      type: 'combobox',
-      emptyLabel: '-',
-      remote: salesOrderRemoteOptions,
-      span: 2,
-      group: 'more',
-      description: t('expense.hints.order'),
-    },
+    // プロジェクトを先に選び、受注はそのプロジェクトの受注から（任意）
     {
       name: 'projectId',
       label: tl.project,
@@ -101,9 +92,15 @@ function useFormFields(editing: boolean, month: string): FieldConfig<TravelFormI
       remote: projectRemoteOptions,
       span: 2,
       group: 'more',
-      disabled: (row) => !!row.orderId,
-      disabledValue: '',
       description: t('expense.hints.project'),
+    },
+    {
+      name: 'orderId',
+      label: tl.order,
+      span: 2,
+      group: 'more',
+      description: t('expense.hints.order'),
+      render: (field) => <ProjectOrderSelect field={field} emptyLabel="-" />,
     },
     { name: 'note', label: tl.note, span: 2, group: 'more' },
   ]

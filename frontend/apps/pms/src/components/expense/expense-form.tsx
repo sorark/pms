@@ -18,11 +18,11 @@ import {
   type ExpenseFormInput,
   type ExpenseFormValues,
 } from '@/types/expense'
-import { salesOrderRemoteOptions } from '@/services/purchase-orders'
 import { projectRemoteOptions } from '@/services/projects'
 import { newExpenseLine } from './form-values'
 import { useExpenseLabels } from './use-expense-labels'
 import { LIST_AMOUNT_WIDTH } from '@/components/form-widths'
+import { ProjectOrderSelect } from '@/components/expense/project-order-select'
 
 function useFormFields(): FieldConfig<ExpenseFormInput>[] {
   const { t } = useTranslation()
@@ -53,16 +53,7 @@ function useFormFields(): FieldConfig<ExpenseFormInput>[] {
       currency: (_r: FieldValues, values: FieldValues) => currency(values),
       width: LIST_AMOUNT_WIDTH,
     },
-    {
-      name: 'orderId',
-      label: lf.order,
-      type: 'combobox',
-      emptyLabel: '-',
-      remote: salesOrderRemoteOptions,
-      span: 2,
-      group: 'more',
-      description: t('expense.hints.order'),
-    },
+    // プロジェクトを先に選び、受注はそのプロジェクトの受注から（任意）
     {
       name: 'projectId',
       label: lf.project,
@@ -71,10 +62,15 @@ function useFormFields(): FieldConfig<ExpenseFormInput>[] {
       remote: projectRemoteOptions,
       span: 2,
       group: 'more',
-      // 受注を選んだ明細は受注のプロジェクト（保存時に后台で設定）
-      disabled: (row) => !!row.orderId,
-      disabledValue: '',
       description: t('expense.hints.project'),
+    },
+    {
+      name: 'orderId',
+      label: lf.order,
+      span: 2,
+      group: 'more',
+      description: t('expense.hints.order'),
+      render: (field) => <ProjectOrderSelect field={field} emptyLabel="-" />,
     },
     { name: 'note', label: lf.note, span: 2, group: 'more' },
   ]
