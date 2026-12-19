@@ -78,7 +78,7 @@ export function useWorktimeLabels() {
         ? `${categoryLabel(e.category)}（${e.projectName}）`
         : categoryLabel(e.category)
   /** 8.00 → 8、7.50 → 7.5 */
-  const hoursText = (h: string) => String(Number(h))
+  const trimDecimal = (h: string) => String(Number(h))
   /** 2.5 → 2.5 日 */
   const daysText = (d: string) => t('worktime.daysUnit', { count: Number(d) })
   /** シフトの表示名：名称がなければ 1 つ目「通常」、2 つ目「夜勤」、3 つ目「シフト 3」（入力欄のプレースホルダーも同じ） */
@@ -98,7 +98,7 @@ export function useWorktimeLabels() {
     leaveOptions,
     dateLabel,
     targetLabel,
-    hoursText,
+    trimDecimal,
     daysText,
     shiftTitle,
   }

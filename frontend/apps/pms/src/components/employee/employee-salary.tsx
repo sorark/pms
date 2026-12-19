@@ -24,7 +24,7 @@ import {
 } from '@/services/salaries'
 import type { Employee } from '@/types/employee'
 import {
-  hoursText,
+  trimDecimal,
   residentTaxFormSchema,
   salaryFormSchema,
   TAX_COLUMNS,
@@ -177,7 +177,7 @@ export function EmployeeSalaries({ employee }: { employee: Employee }) {
           <span className="tabular-nums">
             <Amount value={row.original.fixedOvertimePay} currency={row.original.currency} />
             <span className="ml-1 text-xs text-muted-foreground">
-              {t('salary.includedHoursText', { hours: hoursText(row.original.includedHours) })}
+              {t('salary.includedHoursText', { hours: trimDecimal(row.original.includedHours) })}
             </span>
           </span>
         ) : (
@@ -368,7 +368,7 @@ export function EmployeeSalaries({ employee }: { employee: Employee }) {
                 baseSalary: base.baseSalary,
                 currency: base.currency,
                 allowances: base.allowances.map((a) => ({ ...a })),
-                includedHours: base.includedHours != null ? hoursText(base.includedHours) : '',
+                includedHours: base.includedHours != null ? trimDecimal(base.includedHours) : '',
                 fixedOvertimePay: base.fixedOvertimePay ?? '',
                 socialInsurance: base.socialInsurance,
                 healthStandard: base.healthStandard ?? '',

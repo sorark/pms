@@ -1,28 +1,46 @@
 import { Link, type LinkProps } from '@tanstack/react-router'
-import { ChevronRightIcon, RefreshCwIcon } from 'lucide-react'
+import { differenceInCalendarDays, parseISO } from 'date-fns'
+import {
+  ChartLineIcon,
+  CheckCircle2Icon,
+  ChevronRightIcon,
+  FileSignatureIcon,
+  ListTodoIcon,
+  ReceiptTextIcon,
+  RefreshCwIcon,
+  type LucideIcon,
+} from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Amount, EnumTag, SectionTitle } from '@sorark/raku/pro'
+import { cn } from '@sorark/raku/core'
+import { Amount, EnumTag } from '@sorark/raku/pro'
 import { useApprovalInboxCount } from '@sorark/raku/system'
 import { Badge } from '@sorark/raku/ui/badge'
 import { Button } from '@sorark/raku/ui/button'
-import { Card, CardContent, CardDescription, CardHeader } from '@sorark/raku/ui/card'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@sorark/raku/ui/card'
 import { Skeleton } from '@sorark/raku/ui/skeleton'
 import { currentMonth, shiftMonth } from '@/components/invoice/form-values'
 import { ProfitTrend, Rate } from '@/components/profit/profit-chart'
 import { useWorktimeLabels } from '@/components/worktime/use-worktime-labels'
 import { useProfits } from '@/services/profits'
-import type { BillingSummary, MySummary, OrderSummary } from '@/types/dashboard'
+import {
+  trimDecimal,
+  type BillingSummary,
+  type MySummary,
+  type OrderSummary,
+} from '@/types/dashboard'
 import { negative } from '@/types/profit'
 
-/** カード：見出し・説明・右上のリンク */
+/** カード：アイコン付きの見出し・説明・右上のリンク */
 function Section({
+  icon: Icon,
   title,
   description,
   more,
   children,
   testId,
 }: {
+  icon: LucideIcon
   title: string
   description?: string
   more?: { label: string; link: LinkProps }
@@ -32,14 +50,19 @@ function Section({
   return (
     <Card data-testid={testId} aria-label={title} role="region">
       <CardHeader className="flex flex-row items-start justify-between gap-2">
-        <div className="space-y-1">
-          <SectionTitle as="h2" className="text-base">
-            {title}
-          </SectionTitle>
-          {description && <CardDescription>{description}</CardDescription>}
+        <div className="flex min-w-0 items-start gap-3">
+          <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+            <Icon className="size-4" aria-hidden />
+          </span>
+          <div className="min-w-0 space-y-1 pt-1">
+            <CardTitle role="heading" aria-level={2} className="text-base">
+              {title}
+            </CardTitle>
+            {description && <CardDescription>{description}</CardDescription>}
+          </div>
         </div>
         {more && (
-          <Button variant="ghost" size="sm" asChild>
+          <Button variant="ghost" size="sm" className="shrink-0 text-muted-foreground" asChild>
             <Link {...more.link}>
               {more.label}
               <ChevronRightIcon />
@@ -47,7 +70,7 @@ function Section({
           </Button>
         )}
       </CardHeader>
-      <CardContent className="space-y-4">{children}</CardContent>
+      <CardContent className="space-y-5">{children}</CardContent>
     </Card>
   )
 }
@@ -76,9 +99,19 @@ function Row({ label, value, link }: { label: ReactNode; value: ReactNode; link?
 function Group({ title, children }: { title: string; children: ReactNode }) {
   return (
     <div className="space-y-1">
-      <div className="px-2 text-xs font-medium text-muted-foreground">{title}</div>
+      <div className="border-b px-2 pb-1.5 text-xs font-medium text-muted-foreground">{title}</div>
       {children}
     </div>
+  )
+}
+
+/** 該当なし：対応不要であることが分かるよう、チェックアイコンを添える */
+function Empty({ children }: { children: ReactNode }) {
+  return (
+    <p className="flex items-center gap-1.5 px-2 py-1.5 text-sm text-muted-foreground">
+      <CheckCircle2Icon className="size-4 text-success" aria-hidden />
+      {children}
+    </p>
   )
 }
 
@@ -94,7 +127,7 @@ export function MyTasks({ me }: { me: MySummary | null }) {
   const inbox = useApprovalInboxCount()
   const expenseRows = me ? EXPENSE_STATES.filter((s) => me.expenses[s] > 0) : []
   return (
-    <Section title={t('dashboard.my.title')} testId="dashboard-my">
+    <Section icon={ListTodoIcon} title={t('dashboard.my.title')} testId="dashboard-my">
       {!!inbox && (
         <Row
           label={t('dashboard.my.approvals')}
@@ -103,7 +136,7 @@ export function MyTasks({ me }: { me: MySummary | null }) {
         />
       )}
       {!me ? (
-        <p className="px-2 text-sm text-muted-foreground">{t('dashboard.my.noEmployee')}</p>
+        <Empty>{t('dashboard.my.noEmployee')}</Empty>
       ) : (
         <>
           <Group title={t('dashboard.my.worktime')}>
@@ -114,7 +147,7 @@ export function MyTasks({ me }: { me: MySummary | null }) {
                 value={
                   <>
                     <span className="text-muted-foreground">
-                      {t('dashboard.my.hours', { hours: w.totalHours })}
+                      {t('dashboard.my.hours', { hours: trimDecimal(w.totalHours) })}
                     </span>
                     <EnumTag value={w.status} map={stateMap} />
                   </>
@@ -125,7 +158,7 @@ export function MyTasks({ me }: { me: MySummary | null }) {
           </Group>
           <Group title={t('dashboard.my.expenses')}>
             {expenseRows.length === 0 ? (
-              <p className="px-2 text-sm text-muted-foreground">{t('dashboard.my.noExpenses')}</p>
+              <Empty>{t('dashboard.my.noExpenses')}</Empty>
             ) : (
               expenseRows.map((s) => (
                 <Row
@@ -141,13 +174,13 @@ export function MyTasks({ me }: { me: MySummary | null }) {
             <Group title={t('dashboard.my.leave')}>
               <Row
                 label={t('dashboard.my.leaveRemaining')}
-                value={t('dashboard.my.days', { days: me.leave.remaining })}
+                value={t('dashboard.my.days', { days: trimDecimal(me.leave.remaining) })}
                 link={{ to: '/me' }}
               />
               {me.leave.expireDate && (
                 <p className="px-2 text-xs text-warning">
                   {t('dashboard.my.leaveExpiring', {
-                    days: me.leave.expiring,
+                    days: trimDecimal(me.leave.expiring),
                     date: me.leave.expireDate,
                   })}
                 </p>
@@ -175,6 +208,7 @@ export function ProfitSection() {
   const currencies = [...new Set(trend?.months.map((m) => m.currency) ?? [])]
   return (
     <Section
+      icon={ChartLineIcon}
       title={t('dashboard.profit.title')}
       description={t('dashboard.profit.description')}
       more={{ label: t('dashboard.profit.more'), link: { to: '/profits' } }}
@@ -191,7 +225,7 @@ export function ProfitSection() {
                 {[month, last].map((m) => {
                   const x = months.find((v) => v.month === m)
                   return (
-                    <div key={m} className="space-y-1 rounded-lg border p-3">
+                    <div key={m} className="space-y-1 rounded-lg bg-muted/50 p-3">
                       <div className="text-xs text-muted-foreground">
                         {t(
                           m === month ? 'dashboard.profit.thisMonth' : 'dashboard.profit.lastMonth',
@@ -203,7 +237,10 @@ export function ProfitSection() {
                       <Amount
                         value={x?.amounts.profit ?? '0'}
                         currency={currency}
-                        className={`text-lg font-semibold tabular-nums ${negative(x?.amounts.profit ?? '0') ? 'text-destructive' : ''}`}
+                        className={cn(
+                          'block text-2xl font-semibold tabular-nums',
+                          negative(x?.amounts.profit ?? '0') && 'text-destructive',
+                        )}
                       />
                       <div className="flex justify-between text-xs text-muted-foreground">
                         <span>
@@ -216,14 +253,19 @@ export function ProfitSection() {
                   )
                 })}
               </div>
-              <ProfitTrend currency={currency} months={months} multiple={currencies.length > 1} />
+              <ProfitTrend
+                currency={currency}
+                months={months}
+                multiple={currencies.length > 1}
+                bare
+              />
             </div>
           )
         })
       )}
       <Group title={t('dashboard.profit.lowRate')}>
         {low.length === 0 ? (
-          <p className="px-2 text-sm text-muted-foreground">{t('dashboard.none')}</p>
+          <Empty>{t('dashboard.none')}</Empty>
         ) : (
           low.map((r) => (
             <Row
@@ -244,41 +286,60 @@ export function OrderSection({ orders }: { orders: OrderSummary }) {
   const { t } = useTranslation()
   return (
     <Section
+      icon={FileSignatureIcon}
       title={t('dashboard.orders.title')}
       more={{ label: t('dashboard.orders.more'), link: { to: '/orders' } }}
       testId="dashboard-orders"
     >
       <Group title={t('dashboard.orders.expiring', { count: orders.expiringCount, days: 60 })}>
         {orders.expiring.length === 0 ? (
-          <p className="px-2 text-sm text-muted-foreground">{t('dashboard.none')}</p>
+          <Empty>{t('dashboard.none')}</Empty>
         ) : (
-          orders.expiring.map((o) => (
-            <div key={o.id} className="flex items-center justify-between gap-2 px-2 py-1 text-sm">
-              <Link
-                to="/orders/$id"
-                params={{ id: o.id }}
-                className="min-w-0 truncate text-primary hover:underline"
+          orders.expiring.map((o) => {
+            const left = differenceInCalendarDays(parseISO(o.endDate), new Date())
+            return (
+              <div
+                key={o.id}
+                className="flex items-center justify-between gap-3 rounded-md px-2 py-2 text-sm hover:bg-muted/50"
               >
-                {o.title}
-                <span className="ml-2 text-xs text-muted-foreground">{o.partnerName}</span>
-              </Link>
-              <span className="flex shrink-0 items-center gap-2">
-                <span className="text-xs text-muted-foreground tabular-nums">
-                  {t('dashboard.orders.endDate', { date: o.endDate })}
+                <Link to="/orders/$id" params={{ id: o.id }} className="min-w-0 space-y-0.5">
+                  <span className="block truncate font-medium hover:text-primary hover:underline">
+                    {o.title}
+                  </span>
+                  <span className="block truncate text-xs text-muted-foreground">
+                    {o.number} ・ {o.partnerName} ・{' '}
+                    {t('dashboard.orders.endDate', { date: o.endDate })}
+                  </span>
+                </Link>
+                <span className="flex shrink-0 items-center gap-2">
+                  {o.renewed ? (
+                    <Badge variant="outline" className="border-success text-success">
+                      <CheckCircle2Icon />
+                      {t('dashboard.orders.renewed')}
+                    </Badge>
+                  ) : (
+                    <>
+                      <Badge
+                        variant="outline"
+                        className={cn(
+                          'tabular-nums',
+                          left <= 30 ? 'border-warning text-warning' : 'text-muted-foreground',
+                        )}
+                      >
+                        {t('dashboard.orders.daysLeft', { count: Math.max(left, 0) })}
+                      </Badge>
+                      <Button variant="outline" size="sm" asChild>
+                        <Link to="/orders/new" search={{ renewFrom: o.id }}>
+                          <RefreshCwIcon />
+                          {t('order.renewal.button')}
+                        </Link>
+                      </Button>
+                    </>
+                  )}
                 </span>
-                {o.renewed ? (
-                  <Badge variant="outline">{t('dashboard.orders.renewed')}</Badge>
-                ) : (
-                  <Button variant="outline" size="sm" asChild>
-                    <Link to="/orders/new" search={{ renewFrom: o.id }}>
-                      <RefreshCwIcon />
-                      {t('order.renewal.button')}
-                    </Link>
-                  </Button>
-                )}
-              </span>
-            </div>
-          ))
+              </div>
+            )
+          })
         )}
       </Group>
       <Group title={t('dashboard.orders.newThisMonth')}>
@@ -296,8 +357,7 @@ export function OrderSection({ orders }: { orders: OrderSummary }) {
 
 function CountAmounts({ list, link }: { list: OrderSummary['newThisMonth']; link: LinkProps }) {
   const { t } = useTranslation()
-  if (list.length === 0)
-    return <p className="px-2 text-sm text-muted-foreground">{t('dashboard.none')}</p>
+  if (list.length === 0) return <Empty>{t('dashboard.none')}</Empty>
   return list.map((x) => (
     <Row
       key={x.currency}
@@ -313,6 +373,7 @@ export function BillingSection({ billing }: { billing: BillingSummary }) {
   const { t } = useTranslation()
   return (
     <Section
+      icon={ReceiptTextIcon}
       title={t('dashboard.billing.title')}
       more={{ label: t('dashboard.billing.more'), link: { to: '/receivables' } }}
       testId="dashboard-billing"
@@ -337,7 +398,7 @@ export function BillingSection({ billing }: { billing: BillingSummary }) {
       </Group>
       <Group title={t('dashboard.billing.receivables')}>
         {billing.receivables.length === 0 ? (
-          <p className="px-2 text-sm text-muted-foreground">{t('dashboard.none')}</p>
+          <Empty>{t('dashboard.none')}</Empty>
         ) : (
           billing.receivables.map((r) => (
             <div key={r.currency} className="space-y-1">

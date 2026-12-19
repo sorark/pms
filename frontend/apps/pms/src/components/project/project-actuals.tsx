@@ -68,7 +68,7 @@ function WorkCard({
   pending: string
 }) {
   const { t } = useTranslation()
-  const { f, categoryLabel, hoursText } = useWorktimeLabels()
+  const { f, categoryLabel, trimDecimal } = useWorktimeLabels()
   const columns: DataTableColumnDef<WorkRow>[] = [
     { accessorKey: 'month', header: f.month, meta: { title: f.month } },
     {
@@ -87,7 +87,7 @@ function WorkCard({
       id: 'hours',
       header: f.hours,
       meta: { title: f.hours, align: 'right' },
-      cell: ({ row }) => <span className="tabular-nums">{hoursText(row.original.hours)}</span>,
+      cell: ({ row }) => <span className="tabular-nums">{trimDecimal(row.original.hours)}</span>,
     },
     {
       id: 'approved',
@@ -101,8 +101,8 @@ function WorkCard({
     <CardFrame
       title={t('project.actuals.workTitle')}
       description={t('project.actuals.workDescription', {
-        approved: hoursText(approved),
-        pending: hoursText(pending),
+        approved: trimDecimal(approved),
+        pending: trimDecimal(pending),
       })}
       testId="project-work"
     >

@@ -31,10 +31,13 @@ export function ProfitTrend({
   currency,
   months,
   multiple,
+  bare,
 }: {
   currency: string
   months: { month: string; amounts: ProfitAmounts }[]
   multiple: boolean
+  /** カードで囲まずにグラフだけ（他のカードの中に置くとき） */
+  bare?: boolean
 }) {
   const { t } = useTranslation()
   const { formatAmount } = useLocale()
@@ -47,6 +50,67 @@ export function ProfitTrend({
   }))
   const format = (v: unknown) =>
     typeof v === 'number' ? formatAmount(String(v), { currency }) : String(v)
+  const chart = (
+    <ResponsiveContainer width="100%" height="100%">
+      <ComposedChart data={data} margin={{ left: 8, right: 8 }}>
+        <CartesianGrid vertical={false} stroke="var(--border)" />
+        <XAxis
+          dataKey="month"
+          tickLine={false}
+          axisLine={false}
+          fontSize={12}
+          stroke="var(--muted-foreground)"
+        />
+        <YAxis
+          tickLine={false}
+          axisLine={false}
+          fontSize={12}
+          width={80}
+          stroke="var(--muted-foreground)"
+          tickFormatter={(v: number) => format(v)}
+        />
+        <Tooltip
+          formatter={(v) => format(v)}
+          contentStyle={{
+            background: 'var(--popover)',
+            border: '1px solid var(--border)',
+            borderRadius: 8,
+            color: 'var(--popover-foreground)',
+          }}
+        />
+        <Legend />
+        <Bar
+          dataKey="sales"
+          name={t('profit.fields.sales')}
+          fill="var(--chart-1)"
+          radius={[4, 4, 0, 0]}
+        />
+        <Bar
+          dataKey="cost"
+          name={t('profit.fields.cost')}
+          fill="var(--chart-2)"
+          radius={[4, 4, 0, 0]}
+        />
+        <Line
+          dataKey="profit"
+          name={t('profit.fields.profit')}
+          stroke="var(--chart-3)"
+          strokeWidth={2}
+          dot={{ r: 3 }}
+        />
+      </ComposedChart>
+    </ResponsiveContainer>
+  )
+  if (bare)
+    return (
+      <div data-testid="profit-trend" className="space-y-2">
+        <div className="text-xs font-medium text-muted-foreground">
+          {t('profit.trend.title')}
+          {multiple && ` (${currency})`}
+        </div>
+        <div className="h-64">{chart}</div>
+      </div>
+    )
   return (
     <Card data-testid="profit-trend">
       <CardHeader>
@@ -56,57 +120,7 @@ export function ProfitTrend({
         </SectionTitle>
         <CardDescription>{t('profit.trend.description')}</CardDescription>
       </CardHeader>
-      <CardContent className="h-72">
-        <ResponsiveContainer width="100%" height="100%">
-          <ComposedChart data={data} margin={{ left: 8, right: 8 }}>
-            <CartesianGrid vertical={false} stroke="var(--border)" />
-            <XAxis
-              dataKey="month"
-              tickLine={false}
-              axisLine={false}
-              fontSize={12}
-              stroke="var(--muted-foreground)"
-            />
-            <YAxis
-              tickLine={false}
-              axisLine={false}
-              fontSize={12}
-              width={80}
-              stroke="var(--muted-foreground)"
-              tickFormatter={(v: number) => format(v)}
-            />
-            <Tooltip
-              formatter={(v) => format(v)}
-              contentStyle={{
-                background: 'var(--popover)',
-                border: '1px solid var(--border)',
-                borderRadius: 8,
-                color: 'var(--popover-foreground)',
-              }}
-            />
-            <Legend />
-            <Bar
-              dataKey="sales"
-              name={t('profit.fields.sales')}
-              fill="var(--chart-1)"
-              radius={[4, 4, 0, 0]}
-            />
-            <Bar
-              dataKey="cost"
-              name={t('profit.fields.cost')}
-              fill="var(--chart-2)"
-              radius={[4, 4, 0, 0]}
-            />
-            <Line
-              dataKey="profit"
-              name={t('profit.fields.profit')}
-              stroke="var(--chart-3)"
-              strokeWidth={2}
-              dot={{ r: 3 }}
-            />
-          </ComposedChart>
-        </ResponsiveContainer>
-      </CardContent>
+      <CardContent className="h-72">{chart}</CardContent>
     </Card>
   )
 }

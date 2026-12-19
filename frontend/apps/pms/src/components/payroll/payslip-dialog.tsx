@@ -14,7 +14,7 @@ import {
 import { Skeleton } from '@sorark/raku/ui/skeleton'
 import { usePayrollLabels } from '@/components/payroll/use-payroll-labels'
 import { openPayslipPdf, useMyPayslip, usePayrollWrites, usePayslip } from '@/services/payroll'
-import { hoursText } from '@/types/salary'
+import { trimDecimal } from '@/types/salary'
 import { payslipFormSchema, type Payslip, type PayslipLineItem } from '@/types/payroll'
 
 function LineTable({
@@ -82,9 +82,9 @@ function PayslipBody({ slip }: { slip: Payslip }) {
       <Descriptions
         columns={3}
         items={[
-          { label: f('workHours'), value: `${hoursText(slip.workHours)}h` },
-          { label: f('overtimeHours'), value: `${hoursText(slip.overtimeHours)}h` },
-          { label: f('holidayHours'), value: `${hoursText(slip.holidayHours)}h` },
+          { label: f('workHours'), value: `${trimDecimal(slip.workHours)}h` },
+          { label: f('overtimeHours'), value: `${trimDecimal(slip.overtimeHours)}h` },
+          { label: f('holidayHours'), value: `${trimDecimal(slip.holidayHours)}h` },
           {
             label: f('absenceDays'),
             value: t('payroll.absenceText', {
