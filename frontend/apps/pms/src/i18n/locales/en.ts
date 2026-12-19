@@ -1140,9 +1140,9 @@ const en = {
     sections: { basic: 'Basic info', lines: 'Lines', other: 'Attachments and note' },
     hints: {
       order:
-        'When an order or project is selected, the checked expense is counted as a cost in the monthly gross profit',
+        'Optional. Choose from the orders of the selected project; the expense is then also counted in the gross profit by order',
       project:
-        'Expenses can be linked to a project (such as an internal project) even without an order. When an order is selected, its project is used',
+        'When a project is selected, the checked expense is counted as a cost of the project and in the monthly gross profit (internal projects too)',
       number: 'The number is assigned when you save',
       approvedWaiting: 'Approved. Waiting for accounting to check',
       returnedToFix: 'Returned. Fix it and resubmit',
