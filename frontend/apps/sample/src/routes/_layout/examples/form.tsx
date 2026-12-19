@@ -124,18 +124,21 @@ function FormExamplePage() {
           <CardContent>
             <SchemaForm
               schema={schema}
-              columns={2}
+              // 4 列：短的项目（日程）一行放 4 个，其他用 span 占 2 列或整行；中等宽度的画面为 2 列
+              columns={4}
               defaultValues={{ priority: 'medium', public: true }}
               fields={[
                 {
                   section: basic,
                   name: 'title',
+                  span: 2,
                   label: field('title'),
                   placeholder: field('titlePlaceholder'),
                 },
                 {
                   section: basic,
                   name: 'category',
+                  span: 2,
                   label: field('category'),
                   type: 'select',
                   options: categoryOptions,
@@ -143,6 +146,7 @@ function FormExamplePage() {
                 {
                   section: basic,
                   name: 'region',
+                  span: 2,
                   label: field('region'),
                   type: 'combobox',
                   options: prefectureOptions,
@@ -150,6 +154,7 @@ function FormExamplePage() {
                 {
                   section: basic,
                   name: 'ownerId',
+                  span: 2,
                   label: field('owner'),
                   type: 'combobox',
                   remote: userRemoteOptions,
@@ -159,6 +164,7 @@ function FormExamplePage() {
                 {
                   section: basic,
                   name: 'budget',
+                  span: 2,
                   label: field('budget'),
                   type: 'number',
                   placeholder: '0',
@@ -176,6 +182,7 @@ function FormExamplePage() {
                 {
                   section: other,
                   name: 'priority',
+                  span: 2,
                   label: field('priority'),
                   type: 'radio',
                   options: priorityOptions,
@@ -183,6 +190,7 @@ function FormExamplePage() {
                 {
                   section: other,
                   name: 'public',
+                  span: 2,
                   label: field('public'),
                   type: 'switch',
                   description: field('publicHint'),
@@ -192,19 +200,19 @@ function FormExamplePage() {
                   name: 'remark',
                   label: field('remark'),
                   type: 'textarea',
-                  span: 2,
+                  span: 4,
                   hidden: (v) => !v.public,
                 },
                 {
                   section: other,
                   name: 'files',
                   label: field('files'),
-                  span: 2,
+                  span: 4,
                   render: (f) => (
                     <FileUpload value={f.value as FileInfo[]} onChange={f.onChange} maxSize={20} />
                   ),
                 },
-                { section: other, name: 'agree', label: field('agree'), type: 'checkbox', span: 2 },
+                { section: other, name: 'agree', label: field('agree'), type: 'checkbox', span: 4 },
               ]}
               // 有未保存的修改时，离开页面前确认
               confirmLeave

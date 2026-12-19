@@ -300,3 +300,49 @@ describe('SchemaForm 金额字段', () => {
     expect(onSubmit.mock.calls[0][0]).toEqual({ dept: '' })
   })
 })
+
+describe('SchemaForm columns', () => {
+  it('4 列：中等宽度为 2 列、大画面为 4 列，中等宽度的占位按比例换算', () => {
+    const { container } = render(
+      <SchemaForm
+        schema={schema}
+        columns={4}
+        defaultValues={{ name: '', email: '', enabled: false }}
+        fields={[
+          { name: 'name', label: '姓名' },
+          { name: 'email', label: '邮箱', span: 2 },
+          { name: 'enabled', label: '启用', type: 'switch', span: 4 },
+        ]}
+        onSubmit={vi.fn()}
+      />,
+    )
+    const grid = container.querySelector('.grid')!
+    expect(grid).toHaveClass('sm:grid-cols-2', 'lg:grid-cols-4')
+    const item = (label: string) => screen.getByText(label).closest('.content-start')!
+    expect(item('姓名').className).not.toMatch(/col-span/)
+    // 4 列中占 2 列（一半）→ 中等宽度（2 列）时占 1 列
+    expect(item('邮箱')).toHaveClass('lg:col-span-2')
+    expect(item('邮箱').className).not.toMatch(/sm:col-span/)
+    expect(item('启用')).toHaveClass('sm:col-span-2', 'lg:col-span-4')
+  })
+
+  it('2 列时 span 超过列数按 2 列处理', () => {
+    const { container } = render(
+      <SchemaForm
+        schema={schema}
+        columns={2}
+        defaultValues={{ name: '', email: '', enabled: false }}
+        fields={[
+          { name: 'name', label: '姓名', span: 4 },
+          { name: 'email', label: '邮箱' },
+          { name: 'enabled', label: '启用', type: 'switch' },
+        ]}
+        onSubmit={vi.fn()}
+      />,
+    )
+    expect(container.querySelector('.grid')).toHaveClass('sm:grid-cols-2')
+    const name = screen.getByText('姓名').closest('.content-start')!
+    expect(name).toHaveClass('sm:col-span-2')
+    expect(name.className).not.toMatch(/lg:/)
+  })
+})
