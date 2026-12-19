@@ -107,10 +107,10 @@ function PayablesPage() {
 
   return (
     <PageContainer
+      tabs={<PayableTabs />}
       title={t('payable.title')}
       description={data ? t('payable.description', { date: data.asOf }) : undefined}
     >
-      <PayableTabs />
       {!data ? (
         <Skeleton className="h-64" />
       ) : (

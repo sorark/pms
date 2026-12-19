@@ -15,6 +15,8 @@ interface PageContainerProps {
    * 直接打开（如通知中的链接）时跳转到这里指定的路径
    */
   back?: string
+  /** 标题上方的页签（RouteTabs：几个画面合成一个菜单项时切换） */
+  tabs?: ReactNode
   children: ReactNode
   className?: string
 }
@@ -25,11 +27,13 @@ export function PageContainer({
   description,
   extra,
   back,
+  tabs,
   children,
   className,
 }: PageContainerProps) {
   return (
     <div className={cn('space-y-3 sm:space-y-4', className)}>
+      {tabs}
       {(title || extra) && (
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="space-y-1">

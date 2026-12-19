@@ -196,6 +196,7 @@ function SupplierPaymentsPage() {
 
   return (
     <PageContainer
+      tabs={<PayableTabs />}
       title={t('supplierPayment.title')}
       description={t('supplierPayment.description')}
       extra={
@@ -209,7 +210,6 @@ function SupplierPaymentsPage() {
         </Access>
       }
     >
-      <PayableTabs />
       <SearchForm
         fields={[
           {
