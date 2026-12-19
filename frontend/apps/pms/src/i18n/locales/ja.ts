@@ -1310,6 +1310,10 @@ const ja = {
     submitDescription: '{{year}} 年の申告を提出します。人事が確認すると変更できなくなります',
     submitted: '提出しました',
     viewApproval: '申請を見る',
+    withholdingSlip: '源泉徴収票',
+    withholdingSlips: '源泉徴収票を一括出力',
+    withholdingSlipsHint:
+      '支給日がこの年の給与明細のある社員（年の途中の退職者を含む）を 1 人 1 ページで出力します（部署の絞り込みを反映）',
     reopen: '差し戻す',
     reopenTitle: '年末調整の申告を差し戻す',
     reopenDescription: '差し戻すと本人が修正して再提出できます。理由は本人に通知されます',

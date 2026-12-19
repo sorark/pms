@@ -79,6 +79,7 @@ public class YearEndService {
     private final RakuSystemProperties system;
     private final YearEndResultRepository results;
     private final PayrollRunRepository payrollRuns;
+    private final WithholdingSlipService withholdingSlips;
     private final Clock clock;
 
     public YearEndService(
@@ -93,6 +94,7 @@ public class YearEndService {
             RakuSystemProperties system,
             YearEndResultRepository results,
             PayrollRunRepository payrollRuns,
+            WithholdingSlipService withholdingSlips,
             Clock clock) {
         this.repository = repository;
         this.employees = employees;
@@ -105,6 +107,7 @@ public class YearEndService {
         this.system = system;
         this.results = results;
         this.payrollRuns = payrollRuns;
+        this.withholdingSlips = withholdingSlips;
         this.clock = clock;
     }
 
@@ -482,7 +485,8 @@ public class YearEndService {
                 m == null || m.getConfirmedBy() == null ? null : names.name(m.getConfirmedBy()),
                 m == null ? null : m.getUpdatedAt(),
                 m == null || m.getUpdatedBy() == null ? null : names.name(m.getUpdatedBy()),
-                m == null ? null : result(m, employee));
+                m == null ? null : result(m, employee),
+                withholdingSlips.available(employee.getId(), year));
     }
 
     /** 年税額の計算結果：人事（payroll:view）はいつでも、本人は給与計算の確定後 */

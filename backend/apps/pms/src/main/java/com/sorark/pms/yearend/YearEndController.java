@@ -11,9 +11,14 @@ import com.sorark.raku.core.api.PageResult;
 import com.sorark.raku.system.approval.ApprovalDtos.ApprovalResponse;
 import com.sorark.raku.system.audit.AuditLog;
 import jakarta.validation.Valid;
+import java.nio.charset.StandardCharsets;
 import java.util.UUID;
 import org.springdoc.core.annotations.ParameterObject;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -31,9 +36,11 @@ import org.springframework.web.bind.annotation.RestController;
 public class YearEndController {
 
     private final YearEndService service;
+    private final WithholdingSlipService withholdingSlips;
 
-    public YearEndController(YearEndService service) {
+    public YearEndController(YearEndService service, WithholdingSlipService withholdingSlips) {
         this.service = service;
+        this.withholdingSlips = withholdingSlips;
     }
 
     /** 一覧（社員 × 対象年） */
@@ -41,6 +48,32 @@ public class YearEndController {
     @PreAuthorize("hasAuthority('payroll:view')")
     public PageResult<YearEndRow> list(@ParameterObject YearEndQuery query) {
         return service.list(query);
+    }
+
+    /** 源泉徴収票（受給者交付用）をまとめて：支給日がその年の給与明細のある社員を 1 人 1 ページ */
+    @GetMapping(value = "/withholding-slips", produces = MediaType.APPLICATION_PDF_VALUE)
+    @PreAuthorize("hasAuthority('payroll:view')")
+    public ResponseEntity<byte[]> withholdingSlips(
+            @RequestParam int year, @RequestParam(required = false) UUID deptId) {
+        return pdf(withholdingSlips.pdfAll(year, deptId));
+    }
+
+    /** 源泉徴収票（受給者交付用）。本人（給与計算の確定後）または payroll:view（確定前は透かし入り） */
+    @GetMapping(value = "/employees/{employeeId}/withholding-slip", produces = MediaType.APPLICATION_PDF_VALUE)
+    public ResponseEntity<byte[]> withholdingSlip(@PathVariable UUID employeeId, @RequestParam int year) {
+        return pdf(withholdingSlips.pdf(employeeId, year));
+    }
+
+    private static ResponseEntity<byte[]> pdf(WithholdingSlipService.Pdf pdf) {
+        return ResponseEntity.ok()
+                .contentType(MediaType.APPLICATION_PDF)
+                .header(
+                        HttpHeaders.CONTENT_DISPOSITION,
+                        ContentDisposition.inline()
+                                .filename(pdf.filename(), StandardCharsets.UTF_8)
+                                .build()
+                                .toString())
+                .body(pdf.content());
     }
 
     /** 自分の申告（year 省略時は今年） */

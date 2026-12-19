@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
+import { FileTextIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { z } from 'zod'
 import { requirePermission } from '@sorark/raku/core'
@@ -15,7 +16,8 @@ import {
 import { useEmployeeLabels } from '@/components/employee/use-employee-labels'
 import { useYearEndLabels } from '@/components/year-end/use-year-end-labels'
 import { useDepts } from '@/services/organization'
-import { useYearEndList } from '@/services/year-end'
+import { openWithholdingSlips, useYearEndList } from '@/services/year-end'
+import { Button } from '@sorark/raku/ui/button'
 import { deptOptions } from '@/types/dept'
 import { YEAR_END_STATES, type YearEndRow } from '@/types/year-end'
 
@@ -109,7 +111,20 @@ function YearEndsPage() {
   ]
 
   return (
-    <PageContainer title={t('yearEnd.listTitle')} description={t('yearEnd.listDescription')}>
+    <PageContainer
+      title={t('yearEnd.listTitle')}
+      description={t('yearEnd.listDescription')}
+      extra={
+        <Button
+          variant="outline"
+          title={t('yearEnd.withholdingSlipsHint')}
+          onClick={() => void openWithholdingSlips(year, deptId)}
+        >
+          <FileTextIcon />
+          {t('yearEnd.withholdingSlips')}
+        </Button>
+      }
+    >
       <SearchForm
         fields={[
           { name: 'keyword', label: t('yearEnd.keyword') },

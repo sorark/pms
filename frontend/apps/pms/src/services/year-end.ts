@@ -1,6 +1,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { http, isOptimisticLockError, type PageResult } from '@sorark/raku/core'
 import { useInvalidateApprovals, type ApprovalRequest } from '@sorark/raku/system'
+import { openPdf } from '@/services/pdf'
 import type {
   YearEnd,
   YearEndFormValues,
@@ -31,6 +32,23 @@ export const yearEndApi = {
   reopen: (id: string, data: YearEndReopenValues) =>
     http.post<YearEnd>(`/year-end/${id}/reopen`, data),
 }
+
+/** 源泉徴収票（受給者交付用）を新しいタブで開く。本人は給与計算の確定後、人事は確定前も（透かし入り） */
+export const openWithholdingSlip = (employeeId: string, year: number) =>
+  openPdf(
+    () => http.blob(`/year-end/employees/${employeeId}/withholding-slip?year=${year}`),
+    `withholding-slip-${year}.pdf`,
+  )
+
+/** 源泉徴収票をまとめて（payroll:view、部署は下位を含む） */
+export const openWithholdingSlips = (year: number, deptId?: string) =>
+  openPdf(
+    () =>
+      http.blob(
+        `/year-end/withholding-slips?${new URLSearchParams(deptId ? { year: String(year), deptId } : { year: String(year) })}`,
+      ),
+    `withholding-slips-${year}.pdf`,
+  )
 
 const KEY = ['year-end'] as const
 

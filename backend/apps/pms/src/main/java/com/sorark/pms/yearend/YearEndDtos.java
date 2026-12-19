@@ -215,7 +215,9 @@ public final class YearEndDtos {
             @Schema(nullable = true) Instant updatedAt,
             @Schema(nullable = true) String updatedByName,
             /** 年税額の計算結果（12 月の給与計算で作る。本人には給与計算の確定後に見せる） */
-            @Schema(nullable = true) YearEndResultResponse result) {}
+            @Schema(nullable = true) YearEndResultResponse result,
+            /** 源泉徴収票を出せる（その年の給与明細があり、本人は給与計算がすべて確定した後） */
+            boolean withholdingSlip) {}
 
     /**
      * 年税額の計算結果（源泉徴収簿の年末調整欄）。difference は過不足（正は不足＝徴収、負は超過＝還付）。stale は計算後に申告が変わった（給与計算の再計算が必要）

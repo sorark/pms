@@ -1940,6 +1940,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/year-end/withholding-slips": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["withholdingSlips"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/year-end/mine": {
         parameters: {
             query?: never;
@@ -1948,6 +1964,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["mine"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/year-end/employees/{employeeId}/withholding-slip": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["withholdingSlip"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3212,6 +3244,7 @@ export interface components {
             updatedAt?: string | null;
             updatedByName?: string | null;
             result?: components["schemas"]["YearEndResultResponse"] | null;
+            withholdingSlip: boolean;
         };
         YearEndResultResponse: {
             /** Format: uuid */
@@ -12083,6 +12116,29 @@ export interface operations {
             };
         };
     };
+    withholdingSlips: {
+        parameters: {
+            query: {
+                year: number;
+                deptId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                };
+            };
+        };
+    };
     mine: {
         parameters: {
             query?: {
@@ -12101,6 +12157,30 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["YearEndResponse"];
+                };
+            };
+        };
+    };
+    withholdingSlip: {
+        parameters: {
+            query: {
+                year: number;
+            };
+            header?: never;
+            path: {
+                employeeId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
                 };
             };
         };
