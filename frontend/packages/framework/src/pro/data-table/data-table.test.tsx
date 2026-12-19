@@ -46,6 +46,18 @@ describe('DataTable', () => {
     expect(screen.getAllByRole('rowgroup')[0].className).toContain('sticky')
   })
 
+  it('列设置：列名优先 meta.title，其次字符串的 header（不显示列 ID）', async () => {
+    const user = userEvent.setup()
+    const cols: DataTableColumnDef<Row>[] = [
+      { accessorKey: 'name', header: '名称' },
+      { accessorKey: 'id', header: () => <span>编号</span>, meta: { title: '编号' } },
+    ]
+    render(<DataTable columns={cols} data={rows} />)
+    await user.click(screen.getByRole('button', { name: '列设置' }))
+    const items = screen.getAllByRole('menuitemcheckbox').map((e) => e.textContent)
+    expect(items).toEqual(['名称', '编号'])
+  })
+
   it('服务端分页：翻页时回调新的 page', async () => {
     const user = userEvent.setup()
     const onPaginationChange = vi.fn()

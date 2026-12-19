@@ -11,6 +11,7 @@ import {
 } from '../../ui/dropdown-menu'
 import { useTranslation } from 'react-i18next'
 import type { DataTableFeatures } from './features'
+import { columnTitle } from './column-title'
 
 export function DataTableViewOptions<TData extends RowData>({
   table,
@@ -38,7 +39,7 @@ export function DataTableViewOptions<TData extends RowData>({
             onCheckedChange={(v) => column.toggleVisibility(!!v)}
             onSelect={(e) => e.preventDefault()}
           >
-            {column.columnDef.meta?.title ?? column.id}
+            {columnTitle(column)}
           </DropdownMenuCheckboxItem>
         ))}
       </DropdownMenuContent>
