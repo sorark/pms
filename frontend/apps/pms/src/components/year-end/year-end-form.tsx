@@ -89,9 +89,9 @@ export function YearEndForm({ data, onDone }: { data: YearEnd; onDone: () => voi
           type: 'amount',
           currency: YEN,
           description: t('yearEnd.hints.income'),
-          width: '9rem',
+          width: '11rem',
         },
-        { name: 'livingTogether', label: f('livingTogether'), type: 'switch' },
+        { name: 'livingTogether', label: f('livingTogether'), type: 'switch', width: '3.5rem' },
         {
           name: 'disability',
           label: f('disability'),
@@ -99,8 +99,8 @@ export function YearEndForm({ data, onDone }: { data: YearEnd; onDone: () => voi
           options: l.disabilityOptions,
           width: '8.5rem',
         },
-        { name: 'nonResident', label: f('nonResident'), type: 'switch' },
-        { name: 'note', label: f('dependentNote'), width: '5rem' },
+        { name: 'nonResident', label: f('nonResident'), type: 'switch', width: '4.5rem' },
+        { name: 'note', label: f('dependentNote') },
       ],
     },
     ...INSURANCE_FIELDS.map((k) =>
