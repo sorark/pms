@@ -51,6 +51,8 @@ import {
 } from '@/mocks/payroll-data'
 import { approveExpense } from '@/mocks/expense-handlers'
 import { EXPENSE_APPROVAL_TYPE, type ExpensePayload } from '@/types/expense'
+import { confirmYearEnd, type MockYearEnd } from '@/mocks/year-end-handlers'
+import { YEAR_END_APPROVAL_TYPE, type YearEndPayload } from '@/types/year-end'
 
 const view = { 'zh-CN': '查看', ja: '閲覧', en: 'View' }
 const hrStep = { 'zh-CN': '人事负责人', ja: '人事担当', en: 'HR' }
@@ -475,6 +477,19 @@ export const system = createSystemMocks({
       ],
       onApproved: (payload, request) =>
         approveWorkMonth(payload as unknown as WorkMonthPayload, request),
+    },
+    // 年末調整の申告（与后台 YearEndApproval 一致）：人事が承認すると確定
+    {
+      type: YEAR_END_APPROVAL_TYPE,
+      name: {
+        'zh-CN': '年末调整申告',
+        ja: '年末調整の申告',
+        en: 'Year-end tax adjustment declaration',
+      },
+      viewPermission: 'payroll:view',
+      route: () => [{ name: hrStep, permission: 'payroll:edit' }],
+      onApproved: (payload, request) =>
+        confirmYearEnd(payload as unknown as YearEndPayload, request),
     },
     // 経費精算（与后台 ExpenseClaimApproval 一致）：経費精算承認者が承認すると承認済み（経理の確認待ち）
     {
@@ -992,6 +1007,8 @@ function seed() {
     payrollRuns: [] as MockPayrollRun[],
     payslips: [] as MockPayslip[],
     payrollSeeded: false,
+    /** 年末調整の申告 */
+    yearEnds: [] as MockYearEnd[],
   }
 }
 

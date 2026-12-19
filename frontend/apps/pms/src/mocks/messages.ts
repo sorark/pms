@@ -716,6 +716,51 @@ export const MESSAGES = {
     ja: '承認済みの作業時間は変更できません。承認者に差し戻しを依頼してください',
     en: 'Approved work hours cannot be changed. Ask the approver to return them',
   },
+  yearEndNotFound: {
+    'zh-CN': '年末调整申告不存在',
+    ja: '年末調整の申告が存在しません',
+    en: 'The year-end tax adjustment declaration does not exist',
+  },
+  yearEndNotEligible: {
+    'zh-CN': '年末调整只适用于正社员・契约社员',
+    ja: '年末調整は正社員・契約社員だけが対象です',
+    en: 'Year-end tax adjustment is only for full-time and contract employees',
+  },
+  yearEndNotSaved: {
+    'zh-CN': '请先保存申告再提交',
+    ja: '申告を保存してから提出してください',
+    en: 'Save the declaration before submitting it',
+  },
+  yearEndConfirmed: {
+    'zh-CN': '已确定的申告不能修改，请联系人事退回',
+    ja: '確定した申告は変更できません。人事に差し戻しを依頼してください',
+    en: 'A confirmed declaration cannot be changed. Ask HR to return it',
+  },
+  yearEndPending: {
+    'zh-CN': '承认中的申告不能修改',
+    ja: '承認中の申告は変更できません',
+    en: 'A declaration under review cannot be changed',
+  },
+  yearEndNotConfirmed: {
+    'zh-CN': '申告还没有确定',
+    ja: '申告はまだ確定していません',
+    en: 'The declaration has not been confirmed',
+  },
+  yearEndSpouseDuplicate: {
+    'zh-CN': '配偶者只能填写 1 人',
+    ja: '配偶者は 1 人だけ入力できます',
+    en: 'Only one spouse can be entered',
+  },
+  yearEndBirthDate: {
+    'zh-CN': '出生日期不能晚于今天',
+    ja: '生年月日に未来の日付は指定できません',
+    en: 'The date of birth cannot be in the future',
+  },
+  yearEndAmountScale: {
+    'zh-CN': 'JPY 的金额最多 0 位小数',
+    ja: 'JPY の金額は小数点以下 0 桁までです',
+    en: 'The amount for JPY can have at most 0 decimal places',
+  },
   worktimePending: {
     'zh-CN': '承认中的作业时间不能修改',
     ja: '承認中の作業時間は変更できません',

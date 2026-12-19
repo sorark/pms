@@ -18,10 +18,15 @@ import {
   WorkMonthApprovalDetail,
   WorkMonthApprovalResubmit,
 } from '@/components/worktime/worktime-approval'
+import {
+  YearEndApprovalDetail,
+  YearEndApprovalResubmit,
+} from '@/components/year-end/year-end-approval'
 import { EXPENSE_APPROVAL_TYPE } from '@/types/expense'
 import { INVOICE_ISSUE_TYPE } from '@/types/invoice'
 import { PURCHASE_APPROVAL_TYPE } from '@/types/purchase'
 import { WORKTIME_APPROVAL_TYPE } from '@/types/worktime'
+import { YEAR_END_APPROVAL_TYPE } from '@/types/year-end'
 
 /** 各申请种类在承认画面中的显示（种类与后台的 ApprovalHandler 对应） */
 export const approvalTypes = defineApprovalTypes({
@@ -34,4 +39,5 @@ export const approvalTypes = defineApprovalTypes({
     Detail: WorkMonthApprovalDetail,
     Resubmit: WorkMonthApprovalResubmit,
   },
+  [YEAR_END_APPROVAL_TYPE]: { Detail: YearEndApprovalDetail, Resubmit: YearEndApprovalResubmit },
 })
