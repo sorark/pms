@@ -14,6 +14,7 @@ import {
 } from '@/types/year-end'
 import { toYearEndValues } from './form-values'
 import { useYearEndLabels } from './use-year-end-labels'
+import { LIST_AMOUNT_WIDTH } from '@/components/form-widths'
 
 const YEN = 'JPY'
 
@@ -95,7 +96,7 @@ export function YearEndForm({ data, onDone }: { data: YearEnd; onDone: () => voi
           type: 'amount',
           currency: YEN,
           description: t('yearEnd.hints.income'),
-          width: '11rem',
+          width: LIST_AMOUNT_WIDTH,
         },
         { name: 'livingTogether', label: f('livingTogether'), type: 'switch', width: '3.5rem' },
         {

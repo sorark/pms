@@ -25,6 +25,7 @@ import {
   type PaymentFormInput,
   type PaymentFormValues,
 } from '@/types/payment'
+import { LIST_AMOUNT_WIDTH } from '@/components/form-widths'
 
 type Form = UseFormReturn<PaymentFormInput, unknown, PaymentFormValues>
 
@@ -87,14 +88,14 @@ function useFormFields(open: OpenInvoice[]): FieldConfig<PaymentFormInput>[] {
           label: t('payment.allocation.amount'),
           type: 'amount',
           currency: (_r, values) => currency(values),
-          width: '10rem',
+          width: LIST_AMOUNT_WIDTH,
         },
         {
           name: 'fee',
           label: t('payment.allocation.fee'),
           type: 'amount',
           currency: (_r, values) => currency(values),
-          width: '9rem',
+          width: LIST_AMOUNT_WIDTH,
         },
       ],
       newItem: () => ({ invoiceId: '', amount: '', fee: '' }),

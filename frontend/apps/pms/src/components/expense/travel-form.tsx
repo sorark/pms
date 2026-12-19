@@ -22,6 +22,7 @@ import {
 } from '@/types/travel-expense'
 import { newTravelLine } from './travel-form-values'
 import { useExpenseLabels } from './use-expense-labels'
+import { LIST_AMOUNT_WIDTH } from '@/components/form-widths'
 
 function useFormFields(editing: boolean, month: string): FieldConfig<TravelFormInput>[] {
   const { t } = useTranslation()
@@ -79,7 +80,7 @@ function useFormFields(editing: boolean, month: string): FieldConfig<TravelFormI
       label: tl.amount,
       type: 'amount',
       currency,
-      width: '9rem',
+      width: LIST_AMOUNT_WIDTH,
     },
     { name: 'purpose', label: tl.purpose, span: 2, placeholder: '客先訪問（定例会）' },
     {
@@ -126,7 +127,8 @@ function useFormFields(editing: boolean, month: string): FieldConfig<TravelFormI
       label: f.lines,
       type: 'list',
       description: t('travel.hints.amount'),
-      itemGroups: [{ name: 'more', label: t('order.line.more'), collapsible: true }],
+      // 受注・プロジェクト・備考は行の下の附属行（常に表示）
+      itemGroups: [{ name: 'more' }],
       itemFields: lineFields,
       newItem: newTravelLine,
       minItems: 1,

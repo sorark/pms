@@ -676,21 +676,18 @@ test('受注：事業部長が明細付きで登録（番号は自動採番、�
   await expect(period.getByRole('combobox', { name: '担当部门' })).toContainText('第一開発部')
   await expect(period.getByRole('combobox', { name: '营业担当' })).toContainText('鈴木 一郎')
 
-  // 明細 1 行目：人月・上下割（精算条件は上下割を選ぶと行の下に表示）
+  // 明細 1 行目：人月・上下割（期間・備考は行の下に常に表示、精算条件は上下割を選ぶと加わる）
   const cell = (label: string, row: number) => page.getByLabel(`${label}（第 ${row} 行）`)
   const detail1 = page.getByRole('group', { name: '第 1 行的详细' })
   await cell('品目', 1).fill('SE')
   await cell('单价', 1).fill('800000')
   await cell('数量', 1).fill('6')
-  await expect(detail1).toHaveCount(0)
+  await expect(detail1.getByLabel('超过单价')).toHaveCount(0)
   await cell('精算', 1).click()
   await page.getByRole('option', { name: '上下割' }).click()
   await detail1.getByLabel('基准时间（下限）').fill('140')
   await detail1.getByLabel('基准时间（上限）').fill('180')
   await detail1.getByLabel('超过单价').fill('5000')
-  // 期間・備考は折りたたみ：開くと入力できる
-  await expect(detail1.getByLabel('备注', { exact: true })).toHaveCount(0)
-  await page.getByRole('button', { name: '展开第 1 行的详细' }).click()
   await detail1.getByLabel('备注', { exact: true }).fill('リモート可')
   // 2 行目：式（精算の項目は表示しない）
   await page.getByRole('button', { name: '添加明细' }).click()
@@ -699,7 +696,9 @@ test('受注：事業部長が明細付きで登録（番号は自動採番、�
   await page.getByRole('option', { name: '式', exact: true }).click()
   await expect(cell('精算', 2)).toBeDisabled()
   await expect(cell('精算', 2)).toHaveText('无精算')
-  await expect(page.getByRole('group', { name: '第 2 行的详细' })).toHaveCount(0)
+  await expect(
+    page.getByRole('group', { name: '第 2 行的详细' }).getByLabel('超过单价'),
+  ).toHaveCount(0)
   await cell('单价', 2).fill('3333')
   await cell('数量', 2).fill('0.33')
 

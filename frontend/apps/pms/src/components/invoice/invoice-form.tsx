@@ -24,6 +24,7 @@ import {
 import type { Order } from '@/types/order'
 import { fromOrderLine, monthOptions, newLine, orderLineLabel } from './form-values'
 import { useInvoiceLabels } from './use-invoice-labels'
+import { LIST_AMOUNT_WIDTH } from '@/components/form-widths'
 
 const row = (r: FieldValues) => r as InvoiceLineInput
 
@@ -49,18 +50,9 @@ function useFormFields(partnerId: string, order: Order | undefined, defaults: In
       label: lf.unitPrice,
       type: 'amount',
       currency: (_r, values) => currency(values),
-      width: '9rem',
+      width: LIST_AMOUNT_WIDTH,
     },
     { name: 'quantity', label: lf.quantity, placeholder: '1', width: '5.5rem' },
-    {
-      name: 'workHours',
-      label: lf.workHours,
-      placeholder: '160',
-      description: t('invoice.hints.workHours'),
-      width: '8rem',
-      group: 'settlement',
-      hidden: notRange,
-    },
     // IT サービスはほぼ 10%。軽減税率（8%）は既に使っている請求書の編集時だけ選べる
     {
       name: 'taxCategory',
@@ -68,7 +60,15 @@ function useFormFields(partnerId: string, order: Order | undefined, defaults: In
       type: 'select',
       options: reduced ? taxOptions : taxOptions.filter((o) => o.value !== 'reduced'),
       width: '8rem',
-      group: 'more',
+    },
+    // 稼働時間（上下割のとき）・受注明細・備考は行の下の附属行（常に表示）
+    {
+      name: 'workHours',
+      label: lf.workHours,
+      placeholder: '160',
+      width: '8rem',
+      group: 'detail',
+      hidden: notRange,
     },
     {
       name: 'orderLineId',
@@ -77,10 +77,10 @@ function useFormFields(partnerId: string, order: Order | undefined, defaults: In
       emptyLabel: '-',
       options: orderLines.map((l) => ({ value: l.id, label: orderLineLabel(l) })),
       width: '16rem',
-      group: 'more',
+      group: 'detail',
       hidden: () => !order,
     },
-    { name: 'note', label: lf.note, span: 2, group: 'more' },
+    { name: 'note', label: lf.note, span: 2, group: 'detail' },
   ]
 
   const basic = t('invoice.sections.basic')
@@ -129,10 +129,7 @@ function useFormFields(partnerId: string, order: Order | undefined, defaults: In
       name: 'lines',
       label: f.lines,
       type: 'list',
-      itemGroups: [
-        { name: 'settlement', label: lf.settlement },
-        { name: 'more', label: t('invoice.line.more'), collapsible: true },
-      ],
+      itemGroups: [{ name: 'detail' }],
       itemFields: lineFields,
       newItem: newLine,
       minItems: 1,

@@ -16,6 +16,7 @@ import { usePayrollLabels } from '@/components/payroll/use-payroll-labels'
 import { openPayslipPdf, useMyPayslip, usePayrollWrites, usePayslip } from '@/services/payroll'
 import { hoursText } from '@/types/salary'
 import { payslipFormSchema, type Payslip, type PayslipLineItem } from '@/types/payroll'
+import { LIST_AMOUNT_WIDTH } from '@/components/form-widths'
 
 function LineTable({
   title,
@@ -219,7 +220,7 @@ export function PayslipDialog({
                     {
                       name: 'amount',
                       label: t('payroll.fields.amount'),
-                      width: '9rem',
+                      width: LIST_AMOUNT_WIDTH,
                     },
                     {
                       name: 'taxable',
