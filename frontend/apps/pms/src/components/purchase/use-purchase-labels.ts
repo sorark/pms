@@ -17,6 +17,7 @@ const FIELD_KEYS = [
   'partner',
   'contact',
   'salesOrder',
+  'project',
   'title',
   'contractType',
   'status',

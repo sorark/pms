@@ -21,6 +21,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@sorark/raku/ui/tabs'
 import { ProjectOrders } from '@/components/order/partner-orders'
 import { ProjectActualsCards } from '@/components/project/project-actuals'
 import { ProjectBudgetCard } from '@/components/project/project-budget'
+import { ProjectPurchases } from '@/components/purchase/partner-purchases'
 import { ProjectFormDialog } from '@/components/project/project-form'
 import { useProjectLabels } from '@/components/project/use-project-labels'
 import { projectHooks } from '@/services/projects'
@@ -73,6 +74,9 @@ function ProjectDetailPage() {
       </Access>
       <Access permission="order:view">
         <ProjectOrders project={p} />
+      </Access>
+      <Access permission="purchase:view">
+        <ProjectPurchases project={p} />
       </Access>
       <ProjectActualsCards project={p} />
     </div>

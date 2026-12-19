@@ -80,10 +80,9 @@ public class ProfitService {
                     where i.status = 'ISSUED' and i.deleted_at is null
                       and i.billing_month between :from and :to
                     union all
-                    select b.billing_month, b.currency, po.dept_id, po.sales_order_id, pso.project_id,
+                    select b.billing_month, b.currency, po.dept_id, po.sales_order_id, po.project_id,
                            0::numeric, b.subtotal
                     from supplier_bill b join purchase_order po on po.id = b.purchase_order_id
-                    left join sales_order pso on pso.id = po.sales_order_id
                     where b.status = 'CONFIRMED' and b.deleted_at is null
                       and b.billing_month between :from and :to
                     union all

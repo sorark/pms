@@ -80,6 +80,7 @@ export const purchaseFormSchema = z
     partnerId: requiredId('purchase.fields.partner'),
     contactId: optionalId,
     salesOrderId: optionalId,
+    projectId: optionalId,
     title: nameSchema(200),
     contractType: z.enum(
       CONTRACT_TYPES,
@@ -151,6 +152,7 @@ export interface PurchaseQuery extends Partial<PageParams> {
   keyword?: string
   partnerId?: string
   salesOrderId?: string
+  projectId?: string
   status?: PurchaseStatus
   contractType?: ContractType
   deptId?: string

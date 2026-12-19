@@ -296,7 +296,8 @@ export const projectHandlers = [
     if (orderCount(before.id) > 0) return mockError(request, MESSAGES.projectHasOrders, 409)
     if (
       db.workMonths.some((m) => m.entries.some((e) => e.projectId === before.id)) ||
-      db.expenses.some((c) => costLines(c).some((l) => l.projectId === before.id))
+      db.expenses.some((c) => costLines(c).some((l) => l.projectId === before.id)) ||
+      db.purchases.some((p) => p.projectId === before.id)
     )
       return mockError(request, MESSAGES.projectInUse, 409)
     db.projects = db.projects.filter((p) => p.id !== before.id)

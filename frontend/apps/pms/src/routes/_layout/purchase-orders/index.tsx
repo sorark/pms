@@ -26,6 +26,7 @@ import { usePurchaseLabels } from '@/components/purchase/use-purchase-labels'
 import { employeeRemoteOptions } from '@/services/employees'
 import { useDepts } from '@/services/organization'
 import { supplierRemoteOptions } from '@/services/partners'
+import { projectRemoteOptions } from '@/services/projects'
 import { purchaseHooks } from '@/services/purchase-orders'
 import { deptOptions } from '@/types/dept'
 import { CONTRACT_TYPES } from '@/types/order'
@@ -38,6 +39,7 @@ const searchSchema = z.object({
   pageSize: z.coerce.number().int().positive().max(100).optional().catch(undefined),
   keyword: z.string().optional().catch(undefined),
   partnerId: z.string().optional().catch(undefined),
+  projectId: z.string().optional().catch(undefined),
   status: z.enum(PURCHASE_STATUSES).optional().catch(undefined),
   contractType: z.enum(CONTRACT_TYPES).optional().catch(undefined),
   deptId: z.string().optional().catch(undefined),
@@ -103,6 +105,7 @@ function PurchaseOrdersPage() {
           </span>
           <span className="block text-xs text-muted-foreground">
             {partnerLabel(row.original.partner)}
+            {row.original.project && ` · ${row.original.project.name}`}
           </span>
         </Link>
       ),
@@ -266,6 +269,7 @@ function PurchaseOrdersPage() {
             options: mapToOptions(typeMap),
           },
           { name: 'partnerId', label: f.partner, type: 'combobox', remote: supplierRemoteOptions },
+          { name: 'projectId', label: f.project, type: 'combobox', remote: projectRemoteOptions },
           { name: 'deptId', label: f.dept, type: 'combobox', options: deptOptions(depts) },
           { name: 'ownerId', label: f.owner, type: 'combobox', remote: employeeRemoteOptions },
           { name: 'from', label: t('order.periodFrom'), type: 'date' },

@@ -775,6 +775,7 @@ const zhCN = {
       number: '发注番号',
       partner: '发注先',
       salesOrder: '对应受注',
+      project: '项目',
       title: '件名',
       contractType: '契约形态',
       status: '状态',
@@ -820,6 +821,8 @@ const zhCN = {
       lines: '金额在保存时计算（单价 × 数量，尾数舍去）。选择对应的受注明细后显示粗利',
       lineDates: '不填时同发注期间',
       salesOrder: '为哪个受注发注（可空）。指定后明细可以选择对应的受注明细',
+      project:
+        '受注以外的发注（社内项目的外包、提案阶段的委托等）也可以指定项目。选择受注时为受注的项目',
       salesLine: '同一要员的受注明细：粗利 = 受注单价 − 发注单价（单位相同时）',
     },
     margin: {
@@ -833,6 +836,10 @@ const zhCN = {
       description: '受注金额 − 发注金额（不含取消的发注），金额均为税抜',
       create: '新建发注',
       empty: '还没有发注',
+    },
+    projectCard: {
+      title: '发注',
+      description: '该项目的发注（含不经受注、直接关联项目的发注）',
     },
     partnerCard: {
       title: '发注',

@@ -18,6 +18,7 @@ import { employeeRemoteOptions } from '@/services/employees'
 import { orderHooks } from '@/services/orders'
 import { useDepts } from '@/services/organization'
 import { partnerHooks, supplierRemoteOptions, useContacts } from '@/services/partners'
+import { projectRemoteOptions } from '@/services/projects'
 import { salesOrderRemoteOptions } from '@/services/purchase-orders'
 import { deptOptions } from '@/types/dept'
 import { MAX_LINES, type Order } from '@/types/order'
@@ -175,6 +176,17 @@ function useFormFields(
     },
     {
       section: basic,
+      name: 'projectId',
+      label: f.project,
+      type: 'combobox',
+      emptyLabel: '-',
+      remote: projectRemoteOptions,
+      // 受注を選んだ発注は受注のプロジェクト（Watch で受注のプロジェクトを入れる）
+      disabled: !!watched.salesOrderId,
+      description: t('purchase.hints.project'),
+    },
+    {
+      section: basic,
       name: 'contractType',
       label: f.contractType,
       type: 'select',
@@ -276,7 +288,7 @@ function useFormFields(
 }
 
 /**
- * 表单の値を見る：選んだ発注先・受注・支払条件を親に伝える。新建で発注先を選んだときは、
+ * 表单の値を見る：選んだ発注先・受注・支払条件を親に伝える。受注を選ぶとプロジェクトは受注のもの。新建で発注先を選んだときは、
  * 支払条件が空なら発注先の設定を、宛先が空なら主担当を入れる。発注先を変えたら他社の担当者は外す
  */
 function Watch({
@@ -295,6 +307,7 @@ function Watch({
       name: ['partnerId', 'salesOrderId', 'closingDay', 'paymentMonth', 'paymentDay', 'contactId'],
     })
   const { data: partner } = partnerHooks.useDetail(creating && partnerId ? partnerId : undefined)
+  const { data: salesOrder } = orderHooks.useDetail(salesOrderId || undefined)
   const { data: contacts } = useContacts(partnerId)
   useEffect(
     () =>
@@ -315,6 +328,15 @@ function Watch({
       setValue('paymentDay', String(partner.paymentDay ?? ''), opts)
     }
   }, [partner, partnerId, getValues, setValue])
+  // 受注を選んだら、プロジェクトは受注のプロジェクト
+  useEffect(() => {
+    if (
+      salesOrder &&
+      salesOrder.id === salesOrderId &&
+      getValues('projectId') !== salesOrder.projectId
+    )
+      setValue('projectId', salesOrder.projectId, { shouldDirty: true })
+  }, [salesOrder, salesOrderId, getValues, setValue])
   useEffect(() => {
     if (!contacts) return
     if (contactId && !contacts.some((c) => c.id === contactId))

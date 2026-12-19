@@ -235,6 +235,21 @@ function BasicInfo({ purchase: p }: { purchase: Purchase }) {
         ),
     },
     {
+      label: f.project,
+      value:
+        p.project && p.projectId ? (
+          <Link
+            to="/projects/$id"
+            params={{ id: p.projectId }}
+            className="text-primary hover:underline"
+          >
+            {p.project.code} {p.project.name}
+          </Link>
+        ) : (
+          '-'
+        ),
+    },
+    {
       label: f.contact,
       value: p.contactName ?? '-',
     },
@@ -420,6 +435,7 @@ function History({ purchase }: { purchase: Purchase }) {
       partnerId: f.partner,
       contactId: f.contact,
       salesOrderId: f.salesOrder,
+      projectId: f.project,
       deptId: f.dept,
       ownerId: f.owner,
       fileIds: f.files,

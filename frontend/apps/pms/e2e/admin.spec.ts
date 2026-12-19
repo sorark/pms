@@ -759,6 +759,12 @@ test('プロジェクト：一覧・詳細に受注を表示、社内プロジ�
   const orders = page.getByTestId('project-orders')
   await expect(orders.getByRole('link', { name: '基幹システム保守・開発支援' })).toBeVisible()
   await expect(orders.getByRole('link', { name: '基幹システム保守（年間）' })).toBeVisible()
+  // 発注：受注の発注はプロジェクトの発注
+  await expect(
+    page
+      .getByTestId('project-purchases')
+      .getByRole('link', { name: /基幹システム保守・開発支援（PG 要員）/ }),
+  ).toBeVisible()
   // 実績：受注経由の作業時間・経費
   await expect(page.getByTestId('project-work')).toBeVisible()
   await expect(page.getByTestId('project-expenses')).toBeVisible()
@@ -788,6 +794,11 @@ test('プロジェクト：一覧・詳細に受注を表示、社内プロジ�
   await expect(page.getByText(/P\d{4}-0008 · 社内/)).toBeVisible()
   // 社内プロジェクトには受注を登録しない
   await expect(page.getByRole('link', { name: '新建受注' })).toHaveCount(0)
+  // 受注のない発注（社内の外注など）はプロジェクトを指定して作れる
+  await page.getByTestId('project-purchases').getByRole('link', { name: '新建发注' }).click()
+  await expect(page).toHaveURL(/\/purchase-orders\/new\?projectId=/)
+  await expect(page.getByRole('combobox', { name: '项目' })).toContainText('E2E 社内ツール')
+  await page.goBack()
 
   // 一般社員：参照のみ
   await page.getByRole('button', { name: '用户菜单' }).click()
@@ -800,6 +811,7 @@ test('プロジェクト：一覧・詳細に受注を表示、社内プロジ�
   await expect(page.getByTestId('project-orders')).toBeVisible()
   await expect(page.getByTestId('project-work')).toHaveCount(0)
   await expect(page.getByTestId('project-budget')).toHaveCount(0)
+  await expect(page.getByTestId('project-purchases')).toHaveCount(0)
 })
 
 test('予算・実績：人事が原価単価を登録 → 部門長がプロジェクトの予算と労務費を確認し、予算を変更', async ({

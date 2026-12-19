@@ -66,7 +66,7 @@ export function budgetOf(projectId: string, version: number): ProjectBudget {
       acc(i.billingMonth).sales += Number(i.subtotal)
   for (const b of db.supplierBills) {
     const po = db.purchases.find((p) => p.id === b.purchaseOrderId)
-    if (b.status === 'confirmed' && po?.salesOrderId && orderIds.has(po.salesOrderId))
+    if (b.status === 'confirmed' && po?.projectId === projectId)
       acc(b.billingMonth).purchase += Number(b.subtotal)
   }
   for (const c of db.expenses)

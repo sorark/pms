@@ -70,6 +70,9 @@ public final class PurchaseDtos {
             @Schema(nullable = true) UUID salesOrderId,
             /** 対応する受注（code は受注番号、name は件名） */
             @Schema(nullable = true) CodeName salesOrder,
+            /** プロジェクト（受注があれば受注のプロジェクト。code はプロジェクト番号） */
+            @Schema(nullable = true) UUID projectId,
+            @Schema(nullable = true) CodeName project,
             String title,
             ContractType contractType,
             PurchaseStatus status,
@@ -213,6 +216,8 @@ public final class PurchaseDtos {
             @Schema(nullable = true) UUID contactId,
             /** 対応する受注（なければ空） */
             @Schema(nullable = true) UUID salesOrderId,
+            /** プロジェクト（受注を指定したときは受注のプロジェクト。受注がなくても指定できる。社内プロジェクトも可） */
+            @Schema(nullable = true) UUID projectId,
 
             @NotBlank(message = "{validation.required}") @Size(max = 200, message = "{validation.size}")
             String title,
@@ -262,6 +267,7 @@ public final class PurchaseDtos {
                     partnerId,
                     contactId,
                     salesOrderId,
+                    projectId,
                     title.trim(),
                     contractType,
                     status,
@@ -308,6 +314,7 @@ public final class PurchaseDtos {
             String keyword,
             UUID partnerId,
             UUID salesOrderId,
+            UUID projectId,
             String status,
             String contractType,
             UUID deptId,

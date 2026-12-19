@@ -13,7 +13,8 @@ import { Button } from '@sorark/raku/ui/button'
 import { Card, CardContent, CardDescription, CardHeader } from '@sorark/raku/ui/card'
 import { useOrderLabels } from '@/components/order/use-order-labels'
 import { purchaseHooks } from '@/services/purchase-orders'
-import type { Partner } from '@/types/partner'
+import { partnerLabel, type Partner } from '@/types/partner'
+import type { Project } from '@/types/project'
 import type { Purchase } from '@/types/purchase'
 import { usePurchaseLabels } from './use-purchase-labels'
 
@@ -23,10 +24,49 @@ const LIMIT = 10
 /** この仕入先への発注（取引先詳細）。発注の参照権限がある人だけに表示する */
 export function PartnerPurchases({ partner }: { partner: Partner }) {
   const { t } = useTranslation()
+  return (
+    <PurchaseCard
+      filter={{ partnerId: partner.id }}
+      title={t('purchase.partnerCard.title')}
+      description={t('purchase.partnerCard.description')}
+      testId="partner-purchases"
+    />
+  )
+}
+
+/** このプロジェクトの発注（プロジェクト詳細。受注のない発注も含む）。発注の参照権限がある人だけに表示する */
+export function ProjectPurchases({ project }: { project: Project }) {
+  const { t } = useTranslation()
+  return (
+    <PurchaseCard
+      filter={{ projectId: project.id }}
+      title={t('purchase.projectCard.title')}
+      description={t('purchase.projectCard.description')}
+      testId="project-purchases"
+      showPartner
+    />
+  )
+}
+
+/** 発注の一覧カード（新しい順に最大 10 件）。「新建」は同じ取引先・プロジェクトを指定して開く */
+function PurchaseCard({
+  filter,
+  title,
+  description,
+  testId,
+  showPartner,
+}: {
+  filter: { partnerId: string } | { projectId: string }
+  title: string
+  description: string
+  testId: string
+  showPartner?: boolean
+}) {
+  const { t } = useTranslation()
   const { f, statusMap } = usePurchaseLabels()
   const { periodLabel } = useOrderLabels()
   const { data, isFetching } = purchaseHooks.useList({
-    partnerId: partner.id,
+    ...filter,
     pageSize: LIMIT,
     sort: 'number.desc',
   })
@@ -45,6 +85,11 @@ export function PartnerPurchases({ partner }: { partner: Partner }) {
           className="text-primary hover:underline"
         >
           {row.original.title}
+          {showPartner && (
+            <span className="block text-xs text-muted-foreground">
+              {partnerLabel(row.original.partner)}
+            </span>
+          )}
         </Link>
       ),
     },
@@ -69,25 +114,25 @@ export function PartnerPurchases({ partner }: { partner: Partner }) {
   ]
 
   return (
-    <Card className="gap-4" data-testid="partner-purchases">
+    <Card className="gap-4" data-testid={testId}>
       <CardHeader className="flex flex-wrap items-start justify-between gap-2">
         <div className="space-y-1.5">
           <SectionTitle as="h2" className="text-base">
-            {t('purchase.partnerCard.title')}
+            {title}
           </SectionTitle>
-          <CardDescription>{t('purchase.partnerCard.description')}</CardDescription>
+          <CardDescription>{description}</CardDescription>
         </div>
         <div className="flex gap-2">
           {total > LIMIT && (
             <Button asChild variant="outline" size="sm">
-              <Link to="/purchase-orders" search={{ partnerId: partner.id }}>
+              <Link to="/purchase-orders" search={filter}>
                 {t('purchase.partnerCard.all')}
               </Link>
             </Button>
           )}
           <Access permission="purchase:edit">
             <Button asChild variant="outline" size="sm">
-              <Link to="/purchase-orders/new" search={{ partnerId: partner.id }}>
+              <Link to="/purchase-orders/new" search={filter}>
                 <PlusIcon />
                 {t('purchase.create')}
               </Link>

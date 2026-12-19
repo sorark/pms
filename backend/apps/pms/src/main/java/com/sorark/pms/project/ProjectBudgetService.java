@@ -115,9 +115,8 @@ public class ProjectBudgetService {
                 select b.billing_month as month, sum(b.subtotal) as amount
                 from supplier_bill b
                          join purchase_order po on po.id = b.purchase_order_id
-                         join sales_order so on so.id = po.sales_order_id
                 where b.status = 'CONFIRMED' and b.deleted_at is null and b.currency = :currency
-                  and so.project_id = :projectId
+                  and po.project_id = :projectId
                 group by b.billing_month""", projectId, currency, (a, v) -> a.purchase = a.purchase.add(v));
         sum(months, "expense", """
                 select date_trunc('month', l.line_date)::date as month, sum(l.amount) as amount

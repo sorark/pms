@@ -9,10 +9,12 @@ import { PurchaseForm } from '@/components/purchase/purchase-form'
 import { orderHooks } from '@/services/orders'
 import { purchaseHooks } from '@/services/purchase-orders'
 
-/** 受注詳細の「発注を作成」から開いたときは受注の内容を引き継ぐ、取引先詳細からは発注先を指定済み */
+/** 受注詳細の「発注を作成」から開いたときは受注の内容を引き継ぐ、取引先詳細からは発注先、プロジェクト詳細からはプロジェクトを指定済み */
 const searchSchema = z.object({
   partnerId: z.string().optional().catch(undefined),
   salesOrderId: z.string().optional().catch(undefined),
+  /** プロジェクト詳細の「発注を作成」から（受注のない発注） */
+  projectId: z.string().optional().catch(undefined),
 })
 
 export const Route = createFileRoute('/_layout/purchase-orders/new')({
@@ -23,7 +25,7 @@ export const Route = createFileRoute('/_layout/purchase-orders/new')({
 
 function PurchaseCreatePage() {
   const { t } = useTranslation()
-  const { partnerId, salesOrderId } = Route.useSearch()
+  const { partnerId, salesOrderId, projectId } = Route.useSearch()
   const navigate = Route.useNavigate()
   const create = purchaseHooks.useCreate()
   const { data: salesOrder, isPending } = orderHooks.useDetail(salesOrderId)
@@ -40,7 +42,9 @@ function PurchaseCreatePage() {
       ) : (
         <PurchaseForm
           defaultValues={
-            salesOrder ? purchaseFromOrder(salesOrder) : emptyPurchaseFormValues({ partnerId })
+            salesOrder
+              ? purchaseFromOrder(salesOrder)
+              : emptyPurchaseFormValues({ partnerId, projectId })
           }
           onSubmit={async (values) => {
             const created = await create.mutateAsync(values)

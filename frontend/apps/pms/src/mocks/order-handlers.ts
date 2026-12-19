@@ -274,6 +274,19 @@ export const orderHandlers = [
       ...system.touched(request),
     }
     db.orders = db.orders.map((o) => (o.id === before.id ? order : o))
+    // 発注のプロジェクトは受注のプロジェクトに合わせる（与后台 OrderService.update 相同）
+    if (order.projectId !== before.projectId) {
+      const p = db.projects.find((x) => x.id === order.projectId)
+      db.purchases = db.purchases.map((po) =>
+        po.salesOrderId === order.id
+          ? {
+              ...po,
+              projectId: order.projectId,
+              project: p ? { code: p.number, name: p.name } : null,
+            }
+          : po,
+      )
+    }
     system.audit(request, {
       action: 'order.update',
       targetType: 'order',
