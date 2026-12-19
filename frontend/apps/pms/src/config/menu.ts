@@ -86,17 +86,13 @@ export const menu: MenuItem<MenuKey>[] = [
   },
   // 框架提供的申请与承认（待我承认 / 我的申请），日常使用多，放在前面
   { title: 'menu.approvals', icon: StampIcon, children: approvalMenuItems },
-  // 受注管理：项目 → 受注 → 请求 → 入金・売掛金（与采购对称）
+  // 项目：受注・发注・作业时间・经费的上层（含社内项目），不属于受注管理
+  { title: 'menu.projects', to: '/projects', icon: FolderKanbanIcon, permission: 'project:view' },
+  // 受注管理：受注 → 请求 → 入金・売掛金（与采购对称）
   {
     title: 'menu.sales',
     icon: FileSignatureIcon,
     children: [
-      {
-        title: 'menu.projects',
-        to: '/projects',
-        icon: FolderKanbanIcon,
-        permission: 'project:view',
-      },
       { title: 'menu.orders', to: '/orders', icon: FileSignatureIcon, permission: 'order:view' },
       {
         title: 'menu.invoices',

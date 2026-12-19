@@ -744,7 +744,7 @@ test('プロジェクト：一覧・詳細に受注を表示、社内プロジ�
   page,
 }) => {
   await login(page, 'bucho', 'viewer123')
-  await nav(page).getByRole('button', { name: '受注管理' }).click()
+  // 项目是单独的菜单项（不在受注管理下）
   await nav(page).getByRole('link', { name: '项目' }).click()
   await expect(page.getByRole('heading', { name: '项目管理' })).toBeVisible()
   await expect(page.getByText('共 7 条')).toBeVisible()
