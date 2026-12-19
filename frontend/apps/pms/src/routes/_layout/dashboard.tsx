@@ -38,10 +38,9 @@ function DashboardPage() {
       ) : (
         <div className="space-y-4">
           <DashboardStats data={data} />
-          <div className="grid items-start gap-4 lg:grid-cols-2">
-            <MyTasks me={data.me ?? null} />
-            {can('profit:view') && <ProfitSection />}
-          </div>
+          {/* 我的待办・経営は上下に並べる（全幅） */}
+          <MyTasks me={data.me ?? null} />
+          {can('profit:view') && <ProfitSection />}
         </div>
       )}
     </PageContainer>
