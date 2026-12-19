@@ -42,7 +42,6 @@ export function YearEndForm({ data, onDone }: { data: YearEnd; onDone: () => voi
       type: 'select',
       options: l.selfDisabilityOptions,
       required: false,
-      span: 2,
       section: s('self'),
     },
     {
@@ -51,17 +50,15 @@ export function YearEndForm({ data, onDone }: { data: YearEnd; onDone: () => voi
       type: 'select',
       options: l.widowOptions,
       required: false,
-      span: 2,
       section: s('self'),
     },
     {
       name: 'workingStudent',
       label: f('workingStudent'),
       type: 'switch',
-      span: 2,
       section: s('self'),
     },
-    amount('otherIncome', s('self'), t('yearEnd.hints.otherIncome'), 2),
+    amount('otherIncome', s('self'), t('yearEnd.hints.otherIncome')),
     {
       name: 'dependents',
       label: f('dependentCount'),
