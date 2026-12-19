@@ -34,6 +34,8 @@ const en = {
     invoices: 'Invoices',
     payments: 'Payments',
     receivables: 'Receivables',
+    receivablesAndPayments: 'Receipts & receivables',
+    payablesAndPayments: 'Payments & payables',
     profits: 'Gross profit',
     myWorktime: 'My work hours',
     worktimes: 'Work hours list',

@@ -11,6 +11,12 @@ export interface MenuItem<TKey extends string = string> {
   title: TKey
   /** 路由路径；有 children 时为分组 */
   to?: string
+  /**
+   * 也属于这个菜单项的其他路径（含其下级路径）：几个画面用页签（RouteTabs）合成一个菜单项时，
+   * 打开其他页签的画面也高亮该菜单项、显示面包屑
+   * @example { to: '/receivables', match: ['/payments'] }
+   */
+  match?: string[]
   icon?: LucideIcon
   /** 所需权限码，无权限时菜单自动隐藏 */
   permission?: string
@@ -30,6 +36,13 @@ export function filterMenu(items: MenuItem[], can: (p?: string) => boolean): Men
     .filter((i) => !i.children || i.children.length > 0)
 }
 
+/** 路径是否属于该菜单项（to 与 match 的路径本身或其下级） */
+export function menuItemMatches(item: MenuItem, pathname: string): boolean {
+  return [item.to, ...(item.match ?? [])].some(
+    (p) => !!p && (pathname === p || pathname.startsWith(`${p}/`)),
+  )
+}
+
 /** 根据路径找到菜单链路，用于面包屑 */
 export function findMenuTrail(
   pathname: string,
@@ -38,7 +51,7 @@ export function findMenuTrail(
 ): MenuItem[] {
   for (const item of items) {
     const next = [...trail, item]
-    if (item.to && (pathname === item.to || pathname.startsWith(`${item.to}/`))) return next
+    if (item.to && menuItemMatches(item, pathname)) return next
     if (item.children) {
       const found = findMenuTrail(pathname, item.children, next)
       if (found.length) return found

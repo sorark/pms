@@ -22,6 +22,8 @@ import { Route as LayoutApprovalsIndexRouteImport } from './routes/_layout/appro
 import { Route as LayoutApprovalsIdRouteImport } from './routes/_layout/approvals/$id'
 import { Route as LayoutCustomersIndexRouteImport } from './routes/_layout/customers/index'
 import { Route as LayoutExamplesFormRouteImport } from './routes/_layout/examples/form'
+import { Route as LayoutExamplesTabsRouteImport } from './routes/_layout/examples/tabs'
+import { Route as LayoutExamplesTabsSettingsRouteImport } from './routes/_layout/examples/tabs-settings'
 import { Route as LayoutSystemAuditLogsRouteImport } from './routes/_layout/system/audit-logs'
 import { Route as LayoutSystemRolesRouteImport } from './routes/_layout/system/roles'
 import { Route as LayoutSystemUsersRouteImport } from './routes/_layout/system/users'
@@ -90,6 +92,17 @@ const LayoutExamplesFormRoute = LayoutExamplesFormRouteImport.update({
   path: '/examples/form',
   getParentRoute: () => LayoutRoute,
 } as any)
+const LayoutExamplesTabsRoute = LayoutExamplesTabsRouteImport.update({
+  id: '/examples/tabs',
+  path: '/examples/tabs',
+  getParentRoute: () => LayoutRoute,
+} as any)
+const LayoutExamplesTabsSettingsRoute =
+  LayoutExamplesTabsSettingsRouteImport.update({
+    id: '/examples/tabs-settings',
+    path: '/examples/tabs-settings',
+    getParentRoute: () => LayoutRoute,
+  } as any)
 const LayoutSystemAuditLogsRoute = LayoutSystemAuditLogsRouteImport.update({
   id: '/system/audit-logs',
   path: '/system/audit-logs',
@@ -117,6 +130,8 @@ export interface FileRoutesByFullPath {
   '/requests': typeof LayoutRequestsRoute
   '/approvals/$id': typeof LayoutApprovalsIdRoute
   '/examples/form': typeof LayoutExamplesFormRoute
+  '/examples/tabs': typeof LayoutExamplesTabsRoute
+  '/examples/tabs-settings': typeof LayoutExamplesTabsSettingsRoute
   '/system/audit-logs': typeof LayoutSystemAuditLogsRoute
   '/system/roles': typeof LayoutSystemRolesRoute
   '/system/users': typeof LayoutSystemUsersRoute
@@ -134,6 +149,8 @@ export interface FileRoutesByTo {
   '/requests': typeof LayoutRequestsRoute
   '/approvals/$id': typeof LayoutApprovalsIdRoute
   '/examples/form': typeof LayoutExamplesFormRoute
+  '/examples/tabs': typeof LayoutExamplesTabsRoute
+  '/examples/tabs-settings': typeof LayoutExamplesTabsSettingsRoute
   '/system/audit-logs': typeof LayoutSystemAuditLogsRoute
   '/system/roles': typeof LayoutSystemRolesRoute
   '/system/users': typeof LayoutSystemUsersRoute
@@ -153,6 +170,8 @@ export interface FileRoutesById {
   '/_layout/requests': typeof LayoutRequestsRoute
   '/_layout/approvals/$id': typeof LayoutApprovalsIdRoute
   '/_layout/examples/form': typeof LayoutExamplesFormRoute
+  '/_layout/examples/tabs': typeof LayoutExamplesTabsRoute
+  '/_layout/examples/tabs-settings': typeof LayoutExamplesTabsSettingsRoute
   '/_layout/system/audit-logs': typeof LayoutSystemAuditLogsRoute
   '/_layout/system/roles': typeof LayoutSystemRolesRoute
   '/_layout/system/users': typeof LayoutSystemUsersRoute
@@ -172,6 +191,8 @@ export interface FileRouteTypes {
     | '/requests'
     | '/approvals/$id'
     | '/examples/form'
+    | '/examples/tabs'
+    | '/examples/tabs-settings'
     | '/system/audit-logs'
     | '/system/roles'
     | '/system/users'
@@ -189,6 +210,8 @@ export interface FileRouteTypes {
     | '/requests'
     | '/approvals/$id'
     | '/examples/form'
+    | '/examples/tabs'
+    | '/examples/tabs-settings'
     | '/system/audit-logs'
     | '/system/roles'
     | '/system/users'
@@ -207,6 +230,8 @@ export interface FileRouteTypes {
     | '/_layout/requests'
     | '/_layout/approvals/$id'
     | '/_layout/examples/form'
+    | '/_layout/examples/tabs'
+    | '/_layout/examples/tabs-settings'
     | '/_layout/system/audit-logs'
     | '/_layout/system/roles'
     | '/_layout/system/users'
@@ -315,6 +340,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LayoutExamplesFormRouteImport
       parentRoute: typeof LayoutRoute
     }
+    '/_layout/examples/tabs': {
+      id: '/_layout/examples/tabs'
+      path: '/examples/tabs'
+      fullPath: '/examples/tabs'
+      preLoaderRoute: typeof LayoutExamplesTabsRouteImport
+      parentRoute: typeof LayoutRoute
+    }
+    '/_layout/examples/tabs-settings': {
+      id: '/_layout/examples/tabs-settings'
+      path: '/examples/tabs-settings'
+      fullPath: '/examples/tabs-settings'
+      preLoaderRoute: typeof LayoutExamplesTabsSettingsRouteImport
+      parentRoute: typeof LayoutRoute
+    }
     '/_layout/system/audit-logs': {
       id: '/_layout/system/audit-logs'
       path: '/system/audit-logs'
@@ -346,6 +385,8 @@ interface LayoutRouteChildren {
   LayoutRequestsRoute: typeof LayoutRequestsRoute
   LayoutApprovalsIdRoute: typeof LayoutApprovalsIdRoute
   LayoutExamplesFormRoute: typeof LayoutExamplesFormRoute
+  LayoutExamplesTabsRoute: typeof LayoutExamplesTabsRoute
+  LayoutExamplesTabsSettingsRoute: typeof LayoutExamplesTabsSettingsRoute
   LayoutSystemAuditLogsRoute: typeof LayoutSystemAuditLogsRoute
   LayoutSystemRolesRoute: typeof LayoutSystemRolesRoute
   LayoutSystemUsersRoute: typeof LayoutSystemUsersRoute
@@ -360,6 +401,8 @@ const LayoutRouteChildren: LayoutRouteChildren = {
   LayoutRequestsRoute: LayoutRequestsRoute,
   LayoutApprovalsIdRoute: LayoutApprovalsIdRoute,
   LayoutExamplesFormRoute: LayoutExamplesFormRoute,
+  LayoutExamplesTabsRoute: LayoutExamplesTabsRoute,
+  LayoutExamplesTabsSettingsRoute: LayoutExamplesTabsSettingsRoute,
   LayoutSystemAuditLogsRoute: LayoutSystemAuditLogsRoute,
   LayoutSystemRolesRoute: LayoutSystemRolesRoute,
   LayoutSystemUsersRoute: LayoutSystemUsersRoute,

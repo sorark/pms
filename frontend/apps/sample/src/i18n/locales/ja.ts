@@ -12,6 +12,7 @@ const ja = {
     approvals: '申請・承認',
     examples: 'コンポーネント例',
     formExample: 'フォーム部品',
+    tabsExample: 'ルートタブ',
   },
   dashboard: {
     title: 'ダッシュボード',
@@ -96,6 +97,16 @@ const ja = {
       active: '取引中',
       inactive: '取引停止',
     },
+  },
+  tabsExample: {
+    title: 'ルートタブ',
+    description:
+      '関連する画面を 1 つのメニュー項目にまとめ、タブで切り替えます（タブごとにルート、権限で表示）',
+    overview: '概要',
+    settings: '設定',
+    overviewText: '「概要」タブの画面です。URL は /examples/tabs です',
+    settingsText:
+      '「設定」タブの画面です（ユーザー管理の参照権限が必要）。URL は /examples/tabs-settings で、メニューは「ルートタブ」が選択されたままです',
   },
   examples: {
     title: 'フォーム部品',

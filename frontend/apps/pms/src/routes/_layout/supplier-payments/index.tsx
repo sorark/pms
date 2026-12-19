@@ -23,6 +23,7 @@ import { downloadZengin, supplierPaymentHooks, useRefreshBills } from '@/service
 import { partnerLabel } from '@/types/partner'
 import { PAYMENT_METHODS } from '@/types/payment'
 import { MAX_ZENGIN, type SupplierPayment } from '@/types/supplier-payment'
+import { PayableTabs } from '@/components/finance-tabs'
 
 /** URL 上的查询参数：刷新/分享链接可还原列表状态 */
 const searchSchema = z.object({
@@ -208,6 +209,7 @@ function SupplierPaymentsPage() {
         </Access>
       }
     >
+      <PayableTabs />
       <SearchForm
         fields={[
           {

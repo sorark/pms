@@ -22,6 +22,7 @@ import { customerRemoteOptions } from '@/services/partners'
 import { paymentHooks, useRefreshInvoices } from '@/services/payments'
 import type { Payment } from '@/types/payment'
 import { partnerLabel } from '@/types/partner'
+import { ReceivableTabs } from '@/components/finance-tabs'
 
 /** URL 上的查询参数：刷新/分享链接可还原列表状态 */
 const searchSchema = z.object({
@@ -211,6 +212,7 @@ function PaymentsPage() {
         </Access>
       }
     >
+      <ReceivableTabs />
       <SearchForm
         aiSearch={{
           context: t('payment.title'),

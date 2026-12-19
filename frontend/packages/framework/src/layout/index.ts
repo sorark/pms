@@ -3,6 +3,7 @@ export { LanguageSwitcher } from './language-switcher'
 export {
   filterMenu,
   findMenuTrail,
+  menuItemMatches,
   useLayoutConfig,
   type LayoutConfig,
   type MenuItem,
