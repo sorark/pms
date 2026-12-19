@@ -502,7 +502,7 @@ const en = {
     actuals: {
       workTitle: 'Work time',
       workDescription:
-        'Order work plus internal development and proposal work ({{approved}} h approved, {{pending}} h not yet approved)',
+        'Order work plus project work, internal development and proposal work ({{approved}} h approved, {{pending}} h not yet approved)',
       workEmpty: 'No work time yet',
       approved: 'Approved',
       notApproved: 'Not approved',
@@ -1465,6 +1465,7 @@ const en = {
     },
     categories: {
       order: 'Order work',
+      project: 'Project work',
       standby: 'Standby',
       training: 'Training',
       internal: 'Internal development',

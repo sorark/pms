@@ -3411,7 +3411,7 @@ export interface components {
             /** Format: date */
             date: string;
             /** @enum {string} */
-            category: "order" | "standby" | "training" | "internal" | "proposal" | "other" | "paid_leave" | "half_paid_leave" | "special_leave" | "absence";
+            category: "order" | "project" | "standby" | "training" | "internal" | "proposal" | "other" | "paid_leave" | "half_paid_leave" | "special_leave" | "absence";
             /** Format: uuid */
             orderLineId?: string | null;
             /** Format: uuid */
@@ -3485,7 +3485,7 @@ export interface components {
             /** Format: date */
             date: string;
             /** @enum {string} */
-            category: "order" | "standby" | "training" | "internal" | "proposal" | "other" | "paid_leave" | "half_paid_leave" | "special_leave" | "absence";
+            category: "order" | "project" | "standby" | "training" | "internal" | "proposal" | "other" | "paid_leave" | "half_paid_leave" | "special_leave" | "absence";
             /** Format: uuid */
             orderLineId?: string | null;
             orderNumber?: string | null;
@@ -5293,7 +5293,7 @@ export interface components {
             /** Format: date */
             date: string;
             /** @enum {string} */
-            category: "order" | "standby" | "training" | "internal" | "proposal" | "other" | "paid_leave" | "half_paid_leave" | "special_leave" | "absence";
+            category: "order" | "project" | "standby" | "training" | "internal" | "proposal" | "other" | "paid_leave" | "half_paid_leave" | "special_leave" | "absence";
             /**
              * Format: decimal
              * @example 12345.67

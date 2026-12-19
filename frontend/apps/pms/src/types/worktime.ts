@@ -3,8 +3,16 @@ import type { AssertEqual, FileInfo, PageParams } from '@sorark/raku/core'
 import { zodMsg } from '@sorark/raku/i18n'
 import type { Schemas } from '@/api'
 
-/** 作業区分：受注明細の作業 / 待機 / 研修 / 社内開発 / 提案 / その他 */
-export const WORK_KINDS = ['order', 'standby', 'training', 'internal', 'proposal', 'other'] as const
+/** 作業区分：受注明細の作業 / プロジェクト作業（受注明細を選ばない顧客プロジェクトの作業） / 待機 / 研修 / 社内開発 / 提案 / その他 */
+export const WORK_KINDS = [
+  'order',
+  'project',
+  'standby',
+  'training',
+  'internal',
+  'proposal',
+  'other',
+] as const
 /** 休暇：年休 / 半休 / 特別休暇 / 欠勤（時刻なし・作業時間 0。正社員・契約社員だけ） */
 export const LEAVE_KINDS = ['paid_leave', 'half_paid_leave', 'special_leave', 'absence'] as const
 export const WORK_CATEGORIES = [...WORK_KINDS, ...LEAVE_KINDS] as const
@@ -12,8 +20,9 @@ export type WorkCategory = (typeof WORK_CATEGORIES)[number]
 export type WorkKind = (typeof WORK_KINDS)[number]
 export type LeaveKind = (typeof LEAVE_KINDS)[number]
 export const isLeave = (c?: string | null): c is LeaveKind => LEAVE_KINDS.includes(c as LeaveKind)
-/** プロジェクトを指定する区分（社内開発は社内プロジェクト、提案は顧客のプロジェクト。后台 WorkCategory.needsProject） */
-export const needsProject = (c?: string | null) => c === 'internal' || c === 'proposal'
+/** プロジェクトを指定する区分（社内開発は社内プロジェクト、プロジェクト作業・提案は顧客のプロジェクト。后台 WorkCategory.needsProject） */
+export const needsProject = (c?: string | null) =>
+  c === 'project' || c === 'internal' || c === 'proposal'
 /** 一日を休む休暇（作業・他の休暇と併用できない）。半休は作業と併用できる */
 export const isFullDayLeave = (c?: string | null) => isLeave(c) && c !== 'half_paid_leave'
 /** 作業表の状態：未提出 / 承認中 / 差し戻し / 承認済み */
@@ -26,7 +35,7 @@ export const WORKTIME_APPROVAL_TYPE = 'worktime.month'
 export type WorkMonth = Schemas['WorkMonthResponse']
 export type WorkEntry = Schemas['WorkEntryResponse']
 export type WorkAssignment = Schemas['WorkAssignment']
-/** 社内開発・提案に選べるプロジェクト */
+/** プロジェクト作業・社内開発・提案に選べるプロジェクト */
 export type WorkProject = Schemas['WorkProject']
 export type WorkMonthRow = Schemas['WorkMonthRow']
 /** 受注の作業実績（月 × 明細 × 要員、承認済みかどうか） */
