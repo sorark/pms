@@ -22,6 +22,7 @@ import { salesOrderRemoteOptions } from '@/services/purchase-orders'
 import { projectRemoteOptions } from '@/services/projects'
 import { newExpenseLine } from './form-values'
 import { useExpenseLabels } from './use-expense-labels'
+import { LIST_AMOUNT_WIDTH } from '@/components/form-widths'
 
 function useFormFields(): FieldConfig<ExpenseFormInput>[] {
   const { t } = useTranslation()
@@ -50,7 +51,7 @@ function useFormFields(): FieldConfig<ExpenseFormInput>[] {
       label: lf.amount,
       type: 'amount',
       currency: (_r: FieldValues, values: FieldValues) => currency(values),
-      width: '9rem',
+      width: LIST_AMOUNT_WIDTH,
     },
     {
       name: 'orderId',
@@ -92,7 +93,8 @@ function useFormFields(): FieldConfig<ExpenseFormInput>[] {
       name: 'lines',
       label: f.lines,
       type: 'list',
-      itemGroups: [{ name: 'more', label: t('order.line.more'), collapsible: true }],
+      // 受注・プロジェクト・備考は行の下の附属行（常に表示）
+      itemGroups: [{ name: 'more' }],
       itemFields: lineFields,
       newItem: newExpenseLine,
       minItems: 1,

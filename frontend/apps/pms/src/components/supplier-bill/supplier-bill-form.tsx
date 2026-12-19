@@ -15,6 +15,7 @@ import {
   type SupplierBillLineInput,
 } from '@/types/supplier-bill'
 import { useSupplierBillLabels } from './use-supplier-bill-labels'
+import { LIST_AMOUNT_WIDTH } from '@/components/form-widths'
 
 const row = (r: FieldValues) => r as SupplierBillLineInput
 
@@ -49,24 +50,29 @@ function useFormFields(purchase: Purchase | undefined, defaults: SupplierBillFor
   const lineFields: ListItemField[] = [
     { name: 'item', label: lf.item, span: 2 },
     { name: 'unit', label: lf.unit, type: 'select', options: unitOptions, width: '6rem' },
-    { name: 'unitPrice', label: lf.unitPrice, type: 'amount', currency, width: '9rem' },
-    { name: 'quantity', label: lf.quantity, placeholder: '1', width: '5.5rem' },
     {
-      name: 'workHours',
-      label: lf.workHours,
-      placeholder: '160',
-      description: t('supplierBill.hints.workHours'),
-      width: '8rem',
-      group: 'settlement',
-      hidden: notRange,
+      name: 'unitPrice',
+      label: lf.unitPrice,
+      type: 'amount',
+      currency,
+      width: LIST_AMOUNT_WIDTH,
     },
+    { name: 'quantity', label: lf.quantity, placeholder: '1', width: '5.5rem' },
     {
       name: 'taxCategory',
       label: lf.taxCategory,
       type: 'select',
       options: reduced ? taxOptions : taxOptions.filter((o) => o.value !== 'reduced'),
       width: '8rem',
-      group: 'more',
+    },
+    // 稼働時間（上下割のとき）・発注明細・備考は行の下の附属行（常に表示）
+    {
+      name: 'workHours',
+      label: lf.workHours,
+      placeholder: '160',
+      width: '8rem',
+      group: 'detail',
+      hidden: notRange,
     },
     {
       name: 'purchaseLineId',
@@ -75,9 +81,9 @@ function useFormFields(purchase: Purchase | undefined, defaults: SupplierBillFor
       emptyLabel: '-',
       options: purchaseLines.map((l) => ({ value: l.id, label: purchaseLineLabel(l) })),
       width: '16rem',
-      group: 'more',
+      group: 'detail',
     },
-    { name: 'note', label: lf.note, span: 2, group: 'more' },
+    { name: 'note', label: lf.note, span: 2, group: 'detail' },
   ]
 
   const basic = t('supplierBill.sections.basic')
@@ -106,10 +112,7 @@ function useFormFields(purchase: Purchase | undefined, defaults: SupplierBillFor
       name: 'lines',
       label: f.lines,
       type: 'list',
-      itemGroups: [
-        { name: 'settlement', label: lf.settlement },
-        { name: 'more', label: t('invoice.line.more'), collapsible: true },
-      ],
+      itemGroups: [{ name: 'detail' }],
       itemFields: lineFields,
       newItem: newLine,
       minItems: 1,

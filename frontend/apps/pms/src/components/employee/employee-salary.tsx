@@ -31,6 +31,7 @@ import {
   type ResidentTax,
   type Salary,
 } from '@/types/salary'
+import { LIST_AMOUNT_WIDTH } from '@/components/form-widths'
 
 /** 適用開始月の選択肢：2 年前〜1 年後（新しい順） */
 function startMonthOptions(selected?: string) {
@@ -298,7 +299,7 @@ export function EmployeeSalaries({ employee }: { employee: Employee }) {
                 name: 'amount',
                 label: f('amount'),
                 type: 'amount',
-                width: '10rem',
+                width: LIST_AMOUNT_WIDTH,
                 currency: (_row, values) => currencyOf(values),
               },
               { name: 'taxable', label: f('taxable'), type: 'checkbox', width: '6rem' },

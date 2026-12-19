@@ -25,6 +25,7 @@ import {
   type SupplierPaymentFormValues,
 } from '@/types/supplier-payment'
 import { billLabel } from './form-values'
+import { LIST_AMOUNT_WIDTH } from '@/components/form-widths'
 
 type Form = UseFormReturn<SupplierPaymentFormInput, unknown, SupplierPaymentFormValues>
 
@@ -85,14 +86,14 @@ function useFormFields(open: OpenBill[]): FieldConfig<SupplierPaymentFormInput>[
           label: t('supplierPayment.allocation.amount'),
           type: 'amount',
           currency: (_r, values) => currency(values),
-          width: '10rem',
+          width: LIST_AMOUNT_WIDTH,
         },
         {
           name: 'fee',
           label: t('supplierPayment.allocation.fee'),
           type: 'amount',
           currency: (_r, values) => currency(values),
-          width: '9rem',
+          width: LIST_AMOUNT_WIDTH,
         },
       ],
       newItem: () => ({ billId: '', amount: '', fee: '' }),

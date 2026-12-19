@@ -33,6 +33,7 @@ import {
 } from '@/types/purchase'
 import { newPurchaseLine } from './form-values'
 import { usePurchaseLabels } from './use-purchase-labels'
+import { LIST_AMOUNT_WIDTH } from '@/components/form-widths'
 
 const row = (r: FieldValues) => r as PurchaseLineInput
 const notMonth = (r: FieldValues) => row(r).unit !== 'month'
@@ -58,7 +59,8 @@ function useLineFields(
       type: 'amount',
       currency: (_r: FieldValues, values: FieldValues) => currency(values),
     }) satisfies ListItemField
-  const settlement = { group: 'settlement', hidden: notRange } as const
+  // 精算条件（上下割のとき）・受注明細・期間・備考は行の下の附属行（常に表示、入りきらなければ折り返す）
+  const settlement = { group: 'detail', hidden: notRange } as const
   return [
     { name: 'item', label: lf.item, span: 2, placeholder: 'PG（開発支援）' },
     {
@@ -71,7 +73,7 @@ function useLineFields(
       width: '13rem',
     },
     { name: 'unit', label: lf.unit, type: 'select', options: unitOptions, width: '6rem' },
-    { ...amount('unitPrice', lf.unitPrice), width: '9rem' },
+    { ...amount('unitPrice', lf.unitPrice), width: LIST_AMOUNT_WIDTH },
     { name: 'quantity', label: lf.quantity, placeholder: '1', width: '5.5rem' },
     {
       name: 'settlement',
@@ -84,8 +86,8 @@ function useLineFields(
     },
     { name: 'lowerHours', label: lf.lowerHours, placeholder: '140', width: '8rem', ...settlement },
     { name: 'upperHours', label: lf.upperHours, placeholder: '180', width: '8rem', ...settlement },
-    { ...amount('excessRate', lf.excessRate), width: '10rem', ...settlement },
-    { ...amount('deductionRate', lf.deductionRate), width: '10rem', ...settlement },
+    { ...amount('excessRate', lf.excessRate), width: LIST_AMOUNT_WIDTH, ...settlement },
+    { ...amount('deductionRate', lf.deductionRate), width: LIST_AMOUNT_WIDTH, ...settlement },
     {
       name: 'salesLineId',
       label: t('purchase.line.salesLine'),
@@ -94,18 +96,17 @@ function useLineFields(
       options: salesLineOptions(salesOrder),
       description: t('purchase.hints.salesLine'),
       span: 2,
-      group: 'more',
+      group: 'detail',
     },
     {
       name: 'startDate',
       label: lf.startDate,
       type: 'date',
-      description: t('purchase.hints.lineDates'),
       width: '10rem',
-      group: 'more',
+      group: 'detail',
     },
-    { name: 'endDate', label: lf.endDate, type: 'date', width: '10rem', group: 'more' },
-    { name: 'note', label: lf.note, span: 2, group: 'more' },
+    { name: 'endDate', label: lf.endDate, type: 'date', width: '10rem', group: 'detail' },
+    { name: 'note', label: lf.note, span: 2, group: 'detail' },
   ]
 }
 
@@ -233,10 +234,7 @@ function useFormFields(
       name: 'lines',
       label: f.lines,
       type: 'list',
-      itemGroups: [
-        { name: 'settlement', label: t('order.line.settlementTerms') },
-        { name: 'more', label: t('order.line.more'), collapsible: true },
-      ],
+      itemGroups: [{ name: 'detail' }],
       itemFields: lineFields,
       newItem: newPurchaseLine,
       minItems: 1,

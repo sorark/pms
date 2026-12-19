@@ -420,8 +420,6 @@ const en = {
       excessRate: 'Excess rate',
       deductionRate: 'Deduction rate',
       note: 'Note',
-      settlementTerms: 'Settlement terms',
-      more: 'Period and notes',
       add: 'Add line item',
     },
     contractTypes: {
@@ -445,7 +443,7 @@ const en = {
       project:
         'The project this order belongs to (internal projects cannot be selected). Selecting one sets the customer to the project customer and fills in the department and sales owner when empty',
       lines:
-        'Amounts are calculated when saved (unit price × quantity, rounded down). Settlement is only for person-month lines',
+        'Amounts are calculated when saved (unit price × quantity, rounded down). Settlement is only for person-month lines. Line start and end dates default to the order period when empty',
       lineDates: 'Leave blank to use the order period',
     },
     projectCard: {
@@ -866,7 +864,7 @@ const en = {
         "New orders default to the supplier's terms. A warning is shown when payment is more than one month after the closing day (60-day rule)",
       number: 'Numbered automatically when saved (H year - sequence)',
       lines:
-        'Amounts are calculated when saved (unit price × quantity, rounded down). Select the sales order line to see the margin',
+        'Amounts are calculated when saved (unit price × quantity, rounded down). Select the sales order line to see the margin. Line start and end dates default to the purchase order period when empty',
       lineDates: 'Same as the purchase order period when empty',
       salesOrder:
         'The sales order this purchase is for (optional). Lines can then be linked to its lines',
@@ -967,12 +965,10 @@ const en = {
     },
     taxRoundings: { down: 'Round down', half_up: 'Round half up', up: 'Round up' },
     hints: {
-      workHours:
-        'Hours above the upper limit or below the lower limit are settled using the purchase order terms',
       dueDate: 'Calculated from the purchase order payment terms when left blank',
       taxRounding: "Choose the one that matches the tax on the supplier's bill",
       lines:
-        'Amounts are calculated when saved (unit price × quantity, rounded down). Lines with a range settlement are settled from the working hours',
+        'Amounts are calculated when saved (unit price × quantity, rounded down). Lines with a range settlement are settled from the working hours (hours above the upper limit or below the lower limit use the purchase order terms)',
       files: "The supplier's bill, etc.",
     },
     purchaseCard: {
@@ -1760,7 +1756,6 @@ const en = {
       add: 'Add line',
       addFromOrder: 'Add from order lines',
       settlementGroup: 'Settlement',
-      more: 'Tax, order line and notes',
     },
     statuses: { draft: 'Draft', issued: 'Issued', cancelled: 'Cancelled' },
     paymentStatuses: { unpaid: 'Unpaid', partial: 'Partially paid', paid: 'Paid' },
@@ -1786,10 +1781,8 @@ const en = {
     settlementPending: 'Working hours not entered',
     hints: {
       dueDate: 'Leave blank to calculate from the customer payment terms',
-      workHours:
-        'Hours above the upper limit or below the lower limit are settled with the order terms',
       lines:
-        'Amounts, settlements and tax are calculated on save (rounded down). For hourly lines, enter the actual hours as the quantity',
+        'Amounts, settlements and tax are calculated on save (rounded down). For hourly lines, enter the actual hours as the quantity. For range-settlement lines, hours above the upper limit or below the lower limit are settled with the order terms',
     },
     choosePartner: {
       title: 'New invoice',
