@@ -114,6 +114,7 @@ function ReceivablesPage() {
 
   return (
     <PageContainer
+      tabs={<ReceivableTabs />}
       title={t('receivable.title')}
       description={data ? t('receivable.description', { date: data.asOf }) : undefined}
       extra={
@@ -130,7 +131,6 @@ function ReceivablesPage() {
         </>
       }
     >
-      <ReceivableTabs />
       {!data ? (
         <Skeleton className="h-64" />
       ) : (

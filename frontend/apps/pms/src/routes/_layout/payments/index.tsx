@@ -199,6 +199,7 @@ function PaymentsPage() {
 
   return (
     <PageContainer
+      tabs={<ReceivableTabs />}
       title={t('payment.title')}
       description={t('payment.description')}
       extra={
@@ -212,7 +213,6 @@ function PaymentsPage() {
         </Access>
       }
     >
-      <ReceivableTabs />
       <SearchForm
         aiSearch={{
           context: t('payment.title'),
