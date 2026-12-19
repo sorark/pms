@@ -33,7 +33,7 @@ function useFormFields(partnerId: string, order: Order | undefined, defaults: In
   const { lang } = useLocale()
   const money = useMoneySettings()
   const { f, lf, taxOptions } = useInvoiceLabels()
-  const { unitOptions } = useOrderLabels()
+  const { unitOptions, unitWidth } = useOrderLabels()
   const { data: contacts = [] } = useContacts(partnerId)
   const currency = (v: FieldValues) => (v.currency as string) || money.defaultCurrency
   const orderLines = order?.lines ?? []
@@ -44,7 +44,7 @@ function useFormFields(partnerId: string, order: Order | undefined, defaults: In
 
   const lineFields: ListItemField[] = [
     { name: 'item', label: lf.item, span: 2 },
-    { name: 'unit', label: lf.unit, type: 'select', options: unitOptions, width: '6rem' },
+    { name: 'unit', label: lf.unit, type: 'select', options: unitOptions, width: unitWidth },
     {
       name: 'unitPrice',
       label: lf.unitPrice,

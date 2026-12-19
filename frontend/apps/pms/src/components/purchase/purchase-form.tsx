@@ -51,7 +51,7 @@ function useLineFields(
   salesOrder?: Order,
 ): ListItemField[] {
   const { t } = useTranslation()
-  const { lf, unitOptions, settlementOptions } = useOrderLabels()
+  const { lf, unitOptions, settlementOptions, unitWidth, settlementWidth } = useOrderLabels()
   const amount = (name: string, label: string) =>
     ({
       name,
@@ -72,7 +72,7 @@ function useLineFields(
       span: 2,
       width: '13rem',
     },
-    { name: 'unit', label: lf.unit, type: 'select', options: unitOptions, width: '6rem' },
+    { name: 'unit', label: lf.unit, type: 'select', options: unitOptions, width: unitWidth },
     { ...amount('unitPrice', lf.unitPrice), width: LIST_AMOUNT_WIDTH },
     { name: 'quantity', label: lf.quantity, placeholder: '1', width: '5.5rem' },
     {
@@ -82,7 +82,7 @@ function useLineFields(
       options: settlementOptions,
       disabled: notMonth,
       disabledValue: 'none',
-      width: '7.5rem',
+      width: settlementWidth,
     },
     { name: 'lowerHours', label: lf.lowerHours, placeholder: '140', width: '8rem', ...settlement },
     { name: 'upperHours', label: lf.upperHours, placeholder: '180', width: '8rem', ...settlement },

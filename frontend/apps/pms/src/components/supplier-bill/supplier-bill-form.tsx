@@ -38,7 +38,7 @@ const newLine = (): SupplierBillLineInput => ({
 function useFormFields(purchase: Purchase | undefined, defaults: SupplierBillFormInput) {
   const { t } = useTranslation()
   const { lf, taxOptions } = useInvoiceLabels()
-  const { unitOptions } = useOrderLabels()
+  const { unitOptions, unitWidth } = useOrderLabels()
   const { f, roundingOptions } = useSupplierBillLabels()
   const currency = defaults.currency
   const purchaseLines = purchase?.lines ?? []
@@ -49,7 +49,7 @@ function useFormFields(purchase: Purchase | undefined, defaults: SupplierBillFor
 
   const lineFields: ListItemField[] = [
     { name: 'item', label: lf.item, span: 2 },
-    { name: 'unit', label: lf.unit, type: 'select', options: unitOptions, width: '6rem' },
+    { name: 'unit', label: lf.unit, type: 'select', options: unitOptions, width: unitWidth },
     {
       name: 'unitPrice',
       label: lf.unitPrice,
