@@ -1359,6 +1359,10 @@ const en = {
       'Submit the declaration for {{year}}. It cannot be changed once HR confirms it',
     submitted: 'Submitted',
     viewApproval: 'View request',
+    withholdingSlip: 'Withholding slip',
+    withholdingSlips: 'All withholding slips',
+    withholdingSlipsHint:
+      'One page per employee paid in this year (including those who left during the year), filtered by department',
     reopen: 'Return',
     reopenTitle: 'Return the year-end tax adjustment declaration',
     reopenDescription:

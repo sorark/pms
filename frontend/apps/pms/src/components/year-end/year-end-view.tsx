@@ -3,6 +3,7 @@ import {
   ChevronLeftIcon,
   ChevronRightIcon,
   ExternalLinkIcon,
+  FileTextIcon,
   PencilIcon,
   SendIcon,
   Undo2Icon,
@@ -27,7 +28,7 @@ import { Button } from '@sorark/raku/ui/button'
 import { Card, CardContent } from '@sorark/raku/ui/card'
 import { Skeleton } from '@sorark/raku/ui/skeleton'
 import { FileList } from '@/components/file-list'
-import { useYearEnd, useYearEndActions } from '@/services/year-end'
+import { openWithholdingSlip, useYearEnd, useYearEndActions } from '@/services/year-end'
 import {
   INSURANCE_FIELDS,
   PREV_AMOUNT_FIELDS,
@@ -153,6 +154,15 @@ function Header({
                     <ExternalLinkIcon />
                     {t('yearEnd.viewApproval')}
                   </Link>
+                </Button>
+              )}
+              {data.withholdingSlip && (
+                <Button
+                  variant="outline"
+                  onClick={() => void openWithholdingSlip(data.employeeId, data.year)}
+                >
+                  <FileTextIcon />
+                  {t('yearEnd.withholdingSlip')}
                 </Button>
               )}
               {data.editable && (

@@ -721,6 +721,16 @@ export const MESSAGES = {
     ja: '年末調整の申告が存在しません',
     en: 'The year-end tax adjustment declaration does not exist',
   },
+  withholdingSlipNoPay: {
+    'zh-CN': '该年没有支付的工资明细。',
+    ja: 'この年に支給した給与明細がありません。',
+    en: 'There are no payslips paid in this year.',
+  },
+  withholdingSlipNotReady: {
+    'zh-CN': '该年的工资计算全部确定后才能查看源泉徴収票。',
+    ja: '源泉徴収票は、この年の給与計算がすべて確定した後に表示できます。',
+    en: "The withholding slip is available after this year's payroll is confirmed.",
+  },
   yearEndNotEligible: {
     'zh-CN': '年末调整只适用于正社员・契约社员',
     ja: '年末調整は正社員・契約社員だけが対象です',

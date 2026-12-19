@@ -38,6 +38,9 @@ public final class PdfDocument implements AutoCloseable {
     private PDPageContentStream cs;
     private float y;
     private Runnable onNewPage = () -> {};
+    private boolean pageNumbers = true;
+    /** ページ（0 始まり）ごとの透かし */
+    private final java.util.Map<Integer, String> pageWatermarks = new java.util.HashMap<>();
 
     public PdfDocument(PdfFonts fonts, float margin) {
         try {
@@ -97,6 +100,21 @@ public final class PdfDocument implements AutoCloseable {
             newPage();
             onNewPage.run();
         }
+    }
+
+    /** 改ページする（1 ページ 1 件の帳票を続けて描くとき） */
+    public void pageBreak() {
+        newPage();
+    }
+
+    /** ページ番号を入れない（1 ページで完結する帳票を何件も続けるとき） */
+    public void noPageNumbers() {
+        this.pageNumbers = false;
+    }
+
+    /** 今のページだけに透かしを入れる（{@link #finish} の透かしが null のとき有効） */
+    public void watermarkThisPage(String text) {
+        pageWatermarks.put(doc.getNumberOfPages() - 1, text);
     }
 
     private void newPage() {
@@ -224,7 +242,7 @@ public final class PdfDocument implements AutoCloseable {
     /**
      * ページ番号（「1 / 2」、下中央）と、必要なら透かし（斜めの薄い文字）を全ページに入れて PDF のバイト列にする
      *
-     * @param watermark 透かしの文字。null なら入れない
+     * @param watermark 全ページの透かしの文字。null なら入れない（{@link #watermarkThisPage} で指定したページだけ入れる）
      */
     public byte[] finish(String watermark) {
         try {
@@ -234,15 +252,19 @@ public final class PdfDocument implements AutoCloseable {
             for (int i = 0; i < total; i++) {
                 var page = doc.getPage(i);
                 try (var s = new PDPageContentStream(doc, page, AppendMode.APPEND, true, true)) {
-                    var label = (i + 1) + " / " + total;
-                    var size = 8f;
-                    s.beginText();
-                    s.setFont(regular, size);
-                    s.newLineAtOffset(
-                            (PDRectangle.A4.getWidth() - regular.getStringWidth(label) / 1000f * size) / 2, margin / 2);
-                    s.showText(label);
-                    s.endText();
-                    if (watermark != null) watermark(s, watermark);
+                    if (pageNumbers) {
+                        var label = (i + 1) + " / " + total;
+                        var size = 8f;
+                        s.beginText();
+                        s.setFont(regular, size);
+                        s.newLineAtOffset(
+                                (PDRectangle.A4.getWidth() - regular.getStringWidth(label) / 1000f * size) / 2,
+                                margin / 2);
+                        s.showText(label);
+                        s.endText();
+                    }
+                    var mark = watermark != null ? watermark : pageWatermarks.get(i);
+                    if (mark != null) watermark(s, mark);
                 }
             }
             var out = new ByteArrayOutputStream();
