@@ -1,13 +1,9 @@
 import { Link, type LinkProps } from '@tanstack/react-router'
-import { differenceInCalendarDays, parseISO } from 'date-fns'
 import {
   ChartLineIcon,
   CheckCircle2Icon,
   ChevronRightIcon,
-  FileSignatureIcon,
   ListTodoIcon,
-  ReceiptTextIcon,
-  RefreshCwIcon,
   type LucideIcon,
 } from 'lucide-react'
 import type { ReactNode } from 'react'
@@ -23,7 +19,7 @@ import { currentMonth, shiftMonth } from '@/components/invoice/form-values'
 import { ProfitTrend, Rate } from '@/components/profit/profit-chart'
 import { useWorktimeLabels } from '@/components/worktime/use-worktime-labels'
 import { useProfits } from '@/services/profits'
-import type { BillingSummary, MySummary, OrderSummary } from '@/types/dashboard'
+import type { MySummary } from '@/types/dashboard'
 import { negative } from '@/types/profit'
 
 /** カード：アイコン付きの見出し・説明・右上のリンク */
@@ -111,8 +107,6 @@ function Empty({ children }: { children: ReactNode }) {
 }
 
 /** 0 の金額（"0"・"0.00"、文字列で判定） */
-const isZero = (v: string) => /^0*(\.0*)?$/.test(v)
-
 const EXPENSE_STATES = ['returned', 'open', 'pending', 'approved', 'confirmed'] as const
 
 /** ① 自分の待ち作業：作業時間・経費・年休・承認待ち（全員） */
@@ -270,151 +264,6 @@ export function ProfitSection() {
               value={<Rate value={r.amounts.rate} />}
               link={{ to: '/orders/$id', params: { id: r.id! } }}
             />
-          ))
-        )}
-      </Group>
-    </Section>
-  )
-}
-
-/** ③ 受注：終了が近い受注（契約更新）、今月の受注、見込み（order:view） */
-export function OrderSection({ orders }: { orders: OrderSummary }) {
-  const { t } = useTranslation()
-  return (
-    <Section
-      icon={FileSignatureIcon}
-      title={t('dashboard.orders.title')}
-      more={{ label: t('dashboard.orders.more'), link: { to: '/orders' } }}
-      testId="dashboard-orders"
-    >
-      <Group title={t('dashboard.orders.expiring', { count: orders.expiringCount, days: 60 })}>
-        {orders.expiring.length === 0 ? (
-          <Empty>{t('dashboard.none')}</Empty>
-        ) : (
-          orders.expiring.map((o) => {
-            const left = differenceInCalendarDays(parseISO(o.endDate), new Date())
-            return (
-              <div
-                key={o.id}
-                className="flex items-center justify-between gap-3 rounded-md px-2 py-2 text-sm hover:bg-muted/50"
-              >
-                <Link to="/orders/$id" params={{ id: o.id }} className="min-w-0 space-y-0.5">
-                  <span className="block truncate font-medium hover:text-primary hover:underline">
-                    {o.title}
-                  </span>
-                  <span className="block truncate text-xs text-muted-foreground">
-                    {o.number} ・ {o.partnerName} ・{' '}
-                    {t('dashboard.orders.endDate', { date: o.endDate })}
-                  </span>
-                </Link>
-                <span className="flex shrink-0 items-center gap-2">
-                  {o.renewed ? (
-                    <Badge variant="outline" className="border-success text-success">
-                      <CheckCircle2Icon />
-                      {t('dashboard.orders.renewed')}
-                    </Badge>
-                  ) : (
-                    <>
-                      <Badge
-                        variant="outline"
-                        className={cn(
-                          'tabular-nums',
-                          left <= 30 ? 'border-warning text-warning' : 'text-muted-foreground',
-                        )}
-                      >
-                        {t('dashboard.orders.daysLeft', { count: Math.max(left, 0) })}
-                      </Badge>
-                      <Button variant="outline" size="sm" asChild>
-                        <Link to="/orders/new" search={{ renewFrom: o.id }}>
-                          <RefreshCwIcon />
-                          {t('order.renewal.button')}
-                        </Link>
-                      </Button>
-                    </>
-                  )}
-                </span>
-              </div>
-            )
-          })
-        )}
-      </Group>
-      <Group title={t('dashboard.orders.newThisMonth')}>
-        <CountAmounts list={orders.newThisMonth} link={{ to: '/orders' }} />
-      </Group>
-      <Group title={t('dashboard.orders.prospects')}>
-        <CountAmounts
-          list={orders.prospects}
-          link={{ to: '/orders', search: { status: 'prospect' } }}
-        />
-      </Group>
-    </Section>
-  )
-}
-
-function CountAmounts({ list, link }: { list: OrderSummary['newThisMonth']; link: LinkProps }) {
-  const { t } = useTranslation()
-  if (list.length === 0) return <Empty>{t('dashboard.none')}</Empty>
-  return list.map((x) => (
-    <Row
-      key={x.currency}
-      label={t('dashboard.count', { count: x.count })}
-      value={<Amount value={x.amount} currency={x.currency} />}
-      link={link}
-    />
-  ))
-}
-
-/** ④ 請求・入金：請求書を作っていない受注、売掛金の残高と期限超過（invoice:view） */
-export function BillingSection({ billing }: { billing: BillingSummary }) {
-  const { t } = useTranslation()
-  return (
-    <Section
-      icon={ReceiptTextIcon}
-      title={t('dashboard.billing.title')}
-      more={{ label: t('dashboard.billing.more'), link: { to: '/receivables' } }}
-      testId="dashboard-billing"
-    >
-      <Group title={t('dashboard.billing.unbilled')}>
-        {billing.unbilled.map((u) => (
-          <Row
-            key={u.month}
-            label={u.month}
-            value={
-              u.orders > 0 ? (
-                <Badge variant="outline" className="border-warning text-warning">
-                  {t('dashboard.count', { count: u.orders })}
-                </Badge>
-              ) : (
-                t('dashboard.count', { count: 0 })
-              )
-            }
-            link={{ to: '/invoices', search: { month: u.month } }}
-          />
-        ))}
-      </Group>
-      <Group title={t('dashboard.billing.receivables')}>
-        {billing.receivables.length === 0 ? (
-          <Empty>{t('dashboard.none')}</Empty>
-        ) : (
-          billing.receivables.map((r) => (
-            <div key={r.currency} className="space-y-1">
-              <Row
-                label={t('dashboard.billing.balance', { count: r.invoiceCount })}
-                value={<Amount value={r.total} currency={r.currency} />}
-                link={{ to: '/receivables' }}
-              />
-              <Row
-                label={t('dashboard.billing.overdue')}
-                value={
-                  <Amount
-                    value={r.overdue}
-                    currency={r.currency}
-                    className={isZero(r.overdue) ? '' : 'text-destructive'}
-                  />
-                }
-                link={{ to: '/receivables' }}
-              />
-            </div>
           ))
         )}
       </Group>

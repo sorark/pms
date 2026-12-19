@@ -6775,25 +6775,8 @@ export interface components {
             code: string;
             name: string;
         };
-        BillingSummary: {
-            unbilled: components["schemas"]["UnbilledMonth"][];
-            receivables: components["schemas"]["ReceivableAmount"][];
-        };
-        CountAmount: {
-            /** @example JPY */
-            currency: string;
-            /** Format: int32 */
-            count: number;
-            /**
-             * Format: decimal
-             * @example 12345.67
-             */
-            amount: string;
-        };
         DashboardResponse: {
             me?: components["schemas"]["MySummary"] | null;
-            orders?: components["schemas"]["OrderSummary"] | null;
-            billing?: components["schemas"]["BillingSummary"] | null;
         };
         ExpenseCounts: {
             /** Format: int32 */
@@ -6806,16 +6789,6 @@ export interface components {
             approved: number;
             /** Format: int32 */
             confirmed: number;
-        };
-        ExpiringOrder: {
-            /** Format: uuid */
-            id: string;
-            number: string;
-            title: string;
-            partnerName: string;
-            /** Format: date */
-            endDate: string;
-            renewed: boolean;
         };
         LeaveSummary: {
             /**
@@ -6845,34 +6818,6 @@ export interface components {
              * @example 12345.67
              */
             totalHours: string;
-        };
-        OrderSummary: {
-            expiring: components["schemas"]["ExpiringOrder"][];
-            /** Format: int32 */
-            expiringCount: number;
-            newThisMonth: components["schemas"]["CountAmount"][];
-            prospects: components["schemas"]["CountAmount"][];
-        };
-        ReceivableAmount: {
-            /** @example JPY */
-            currency: string;
-            /** Format: int32 */
-            invoiceCount: number;
-            /**
-             * Format: decimal
-             * @example 12345.67
-             */
-            total: string;
-            /**
-             * Format: decimal
-             * @example 12345.67
-             */
-            overdue: string;
-        };
-        UnbilledMonth: {
-            month: string;
-            /** Format: int32 */
-            orders: number;
         };
         BankOption: {
             code: string;
