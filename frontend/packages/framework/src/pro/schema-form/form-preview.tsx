@@ -5,12 +5,13 @@ import { Amount } from '../amount'
 import { Descriptions } from '../descriptions'
 import { OptionLabel } from '../option-label'
 import { RemoteOptionLabel } from '../option-combobox'
+import { spanOf, type FormColumns } from './grid'
 import type { FieldConfig } from './types'
 
 interface FormPreviewProps<T extends FieldValues> {
   fields: FieldConfig<T>[]
   values: T
-  columns?: 1 | 2
+  columns?: FormColumns
 }
 
 /**
@@ -35,7 +36,7 @@ export function FormPreview<T extends FieldValues>({
               values={values}
             />
           ),
-          span: columns === 2 && (config.span === 2 || config.type === 'list') ? 2 : 1,
+          span: spanOf(columns, config.span, config.type === 'list'),
         }))}
     />
   )

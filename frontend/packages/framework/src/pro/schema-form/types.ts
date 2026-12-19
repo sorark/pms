@@ -175,8 +175,8 @@ export interface FieldConfig<T extends FieldValues = FieldValues> {
    * 「基本信息」「联系方式」等分组时使用）。不设置时不分组
    */
   section?: string
-  /** 栅格占位：2 列布局下 span=2 占满一行 */
-  span?: 1 | 2
+  /** 栅格占位：占几列（不超过表单的 columns，如 2 列布局下 span=2 占满一行）。明细行（list）总是占满一行 */
+  span?: 1 | 2 | 3 | 4
   /** 根据当前表单值决定是否显示 */
   hidden?: (values: T) => boolean
   /**

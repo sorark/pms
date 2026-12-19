@@ -28,6 +28,7 @@ import { FieldControl } from './field-control'
 import { LeaveGuard } from '../leave-guard'
 import { SectionTitle } from '../section-title'
 import { AiFillPanel } from './ai-fill-panel'
+import { gridClass, spanClass, type FormColumns } from './grid'
 import { FormPreview } from './form-preview'
 import { ListField } from './list-field'
 import { isRequired, toFieldPath } from './schema-utils'
@@ -44,7 +45,8 @@ export interface SchemaFormProps<S extends AnySchema> {
   onSubmit: (values: z.output<S>, form: UseFormReturn<z.input<S>, unknown, z.output<S>>) => unknown
   /** form 元素 id，用于外部按钮 form={id} 提交 */
   id?: string
-  columns?: 1 | 2
+  /** 列数（默认 1）。3・4 列在中等宽度的画面上为 2 列，字段用 span 占多列 */
+  columns?: FormColumns
   className?: string
   /** 是否显示必填标识（红色 *），默认 true；登录页等简单表单可关闭 */
   requiredMark?: boolean
@@ -163,10 +165,10 @@ export function SchemaForm<S extends AnySchema>({
         {preview && <FormPreview fields={fields} values={values} columns={columns} />}
         {sectionsOf(fields.filter((f) => !f.hidden?.(values))).map((group, gi) => {
           const grid = (
-            <div className={cn('grid gap-4', columns === 2 && 'sm:grid-cols-2')} hidden={preview}>
+            <div className={cn('grid gap-4', gridClass(columns))} hidden={preview}>
               {group.fields.map((config) =>
                 config.type === 'list' ? (
-                  <div key={config.name} className={cn(columns === 2 && 'sm:col-span-2')}>
+                  <div key={config.name} className={spanClass(columns, config.span, true)}>
                     <ListField
                       form={form as never}
                       config={config as FieldConfig}
@@ -189,7 +191,7 @@ export function SchemaForm<S extends AnySchema>({
                           className={cn(
                             // 同一行的另一项下方有说明文字时（行变高），标签和输入框仍靠上对齐
                             'content-start',
-                            columns === 2 && config.span === 2 && 'sm:col-span-2',
+                            spanClass(columns, config.span),
                           )}
                         >
                           {config.label && (
