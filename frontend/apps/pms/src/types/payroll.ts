@@ -35,6 +35,7 @@ export const PAYSLIP_CODES = [
   'EMPLOYMENT',
   'INCOME_TAX',
   'RESIDENT_TAX',
+  'YEAR_END',
   'OTHER',
 ] as const
 export type PayslipCode = (typeof PAYSLIP_CODES)[number]
@@ -50,6 +51,10 @@ export const PAYSLIP_WARNINGS = [
   'tax_table_missing',
   'legal_topup',
   'mid_month',
+  'year_end_not_confirmed',
+  'year_end_excluded',
+  'year_end_runs_draft',
+  'year_end_rules_missing',
 ] as const
 export type PayslipWarning = (typeof PAYSLIP_WARNINGS)[number]
 
@@ -144,7 +149,7 @@ export function payslipFormSchema(currency: string) {
             path: ['lines', i, 'amount'],
             message: tr('validation.amountScale', { currency, count: digits }),
           })
-        else if (l.kind === 'deduction' && l.amount.startsWith('-'))
+        else if (l.kind === 'deduction' && l.amount.startsWith('-') && l.code !== 'YEAR_END')
           ctx.addIssue({
             code: 'custom',
             path: ['lines', i, 'amount'],

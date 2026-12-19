@@ -213,7 +213,48 @@ public final class YearEndDtos {
             @Schema(nullable = true) Instant confirmedAt,
             @Schema(nullable = true) String confirmedByName,
             @Schema(nullable = true) Instant updatedAt,
-            @Schema(nullable = true) String updatedByName) {}
+            @Schema(nullable = true) String updatedByName,
+            /** 年税額の計算結果（12 月の給与計算で作る。本人には給与計算の確定後に見せる） */
+            @Schema(nullable = true) YearEndResultResponse result) {}
+
+    /**
+     * 年税額の計算結果（源泉徴収簿の年末調整欄）。difference は過不足（正は不足＝徴収、負は超過＝還付）。stale は計算後に申告が変わった（給与計算の再計算が必要）
+     */
+    public record YearEndResultResponse(
+            UUID runId,
+            String runMonth,
+            LocalDate payDate,
+            boolean runConfirmed,
+            boolean stale,
+
+            @Schema(
+                    nullable = true,
+                    allowableValues = {"salary_over_limit", "taxable_over_limit"})
+            String excluded,
+
+            BigDecimal salary,
+            BigDecimal salaryIncome,
+            BigDecimal incomeAdjustment,
+            BigDecimal adjustedIncome,
+            BigDecimal totalIncome,
+            BigDecimal socialInsurance,
+            BigDecimal lifeInsurance,
+            BigDecimal earthquakeInsurance,
+            BigDecimal spouseDeduction,
+            BigDecimal specificRelative,
+            BigDecimal dependentDeduction,
+            BigDecimal disabilityDeduction,
+            BigDecimal widowDeduction,
+            BigDecimal workingStudentDeduction,
+            BigDecimal basicDeduction,
+            BigDecimal deductionTotal,
+            BigDecimal taxableIncome,
+            BigDecimal computedTax,
+            BigDecimal housingLoanCredit,
+            BigDecimal incomeTax,
+            BigDecimal annualTax,
+            BigDecimal withheldTax,
+            BigDecimal difference) {}
 
     /** 進行中の申請：id・状態（承認中 / 差し戻し）・版本号（再申請に使う） */
     public record YearEndApprovalRef(UUID id, YearEndState status, long version) {}
@@ -229,6 +270,8 @@ public final class YearEndDtos {
             YearEndState status,
             /** 配偶者・扶養親族の人数 */
             int dependents,
+            /** 年末調整の過不足（計算前は空） */
+            @Schema(nullable = true) BigDecimal difference,
             @Schema(nullable = true) Instant updatedAt) {}
 
     public record YearEndQuery(

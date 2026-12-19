@@ -3211,6 +3211,133 @@ export interface components {
             /** Format: date-time */
             updatedAt?: string | null;
             updatedByName?: string | null;
+            result?: components["schemas"]["YearEndResultResponse"] | null;
+        };
+        YearEndResultResponse: {
+            /** Format: uuid */
+            runId: string;
+            runMonth: string;
+            /** Format: date */
+            payDate: string;
+            runConfirmed: boolean;
+            stale: boolean;
+            /** @enum {string|null} */
+            excluded?: "salary_over_limit" | "taxable_over_limit" | null;
+            /**
+             * Format: decimal
+             * @example 12345.67
+             */
+            salary: string;
+            /**
+             * Format: decimal
+             * @example 12345.67
+             */
+            salaryIncome: string;
+            /**
+             * Format: decimal
+             * @example 12345.67
+             */
+            incomeAdjustment: string;
+            /**
+             * Format: decimal
+             * @example 12345.67
+             */
+            adjustedIncome: string;
+            /**
+             * Format: decimal
+             * @example 12345.67
+             */
+            totalIncome: string;
+            /**
+             * Format: decimal
+             * @example 12345.67
+             */
+            socialInsurance: string;
+            /**
+             * Format: decimal
+             * @example 12345.67
+             */
+            lifeInsurance: string;
+            /**
+             * Format: decimal
+             * @example 12345.67
+             */
+            earthquakeInsurance: string;
+            /**
+             * Format: decimal
+             * @example 12345.67
+             */
+            spouseDeduction: string;
+            /**
+             * Format: decimal
+             * @example 12345.67
+             */
+            specificRelative: string;
+            /**
+             * Format: decimal
+             * @example 12345.67
+             */
+            dependentDeduction: string;
+            /**
+             * Format: decimal
+             * @example 12345.67
+             */
+            disabilityDeduction: string;
+            /**
+             * Format: decimal
+             * @example 12345.67
+             */
+            widowDeduction: string;
+            /**
+             * Format: decimal
+             * @example 12345.67
+             */
+            workingStudentDeduction: string;
+            /**
+             * Format: decimal
+             * @example 12345.67
+             */
+            basicDeduction: string;
+            /**
+             * Format: decimal
+             * @example 12345.67
+             */
+            deductionTotal: string;
+            /**
+             * Format: decimal
+             * @example 12345.67
+             */
+            taxableIncome: string;
+            /**
+             * Format: decimal
+             * @example 12345.67
+             */
+            computedTax: string;
+            /**
+             * Format: decimal
+             * @example 12345.67
+             */
+            housingLoanCredit: string;
+            /**
+             * Format: decimal
+             * @example 12345.67
+             */
+            incomeTax: string;
+            /**
+             * Format: decimal
+             * @example 12345.67
+             */
+            annualTax: string;
+            /**
+             * Format: decimal
+             * @example 12345.67
+             */
+            withheldTax: string;
+            /**
+             * Format: decimal
+             * @example 12345.67
+             */
+            difference: string;
         };
         YearEndResubmitRequest: {
             /** Format: int64 */
@@ -6356,6 +6483,11 @@ export interface components {
             status: "open" | "pending" | "returned" | "confirmed";
             /** Format: int32 */
             dependents: number;
+            /**
+             * Format: decimal
+             * @example 12345.67
+             */
+            difference?: string | null;
             /** Format: date-time */
             updatedAt?: string | null;
         };
