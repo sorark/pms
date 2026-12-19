@@ -1655,7 +1655,7 @@ const en = {
   profit: {
     title: 'Monthly gross profit',
     description:
-      '{{from}} to {{to}}: sales = issued invoices excluding tax, cost = confirmed supplier bills excluding tax (by billing month)',
+      '{{from}} to {{to}}: sales = issued invoices excluding tax, cost = confirmed supplier bills excluding tax (by billing month) + checked expenses and travel costs linked to an order or project (including tax, by month of use)',
     export: 'Export CSV',
     from: 'From',
     to: 'To',
