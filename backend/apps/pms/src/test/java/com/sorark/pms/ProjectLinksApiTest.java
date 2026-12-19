@@ -63,7 +63,7 @@ class ProjectLinksApiTest extends ApiTestSupport {
     }
 
     @Test
-    void internalAndProposalWorkNeedTheRightKindOfProject() throws Exception {
+    void projectInternalAndProposalWorkNeedTheRightKindOfProject() throws Exception {
         var member = login("member", "viewer123");
         var me = employeeId("E0008");
         var internal = id("project", number('P', 7));
@@ -89,6 +89,13 @@ class ProjectLinksApiTest extends ApiTestSupport {
         save(member, me, entry("2026-12-01", "proposal", completed))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.fieldErrors['entries[0].projectId']").exists());
+        // プロジェクト作業も顧客のプロジェクトだけ（受注明細は選ばない）
+        save(member, me, entry("2026-12-01", "project", null))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.fieldErrors['entries[0].projectId']").exists());
+        save(member, me, entry("2026-12-01", "project", internal))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.fieldErrors['entries[0].projectId']").exists());
 
         // 待機などはプロジェクトを持たない（送っても保存しない）
         save(
@@ -96,11 +103,19 @@ class ProjectLinksApiTest extends ApiTestSupport {
                         me,
                         entry("2026-12-01", "internal", internal),
                         entry("2026-12-02", "proposal", sakura),
-                        entry("2026-12-03", "standby", internal))
+                        entry("2026-12-03", "standby", internal),
+                        entry("2026-12-04", "project", sakura))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.entries[0].projectNumber").value(number('P', 7)))
                 .andExpect(jsonPath("$.entries[1].projectName").value("さくらシステムズ 基幹システム"))
-                .andExpect(jsonPath("$.entries[2].projectId").doesNotExist());
+                .andExpect(jsonPath("$.entries[2].projectId").doesNotExist())
+                .andExpect(jsonPath("$.entries[3].category").value("project"))
+                .andExpect(jsonPath("$.entries[3].projectName").value("さくらシステムズ 基幹システム"));
+        // プロジェクト作業の時間はプロジェクトの実績に入る
+        mvc.perform(get("/api/projects/" + sakura + "/actuals")
+                        .header(HttpHeaders.AUTHORIZATION, login("bucho", "viewer123")))
+                .andExpect(jsonPath("$.work[?(@.employeeCode=='E0008' && @.category=='project')]")
+                        .exists());
 
         // プロジェクトの実績：作業時間は作業時間の参照・承認権限のある人だけ（一般社員には null）
         var bucho = login("bucho", "viewer123");

@@ -23,6 +23,7 @@ import {
   isFullDayLeave,
   isLeave,
   MAX_WORK_SHIFTS,
+  needsProject,
   WORK_MONTH_STATES,
   WORKTIME_APPROVAL_TYPE,
   type OrderWorkActual,
@@ -247,7 +248,7 @@ function entriesOf(
       lineId = r.orderLineId
     }
     let projectId: string | null = null
-    if (r.category === 'internal' || r.category === 'proposal') {
+    if (needsProject(r.category)) {
       if (!r.projectId) return mockError(request, MESSAGES.required, 400, field(i, 'projectId'))
       const p = projects.find((x) => x.id === r.projectId)
       if (!p || p.internal !== (r.category === 'internal'))

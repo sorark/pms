@@ -198,9 +198,9 @@ export const MESSAGES = {
   required: { 'zh-CN': '必填', ja: '必須項目です', en: 'Required' },
   fileNotFound: { 'zh-CN': '文件不存在', ja: 'ファイルが存在しません', en: 'File not found' },
   worktimeProject: {
-    'zh-CN': '社内开发请选择社内项目，提案请选择顾客的项目（提案中・进行中）',
-    ja: '社内開発は社内プロジェクト、提案は顧客のプロジェクト（提案中・進行中）を選択してください',
-    en: 'For internal development select an internal project; for proposals select a customer project that is in proposal or active',
+    'zh-CN': '社内开发请选择社内项目，项目作业・提案请选择顾客的项目（提案中・进行中）',
+    ja: '社内開発は社内プロジェクト、プロジェクト作業・提案は顧客のプロジェクト（提案中・進行中）を選択してください',
+    en: 'For internal development select an internal project; for project work and proposals select a customer project that is in proposal or active',
   },
   purchaseOrderProject: {
     'zh-CN': '与所选受注的项目不同',
