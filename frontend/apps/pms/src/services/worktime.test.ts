@@ -58,7 +58,8 @@ describe('作業時間', () => {
     const errors = (patch: Partial<WorkEntryInput>) =>
       workEntrySchema.safeParse(entry(patch)).error?.issues.map((i) => i.path.join('.')) ?? []
     expect(errors({ orderLineId: null })).toEqual(['orderLineId'])
-    // 社内開発・提案はプロジェクトが必須、待機・研修は不要
+    // プロジェクト作業・社内開発・提案はプロジェクトが必須、待機・研修は不要
+    expect(errors({ category: 'project', orderLineId: null })).toEqual(['projectId'])
     expect(errors({ category: 'proposal', orderLineId: null })).toEqual(['projectId'])
     expect(errors({ category: 'internal', orderLineId: null, projectId: 'pj-7' })).toEqual([])
     expect(errors({ category: 'standby', orderLineId: null })).toEqual([])

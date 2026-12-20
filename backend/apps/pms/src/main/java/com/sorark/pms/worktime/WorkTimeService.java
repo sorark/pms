@@ -543,7 +543,7 @@ public class WorkTimeService {
                 if (r.projectId() == null)
                     throw ApiException.badRequest("validation.required").withField(field + "projectId");
                 var p = projects.get(r.projectId());
-                // 社内開発は社内プロジェクト、提案は顧客のプロジェクト
+                // 社内開発は社内プロジェクト、プロジェクト作業・提案は顧客のプロジェクト
                 if (p == null || p.internal() != (r.category() == WorkCategory.INTERNAL))
                     throw ApiException.badRequest("error.worktimeProject").withField(field + "projectId");
                 projectId = r.projectId();

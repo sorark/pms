@@ -481,7 +481,7 @@ const ja = {
     actuals: {
       workTitle: '作業時間',
       workDescription:
-        '受注明細の作業と社内開発・提案の作業（承認済み {{approved}} 時間、未承認 {{pending}} 時間）',
+        '受注明細の作業とプロジェクト作業・社内開発・提案の作業（承認済み {{approved}} 時間、未承認 {{pending}} 時間）',
       workEmpty: '作業時間はまだありません',
       approved: '承認済み',
       notApproved: '未承認',
@@ -1414,6 +1414,7 @@ const ja = {
     },
     categories: {
       order: '受注作業',
+      project: 'プロジェクト作業',
       standby: '待機',
       training: '研修',
       internal: '社内開発',

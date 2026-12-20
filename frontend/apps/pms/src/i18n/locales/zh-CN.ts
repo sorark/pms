@@ -482,7 +482,7 @@ const zhCN = {
     actuals: {
       workTitle: '作业时间',
       workDescription:
-        '受注明细的作业与社内开发・提案的作业（已承认 {{approved}} 小时，未承认 {{pending}} 小时）',
+        '受注明细的作业与项目作业・社内开发・提案的作业（已承认 {{approved}} 小时，未承认 {{pending}} 小时）',
       workEmpty: '还没有作业时间',
       approved: '已承认',
       notApproved: '未承认',
@@ -1387,6 +1387,7 @@ const zhCN = {
     },
     categories: {
       order: '受注作业',
+      project: '项目作业',
       standby: '待机',
       training: '研修',
       internal: '社内开发',

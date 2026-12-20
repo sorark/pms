@@ -28,17 +28,18 @@ class WorkReportPdfRenderer {
     private static final float BASE = PdfTable.BASE;
     private static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("M/d");
     private static final String[] WEEKDAYS = {"月", "火", "水", "木", "金", "土", "日"};
-    private static final Map<WorkCategory, String> CATEGORIES = Map.of(
-            WorkCategory.ORDER, "受注作業",
-            WorkCategory.STANDBY, "待機",
-            WorkCategory.TRAINING, "研修",
-            WorkCategory.INTERNAL, "社内開発",
-            WorkCategory.PROPOSAL, "提案",
-            WorkCategory.OTHER, "その他",
-            WorkCategory.PAID_LEAVE, "年休",
-            WorkCategory.HALF_PAID_LEAVE, "半休",
-            WorkCategory.SPECIAL_LEAVE, "特別休暇",
-            WorkCategory.ABSENCE, "欠勤");
+    private static final Map<WorkCategory, String> CATEGORIES = Map.ofEntries(
+            Map.entry(WorkCategory.ORDER, "受注作業"),
+            Map.entry(WorkCategory.PROJECT, "プロジェクト作業"),
+            Map.entry(WorkCategory.STANDBY, "待機"),
+            Map.entry(WorkCategory.TRAINING, "研修"),
+            Map.entry(WorkCategory.INTERNAL, "社内開発"),
+            Map.entry(WorkCategory.PROPOSAL, "提案"),
+            Map.entry(WorkCategory.OTHER, "その他"),
+            Map.entry(WorkCategory.PAID_LEAVE, "年休"),
+            Map.entry(WorkCategory.HALF_PAID_LEAVE, "半休"),
+            Map.entry(WorkCategory.SPECIAL_LEAVE, "特別休暇"),
+            Map.entry(WorkCategory.ABSENCE, "欠勤"));
 
     /** 顧客宛ての作業報告書の対象（受注明細）。社内用は null */
     record Target(
