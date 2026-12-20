@@ -1437,6 +1437,12 @@ test('作業時間：BP が平日を一括入力して提出 → 部長が承認
   // 部長は作業時間一覧を開ける（worktime:view）：作業時間管理のメニューの下
   await openMenu(page, '作业时间', '作业时间一览')
   await expect(page.getByRole('heading', { name: '作业时间一览' })).toBeVisible()
+  // プロジェクト別の時間（受注作業は受注のプロジェクト）。プロジェクト詳細へのリンク
+  await page.getByLabel('对象月').click()
+  await page.getByRole('option', { name: '2026-12' }).click()
+  await page.getByRole('button', { name: '查询' }).click()
+  await expect(page.getByRole('columnheader', { name: '项目' })).toBeVisible()
+  await expect(page.locator('main a[href^="/projects/"]').first()).toBeVisible()
 
   // 本人：通知から作業時間を開くと、再び入力できる
   await switchUser(page, 'bp')

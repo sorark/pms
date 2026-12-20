@@ -111,6 +111,16 @@ class ProjectLinksApiTest extends ApiTestSupport {
                 .andExpect(jsonPath("$.entries[2].projectId").doesNotExist())
                 .andExpect(jsonPath("$.entries[3].category").value("project"))
                 .andExpect(jsonPath("$.entries[3].projectName").value("さくらシステムズ 基幹システム"));
+        // 作業時間一覧：プロジェクト別の時間（時間の多い順、提案とプロジェクト作業は同じプロジェクトで合計）
+        mvc.perform(get("/api/work-months")
+                        .param("month", DEC)
+                        .param("keyword", "E0008")
+                        .header(HttpHeaders.AUTHORIZATION, login("bucho", "viewer123")))
+                .andExpect(jsonPath("$.list[0].projects.length()").value(2))
+                .andExpect(jsonPath("$.list[0].projects[0].name").value("さくらシステムズ 基幹システム"))
+                .andExpect(jsonPath("$.list[0].projects[0].hours").value("16.00"))
+                .andExpect(jsonPath("$.list[0].projects[1].number").value(number('P', 7)))
+                .andExpect(jsonPath("$.list[0].projects[1].hours").value("8.00"));
         // プロジェクト作業の時間はプロジェクトの実績に入る
         mvc.perform(get("/api/projects/" + sakura + "/actuals")
                         .header(HttpHeaders.AUTHORIZATION, login("bucho", "viewer123")))

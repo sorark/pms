@@ -6575,8 +6575,20 @@ export interface components {
              * @example 12345.67
              */
             leaveDays: string;
+            projects: components["schemas"]["WorkProjectHours"][];
             /** @enum {string} */
             status: "open" | "pending" | "returned" | "approved";
+        };
+        WorkProjectHours: {
+            /** Format: uuid */
+            id: string;
+            number: string;
+            name: string;
+            /**
+             * Format: decimal
+             * @example 12345.67
+             */
+            hours: string;
         };
         OrderActualRow: {
             month: string;

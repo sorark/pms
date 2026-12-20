@@ -21,6 +21,7 @@ import com.sorark.pms.worktime.WorkTimeDtos.WorkMonthRequest;
 import com.sorark.pms.worktime.WorkTimeDtos.WorkMonthResponse;
 import com.sorark.pms.worktime.WorkTimeDtos.WorkMonthRow;
 import com.sorark.pms.worktime.WorkTimeDtos.WorkProject;
+import com.sorark.pms.worktime.WorkTimeDtos.WorkProjectHours;
 import com.sorark.pms.worktime.WorkTimeDtos.WorkReopenRequest;
 import com.sorark.pms.worktime.WorkTimeDtos.WorkShiftResponse;
 import com.sorark.raku.core.api.PageResult;
@@ -218,6 +219,10 @@ public class WorkTimeService {
                 .map(Raw::monthId)
                 .filter(java.util.Objects::nonNull)
                 .toList());
+        var projects = projectHours(raws.stream()
+                .map(Raw::monthId)
+                .filter(java.util.Objects::nonNull)
+                .toList());
         var filter = state;
         var rows = raws.stream()
                 .map(r -> new WorkMonthRow(
@@ -234,12 +239,41 @@ public class WorkTimeService {
                         r.overtimeHours().setScale(2, RoundingMode.UNNECESSARY),
                         r.holidayHours().setScale(2, RoundingMode.UNNECESSARY),
                         r.leaveDays().setScale(1, RoundingMode.UNNECESSARY),
+                        r.monthId() == null ? List.of() : projects.getOrDefault(r.monthId(), List.of()),
                         state(r.status(), r.monthId() == null ? null : active.get(r.monthId()))))
                 .filter(r -> filter == null || r.status() == filter)
                 .toList();
         var from = Math.min((page - 1) * pageSize, rows.size());
         return new PageResult<>(
                 rows.subList(from, Math.min(from + pageSize, rows.size())), rows.size(), page, pageSize);
+    }
+
+    /** 作業表ごとのプロジェクト別の時間：プロジェクトを指定した作業と、受注作業（受注のプロジェクト）。時間の多い順 */
+    private Map<UUID, List<WorkProjectHours>> projectHours(List<UUID> monthIds) {
+        if (monthIds.isEmpty()) return Map.of();
+        var result = new HashMap<UUID, List<WorkProjectHours>>();
+        jdbc.sql("""
+                        select we.month_id, p.id, p.number, p.name, sum(we.hours) as hours
+                        from work_entry we
+                                 left join sales_order_line l on l.line_id = we.order_line_id and l.deleted_at is null
+                                 left join sales_order so on so.id = l.order_id and so.deleted_at is null
+                                 join project p on p.id = coalesce(we.project_id, so.project_id) and p.deleted_at is null
+                        where we.month_id in (:ids) and we.deleted_at is null
+                        group by we.month_id, p.id, p.number, p.name
+                        order by we.month_id, sum(we.hours) desc, p.number
+                        """)
+                .param("ids", monthIds)
+                .query((rs, i) -> {
+                    result.computeIfAbsent(rs.getObject("month_id", UUID.class), k -> new ArrayList<>())
+                            .add(new WorkProjectHours(
+                                    rs.getObject("id", UUID.class),
+                                    rs.getString("number"),
+                                    rs.getString("name"),
+                                    rs.getBigDecimal("hours").setScale(2, RoundingMode.UNNECESSARY)));
+                    return 0;
+                })
+                .list();
+        return result;
     }
 
     // ---------------------------------------------------------------- 入力・提出

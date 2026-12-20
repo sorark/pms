@@ -49,6 +49,7 @@ import {
 import { StatTiles } from './stat-tiles'
 import { TimeInput } from './time-input'
 import { useWorktimeLabels } from './use-worktime-labels'
+import { selectColumnWidth } from './column-width'
 import {
   blankEntry,
   byDate,
@@ -126,15 +127,31 @@ export function WorkMonthForm({
   const { f, workOptions, leaveOptions, dateLabel, shiftTitle } = useWorktimeLabels()
   const { save } = useWorkMonthActions()
   const [totalsSlot, setTotalsSlot] = useState<HTMLDivElement | null>(null)
-  // シフト表の数（シフトが 1 つなら明細のシフト列を出さない）。フォームの中の Footer から受け取る
-  const [shiftCount, setShiftCount] = useState(Math.max(wm.shifts.length, 1))
+  // シフト表の名称（シフトが 1 つなら明細のシフト列を出さない。列幅は最長の名称に合わせる）。フォームの中の Footer から受け取る
+  const [shiftTitles, setShiftTitles] = useState(() =>
+    (wm.shifts.length ? wm.shifts : [null]).map((s, i) => shiftTitle(s?.name, i)),
+  )
+  const shiftCount = shiftTitles.length
   const assignments = wm.assignments
   const holidays = new Set(wm.holidays.map((h) => h.date))
   const holidayNames = new Map(wm.holidays.map((h) => [h.date, h.name]))
   const lineOptions = assignments.map((a) => ({
     value: a.orderLineId,
-    label: `${a.orderNumber} ${a.item}（${a.partnerName}）`,
+    // 表の幅に収めるため顧客名は付けない（受注番号と品目）
+    label: `${a.orderNumber} ${a.item}`,
   }))
+
+  // 下拉框の列はいちばん長い選択肢が切れない幅（作業内容は残りの幅）
+  const widths = {
+    category: selectColumnWidth(['—', ...workOptions.map((o) => o.label)]),
+    leave: selectColumnWidth(['—', ...leaveOptions.map((o) => o.label)]),
+    target: selectColumnWidth([
+      t('common.pleaseSelect'),
+      ...lineOptions.map((o) => o.label),
+      ...wm.projects.map((p) => p.name),
+    ]),
+    shift: selectColumnWidth(shiftTitles, 58),
+  }
 
   const itemFields: ListItemField<WorkEntryInput>[] = [
     {
@@ -166,7 +183,7 @@ export function WorkMonthForm({
       // 終日の休暇の日は作業なし
       disabled: (row) => isFullDayLeave(row.leave),
       disabledValue: '',
-      width: '7.5rem',
+      width: widths.category,
     },
     // 休暇は正社員・契約社員だけ。休日は不可
     ...(wm.leaveAllowed
@@ -178,7 +195,7 @@ export function WorkMonthForm({
             options: leaveOptions,
             emptyLabel: '—',
             disabled: (row) => isHoliday(String(row.date), holidays),
-            width: '5.5rem',
+            width: widths.leave,
           } satisfies ListItemField<WorkEntryInput>,
         ]
       : []),
@@ -187,7 +204,7 @@ export function WorkMonthForm({
       name: 'orderLineId',
       label: f.target,
       hidden: (row) => row.category !== 'order' && !needsProject(row.category),
-      width: '11.5rem',
+      width: widths.target,
       render: (field) => (
         <WorkTargetSelect field={field} lineOptions={lineOptions} projects={wm.projects} />
       ),
@@ -198,7 +215,7 @@ export function WorkMonthForm({
           {
             name: 'shift',
             label: f.shift,
-            width: '5.5rem',
+            width: widths.shift,
             render: (field) => <ShiftSelect field={field} shiftTitle={shiftTitle} />,
           } satisfies ListItemField<WorkEntryInput>,
         ]
@@ -293,6 +310,8 @@ export function WorkMonthForm({
       copyMode: 'next',
       copyExclude: ['date'],
       maxItems: MAX_WORK_ENTRIES,
+      // 日付の列があるので行番号は出さない（幅を節約）
+      rowNumbers: false,
       // 一ヶ月分の表は内部でスクロール（見出しは固定）
       listMaxHeight: '65vh',
       description: t('worktime.rowsHint'),
@@ -361,7 +380,7 @@ export function WorkMonthForm({
               wm={wm}
               standardSlot={standardSlot}
               totalsSlot={totalsSlot}
-              onShiftCount={setShiftCount}
+              onShiftTitles={setShiftTitles}
               onCancel={onDone}
             />
           )}
@@ -412,24 +431,26 @@ function Footer({
   wm,
   standardSlot,
   totalsSlot,
-  onShiftCount,
+  onShiftTitles,
   onCancel,
 }: {
   form: Form
   wm: WorkMonth
   standardSlot?: HTMLElement | null
   totalsSlot?: HTMLElement | null
-  onShiftCount: (count: number) => void
+  onShiftTitles: (titles: string[]) => void
   onCancel: () => void
 }) {
   const { t } = useTranslation()
+  const { shiftTitle } = useWorktimeLabels()
   useRowAutofill(form)
-  const shiftCount = useWatch({
+  // シフト表の名称（改行区切り：変わったときだけ親に渡す）
+  const shiftTitles = useWatch({
     control: form.control,
     name: 'shifts',
-    compute: (shifts) => shifts?.length ?? 0,
+    compute: (shifts) => (shifts ?? []).map((s, i) => shiftTitle(s?.name, i)).join('\n'),
   })
-  useEffect(() => onShiftCount(shiftCount), [shiftCount, onShiftCount])
+  useEffect(() => onShiftTitles(shiftTitles.split('\n')), [shiftTitles, onShiftTitles])
   return (
     <>
       {/* フォームの context の中で描画し、表示は上のカードへ */}
@@ -714,7 +735,8 @@ function ProjectSelect({
   })
   const options = projects
     .filter((p) => p.internal === (category === 'internal'))
-    .map((p) => ({ value: p.id, code: p.number, label: p.name }))
+    // 表の幅に収めるため番号は付けない（名称だけ）
+    .map((p) => ({ value: p.id, label: p.name }))
   return (
     <OptionSelect
       {...props}

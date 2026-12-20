@@ -211,6 +211,8 @@ function CustomersPage() {
       aiRows: { context: t('customer.contact.aiContext') },
       // 电话・邮箱放在行下方可折叠的附属行（有值的行自动展开）
       itemGroups: [{ name: 'contactInfo', label: t('customer.contact.info'), collapsible: true }],
+      // 行号列「#」不显示（每行有姓名，表单在对话框中、宽度有限）
+      rowNumbers: false,
       itemFields: [
         { name: 'name', label: t('customer.contact.name') },
         { name: 'title', label: t('customer.contact.title') },
