@@ -150,7 +150,7 @@ export function WorkMonthForm({
       ...lineOptions.map((o) => o.label),
       ...wm.projects.map((p) => p.name),
     ]),
-    shift: selectColumnWidth(shiftTitles, 58),
+    shift: selectColumnWidth(shiftTitles),
     breakMinutes: selectColumnWidth(['—', ...breakOptions.map((o) => o.label)]),
   }
 
@@ -258,7 +258,7 @@ export function WorkMonthForm({
       render: (field) => <RowTimeCell name={field.name} holidays={holidays} kind="overtime" />,
     },
     // 作業内容は短めの固定幅（表が広いときの余りは他の列に配られる）
-    { name: 'note', label: f.note, width: '6.5rem' },
+    { name: 'note', label: f.note, width: '9.75rem' },
   ]
 
   // AI 読み取り：作業報告書（PDF・画像・Excel）から日ごとの時刻を読み、ファイルは添付として保存する
@@ -343,7 +343,8 @@ export function WorkMonthForm({
 
   return (
     <Card className="pb-0">
-      <CardContent>
+      {/* 表の中の下拉框は余白を詰める（列幅は最長の選択肢に合わせて column-width.ts で計算） */}
+      <CardContent className="[&_td_[role=combobox]]:gap-1 [&_td_[role=combobox]]:px-2">
         {/* 入力中の合計（フォームの中で計算して、表の上に表示） */}
         <div ref={setTotalsSlot} />
         <SchemaForm
