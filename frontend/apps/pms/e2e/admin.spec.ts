@@ -1554,10 +1554,11 @@ test('シフト表：シフトを追加して行ごとに選ぶと、そのシ�
   await page.goto('/worktime?month=2026-12')
   await expect(page.getByTestId('worktime-month')).toHaveText('2026-12')
   await page.getByRole('button', { name: '录入・修改' }).click()
-  // シフトが 1 つのときは行のシフトを選べない
+  // シフトが 1 つのときは行のシフト列を出さない（表を横にはみ出さない）
   const rowShift = page.getByRole('combobox', { name: '班次（第 2 行）' })
-  await expect(rowShift).toBeDisabled()
+  await expect(rowShift).toHaveCount(0)
   await page.getByRole('button', { name: '添加班次' }).click()
+  await expect(rowShift).toBeVisible()
   await expect(page.getByTestId('worktime-shift-row')).toHaveCount(2)
   await page.getByRole('textbox', { name: '班次 2 名称' }).fill('遅番')
   const pick = async (name: string, option: string) => {

@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import type { AssertEqual, FileInfo, PageParams } from '@sorark/raku/core'
-import { zodMsg } from '@sorark/raku/i18n'
+import { tr, zodMsg } from '@sorark/raku/i18n'
 import type { Schemas } from '@/api'
 
 /** 作業区分：受注明細の作業 / プロジェクト作業（受注明細を選ばない顧客プロジェクトの作業） / 待機 / 研修 / 社内開発 / 提案 / その他 */
@@ -126,21 +126,21 @@ export const workEntrySchema = z
   .superRefine((v, ctx) => {
     if (isBlankEntry(v) || !hasWork(v)) return
     if (!v.category)
-      ctx.addIssue({ code: 'custom', path: ['category'], ...zodMsg('validation.required') })
+      ctx.addIssue({ code: 'custom', path: ['category'], message: tr('validation.required') })
     for (const key of ['startTime', 'endTime'] as const) {
-      if (!v[key]) ctx.addIssue({ code: 'custom', path: [key], ...zodMsg('validation.required') })
+      if (!v[key]) ctx.addIssue({ code: 'custom', path: [key], message: tr('validation.required') })
       else if (!isQuarterTime(v[key]))
-        ctx.addIssue({ code: 'custom', path: [key], ...zodMsg('worktime.timeFormat') })
+        ctx.addIssue({ code: 'custom', path: [key], message: tr('worktime.timeFormat') })
     }
     if (v.category === 'order' && !v.orderLineId)
-      ctx.addIssue({ code: 'custom', path: ['orderLineId'], ...zodMsg('validation.required') })
+      ctx.addIssue({ code: 'custom', path: ['orderLineId'], message: tr('validation.required') })
     if (needsProject(v.category) && !v.projectId)
-      ctx.addIssue({ code: 'custom', path: ['projectId'], ...zodMsg('validation.required') })
+      ctx.addIssue({ code: 'custom', path: ['projectId'], message: tr('validation.required') })
     if (!isQuarterTime(v.startTime) || !isQuarterTime(v.endTime)) return
     if (v.endTime <= v.startTime)
-      ctx.addIssue({ code: 'custom', path: ['endTime'], ...zodMsg('worktime.timeOrder') })
+      ctx.addIssue({ code: 'custom', path: ['endTime'], message: tr('worktime.timeOrder') })
     else if (minutes(v.endTime) - minutes(v.startTime) <= v.breakMinutes)
-      ctx.addIssue({ code: 'custom', path: ['breakMinutes'], ...zodMsg('worktime.breakTooLong') })
+      ctx.addIssue({ code: 'custom', path: ['breakMinutes'], message: tr('worktime.breakTooLong') })
   })
 
 type EntryOutput = z.output<typeof workEntrySchema>
@@ -202,10 +202,10 @@ export const workBreakSchema = z
   .superRefine((v, ctx) => {
     if (!v.start && !v.end) return
     if (!v.start)
-      ctx.addIssue({ code: 'custom', path: ['start'], ...zodMsg('validation.required') })
-    if (!v.end) ctx.addIssue({ code: 'custom', path: ['end'], ...zodMsg('validation.required') })
+      ctx.addIssue({ code: 'custom', path: ['start'], message: tr('validation.required') })
+    if (!v.end) ctx.addIssue({ code: 'custom', path: ['end'], message: tr('validation.required') })
     if (v.start && v.end && v.end <= v.start)
-      ctx.addIssue({ code: 'custom', path: ['end'], ...zodMsg('worktime.timeOrder') })
+      ctx.addIssue({ code: 'custom', path: ['end'], message: tr('worktime.timeOrder') })
   })
 export const MAX_WORK_BREAKS = 2
 
@@ -255,7 +255,7 @@ const workBreaksSchema = z
         ctx.addIssue({
           code: 'custom',
           path: [sorted[k].i, 'start'],
-          ...zodMsg('worktime.breakOverlap'),
+          message: tr('worktime.breakOverlap'),
         })
   })
   .transform((rows): Schemas['WorkBreakRequest'][] | null => rows.filter((r) => r.start && r.end))
@@ -277,7 +277,7 @@ export const workShiftSchema = z
   })
   .superRefine((v, ctx) => {
     if (v.start && v.end && v.end <= v.start)
-      ctx.addIssue({ code: 'custom', path: ['end'], ...zodMsg('worktime.timeOrder') })
+      ctx.addIssue({ code: 'custom', path: ['end'], message: tr('worktime.timeOrder') })
   })
 export type WorkShiftInput = z.input<typeof workShiftSchema>
 

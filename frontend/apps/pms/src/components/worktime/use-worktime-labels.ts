@@ -23,6 +23,7 @@ const FIELD_KEYS = [
   'category',
   'orderLine',
   'project',
+  'target',
   'startTime',
   'endTime',
   'breakMinutes',

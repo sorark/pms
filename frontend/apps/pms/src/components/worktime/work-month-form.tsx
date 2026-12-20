@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 import {
   Controller,
   get,
+  useController,
   useFieldArray,
   useFormContext,
   useFormState,
@@ -125,6 +126,8 @@ export function WorkMonthForm({
   const { f, workOptions, leaveOptions, dateLabel, shiftTitle } = useWorktimeLabels()
   const { save } = useWorkMonthActions()
   const [totalsSlot, setTotalsSlot] = useState<HTMLDivElement | null>(null)
+  // シフト表の数（シフトが 1 つなら明細のシフト列を出さない）。フォームの中の Footer から受け取る
+  const [shiftCount, setShiftCount] = useState(Math.max(wm.shifts.length, 1))
   const assignments = wm.assignments
   const holidays = new Set(wm.holidays.map((h) => h.date))
   const holidayNames = new Map(wm.holidays.map((h) => [h.date, h.name]))
@@ -137,7 +140,7 @@ export function WorkMonthForm({
     {
       name: 'date',
       label: f.date,
-      width: '7.5rem',
+      width: '5.5rem',
       // 日付は画面で並べたもの（同じ日の 2 行目は行の複製で追加する）
       render: (field) => {
         const date = String(field.value)
@@ -163,7 +166,7 @@ export function WorkMonthForm({
       // 終日の休暇の日は作業なし
       disabled: (row) => isFullDayLeave(row.leave),
       disabledValue: '',
-      width: '8rem',
+      width: '7.5rem',
     },
     // 休暇は正社員・契約社員だけ。休日は不可
     ...(wm.leaveAllowed
@@ -175,33 +178,31 @@ export function WorkMonthForm({
             options: leaveOptions,
             emptyLabel: '—',
             disabled: (row) => isHoliday(String(row.date), holidays),
-            width: '7rem',
+            width: '5.5rem',
           } satisfies ListItemField<WorkEntryInput>,
         ]
       : []),
+    // 受注作業は受注明細、プロジェクト作業・社内開発・提案はプロジェクト（区分でどちらか一方なので 1 列にまとめる）
     {
       name: 'orderLineId',
-      label: f.orderLine,
-      type: 'select',
-      options: lineOptions,
-      hidden: (row) => row.category !== 'order',
-      width: '16rem',
+      label: f.target,
+      hidden: (row) => row.category !== 'order' && !needsProject(row.category),
+      width: '11.5rem',
+      render: (field) => (
+        <WorkTargetSelect field={field} lineOptions={lineOptions} projects={wm.projects} />
+      ),
     },
-    // 社内開発は社内プロジェクト、提案は顧客のプロジェクト（区分で選択肢が変わる）
-    {
-      name: 'projectId',
-      label: f.project,
-      hidden: (row) => !needsProject(row.category),
-      width: '14rem',
-      render: (field) => <ProjectSelect field={field} projects={wm.projects} />,
-    },
-    // シフト（シフト表の行）：選んだシフトで残業・休憩を計算する。シフトが 1 つのときは選ぶものがないので無効
-    {
-      name: 'shift',
-      label: f.shift,
-      width: '6rem',
-      render: (field) => <ShiftSelect field={field} shiftTitle={shiftTitle} />,
-    },
+    // シフト（シフト表の行）：選んだシフトで残業・休憩を計算する。シフトが 1 つのときは選ぶものがないので列を出さない
+    ...(shiftCount > 1
+      ? [
+          {
+            name: 'shift',
+            label: f.shift,
+            width: '5.5rem',
+            render: (field) => <ShiftSelect field={field} shiftTitle={shiftTitle} />,
+          } satisfies ListItemField<WorkEntryInput>,
+        ]
+      : []),
     // 時刻は直接入力（9・930・18:00 など、↑↓ で 15 分ずつ）
     ...(['startTime', 'endTime'] as const).map(
       (name) =>
@@ -210,7 +211,7 @@ export function WorkMonthForm({
           label: name === 'startTime' ? f.startTime : f.endTime,
           disabled: (row) => isFullDayLeave(row.leave),
           disabledValue: '',
-          width: '5.5rem',
+          width: '4.75rem',
           render: (field) => <RowTimeInput field={field} />,
         }) satisfies ListItemField<WorkEntryInput>,
     ),
@@ -222,22 +223,23 @@ export function WorkMonthForm({
       emptyLabel: '—',
       disabled: (row) => isFullDayLeave(row.leave),
       disabledValue: '',
-      width: '6.5rem',
+      width: '5rem',
     },
     // 表示だけ（保存する値は后台で計算）：勤務時間 = 終了 − 開始 − 休憩、残業 = 標準作業時間の外
     {
       name: 'workHours',
       label: t('worktime.workHours'),
-      width: '5rem',
+      width: '4rem',
       render: (field) => <RowTimeCell name={field.name} holidays={holidays} kind="work" />,
     },
     {
       name: 'overtime',
       label: f.overtimeHours,
-      width: '4.5rem',
+      width: '3.5rem',
       render: (field) => <RowTimeCell name={field.name} holidays={holidays} kind="overtime" />,
     },
-    { name: 'note', label: f.note, width: '12rem' },
+    // 作業内容は残りの幅（表が横にはみ出さないように）
+    { name: 'note', label: f.note },
   ]
 
   // AI 読み取り：作業報告書（PDF・画像・Excel）から日ごとの時刻を読み、ファイルは添付として保存する
@@ -359,6 +361,7 @@ export function WorkMonthForm({
               wm={wm}
               standardSlot={standardSlot}
               totalsSlot={totalsSlot}
+              onShiftCount={setShiftCount}
               onCancel={onDone}
             />
           )}
@@ -409,16 +412,24 @@ function Footer({
   wm,
   standardSlot,
   totalsSlot,
+  onShiftCount,
   onCancel,
 }: {
   form: Form
   wm: WorkMonth
   standardSlot?: HTMLElement | null
   totalsSlot?: HTMLElement | null
+  onShiftCount: (count: number) => void
   onCancel: () => void
 }) {
   const { t } = useTranslation()
   useRowAutofill(form)
+  const shiftCount = useWatch({
+    control: form.control,
+    name: 'shifts',
+    compute: (shifts) => shifts?.length ?? 0,
+  })
+  useEffect(() => onShiftCount(shiftCount), [shiftCount, onShiftCount])
   return (
     <>
       {/* フォームの context の中で描画し、表示は上のカードへ */}
@@ -681,6 +692,7 @@ function RowTimeInput({
       onChange={field.onChange}
       onBlur={field.onBlur}
       disabled={isFullDayLeave(leave)}
+      className="px-2"
     />
   )
 }
@@ -715,6 +727,46 @@ function ProjectSelect({
   )
 }
 
+/** 受注明細（受注作業）またはプロジェクト（プロジェクト作業・社内開発・提案）。プロジェクトのエラーはここに出す */
+function WorkTargetSelect({
+  field,
+  lineOptions,
+  projects,
+  ...props
+}: {
+  field: { name: string; value: unknown; onChange: (v: string) => void; onBlur: () => void }
+  lineOptions: { value: string; label: string }[]
+  projects: WorkProject[]
+} & Record<string, unknown>) {
+  const { control } = useFormContext<WorkMonthFormInput>()
+  const row = field.name.replace(/\.orderLineId$/, '')
+  const category = useWatch({ control, name: `${row}.category` as 'entries.0.category' })
+  const project = useController({ control, name: `${row}.projectId` as 'entries.0.projectId' })
+  if (category === 'order')
+    return (
+      <OptionSelect
+        {...props}
+        value={String(field.value ?? '')}
+        onChange={(v) => field.onChange(v ?? '')}
+        onBlur={field.onBlur}
+        options={lineOptions}
+        className="w-full"
+      />
+    )
+  const error = project.fieldState.error?.message
+  return (
+    <div className="grid gap-1.5">
+      <ProjectSelect
+        {...props}
+        field={project.field as never}
+        projects={projects}
+        aria-invalid={!!error || undefined}
+      />
+      {error && <p className="text-sm text-destructive">{error}</p>}
+    </div>
+  )
+}
+
 function ShiftSelect({
   field,
   shiftTitle,
@@ -738,7 +790,7 @@ function ShiftSelect({
       onBlur={field.onBlur}
       options={options}
       disabled={shifts.length < 2 || isFullDayLeave(leave)}
-      className="w-full"
+      className="w-full px-2"
     />
   )
 }

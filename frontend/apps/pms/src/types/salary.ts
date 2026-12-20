@@ -92,13 +92,13 @@ export const salaryFormSchema = z
     if ((v.includedHours == null) !== (v.fixedOvertimePay == null))
       ctx.addIssue({
         code: 'custom',
-        ...zodMsg('salary.fixedOvertimeIncomplete'),
+        message: tr('salary.fixedOvertimeIncomplete'),
         path: [v.includedHours == null ? 'includedHours' : 'fixedOvertimePay'],
       })
     if (v.socialInsurance) {
       for (const key of ['healthStandard', 'pensionStandard'] as const)
         if (v[key] == null)
-          ctx.addIssue({ code: 'custom', ...zodMsg('validation.required'), path: [key] })
+          ctx.addIssue({ code: 'custom', message: tr('validation.required'), path: [key] })
     }
   })
 

@@ -1363,6 +1363,7 @@ const zhCN = {
       category: '作业区分',
       orderLine: '受注明细',
       project: '项目',
+      target: '受注明细・项目',
       startTime: '开始',
       endTime: '结束',
       breakMinutes: '休憩（分）',
