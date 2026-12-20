@@ -151,6 +151,7 @@ export function WorkMonthForm({
       ...wm.projects.map((p) => p.name),
     ]),
     shift: selectColumnWidth(shiftTitles, 58),
+    breakMinutes: selectColumnWidth(['—', ...breakOptions.map((o) => o.label)]),
   }
 
   const itemFields: ListItemField<WorkEntryInput>[] = [
@@ -240,7 +241,8 @@ export function WorkMonthForm({
       emptyLabel: '—',
       disabled: (row) => isFullDayLeave(row.leave),
       disabledValue: '',
-      width: '5rem',
+      // 3 桁（120 など）まで切れずに見える幅
+      width: widths.breakMinutes,
     },
     // 表示だけ（保存する値は后台で計算）：勤務時間 = 終了 − 開始 − 休憩、残業 = 標準作業時間の外
     {
@@ -255,8 +257,8 @@ export function WorkMonthForm({
       width: '3.5rem',
       render: (field) => <RowTimeCell name={field.name} holidays={holidays} kind="overtime" />,
     },
-    // 作業内容は残りの幅（表が横にはみ出さないように）
-    { name: 'note', label: f.note },
+    // 作業内容は短めの固定幅（表が広いときの余りは他の列に配られる）
+    { name: 'note', label: f.note, width: '6.5rem' },
   ]
 
   // AI 読み取り：作業報告書（PDF・画像・Excel）から日ごとの時刻を読み、ファイルは添付として保存する
