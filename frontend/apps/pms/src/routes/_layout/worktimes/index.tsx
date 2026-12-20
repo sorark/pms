@@ -88,6 +88,33 @@ function WorktimesPage() {
       cell: ({ row }) => <EnumTag value={row.original.employeeType} map={typeMap} />,
     },
     { id: 'dept', header: f.dept, cell: ({ row }) => row.original.deptName ?? '-' },
+    // プロジェクト別の時間（受注作業は受注のプロジェクト）
+    {
+      id: 'projects',
+      header: f.project,
+      meta: { mobile: 'hidden' },
+      cell: ({ row }) =>
+        row.original.projects.length ? (
+          <ul className="max-w-56 space-y-0.5 whitespace-normal">
+            {row.original.projects.map((p) => (
+              <li key={p.id}>
+                <Link
+                  to="/projects/$id"
+                  params={{ id: p.id }}
+                  className="text-primary hover:underline"
+                >
+                  {p.name}
+                </Link>
+                <span className="ml-1.5 text-muted-foreground tabular-nums">
+                  {hoursText(p.hours)}
+                </span>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          '-'
+        ),
+    },
     { accessorKey: 'days', header: f.days, meta: { align: 'right' } },
     {
       id: 'totalHours',

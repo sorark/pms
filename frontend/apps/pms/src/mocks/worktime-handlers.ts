@@ -363,6 +363,31 @@ export function approveWorkMonth(p: WorkMonthPayload, request: Request) {
 
 const employeeOf = (id: unknown) => db.employees.find((e) => e.id === id)
 
+/** 一覧のプロジェクト別の時間（受注作業は受注のプロジェクト）。時間の多い順（后台 WorkTimeService.projectHours） */
+function projectHoursOf(
+  entries: { orderLineId?: string | null; projectId?: string | null; hours: string }[],
+) {
+  const minutes = new Map<string, number>()
+  for (const x of entries) {
+    const order = x.orderLineId
+      ? db.orders.find((o) => o.lines.some((l) => l.id === x.orderLineId))
+      : undefined
+    const projectId = x.projectId || order?.projectId
+    if (!projectId) continue
+    minutes.set(projectId, (minutes.get(projectId) ?? 0) + Math.round(Number(x.hours) * 60))
+  }
+  return [...minutes]
+    .map(([id, m]) => ({ project: db.projects.find((p) => p.id === id), m }))
+    .filter((x) => !!x.project)
+    .sort((a, b) => b.m - a.m || a.project!.number.localeCompare(b.project!.number))
+    .map(({ project, m }) => ({
+      id: project!.id,
+      number: project!.number,
+      name: project!.name,
+      hours: (m / 60).toFixed(2),
+    }))
+}
+
 export const worktimeHandlers = [
   // 受注の作業実績（与后台 WorkActuals.ofOrder 一致）：月 × 明細 × 要員、承認済みかどうか別、新しい月から
   http.get(`${API}/work-months/order-actuals`, ({ request }) => {
@@ -438,6 +463,7 @@ export const worktimeHandlers = [
           overtimeHours: m?.overtimeHours ?? '0.00',
           holidayHours: m?.holidayHours ?? '0.00',
           leaveDays: m?.leaveDays ?? '0.0',
+          projects: projectHoursOf(m?.entries ?? []),
           status: stateOf(m),
         }
       })

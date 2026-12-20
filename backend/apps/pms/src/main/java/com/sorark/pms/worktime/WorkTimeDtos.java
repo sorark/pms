@@ -151,6 +151,9 @@ public final class WorkTimeDtos {
      */
     public record WorkProject(UUID id, String number, String name, boolean internal) {}
 
+    /** 作業時間一覧の行のプロジェクト別の時間（受注作業は受注のプロジェクト） */
+    public record WorkProjectHours(UUID id, String number, String name, BigDecimal hours) {}
+
     /** 進行中の承認申請（version は再提出に使う申請の版本号） */
     public record WorkApproval(UUID id, WorkMonthState status, long version) {}
 
@@ -218,6 +221,8 @@ public final class WorkTimeDtos {
             BigDecimal overtimeHours,
             BigDecimal holidayHours,
             BigDecimal leaveDays,
+            /** プロジェクト別の時間（時間の多い順） */
+            List<WorkProjectHours> projects,
             WorkMonthState status) {}
 
     /** 作業時間一覧の条件。month は yyyy-MM（省略時は今月）、deptId は下位部署を含む */
