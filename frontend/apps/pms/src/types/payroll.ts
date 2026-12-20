@@ -153,7 +153,7 @@ export function payslipFormSchema(currency: string) {
           ctx.addIssue({
             code: 'custom',
             path: ['lines', i, 'amount'],
-            ...zodMsg('validation.amountMin'),
+            message: tr('validation.amountMin'),
           })
       })
     })

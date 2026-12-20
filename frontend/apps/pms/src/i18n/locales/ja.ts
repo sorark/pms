@@ -1390,6 +1390,7 @@ const ja = {
       category: '作業区分',
       orderLine: '受注明細',
       project: 'プロジェクト',
+      target: '受注明細・プロジェクト',
       startTime: '開始',
       endTime: '終了',
       breakMinutes: '休憩（分）',

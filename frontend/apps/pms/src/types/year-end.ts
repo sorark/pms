@@ -128,13 +128,13 @@ export const yearEndFormSchema = z
       if (d.birthDate > today)
         ctx.addIssue({
           code: 'custom',
-          ...zodMsg('yearEnd.rules.birthDate'),
+          message: tr('yearEnd.rules.birthDate'),
           path: ['dependents', i, 'birthDate'],
         })
       if (d.relation === 'spouse' && v.dependents.findIndex((x) => x.relation === 'spouse') !== i)
         ctx.addIssue({
           code: 'custom',
-          ...zodMsg('yearEnd.rules.spouse'),
+          message: tr('yearEnd.rules.spouse'),
           path: ['dependents', i, 'relation'],
         })
     })
