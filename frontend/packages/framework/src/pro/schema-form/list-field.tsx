@@ -82,6 +82,7 @@ interface RowContext {
   copy: (i: number) => void
   copyMode: 'insert' | 'next'
   removable: boolean
+  rowNumbers: boolean
   remove: (i: number) => void
   toggle: (rowId: string, open: boolean) => void
 }
@@ -195,6 +196,7 @@ export function ListField({ form, config, values, schema, requiredMark }: ListFi
       copy: copyRow,
       copyMode,
       removable: config.removable !== false,
+      rowNumbers: config.rowNumbers !== false,
       remove: removeRow,
       toggle: toggleRow,
     }),
@@ -210,6 +212,7 @@ export function ListField({ form, config, values, schema, requiredMark }: ListFi
       copyRow,
       copyMode,
       config.removable,
+      config.rowNumbers,
       removeRow,
       toggleRow,
     ],
@@ -254,7 +257,7 @@ export function ListField({ form, config, values, schema, requiredMark }: ListFi
             )}
           >
             <TableRow className="bg-muted/50 hover:bg-muted/50">
-              <TableHead className="w-10 text-center">#</TableHead>
+              {config.rowNumbers !== false && <TableHead className="w-10 text-center">#</TableHead>}
               {shape.columns.map((f) => (
                 // 最小宽度也设为列宽：项目多时不被压缩（放不下时表格横向滚动）
                 <TableHead key={f.name} style={{ width: f.width, minWidth: f.width }}>
@@ -471,7 +474,11 @@ const ListRow = memo(function ListRow({
           shown.length && 'border-b-0',
         )}
       >
-        <TableCell className="pt-4 text-center align-top text-muted-foreground">{i + 1}</TableCell>
+        {ctx.rowNumbers && (
+          <TableCell className="pt-4 text-center align-top text-muted-foreground">
+            {i + 1}
+          </TableCell>
+        )}
         {columns.map((f) => (
           <TableCell key={f.name} className="align-top whitespace-normal">
             {visible(f) && cell(f, 'table')}
@@ -483,7 +490,7 @@ const ListRow = memo(function ListRow({
       </TableRow>
       {shown.length > 0 && (
         <TableRow className="hover:bg-transparent">
-          <TableCell />
+          {ctx.rowNumbers && <TableCell />}
           <TableCell colSpan={columns.length} className="pt-0 whitespace-normal">
             <div
               role="group"

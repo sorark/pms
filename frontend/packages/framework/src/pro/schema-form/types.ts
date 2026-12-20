@@ -220,6 +220,8 @@ export interface FieldConfig<T extends FieldValues = FieldValues> {
   copyExclude?: string[]
   /** list 类型：是否显示删除按钮，默认 true。行由画面预先列出、不能删除时设为 false */
   removable?: boolean
+  /** list 类型（表格）：是否显示行号列「#」，默认 true。行本身已有可识别的列（如日期）、需要节省宽度时设为 false */
+  rowNumbers?: boolean
   /**
    * list 类型：「AI 读取」——从粘贴的文字或文件（图片、PDF、Excel）中由 AI 读取多行（如作业报告书的每一天、
    * 名片列表）。后台未启用 AI 或没有权限时不显示。只填入表单，保存前由用户确认

@@ -38,7 +38,7 @@ function setup(
     defaults?: Values['lines']
     /** 表の最大高さ（内部スクロール） */
     maxHeight?: string
-    /** 行は預め並べたもの：複製は次の行へ（備考は残す）、削除不可 */
+    /** 行は預め並べたもの：複製は次の行へ（備考は残す）、削除不可、行番号なし */
     fixedRows?: boolean
     onSubmit?: (v: Values) => unknown
   } = {},
@@ -59,6 +59,7 @@ function setup(
             copyExclude: ['note'],
             removable: false,
             addable: false,
+            rowNumbers: false,
           }
         : {}),
       itemGroups: options.groups
@@ -151,6 +152,9 @@ describe('SchemaForm list（明細行）', () => {
       ],
     })
     await user.type(screen.getByLabelText('件名'), '案件C')
+    // rowNumbers false：没有行号列
+    expect(screen.queryByRole('columnheader', { name: '#' })).toBeNull()
+    expect(screen.getAllByRole('columnheader')[0]).toHaveTextContent('品目')
     expect(screen.queryByRole('button', { name: /删除第/ })).toBeNull()
     expect(screen.getByRole('button', { name: '把第 2 行复制到下一行' })).toBeDisabled()
     await user.click(screen.getByRole('button', { name: '把第 1 行复制到下一行' }))
