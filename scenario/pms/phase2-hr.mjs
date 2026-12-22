@@ -14,17 +14,17 @@ if ((await ito.get('/payroll/rates')).length === 0)
   await step('料率 2026-04〜（健保 9.85・介护 1.59・厚年 18.3・子育て 0.23・雇用 0.55）', () =>
     ito.post('/payroll/rates', { startMonth: '2026-04', healthRate: '9.85', careRate: '1.59', pensionRate: '18.3', childRate: '0.23', employmentRate: '0.55', monthlyHours: '160', overtimePremium: '1.25', holidayPremium: '1.35', note: '協会けんぽ東京（テスト値）' }),
   );
-await expectError('税额表：国税庁 2026 年的 .xls 直接上传 → 400（只支持 xlsx）', 400, 'error.taxTableXls', () =>
-  ito.upload('/payroll/tax-tables/2026', '01-07.xls', fs.readFileSync(new URL('nta/', import.meta.url).pathname + '01-07.xls')),
-);
-for (const year of [2026, 2027]) {
-  const r = await step(`税额表 ${year} 导入（xlsx）`, () =>
-    ito.upload(`/payroll/tax-tables/${year}`, `${year}.xlsx`, fs.readFileSync(`${new URL('nta/', import.meta.url).pathname}${year}.xlsx`), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'),
-  );
+const NTA = new URL('nta/', import.meta.url).pathname;
+// 令和 8 年分（2026）は国税庁が .xls だけ公開、令和 9 年分（2027）は .xlsx
+for (const [year, file, type] of [
+  [2026, '01-07.xls', 'application/vnd.ms-excel'],
+  [2027, '2027.xlsx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'],
+]) {
+  const r = await step(`税额表 ${year} 导入（${file}）`, () => ito.upload(`/payroll/tax-tables/${year}`, file, fs.readFileSync(NTA + file), type));
   if (r) note(`税额表 ${year}`, JSON.stringify(r));
 }
 await expectError('税额表年份与文件不一致 → 400', 400, null, () =>
-  ito.upload('/payroll/tax-tables/2028', '2027.xlsx', fs.readFileSync(new URL('nta/', import.meta.url).pathname + '2027.xlsx')),
+  ito.upload('/payroll/tax-tables/2028', '2027.xlsx', fs.readFileSync(NTA + '2027.xlsx')),
 );
 
 setPhase('2. 人事：工资设定・住民税');
