@@ -565,6 +565,8 @@ const en = {
     taxText: '{{column}}, {{count}} dependents',
     fixedOvertimeIncomplete:
       'Enter both the hours covered and the fixed overtime pay, or leave both empty',
+    managerialFixedOvertime: 'Fixed overtime pay cannot be set for a managerial employee',
+    managerialText: 'Managerial',
     taxColumns: { ko: 'Column Kō', otsu: 'Column Otsu' },
     sections: { insurance: 'Social and employment insurance', tax: 'Withholding income tax' },
     rules: {
@@ -576,6 +578,8 @@ const en = {
         'Commuting allowances are usually non-taxable; family, commuting and housing allowances can be excluded from the overtime base',
       includedHours:
         'If total monthly work hours are within this limit, overtime is covered by the fixed overtime pay; hours beyond it are paid at overtime rates (e.g. 200)',
+      managerial:
+        'Managerial employee under Article 41 of the Labor Standards Act: no overtime or holiday premium is paid (work hours are still shown). Cannot be combined with fixed overtime',
     },
     fields: {
       period: 'Period',
@@ -590,6 +594,7 @@ const en = {
       fixedOvertime: 'Fixed overtime',
       includedHours: 'Hours covered',
       fixedOvertimePay: 'Fixed overtime pay',
+      managerial: 'Managerial employee',
       monthlyTotal: 'Monthly total',
       socialInsurance: 'Health insurance and pension',
       healthStandard: 'Standard monthly pay (health)',
@@ -608,6 +613,28 @@ const en = {
       month: 'Month',
       residentTax: 'Resident tax',
       notSet: 'Not set',
+    },
+  },
+  priorPayment: {
+    title: 'Payments before introduction',
+    description:
+      'If you start using the system mid-year, enter the salaries paid earlier in the year by pay date. They are included in the year-end adjustment and the withholding slip',
+    create: 'Add payment',
+    edit: 'Edit payment',
+    deleteConfirm: 'Delete the payment of {{date}}?',
+    empty: 'No payments before introduction',
+    total: 'Total',
+    hints: {
+      taxable: 'Taxable pay (excluding non-taxable items such as commuting allowances)',
+      socialInsurance:
+        'Total employee share of health, nursing care, child support, pension and employment insurance',
+    },
+    fields: {
+      payDate: 'Pay date',
+      taxable: 'Taxable pay',
+      socialInsurance: 'Social insurance',
+      incomeTax: 'Income tax withheld',
+      note: 'Note',
     },
   },
   residentTax: {

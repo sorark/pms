@@ -53,6 +53,7 @@ import {
 import { approveExpense } from '@/mocks/expense-handlers'
 import { EXPENSE_APPROVAL_TYPE, type ExpensePayload } from '@/types/expense'
 import { confirmYearEnd, type MockYearEnd } from '@/mocks/year-end-handlers'
+import type { MockPriorPayment } from '@/mocks/prior-payment-handlers'
 import { YEAR_END_APPROVAL_TYPE, type YearEndPayload } from '@/types/year-end'
 
 const view = { 'zh-CN': '查看', ja: '閲覧', en: 'View' }
@@ -1049,6 +1050,8 @@ function seed() {
     payrollSeeded: false,
     /** 年末調整の申告 */
     yearEnds: [] as MockYearEnd[],
+    /** 導入前の給与支払実績 */
+    priorPayments: [] as MockPriorPayment[],
   }
 }
 

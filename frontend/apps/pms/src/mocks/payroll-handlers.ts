@@ -143,7 +143,9 @@ function calculate(run: MockPayrollRun, employeeId: string, s: MockSalary, rate:
   const legal =
     overtime * unit * Number(rate.overtimePremium) + holiday * unit * Number(rate.holidayPremium)
   let overtimePay: number
-  if (s.fixedOvertimePay != null && s.includedHours != null) {
+  // 管理監督者：残業・休日出勤の割増なし（与后台 PayrollCalculator 相同）
+  if (s.managerial) overtimePay = 0
+  else if (s.fixedOvertimePay != null && s.includedHours != null) {
     earn('FIXED_OVERTIME', '固定残業代', Number(s.fixedOvertimePay), true)
     const excess = Math.max(0, total - Number(s.includedHours))
     overtimePay = excess * unit * Number(rate.overtimePremium)
@@ -246,7 +248,7 @@ function calculateAll(run: MockPayrollRun, request: Request | null) {
 }
 
 /** 演示用の 2026-11 の給与計算（下書き）。初回参照時に作る */
-function ensureSeeded() {
+export function ensureSeeded() {
   if (db.payrollSeeded) return
   db.payrollSeeded = true
   if (db.payrollRuns.some((r) => r.month === '2026-11')) return

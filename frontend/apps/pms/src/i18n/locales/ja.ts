@@ -543,6 +543,8 @@ const ja = {
     includedHoursText: '（{{hours}}h まで）',
     taxText: '{{column}}・扶養 {{count}} 人',
     fixedOvertimeIncomplete: '固定残業の対象時間と固定残業代は両方入力するか、両方空にしてください',
+    managerialFixedOvertime: '管理監督者には固定残業代を設定できません',
+    managerialText: '管理監督者',
     taxColumns: { ko: '甲欄', otsu: '乙欄' },
     sections: { insurance: '社会保険・雇用保険', tax: '源泉所得税' },
     rules: {
@@ -554,6 +556,8 @@ const ja = {
         '通勤手当は通常非課税です。家族手当・通勤手当・住宅手当などは割増賃金の基礎から除外できます',
       includedHours:
         '月の総作業時間がこの時間以内なら残業代は固定残業代に含まれ、超えた分を割増賃金で支払います（例：200）',
+      managerial:
+        '労働基準法 41 条の管理監督者：残業代・休日出勤の割増を支払いません（作業時間は表示します）。固定残業とは併用できません',
     },
     fields: {
       period: '適用期間',
@@ -568,6 +572,7 @@ const ja = {
       fixedOvertime: '固定残業',
       includedHours: '対象時間（時間）',
       fixedOvertimePay: '固定残業代',
+      managerial: '管理監督者',
       monthlyTotal: '月額合計',
       socialInsurance: '健康保険・厚生年金に加入',
       healthStandard: '標準報酬月額（健保）',
@@ -585,6 +590,28 @@ const ja = {
       month: '対象月',
       residentTax: '住民税',
       notSet: '未設定',
+    },
+  },
+  priorPayment: {
+    title: '導入前の給与支払',
+    description:
+      'システムを年の途中から使うとき、その年に導入前に支払った給与を支給日ごとに入力します。年末調整と源泉徴収票の合計に含めます',
+    create: '支払実績を入力',
+    edit: '支払実績を編集',
+    deleteConfirm: '{{date}} の支払実績を削除しますか？',
+    empty: '導入前の支払実績はありません',
+    total: '合計',
+    hints: {
+      taxable: '課税支給額（通勤手当など非課税の分を除く）',
+      socialInsurance:
+        '健康保険・介護保険・子ども・子育て支援金・厚生年金・雇用保険の本人負担の合計',
+    },
+    fields: {
+      payDate: '支給日',
+      taxable: '課税支給額',
+      socialInsurance: '社会保険料等',
+      incomeTax: '源泉所得税',
+      note: '備考',
     },
   },
   residentTax: {

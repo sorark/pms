@@ -8,6 +8,7 @@ import com.sorark.pms.employee.Employee;
 import com.sorark.pms.employee.EmployeeRepository;
 import com.sorark.pms.employee.EmployeeType;
 import com.sorark.pms.payroll.PayrollRunRepository;
+import com.sorark.pms.payroll.PriorPaymentService;
 import com.sorark.pms.yearend.YearEndDtos.DependentRequest;
 import com.sorark.pms.yearend.YearEndDtos.DependentResponse;
 import com.sorark.pms.yearend.YearEndDtos.YearEndApprovalRef;
@@ -79,6 +80,7 @@ public class YearEndService {
     private final RakuSystemProperties system;
     private final YearEndResultRepository results;
     private final PayrollRunRepository payrollRuns;
+    private final PriorPaymentService priorPayments;
     private final WithholdingSlipService withholdingSlips;
     private final Clock clock;
 
@@ -94,6 +96,7 @@ public class YearEndService {
             RakuSystemProperties system,
             YearEndResultRepository results,
             PayrollRunRepository payrollRuns,
+            PriorPaymentService priorPayments,
             WithholdingSlipService withholdingSlips,
             Clock clock) {
         this.repository = repository;
@@ -107,6 +110,7 @@ public class YearEndService {
         this.system = system;
         this.results = results;
         this.payrollRuns = payrollRuns;
+        this.priorPayments = priorPayments;
         this.withholdingSlips = withholdingSlips;
         this.clock = clock;
     }
@@ -502,7 +506,9 @@ public class YearEndService {
                 YearMonth.from(run.getMonth()).toString(),
                 run.getPayDate(),
                 !run.isDraft(),
-                r.getDeclarationVersion() != m.getVersion() || m.getStatus() != YearEndDeclaration.Status.CONFIRMED,
+                r.getDeclarationVersion() != m.getVersion()
+                        || m.getStatus() != YearEndDeclaration.Status.CONFIRMED
+                        || priorPayments.changedSince(employee.getId(), m.getYear(), r.getCreatedAt()),
                 r.getExcluded() == null ? null : r.getExcluded().name().toLowerCase(java.util.Locale.ROOT),
                 Money.scaled(r.getSalary(), JPY),
                 Money.scaled(r.getSalaryIncome(), JPY),

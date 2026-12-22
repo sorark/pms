@@ -1037,7 +1037,11 @@ public class DemoDataInitializer implements ApplicationRunner {
                 }
             }
             allowances.add(allowance("通勤手当", 15_000, false, false));
-            salaries.create(id, salary("2026-04", base, allowances, fixed, standard, "E0001".equals(d.code()) ? 2 : 0));
+            // 社長・部長（E0001・E0002）は管理監督者：残業代なし
+            var managerial = d.code().equals("E0001") || d.code().equals("E0002");
+            salaries.create(
+                    id,
+                    salary("2026-04", base, allowances, fixed, standard, "E0001".equals(d.code()) ? 2 : 0, managerial));
             residentTaxes.create(
                     id,
                     new SalaryDtos.ResidentTaxRequest(
@@ -1050,7 +1054,14 @@ public class DemoDataInitializer implements ApplicationRunner {
         }
         salaries.create(
                 employeeIds.get("E0005"),
-                salary("2026-10", 300_000, List.of(allowance("通勤手当", 15_000, false, false)), 40_000L, 360_000, 0));
+                salary(
+                        "2026-10",
+                        300_000,
+                        List.of(allowance("通勤手当", 15_000, false, false)),
+                        40_000L,
+                        360_000,
+                        0,
+                        false));
     }
 
     /**
@@ -1083,7 +1094,8 @@ public class DemoDataInitializer implements ApplicationRunner {
             List<SalaryDtos.AllowanceItem> allowances,
             Long fixedOvertimePay,
             long standard,
-            int dependents) {
+            int dependents,
+            boolean managerial) {
         return new SalaryDtos.SalaryRequest(
                 month,
                 java.math.BigDecimal.valueOf(base),
@@ -1091,6 +1103,7 @@ public class DemoDataInitializer implements ApplicationRunner {
                 allowances,
                 fixedOvertimePay == null ? null : java.math.BigDecimal.valueOf(200),
                 fixedOvertimePay == null ? null : java.math.BigDecimal.valueOf(fixedOvertimePay),
+                managerial,
                 true,
                 java.math.BigDecimal.valueOf(standard),
                 java.math.BigDecimal.valueOf(standard),

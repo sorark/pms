@@ -60,6 +60,12 @@ class SalaryApiTest extends ApiTestSupport {
         mvc.perform(json(post(url), hr, BODY.formatted("2027-04", "310000", "200", "null", "")))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.fieldErrors.fixedOvertimePay").exists());
+        // 管理監督者には固定残業を設定できない
+        mvc.perform(json(
+                        post(url), hr, BODY.formatted("2027-04", "310000", "200", "\"40000\"", ",\"managerial\":true")))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("error.managerialFixedOvertime"))
+                .andExpect(jsonPath("$.fieldErrors.fixedOvertimePay").exists());
         mvc.perform(json(
                         post(url),
                         hr,

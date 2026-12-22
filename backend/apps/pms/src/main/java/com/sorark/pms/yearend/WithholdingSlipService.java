@@ -10,6 +10,7 @@ import com.sorark.pms.payroll.PayrollRunRepository;
 import com.sorark.pms.payroll.Payslip;
 import com.sorark.pms.payroll.PayslipLine;
 import com.sorark.pms.payroll.PayslipRepository;
+import com.sorark.pms.payroll.PriorPaymentService;
 import com.sorark.pms.position.Position;
 import com.sorark.pms.position.PositionRepository;
 import com.sorark.pms.salary.EmployeeSalaryRepository;
@@ -56,6 +57,7 @@ public class WithholdingSlipService {
     private final DeptService deptService;
     private final CompanyService company;
     private final WithholdingSlipPdfRenderer renderer;
+    private final PriorPaymentService priorPayments;
 
     public WithholdingSlipService(
             EmployeeRepository employees,
@@ -67,7 +69,9 @@ public class WithholdingSlipService {
             YearEndResultRepository results,
             DeptService deptService,
             CompanyService company,
-            WithholdingSlipPdfRenderer renderer) {
+            WithholdingSlipPdfRenderer renderer,
+            PriorPaymentService priorPayments) {
+        this.priorPayments = priorPayments;
         this.employees = employees;
         this.positions = positions;
         this.payslips = payslips;
@@ -195,6 +199,11 @@ public class WithholdingSlipService {
                     .longValueExact();
             tax = sum(lines, l -> "INCOME_TAX".equals(l.code()));
             social = sum(lines, l -> PayslipLine.SOCIAL.contains(l.code()));
+            // 導入前の給与支払実績（年末調整した場合は計算結果に含まれている）
+            var prior = priorPayments.totals(e.getId(), year);
+            payment += yen(prior.taxable());
+            tax += yen(prior.incomeTax());
+            social += yen(prior.socialInsurance());
         }
         Long housingAvailable = null;
         if (adjusted) {

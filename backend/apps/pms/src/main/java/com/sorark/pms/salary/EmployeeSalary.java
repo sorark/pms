@@ -69,6 +69,10 @@ public class EmployeeSalary extends AuditableEntity {
     @Column(precision = 15, scale = 2)
     private BigDecimal fixedOvertimePay;
 
+    /** 管理監督者（労働基準法 41 条 2 号）：残業代・休日出勤の割増を支払わない。固定残業とは併用しない */
+    @Column(nullable = false)
+    private boolean managerial;
+
     /** 健康保険・厚生年金に加入 */
     @Column(nullable = false)
     private boolean socialInsurance;
@@ -110,6 +114,7 @@ public class EmployeeSalary extends AuditableEntity {
             List<SalaryAllowance> allowances,
             BigDecimal includedHours,
             BigDecimal fixedOvertimePay,
+            boolean managerial,
             boolean socialInsurance,
             BigDecimal healthStandard,
             BigDecimal pensionStandard,
@@ -126,6 +131,7 @@ public class EmployeeSalary extends AuditableEntity {
         this.allowances.addAll(v.allowances());
         this.includedHours = v.includedHours();
         this.fixedOvertimePay = v.fixedOvertimePay();
+        this.managerial = v.managerial();
         this.socialInsurance = v.socialInsurance();
         this.healthStandard = v.healthStandard();
         this.pensionStandard = v.pensionStandard();
@@ -169,6 +175,10 @@ public class EmployeeSalary extends AuditableEntity {
 
     public BigDecimal getFixedOvertimePay() {
         return fixedOvertimePay;
+    }
+
+    public boolean isManagerial() {
+        return managerial;
     }
 
     public boolean isSocialInsurance() {

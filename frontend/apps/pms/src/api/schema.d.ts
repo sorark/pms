@@ -580,7 +580,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/employees/{employeeId}/cost-rates/{id}": {
+    "/api/employees/{employeeId}/prior-payments/{id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -596,7 +596,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/depts/{id}": {
+    "/api/employees/{employeeId}/cost-rates/{id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -607,6 +607,22 @@ export interface paths {
         put: operations["update_18"];
         post?: never;
         delete: operations["delete_20"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/depts/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["update_19"];
+        post?: never;
+        delete: operations["delete_21"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1652,7 +1668,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/employees/{employeeId}/cost-rates": {
+    "/api/employees/{employeeId}/prior-payments": {
         parameters: {
             query?: never;
             header?: never;
@@ -1668,7 +1684,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/depts": {
+    "/api/employees/{employeeId}/cost-rates": {
         parameters: {
             query?: never;
             header?: never;
@@ -1678,6 +1694,22 @@ export interface paths {
         get: operations["list_18"];
         put?: never;
         post: operations["create_18"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/depts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list_19"];
+        put?: never;
+        post: operations["create_19"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1915,7 +1947,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_19"];
+        get: operations["list_20"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1995,7 +2027,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_20"];
+        get: operations["list_21"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2107,7 +2139,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_21"];
+        get: operations["list_22"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2491,7 +2523,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_22"];
+        get: operations["list_23"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2555,7 +2587,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_23"];
+        get: operations["list_24"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2603,7 +2635,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_24"];
+        get: operations["list_25"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2718,7 +2750,7 @@ export interface paths {
         get: operations["get_21"];
         put?: never;
         post?: never;
-        delete: operations["delete_21"];
+        delete: operations["delete_22"];
         options?: never;
         head?: never;
         patch?: never;
@@ -5852,6 +5884,7 @@ export interface components {
              * @example 12345.67
              */
             fixedOvertimePay?: string | null;
+            managerial?: boolean | null;
             socialInsurance: boolean;
             /**
              * Format: decimal
@@ -5907,6 +5940,7 @@ export interface components {
              * @example 12345.67
              */
             fixedOvertimePay?: string | null;
+            managerial: boolean;
             socialInsurance: boolean;
             /**
              * Format: decimal
@@ -5971,6 +6005,61 @@ export interface components {
              * @example 12345.67
              */
             annualAmount: string;
+            /** @example JPY */
+            currency: string;
+            note?: string | null;
+            /** Format: int64 */
+            version: number;
+            /** Format: date-time */
+            updatedAt: string;
+            updatedByName?: string | null;
+        };
+        PriorPaymentRequest: {
+            /** Format: date */
+            payDate: string;
+            /**
+             * Format: decimal
+             * @example 12345.67
+             */
+            taxable: string;
+            /**
+             * Format: decimal
+             * @example 12345.67
+             */
+            socialInsurance: string;
+            /**
+             * Format: decimal
+             * @example 12345.67
+             */
+            incomeTax: string;
+            /** @example JPY */
+            currency?: string | null;
+            note?: string | null;
+            /** Format: int64 */
+            version?: number | null;
+        };
+        PriorPaymentResponse: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            employeeId: string;
+            /** Format: date */
+            payDate: string;
+            /**
+             * Format: decimal
+             * @example 12345.67
+             */
+            taxable: string;
+            /**
+             * Format: decimal
+             * @example 12345.67
+             */
+            socialInsurance: string;
+            /**
+             * Format: decimal
+             * @example 12345.67
+             */
+            incomeTax: string;
             /** @example JPY */
             currency: string;
             note?: string | null;
@@ -7328,6 +7417,26 @@ export interface components {
             page: number;
             /** Format: int32 */
             pageSize: number;
+        };
+        PriorPaymentList: {
+            list: components["schemas"]["PriorPaymentResponse"][];
+            /**
+             * Format: decimal
+             * @example 12345.67
+             */
+            taxable: string;
+            /**
+             * Format: decimal
+             * @example 12345.67
+             */
+            socialInsurance: string;
+            /**
+             * Format: decimal
+             * @example 12345.67
+             */
+            incomeTax: string;
+            /** @example JPY */
+            currency: string;
         };
         EmployeeOption: {
             /** Format: uuid */
@@ -9321,7 +9430,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["CostRateRequest"];
+                "application/json": components["schemas"]["PriorPaymentRequest"];
             };
         };
         responses: {
@@ -9331,7 +9440,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["CostRateResponse"];
+                    "*/*": components["schemas"]["PriorPaymentResponse"];
                 };
             };
         };
@@ -9364,6 +9473,56 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
+                employeeId: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CostRateRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CostRateResponse"];
+                };
+            };
+        };
+    };
+    delete_20: {
+        parameters: {
+            query: {
+                version: number;
+            };
+            header?: never;
+            path: {
+                employeeId: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    update_19: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
                 id: string;
             };
             cookie?: never;
@@ -9385,7 +9544,7 @@ export interface operations {
             };
         };
     };
-    delete_20: {
+    delete_21: {
         parameters: {
             query: {
                 version: number;
@@ -11637,6 +11796,56 @@ export interface operations {
     };
     list_17: {
         parameters: {
+            query: {
+                year: number;
+            };
+            header?: never;
+            path: {
+                employeeId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PriorPaymentList"];
+                };
+            };
+        };
+    };
+    create_17: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                employeeId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PriorPaymentRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PriorPaymentResponse"];
+                };
+            };
+        };
+    };
+    list_18: {
+        parameters: {
             query?: never;
             header?: never;
             path: {
@@ -11657,7 +11866,7 @@ export interface operations {
             };
         };
     };
-    create_17: {
+    create_18: {
         parameters: {
             query?: never;
             header?: never;
@@ -11683,7 +11892,7 @@ export interface operations {
             };
         };
     };
-    list_18: {
+    list_19: {
         parameters: {
             query?: never;
             header?: never;
@@ -11703,7 +11912,7 @@ export interface operations {
             };
         };
     };
-    create_18: {
+    create_19: {
         parameters: {
             query?: never;
             header?: never;
@@ -12079,7 +12288,7 @@ export interface operations {
             };
         };
     };
-    list_19: {
+    list_20: {
         parameters: {
             query?: {
                 page?: number;
@@ -12197,7 +12406,7 @@ export interface operations {
             };
         };
     };
-    list_20: {
+    list_21: {
         parameters: {
             query?: {
                 page?: number;
@@ -12358,7 +12567,7 @@ export interface operations {
             };
         };
     };
-    list_21: {
+    list_22: {
         parameters: {
             query?: {
                 page?: number;
@@ -12901,7 +13110,7 @@ export interface operations {
             };
         };
     };
-    list_22: {
+    list_23: {
         parameters: {
             query?: {
                 page?: number;
@@ -12985,7 +13194,7 @@ export interface operations {
             };
         };
     };
-    list_23: {
+    list_24: {
         parameters: {
             query?: {
                 page?: number;
@@ -13052,7 +13261,7 @@ export interface operations {
             };
         };
     };
-    list_24: {
+    list_25: {
         parameters: {
             query?: {
                 page?: number;
@@ -13231,7 +13440,7 @@ export interface operations {
             };
         };
     };
-    delete_21: {
+    delete_22: {
         parameters: {
             query?: never;
             header?: never;

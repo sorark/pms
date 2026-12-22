@@ -60,6 +60,8 @@ public final class SalaryDtos {
             BigDecimal monthlyTotal,
             @Schema(nullable = true) BigDecimal includedHours,
             @Schema(nullable = true) BigDecimal fixedOvertimePay,
+            /** 管理監督者：残業代・休日出勤の割増なし */
+            boolean managerial,
             boolean socialInsurance,
             @Schema(nullable = true) BigDecimal healthStandard,
             @Schema(nullable = true) BigDecimal pensionStandard,
@@ -89,6 +91,7 @@ public final class SalaryDtos {
                     Money.scaled(SalaryService.monthlyTotal(s), c),
                     s.getIncludedHours(),
                     s.getFixedOvertimePay() == null ? null : Money.scaled(s.getFixedOvertimePay(), c),
+                    s.isManagerial(),
                     s.isSocialInsurance(),
                     s.getHealthStandard() == null ? null : Money.scaled(s.getHealthStandard(), c),
                     s.getPensionStandard() == null ? null : Money.scaled(s.getPensionStandard(), c),
@@ -127,6 +130,9 @@ public final class SalaryDtos {
             @DecimalMin(value = "0", message = "{validation.range}")
             @Digits(integer = 13, fraction = 2, message = "{validation.amount}")
             BigDecimal fixedOvertimePay,
+
+            /** 管理監督者（省略は false）。固定残業とは併用できない */
+            @Schema(nullable = true) Boolean managerial,
 
             @NotNull(message = "{validation.required}") Boolean socialInsurance,
 

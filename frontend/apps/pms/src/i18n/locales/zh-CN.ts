@@ -544,6 +544,8 @@ const zhCN = {
     includedHoursText: '（{{hours}}h 以内）',
     taxText: '{{column}}・扶养 {{count}} 人',
     fixedOvertimeIncomplete: '固定残业的包含时间和固定残业代请同时填写或同时留空',
+    managerialFixedOvertime: '管理監督者不能设定固定残业代',
+    managerialText: '管理監督者',
     taxColumns: { ko: '甲栏', otsu: '乙栏' },
     sections: { insurance: '社会保险・雇用保险', tax: '源泉所得税' },
     rules: {
@@ -554,6 +556,8 @@ const zhCN = {
       allowances: '通勤手当一般为非课税；家族手当・通勤手当・住宅手当等可以不计入割增赁金的基础',
       includedHours:
         '月的总作业时间在此时间以内时，残业代包含在固定残业代中；超过的部分按割增赁金支付（如 200）',
+      managerial:
+        '劳动基准法第 41 条的管理監督者：不支付残业代与休日出勤的割增（作业时间照常显示）。不能与固定残业同时设定',
     },
     fields: {
       period: '适用期间',
@@ -568,6 +572,7 @@ const zhCN = {
       fixedOvertime: '固定残业',
       includedHours: '包含时间（小时）',
       fixedOvertimePay: '固定残业代',
+      managerial: '管理監督者',
       monthlyTotal: '月额合计',
       socialInsurance: '加入健康保险・厚生年金',
       healthStandard: '标准报酬月额（健保）',
@@ -585,6 +590,27 @@ const zhCN = {
       month: '对象月',
       residentTax: '住民税',
       notSet: '未设定',
+    },
+  },
+  priorPayment: {
+    title: '导入前的给与支付',
+    description:
+      '年中开始使用本系统时，录入当年在导入前已支付的工资（按支付日）。年末调整与源泉徴収票会加上这些金额',
+    create: '录入支付实绩',
+    edit: '编辑支付实绩',
+    deleteConfirm: '删除 {{date}} 的支付实绩？',
+    empty: '没有导入前的支付实绩',
+    total: '合计',
+    hints: {
+      taxable: '课税支给额（不含通勤手当等非课税部分）',
+      socialInsurance: '健康保险・介护保险・子育て支援金・厚生年金・雇用保险的本人负担合计',
+    },
+    fields: {
+      payDate: '支付日',
+      taxable: '课税支给额',
+      socialInsurance: '社会保险料等',
+      incomeTax: '源泉所得税',
+      note: '备注',
     },
   },
   residentTax: {

@@ -54,6 +54,7 @@ type SalaryField =
   | 'fixedOvertime'
   | 'includedHours'
   | 'fixedOvertimePay'
+  | 'managerial'
   | 'monthlyTotal'
   | 'healthStandard'
   | 'pensionStandard'
@@ -65,7 +66,7 @@ type SalaryField =
   | 'note'
 
 /** 行の編集・削除ボタン（payroll:edit） */
-function RowActions({
+export function RowActions({
   onEdit,
   confirmTitle,
   onDelete,
@@ -94,7 +95,7 @@ function RowActions({
   )
 }
 
-function CardFrame({
+export function CardFrame({
   testId,
   title,
   description,
@@ -174,7 +175,9 @@ export function EmployeeSalaries({ employee }: { employee: Employee }) {
       header: f('fixedOvertime'),
       meta: { align: 'right' },
       cell: ({ row }) =>
-        row.original.fixedOvertimePay != null && row.original.includedHours != null ? (
+        row.original.managerial ? (
+          <span className="text-xs">{t('salary.managerialText')}</span>
+        ) : row.original.fixedOvertimePay != null && row.original.includedHours != null ? (
           <span className="tabular-nums">
             <Amount value={row.original.fixedOvertimePay} currency={row.original.currency} />
             <span className="ml-1 text-xs text-muted-foreground">
@@ -307,6 +310,14 @@ export function EmployeeSalaries({ employee }: { employee: Employee }) {
             ],
           },
           {
+            name: 'managerial',
+            label: f('managerial'),
+            section: f('fixedOvertime'),
+            type: 'switch',
+            span: 2,
+            description: t('salary.hints.managerial'),
+          },
+          {
             name: 'includedHours',
             label: f('includedHours'),
             section: f('fixedOvertime'),
@@ -371,6 +382,7 @@ export function EmployeeSalaries({ employee }: { employee: Employee }) {
                 allowances: base.allowances.map((a) => ({ ...a })),
                 includedHours: base.includedHours != null ? hoursText(base.includedHours) : '',
                 fixedOvertimePay: base.fixedOvertimePay ?? '',
+                managerial: base.managerial,
                 socialInsurance: base.socialInsurance,
                 healthStandard: base.healthStandard ?? '',
                 pensionStandard: base.pensionStandard ?? '',
@@ -386,6 +398,7 @@ export function EmployeeSalaries({ employee }: { employee: Employee }) {
                 allowances: [],
                 includedHours: '',
                 fixedOvertimePay: '',
+                managerial: false,
                 socialInsurance: true,
                 healthStandard: '',
                 pensionStandard: '',
