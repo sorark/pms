@@ -118,12 +118,10 @@ public class WithholdingTaxTable {
         return amount.multiply(rate).movePointLeft(2);
     }
 
-    /** 月額表の Excel（.xlsx）または CSV を取り込んでその年の税額表を置き換える。戻り値は行数 */
+    /** 月額表の Excel（.xlsx・.xls）または CSV を取り込んでその年の税額表を置き換える。戻り値は行数 */
     @Transactional
     public int importFile(int year, byte[] bytes, String note, UUID userId) {
-        if (isLegacyExcel(bytes))
-            throw ApiException.badRequest("error.taxTableXls").withField("file");
-        var rows = WithholdingTaxXlsx.isXlsx(bytes) ? WithholdingTaxXlsx.parse(bytes, year) : parse(bytes);
+        var rows = WithholdingTaxXlsx.isExcel(bytes) ? WithholdingTaxXlsx.parse(bytes, year) : parse(bytes);
         return replace(year, rows, note, userId);
     }
 
@@ -213,11 +211,6 @@ public class WithholdingTaxTable {
 
     private static BigDecimal number(String s) {
         return new BigDecimal(s.strip().replace(",", "").replace("円", ""));
-    }
-
-    /** 旧形式の Excel（.xls、OLE2 複合ファイル）。読めないので .xlsx に保存し直してもらう */
-    static boolean isLegacyExcel(byte[] b) {
-        return b.length >= 4 && (b[0] & 0xff) == 0xD0 && (b[1] & 0xff) == 0xCF && b[2] == 0x11 && (b[3] & 0xff) == 0xE0;
     }
 
     /** UTF-8（BOM 可）として読めなければ Shift_JIS */

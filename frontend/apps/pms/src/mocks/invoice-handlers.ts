@@ -3,6 +3,7 @@ import { delay, http, HttpResponse } from 'msw'
 import { checkAmountScale, checkVersion, mockError, versionParam } from '@sorark/raku/mocks'
 import { db, system } from '@/mocks/db'
 import {
+  autoInvoicedLineIds,
   billableLines,
   applyPayments,
   computeInvoice,
@@ -161,7 +162,7 @@ export const invoiceHandlers = [
     if (denied) return denied
     const month = new URL(request.url).searchParams.get('month') ?? ''
     if (!MONTH_PATTERN.test(month)) return mockError(request, MESSAGES.badRequest, 400)
-    const invoiced = invoicedLineIds(ctx(), month)
+    const invoiced = autoInvoicedLineIds(ctx(), month)
     const result = db.orders
       .filter((o) => o.status === 'ordered')
       .sort((a, b) => a.number.localeCompare(b.number))

@@ -107,7 +107,7 @@ public class PayrollController {
     }
 
     /**
-     * 税額表を取り込み、その年の税額表を置き換える。国税庁が公開している月額表の Excel（.xlsx）をそのまま、または CSV
+     * 税額表を取り込み、その年の税額表を置き換える。国税庁が公開している月額表の Excel（.xlsx・.xls）をそのまま、または CSV
      * （UTF-8 / Shift_JIS）
      */
     @PostMapping(value = "/tax-tables/{year}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)

@@ -109,16 +109,31 @@ export function invoicedLineIds(ctx: InvoiceContext, month: string, self?: strin
   )
 }
 
-/** 自動で請求する明細：人月・時間で、明細期間（空は受注期間）が対象月に重なるもの */
+/**
+ * 自動で請求する明細：人月・時間は明細期間（空は受注期間）が対象月に重なるもの、一式は期間の終わり（納品）が対象月のもの
+ * （与后台 InvoiceService.billableLines 一致）
+ */
 export function billableLines(order: Order, month: string) {
   const start = `${month}-01`
   const end = monthEnd(month)
-  return order.lines.filter(
-    (l) =>
-      (l.unit === 'month' || l.unit === 'hour') &&
-      (l.startDate ?? order.startDate) <= end &&
-      (l.endDate ?? order.endDate) >= start,
+  return order.lines.filter((l) => {
+    const lineEnd = l.endDate ?? order.endDate
+    if (l.unit === 'lot') return lineEnd.slice(0, 7) === month
+    return (l.startDate ?? order.startDate) <= end && lineEnd >= start
+  })
+}
+
+/** 自動請求の対象から外す明細：対象月に請求済みのもの、一式はどの月でも請求済みのもの */
+export function autoInvoicedLineIds(ctx: InvoiceContext, month: string) {
+  const result = invoicedLineIds(ctx, month)
+  const lots = new Set(
+    ctx.orders.flatMap((o) => o.lines.filter((l) => l.unit === 'lot').map((l) => l.id)),
   )
+  for (const i of ctx.invoices)
+    if (i.status !== 'cancelled')
+      for (const l of i.lines)
+        if (l.orderLineId && lots.has(l.orderLineId)) result.add(l.orderLineId)
+  return result
 }
 
 /** 请求 → 請求書の内容（金額・精算・消費税を計算）。検査は handlers 側 */
@@ -225,7 +240,7 @@ export function applyPayments(invoices: Invoice[], payments: Payment[]): Invoice
 export const paymentStatusOf = (paid: string, total: string): PaymentStatus =>
   Number(paid) >= Number(total) ? 'paid' : Number(paid) > 0 ? 'partial' : 'unpaid'
 
-/** 受注から対象月の下書きの请求（まだ請求していない人月・時間の明細）。請求する明細がなければ null */
+/** 受注から対象月の下書きの请求（まだ請求していない明細、一式は期間の終わりの月）。請求する明細がなければ null */
 export function generateRequest(
   ctx: InvoiceContext,
   order: Order,
@@ -234,7 +249,7 @@ export function generateRequest(
   /** 承認済みの作業時間（時間の明細の数量・上下割の稼働時間に入れる） */
   approved: ApprovedHoursOf = () => null,
 ): InvoiceFormValues | null {
-  const invoiced = invoicedLineIds(ctx, month)
+  const invoiced = autoInvoicedLineIds(ctx, month)
   const lines = billableLines(order, month).filter((l) => !invoiced.has(l.id))
   if (!lines.length) return null
   const contact = ctx.contacts.find((c) => c.partnerId === order.partnerId && c.primary)
@@ -255,7 +270,7 @@ export function generateRequest(
         item: l.item,
         unit: l.unit,
         unitPrice: l.unitPrice,
-        quantity: l.unit === 'month' ? '1' : l.unit === 'hour' ? (hours ?? '0') : '0',
+        quantity: l.unit === 'month' ? '1' : l.unit === 'hour' ? (hours ?? '0') : l.quantity,
         taxCategory: 'standard',
         workHours: l.settlement === 'range' ? hours : null,
         note: l.employeeId ? employeeName(l.employeeId) : null,

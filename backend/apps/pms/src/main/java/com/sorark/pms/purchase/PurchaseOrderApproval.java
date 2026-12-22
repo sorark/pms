@@ -1,6 +1,7 @@
 package com.sorark.pms.purchase;
 
 import com.sorark.pms.PmsPermissions;
+import com.sorark.pms.dept.DeptApprovers;
 import com.sorark.pms.purchase.PurchaseDtos.PurchasePayload;
 import com.sorark.raku.system.approval.Applicant;
 import com.sorark.raku.system.approval.ApprovalContext;
@@ -11,7 +12,7 @@ import java.util.UUID;
 import org.springframework.stereotype.Component;
 
 /**
- * 発注の承認申請。下書きを登録した担当（purchase:edit）が申請し、承認者（purchase:approve）が承認すると発注済みになり、注文書 PDF を保存する。
+ * 発注の承認申請。下書きを登録した担当（purchase:edit）が申請し、発注の部署の承認者（purchase:approve、DeptApprovers）が承認すると発注済みになり、注文書 PDF を保存する。
  * 承認中の発注は変更できず、差し戻されたら修正して再申請する。
  */
 @Component
@@ -20,8 +21,10 @@ class PurchaseOrderApproval implements ApprovalHandler<PurchasePayload> {
     static final String TYPE = "purchase.order";
 
     private final PurchaseService purchases;
+    private final DeptApprovers approvers;
 
-    PurchaseOrderApproval(PurchaseService purchases) {
+    PurchaseOrderApproval(PurchaseService purchases, DeptApprovers approvers) {
+        this.approvers = approvers;
         this.purchases = purchases;
     }
 
@@ -51,7 +54,11 @@ class PurchaseOrderApproval implements ApprovalHandler<PurchasePayload> {
 
     @Override
     public List<ApprovalStepDef> route(PurchasePayload p, Applicant applicant) {
-        return List.of(ApprovalStepDef.permission("approval.step.purchaseApprover", PmsPermissions.PURCHASE_APPROVE));
+        return List.of(approvers.step(
+                "approval.step.purchaseApprover",
+                PmsPermissions.PURCHASE_APPROVE,
+                purchases.approvalDept(p),
+                applicant.userId()));
     }
 
     @Override

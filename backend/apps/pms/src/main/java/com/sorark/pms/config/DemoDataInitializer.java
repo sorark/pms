@@ -1227,7 +1227,7 @@ public class DemoDataInitializer implements ApplicationRunner {
                 dept.get("SS1"),
                 employeeIds.get("E0003"),
                 null,
-                List.of(line("システム保守（月額）", null, OrderUnit.LOT, "150000", "12", null)),
+                List.of(line("システム保守（月額）", null, OrderUnit.MONTH, "150000", "12", null)),
                 null));
         orders.create(order(
                 totoLogistics,

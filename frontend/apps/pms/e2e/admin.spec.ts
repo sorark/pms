@@ -922,13 +922,13 @@ test('給与計算：人事が 2026-11 の明細を確認（基本給・社保�
     ),
   })
   await expect(page.getByText('已导入税额表')).toBeVisible()
-  // 旧形式の Excel（.xls）は .xlsx に保存し直すよう案内する
+  // 旧形式の Excel（.xls、令和 8 年分は .xls だけ公開）もそのまま取り込める（解析は后台 XlsText）
   await page.getByTestId('tax-table-file').setInputFiles({
     name: '01-07.xls',
     mimeType: 'application/vnd.ms-excel',
     buffer: Buffer.from([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1]),
   })
-  await expect(page.getByText(/无法读取旧格式的 Excel/)).toBeVisible()
+  await expect(page.getByText('已导入税额表')).toHaveCount(2)
 })
 
 test('給与明細：人事が確定すると本人に通知され、本人は「我的工资明细」で確認できる', async ({

@@ -307,6 +307,11 @@ public class PurchaseService {
     }
 
     /** 申請一覧の概要：発注番号 発注先 件名 */
+    /** 承認者を決める部署：発注の部署 */
+    UUID approvalDept(PurchasePayload p) {
+        return find(p.purchaseId()).getDeptId();
+    }
+
     String summary(PurchasePayload p) {
         var order = find(p.purchaseId());
         var partner =

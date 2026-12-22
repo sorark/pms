@@ -72,11 +72,39 @@ class WithholdingTaxXlsxTest {
                 .hasFieldOrPropertyWithValue("code", "error.taxTableXlsxInvalid");
     }
 
+    /** 国税庁の令和 8 年分の月額表は .xls だけ公開：そのまま読み、.xlsx に変換したものと同じ行になる */
     @Test
-    void detectsLegacyExcel() {
-        assertThat(WithholdingTaxTable.isLegacyExcel(new byte[] {(byte) 0xD0, (byte) 0xCF, 0x11, (byte) 0xE0, 0}))
-                .isTrue();
-        assertThat(WithholdingTaxTable.isLegacyExcel(table("令和９年分"))).isFalse();
+    void readsTheOfficialXls() throws IOException {
+        var xls = resource("r08-monthly.xls");
+        assertThat(XlsText.isXls(xls)).isTrue();
+        assertThat(WithholdingTaxXlsx.isExcel(xls)).isTrue();
+        var rows = WithholdingTaxXlsx.parse(xls, 2026);
+        assertThat(rows).isEqualTo(WithholdingTaxXlsx.parse(resource("r08-monthly.xlsx"), 2026));
+        assertThat(rows).hasSize(241);
+        assertThat(rows.getFirst().upper()).isEqualByComparingTo("105000");
+        assertThat(rows.getLast().upper()).isNull();
+        // 甲 0 人 300,000 円の行（299,000 以上 302,000 未満）
+        var r300 = rows.stream()
+                .filter(r -> r.lower().compareTo(new BigDecimal("299000")) == 0)
+                .findFirst()
+                .orElseThrow();
+        assertThat(r300.ko().getFirst()).isEqualByComparingTo("7930");
+        assertThat(r300.otsu()).isEqualByComparingTo("53600");
+        // 年分が違えば 400、壊れた .xls は形式エラー
+        assertThatThrownBy(() -> WithholdingTaxXlsx.parse(xls, 2027))
+                .isInstanceOf(ApiException.class)
+                .hasFieldOrPropertyWithValue("code", "error.taxTableYearMismatch");
+        var broken = java.util.Arrays.copyOf(xls, 600);
+        assertThatThrownBy(() -> WithholdingTaxXlsx.parse(broken, 2026))
+                .isInstanceOf(ApiException.class)
+                .hasFieldOrPropertyWithValue("code", "error.taxTableXlsxInvalid");
+        assertThat(XlsText.isXls(table("令和９年分"))).isFalse();
+    }
+
+    private static byte[] resource(String name) throws IOException {
+        try (var in = WithholdingTaxXlsxTest.class.getResourceAsStream("/payroll/" + name)) {
+            return java.util.Objects.requireNonNull(in, name).readAllBytes();
+        }
     }
 
     /** 1 行 = 「列:値」をタブ区切り（列は A〜L） */

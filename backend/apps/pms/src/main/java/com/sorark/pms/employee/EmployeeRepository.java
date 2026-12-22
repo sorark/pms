@@ -31,6 +31,8 @@ public interface EmployeeRepository extends JpaRepository<Employee, UUID>, JpaSp
 
     boolean existsByDeptId(UUID deptId);
 
+    List<Employee> findAllByDeptIdAndUserIdNotNull(UUID deptId);
+
     boolean existsByPositionId(UUID positionId);
 
     /** 所属会社として参照されている取引先（取引先の削除・協力会社の解除チェック） */
