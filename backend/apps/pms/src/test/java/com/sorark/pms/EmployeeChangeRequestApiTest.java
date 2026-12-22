@@ -116,6 +116,11 @@ class EmployeeChangeRequestApiTest extends ApiTestSupport {
         assertThat(JsonPath.<String>read(me, "$.name")).isEqualTo("鈴木 健太");
         assertThat(JsonPath.<String>read(me, "$.nameKana")).isEqualTo("スズキ ケンタ");
         assertThat(JsonPath.<String>read(me, "$.birthDate")).isEqualTo("1990-04-01");
+        // 登录用户的姓名也跟着变（右上角・承认记录的显示）
+        assertThat(jdbc.sql("select name from sys.app_user where username = 'viewer'")
+                        .query(String.class)
+                        .single())
+                .isEqualTo("鈴木 健太");
         assertThat(notificationTypes("viewer")).containsExactly("approval.approved");
         // 反映後は同じ内容で申請できない
         send(post("/api/me/profile-requests"), viewer, PROFILE)

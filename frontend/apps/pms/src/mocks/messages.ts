@@ -681,6 +681,11 @@ export const MESSAGES = {
     ja: '対象月の日付を入力してください',
     en: 'Enter a date in the target month',
   },
+  worktimeNotEmployed: {
+    'zh-CN': '只能录入入职日至退职日之间的日期',
+    ja: '入社日から退職日までの日だけ入力できます',
+    en: 'Work time can only be entered for days between the hire date and the retirement date',
+  },
   worktimeQuarter: {
     'zh-CN': '时间请以 15 分钟为单位输入',
     ja: '時刻は 15 分単位で入力してください',

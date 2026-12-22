@@ -32,6 +32,7 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Supplier;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -52,6 +53,8 @@ public class EmployeeService {
     private final PositionRepository positions;
     private final PartnerService partners;
     private final SysUserRepository users;
+    private final EmployeeUserSync userSync;
+    private final ApplicationEventPublisher events;
     private final UserService userService;
     private final UserNames userNames;
     private final RakuSystemProperties system;
@@ -64,6 +67,8 @@ public class EmployeeService {
             PositionRepository positions,
             PartnerService partners,
             SysUserRepository users,
+            EmployeeUserSync userSync,
+            ApplicationEventPublisher events,
             UserService userService,
             UserNames userNames,
             RakuSystemProperties system,
@@ -74,6 +79,8 @@ public class EmployeeService {
         this.positions = positions;
         this.partners = partners;
         this.users = users;
+        this.userSync = userSync;
+        this.events = events;
         this.userService = userService;
         this.userNames = userNames;
         this.system = system;
@@ -125,6 +132,7 @@ public class EmployeeService {
         if (userId != null) employee.linkUser(userId);
         repository.save(employee);
         repository.flush();
+        events.publishEvent(new EmployeeChanged(employee.getId()));
         return toResponse(employee);
     }
 
@@ -138,9 +146,13 @@ public class EmployeeService {
         if (r.account() != null && employee.getUserId() != null) throw ApiException.conflict("error.accountExists");
         // 账号先创建：创建用户时的查询会自动 flush，社員在此之后修改，版本号只加 1
         var userId = newAccount(r);
+        var beforeEmail = employee.getEmail();
+        var beforePhone = employee.getPhone();
         employee.update(r);
         if (userId != null) employee.linkUser(userId);
+        else userSync.sync(employee, beforeEmail, beforePhone);
         repository.flush(); // 让返回的 version 是更新后的值
+        events.publishEvent(new EmployeeChanged(employee.getId()));
         return toResponse(employee);
     }
 

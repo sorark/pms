@@ -18,9 +18,11 @@ class ProfileChangeApproval implements ApprovalHandler<ProfileChange> {
     static final String TYPE = "employee.profile";
 
     private final EmployeeRepository employees;
+    private final EmployeeUserSync userSync;
 
-    ProfileChangeApproval(EmployeeRepository employees) {
+    ProfileChangeApproval(EmployeeRepository employees, EmployeeUserSync userSync) {
         this.employees = employees;
+        this.userSync = userSync;
     }
 
     @Override
@@ -67,6 +69,7 @@ class ProfileChangeApproval implements ApprovalHandler<ProfileChange> {
         if (!ProfileSnapshot.of(employee).equals(context.snapshot(ProfileSnapshot.class)))
             throw ApiException.conflict("error.approvalTargetChanged");
         employee.changeProfile(p.name(), p.nameKana(), p.nameRomaji(), p.gender(), p.birthDate());
+        userSync.sync(employee, employee.getEmail(), employee.getPhone());
     }
 
     @Override
