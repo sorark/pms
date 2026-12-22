@@ -29,6 +29,7 @@ class PayrollCalculatorTest {
                         List.of(new SalaryAllowance("通勤手当", BigDecimal.valueOf(15_000), false, false)),
                         new BigDecimal("200.00"),
                         BigDecimal.valueOf(40_000),
+                        false,
                         true,
                         BigDecimal.valueOf(360_000),
                         BigDecimal.valueOf(360_000),
@@ -109,6 +110,44 @@ class PayrollCalculatorTest {
         // 控除 = 17,730 + 414 + 32,940 + 2,017 + 源泉 7,000 + 住民税 12,000
         assertThat(totals.deductions()).isEqualByComparingTo("72101");
         assertThat(totals.net()).isEqualByComparingTo("294618");
+    }
+
+    /** 管理監督者：残業・休日出勤があっても割増は支払わない（欠勤控除はする） */
+    @Test
+    void managerialEmployeesGetNoOvertimePay() {
+        var salary = new EmployeeSalary(
+                java.util.UUID.randomUUID(),
+                new EmployeeSalary.Values(
+                        LocalDate.of(2026, 4, 1),
+                        BigDecimal.valueOf(600_000),
+                        JPY,
+                        List.of(),
+                        null,
+                        null,
+                        true,
+                        true,
+                        BigDecimal.valueOf(620_000),
+                        BigDecimal.valueOf(620_000),
+                        false,
+                        TaxColumn.KO,
+                        0,
+                        null));
+        var r = PayrollCalculator.calculate(new PayrollCalculator.Input(
+                YearMonth.of(2026, 11),
+                salary,
+                rate(),
+                null,
+                LocalDate.of(2020, 4, 1),
+                null,
+                work("200", "30", "8", 1),
+                20,
+                null,
+                amount -> Optional.of(BigDecimal.ZERO)));
+        assertThat(line(r, "OVERTIME")).isNull();
+        assertThat(r.overtimeHours()).isEqualByComparingTo("30");
+        assertThat(r.warnings()).isEmpty();
+        // 欠勤控除 = 600,000 ÷ 20 × 1
+        assertThat(line(r, "ABSENCE")).isEqualByComparingTo("-30000");
     }
 
     @Test

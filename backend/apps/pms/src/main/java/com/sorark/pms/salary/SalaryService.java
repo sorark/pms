@@ -229,6 +229,9 @@ public class SalaryService {
             throw ApiException.badRequest("error.fixedOvertimeIncomplete")
                     .withField(r.includedHours() == null ? "includedHours" : "fixedOvertimePay");
         if (r.fixedOvertimePay() != null) Money.requireScale(r.fixedOvertimePay(), currency);
+        var managerial = Boolean.TRUE.equals(r.managerial());
+        if (managerial && r.fixedOvertimePay() != null)
+            throw ApiException.badRequest("error.managerialFixedOvertime").withField("fixedOvertimePay");
         var allowances = new ArrayList<SalaryAllowance>();
         for (int i = 0; i < r.allowances().size(); i++) {
             var a = r.allowances().get(i);
@@ -252,6 +255,7 @@ public class SalaryService {
                 allowances,
                 hours,
                 r.fixedOvertimePay(),
+                managerial,
                 social,
                 social ? r.healthStandard() : null,
                 social ? r.pensionStandard() : null,

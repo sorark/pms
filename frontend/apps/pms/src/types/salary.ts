@@ -50,7 +50,7 @@ const allowanceSchema = z.object({
   overtimeBase: z.boolean(),
 })
 
-/** 规则与后台 SalaryRequest 一致（金额的小数位、固定残業の両方指定、社会保険加入時の標準報酬月額） */
+/** 规则与后台 SalaryRequest 一致（金额的小数位、固定残業の両方指定・管理監督者とは併用不可、社会保険加入時の標準報酬月額） */
 export const salaryFormSchema = z
   .object({
     startMonth: z
@@ -61,6 +61,7 @@ export const salaryFormSchema = z
     allowances: z.array(allowanceSchema).max(20),
     includedHours: optionalAmountSchema(),
     fixedOvertimePay: optionalAmountSchema(),
+    managerial: z.boolean().nullable().optional(),
     socialInsurance: z.boolean(),
     healthStandard: optionalAmountSchema(),
     pensionStandard: optionalAmountSchema(),
@@ -94,6 +95,12 @@ export const salaryFormSchema = z
         code: 'custom',
         message: tr('salary.fixedOvertimeIncomplete'),
         path: [v.includedHours == null ? 'includedHours' : 'fixedOvertimePay'],
+      })
+    if (v.managerial && v.fixedOvertimePay != null)
+      ctx.addIssue({
+        code: 'custom',
+        message: tr('salary.managerialFixedOvertime'),
+        path: ['fixedOvertimePay'],
       })
     if (v.socialInsurance) {
       for (const key of ['healthStandard', 'pensionStandard'] as const)

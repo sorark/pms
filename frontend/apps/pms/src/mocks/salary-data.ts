@@ -38,6 +38,8 @@ export function seedSalaries(employees: Employee[]) {
       allowances,
       includedHours: fixed == null ? null : '200.00',
       fixedOvertimePay: fixed == null ? null : String(fixed),
+      // 社長・部長（E0001・E0002）は管理監督者（与后台 DemoDataInitializer 相同）
+      managerial: e.code === 'E0001' || e.code === 'E0002',
       socialInsurance: true,
       healthStandard: String(standard),
       pensionStandard: String(standard),

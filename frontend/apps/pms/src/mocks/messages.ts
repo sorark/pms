@@ -252,6 +252,11 @@ export const MESSAGES = {
     ja: '固定残業の対象時間と固定残業代は両方入力するか、両方空にしてください',
     en: 'Enter both the hours covered and the fixed overtime pay, or leave both empty',
   },
+  managerialFixedOvertime: {
+    'zh-CN': '管理監督者不能设定固定残业代',
+    ja: '管理監督者には固定残業代を設定できません',
+    en: 'Fixed overtime pay cannot be set for a managerial employee',
+  },
   residentTaxExists: {
     'zh-CN': '该年度的住民税已登记',
     ja: 'この年度の住民税はすでに登録されています',
@@ -261,6 +266,21 @@ export const MESSAGES = {
     'zh-CN': '找不到住民税',
     ja: '住民税が見つかりません',
     en: 'The resident tax was not found',
+  },
+  priorPaymentExists: {
+    'zh-CN': '该支付日的支付实绩已登记',
+    ja: 'この支給日の支払実績はすでに登録されています',
+    en: 'A payment on this pay date is already registered',
+  },
+  priorPaymentOverlap: {
+    'zh-CN': '该支付月份的工资已在系统中计算。请只录入系统导入前支付的工资',
+    ja: 'この支給月の給与はシステムで計算済みです。導入前に支払った給与だけを入力してください',
+    en: 'Payroll for this pay month has already been calculated in the system. Enter only payments made before the system was introduced',
+  },
+  priorPaymentNotFound: {
+    'zh-CN': '找不到该支付实绩',
+    ja: '支払実績が見つかりません',
+    en: 'The payment record was not found',
   },
   projectNotFound: {
     'zh-CN': '项目不存在',

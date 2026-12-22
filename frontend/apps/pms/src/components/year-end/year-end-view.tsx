@@ -38,6 +38,7 @@ import {
 } from '@/types/year-end'
 import { useYearEndLabels } from './use-year-end-labels'
 import { YearEndForm } from './year-end-form'
+import { PriorPayments } from './prior-payments'
 import { YearEndResultCard } from './year-end-result'
 
 /**
@@ -106,6 +107,8 @@ export function YearEndView({
       ) : (
         <>
           <YearEndResultCard data={data} />
+          {/* 人事の社員別画面：導入前の給与支払実績 */}
+          {employeeId && <PriorPayments employeeId={data.employeeId} year={year} />}
           <YearEndSummary data={data} />
         </>
       )}

@@ -21,6 +21,7 @@ import java.util.function.Function;
  *   <li>時間単価 =（基本給 + 割増の基礎に含める手当）÷ 月平均所定労働時間
  *   <li>残業代：固定残業ありは、月の総作業時間が対象時間を超えた分 × 時間単価 × 残業の割増率。作業表の残業・休日出勤で計算した法定の割増賃金が「固定残業代 +
  *       超過分」を上回るときは差額も支払う（警告 LEGAL_TOPUP）。固定残業なしは 残業時間 × 単価 × 残業の割増率 + 休日出勤 × 単価 × 休日の割増率
+ *   <li>管理監督者（給与マスタの managerial）は残業代・休日出勤の割増なし（作業時間は明細に表示する）
  *   <li>欠勤控除 =（基本給 + 割増の基礎に含める手当）÷ 所定労働日数 × 欠勤日数
  *   <li>社会保険料（被保険者負担）= 標準報酬月額 × 料率 ÷ 2、雇用保険料 = 総支給 × 料率（いずれも 50 銭以下切り捨て・50 銭超切り上げ）。
  *       介護保険は 40 歳以上 65 歳未満、厚生年金は 70 歳未満（誕生日の前日の属する月で判定）
@@ -112,7 +113,10 @@ public final class PayrollCalculator {
                 .multiply(unit)
                 .multiply(r.getOvertimePremium())
                 .add(work.holidayHours().multiply(unit).multiply(r.getHolidayPremium()));
-        if (s.getFixedOvertimePay() != null) {
+        if (s.isManagerial()) {
+            // 管理監督者：労働時間・休日の規定が適用されないので、残業・休日出勤の割増はない
+            overtimePay = BigDecimal.ZERO;
+        } else if (s.getFixedOvertimePay() != null) {
             lines.add(PayslipLine.earning("FIXED_OVERTIME", "固定残業代", s.getFixedOvertimePay(), true));
             var excess = work.totalHours().subtract(s.getIncludedHours()).max(BigDecimal.ZERO);
             overtimePay = excess.multiply(unit).multiply(r.getOvertimePremium());

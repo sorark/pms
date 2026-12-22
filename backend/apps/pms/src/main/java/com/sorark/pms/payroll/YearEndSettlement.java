@@ -19,7 +19,7 @@ import org.springframework.stereotype.Component;
 /**
  * 年末調整の精算：12 月に支給する給与で、確定した申告のある社員（甲欄）の年税額を計算し、徴収済みの税額との過不足を明細の「年末調整過不足」行（控除、負は還付）にする。
  *
- * <p>12 月の給与も通常の月分として税額を計算した上で精算する（国税庁の ㋺ の方法）。年の給与・社会保険料・徴収税額は、支給日がその年の他の給与明細 + この明細 + 申告の前職分
+ * <p>12 月の給与も通常の月分として税額を計算した上で精算する（国税庁の ㋺ の方法）。年の給与・社会保険料・徴収税額は、支給日がその年の他の給与明細 + この明細 + 導入前の給与支払実績 + 申告の前職分
  */
 @Component
 class YearEndSettlement {
@@ -41,11 +41,17 @@ class YearEndSettlement {
     private final YearEndRepository declarations;
     private final PayslipRepository payslips;
     private final PayrollRunRepository runs;
+    private final PriorPaymentService priorPayments;
 
-    YearEndSettlement(YearEndRepository declarations, PayslipRepository payslips, PayrollRunRepository runs) {
+    YearEndSettlement(
+            YearEndRepository declarations,
+            PayslipRepository payslips,
+            PayrollRunRepository runs,
+            PriorPaymentService priorPayments) {
         this.declarations = declarations;
         this.payslips = payslips;
         this.runs = runs;
+        this.priorPayments = priorPayments;
     }
 
     Settled apply(PayrollRun run, Employee e, EmployeeSalary salary, PayrollCalculator.Result base) {
@@ -77,8 +83,11 @@ class YearEndSettlement {
             totalSalary = totalSalary.add(s.getTaxable());
             lines.addAll(s.getLines());
         }
-        var social = sum(lines, l -> PayslipLine.SOCIAL.contains(l.code()));
-        var withheld = sum(lines, l -> "INCOME_TAX".equals(l.code()));
+        // 導入前の給与支払実績（システムを年の途中から使うとき）
+        var prior = priorPayments.totals(e.getId(), year);
+        totalSalary = totalSalary.add(prior.taxable());
+        var social = sum(lines, l -> PayslipLine.SOCIAL.contains(l.code())).add(prior.socialInsurance());
+        var withheld = sum(lines, l -> "INCOME_TAX".equals(l.code())).add(prior.incomeTax());
 
         var result = YearEndCalculator.calculate(
                 rules,

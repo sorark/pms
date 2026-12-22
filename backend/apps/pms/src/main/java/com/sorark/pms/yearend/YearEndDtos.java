@@ -220,7 +220,7 @@ public final class YearEndDtos {
             boolean withholdingSlip) {}
 
     /**
-     * 年税額の計算結果（源泉徴収簿の年末調整欄）。difference は過不足（正は不足＝徴収、負は超過＝還付）。stale は計算後に申告が変わった（給与計算の再計算が必要）
+     * 年税額の計算結果（源泉徴収簿の年末調整欄）。difference は過不足（正は不足＝徴収、負は超過＝還付）。stale は計算後に申告・導入前の給与支払実績が変わった（給与計算の再計算が必要）
      */
     public record YearEndResultResponse(
             UUID runId,

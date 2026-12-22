@@ -60,6 +60,8 @@ function validate(request: Request, data: SalaryFormValues, currency: string) {
       400,
       data.includedHours == null ? 'includedHours' : 'fixedOvertimePay',
     )
+  if (data.managerial && data.fixedOvertimePay != null)
+    return mockError(request, MESSAGES.managerialFixedOvertime, 400, 'fixedOvertimePay')
   if (data.socialInsurance) {
     if (data.healthStandard == null)
       return mockError(request, MESSAGES.required, 400, 'healthStandard')
@@ -77,6 +79,7 @@ function salaryValues(data: SalaryFormValues, currency: string) {
     allowances: data.allowances.map((a) => ({ ...a, name: a.name.trim() })),
     includedHours: data.includedHours == null ? null : Number(data.includedHours).toFixed(2),
     fixedOvertimePay: data.fixedOvertimePay ?? null,
+    managerial: !!data.managerial,
     socialInsurance: data.socialInsurance,
     healthStandard: data.socialInsurance ? (data.healthStandard ?? null) : null,
     pensionStandard: data.socialInsurance ? (data.pensionStandard ?? null) : null,
