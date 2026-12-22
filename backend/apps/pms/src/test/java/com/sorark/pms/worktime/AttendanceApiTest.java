@@ -331,6 +331,38 @@ class AttendanceApiTest extends ApiTestSupport {
                 .andExpect(jsonPath("$.grants[?(@.grantDate=='2000-01-01')]").isEmpty());
     }
 
+    /** 社員を登録した時点で、入社日からの自動付与が登録される（定時任务を待たない） */
+    @Test
+    void autoGrantsAreRegisteredWhenAnEmployeeIsCreated() throws Exception {
+        var admin = login("admin", "admin123");
+        var created = body(json(post("/api/employees"), admin, """
+                {"code":"E9101","type":"regular","name":"年休 太郎","nameKana":"ネンキュウ タロウ","hireDate":"2020-04-01"}"""));
+        String id = JsonPath.read(created, "$.id");
+        var detail = body(get("/api/leaves/" + id).header(HttpHeaders.AUTHORIZATION, admin));
+        // 2020-10-01 から毎年付与、有効（2 年以内）な付与が 2 件ある
+        assertThat(JsonPath.<List<String>>read(detail, "$.grants[?(@.kind=='auto' && @.expired==false)].id"))
+                .hasSize(2);
+        assertThat(JsonPath.<String>read(detail, "$.balance.remaining")).isNotEqualTo("0.0");
+    }
+
+    /** 入社前・退職後の日は作業時間を入力できない */
+    @Test
+    void workTimeIsLimitedToTheEmploymentPeriod() throws Exception {
+        var admin = login("admin", "admin123");
+        var created = body(json(post("/api/employees"), admin, """
+                {"code":"E9102","type":"regular","name":"短期 花子","nameKana":"タンキ ハナコ","hireDate":"2026-12-07","retireDate":"2026-12-18"}"""));
+        String id = JsonPath.read(created, "$.id");
+        var other = """
+                {"date":"%s","category":"other","startTime":"09:00","endTime":"18:00","breakMinutes":60}""";
+        for (var date : List.of("2026-12-04", "2026-12-21"))
+            save(admin, id, "", other.formatted(date))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.code").value("error.worktimeNotEmployed"))
+                    .andExpect(jsonPath("$.fieldErrors['entries[0].date']").exists());
+        save(admin, id, "", other.formatted("2026-12-07"), other.formatted("2026-12-18"))
+                .andExpect(status().isOk());
+    }
+
     @Test
     void onlyEligibleEmployeesCanEnterLeave() throws Exception {
         var bp = login("bp", "viewer123");

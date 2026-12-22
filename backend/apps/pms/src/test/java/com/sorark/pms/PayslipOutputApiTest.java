@@ -20,6 +20,10 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * 給与第 3 段階：明細書 PDF、確定で本人へ通知・本人の明細、CSV 出力、給与振込の全銀データ。
@@ -32,6 +36,12 @@ class PayslipOutputApiTest extends ApiTestSupport {
 
     @Autowired
     private EmployeeBankAccountRepository accounts;
+
+    @Autowired
+    private PlatformTransactionManager transactionManager;
+
+    @Autowired
+    private JdbcClient jdbc;
 
     @Test
     void pdfAndOwnPayslipsAfterConfirm() throws Exception {
@@ -117,6 +127,54 @@ class PayslipOutputApiTest extends ApiTestSupport {
                 .contains("総支給額,課税対象額,健康保険,")
                 .endsWith("控除合計,差引支給額");
         assertThat(lines).anySatisfy(l -> assertThat(l).startsWith("E0005,田中 健太,"));
+    }
+
+    /**
+     * 本番と同じく事務外・別スレッドで任务を実行する（他のテストはテストの事務の中で runPending するので、延迟加载の誤りが見えない）。演示数据の給与計算（確定済みのデータ）を使い、
+     * 作った任务と結果ファイルは最後に削除する
+     */
+    @Test
+    void exportsCsvOutsideTransaction() throws Exception {
+        var hr = login("hr", "viewer123");
+        var runId = runId(hr);
+        var outside = new TransactionTemplate(transactionManager);
+        outside.setPropagationBehavior(TransactionDefinition.PROPAGATION_NOT_SUPPORTED);
+        outside.executeWithoutResult(status -> {
+            String jobId = null;
+            try {
+                var job = body(post("/api/payroll/runs/" + runId + "/export").header(HttpHeaders.AUTHORIZATION, hr));
+                jobId = JsonPath.read(job, "$.id");
+                // 别的线程执行：与本番一样没有绑定的 EntityManager（NOT_SUPPORTED 的范围内 Spring 仍会保持一个，延迟加载会成功）
+                var pool = java.util.concurrent.Executors.newSingleThreadExecutor();
+                try {
+                    pool.submit(worker::runPending).get();
+                } finally {
+                    pool.shutdown();
+                }
+                var row = jdbc.sql("select status, error_message from sys.job where id = :id")
+                        .param("id", UUID.fromString(jobId))
+                        .query((rs, i) ->
+                                List.of(rs.getString("status"), String.valueOf(rs.getString("error_message"))))
+                        .single();
+                assertThat(row.get(0)).as(row.get(1)).isEqualTo("SUCCEEDED");
+            } catch (Exception e) {
+                throw new IllegalStateException(e);
+            } finally {
+                if (jobId != null) {
+                    var id = UUID.fromString(jobId);
+                    var file = jdbc.sql("select result_file_id from sys.job where id = :id")
+                            .param("id", id)
+                            .query(UUID.class)
+                            .optional();
+                    jdbc.sql("delete from sys.job where id = :id")
+                            .param("id", id)
+                            .update();
+                    file.ifPresent(f -> jdbc.sql("delete from sys.file_object where id = :id")
+                            .param("id", f)
+                            .update());
+                }
+            }
+        });
     }
 
     @Test

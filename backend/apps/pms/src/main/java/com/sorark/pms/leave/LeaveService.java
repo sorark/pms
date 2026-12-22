@@ -3,6 +3,7 @@ package com.sorark.pms.leave;
 import com.sorark.pms.PmsPermissions;
 import com.sorark.pms.dept.DeptService;
 import com.sorark.pms.employee.Employee;
+import com.sorark.pms.employee.EmployeeChanged;
 import com.sorark.pms.employee.EmployeeRepository;
 import com.sorark.pms.employee.EmployeeType;
 import com.sorark.pms.leave.LeaveDtos.LeaveBalance;
@@ -31,6 +32,7 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
+import org.springframework.context.event.EventListener;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -88,6 +90,16 @@ public class LeaveService {
             count += ensureAutoGrants(e, today);
         }
         return count;
+    }
+
+    /** 社員を登録・変更したら、その時点までの自動付与をすぐ登録する（定時任务を待つと一覧・作業表の残日数が 0 のまま） */
+    @EventListener
+    @Transactional
+    public void onEmployeeChanged(EmployeeChanged event) {
+        var today = today();
+        employees.findById(event.employeeId()).ifPresent(e -> {
+            if (!e.getHireDate().isAfter(today)) ensureAutoGrants(e, today);
+        });
     }
 
     /** 今日までの自動付与のうち、まだ有効で未登録のものを登録する（退職日より後の付与はしない） */

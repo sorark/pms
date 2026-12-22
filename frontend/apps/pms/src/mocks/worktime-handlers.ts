@@ -200,6 +200,8 @@ function entriesOf(
   for (const [i, r] of body.entries.entries()) {
     if (r.date.slice(0, 7) !== month)
       return mockError(request, MESSAGES.worktimeDateOutOfMonth, 400, field(i, 'date'))
+    if (r.date < employee.hireDate || (employee.retireDate && r.date > employee.retireDate))
+      return mockError(request, MESSAGES.worktimeNotEmployed, 400, field(i, 'date'))
     const holiday = isWeekend(r.date) || holidays.has(r.date)
     const note = r.note?.trim() || null
     if (isLeave(r.category)) {

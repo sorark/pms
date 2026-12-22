@@ -50,6 +50,7 @@ public class MyEmployeeService {
     private final Clock clock;
     private final BankMaster banks;
     private final PartnerRepository partners;
+    private final EmployeeUserSync userSync;
 
     public MyEmployeeService(
             EmployeeRepository repository,
@@ -62,7 +63,9 @@ public class MyEmployeeService {
             RakuSystemProperties system,
             Clock clock,
             BankMaster banks,
-            PartnerRepository partners) {
+            PartnerRepository partners,
+            EmployeeUserSync userSync) {
+        this.userSync = userSync;
         this.banks = banks;
         this.partners = partners;
         this.repository = repository;
@@ -89,7 +92,9 @@ public class MyEmployeeService {
                 || !Objects.equals(employee.getPostalCode(), r.postalCode())
                 || !Objects.equals(employee.getAddress(), r.address())
                 || !Objects.equals(employee.getNearestStation(), r.nearestStation());
+        var beforePhone = employee.getPhone();
         employee.updateContact(r.phone(), r.postalCode(), r.address(), r.nearestStation());
+        userSync.sync(employee, employee.getEmail(), beforePhone);
         repository.flush();
         if (changed) {
             // 本人が人事担当の場合も、他の担当者（いなければ管理者）に知らせる

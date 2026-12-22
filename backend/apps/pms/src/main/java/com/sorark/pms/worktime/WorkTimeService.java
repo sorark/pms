@@ -533,6 +533,10 @@ public class WorkTimeService {
             var field = "entries[" + i + "].";
             if (!YearMonth.from(r.date()).equals(ym))
                 throw ApiException.badRequest("error.worktimeDateOutOfMonth").withField(field + "date");
+            // 在籍期間（入社日〜退職日）の外の日は入力できない
+            if (r.date().isBefore(employee.getHireDate())
+                    || (employee.getRetireDate() != null && r.date().isAfter(employee.getRetireDate())))
+                throw ApiException.badRequest("error.worktimeNotEmployed").withField(field + "date");
             var holiday = CalendarService.isWeekend(r.date()) || holidays.containsKey(r.date());
             var note = r.note() == null || r.note().isBlank() ? null : r.note().strip();
             if (r.category().isLeave()) {
