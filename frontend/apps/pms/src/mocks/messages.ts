@@ -986,11 +986,6 @@ export const MESSAGES = {
     ja: 'この社員にはこの月の給与設定がありません',
     en: 'The employee has no salary setting for this month',
   },
-  taxTableXls: {
-    'zh-CN': '无法读取旧格式的 Excel（.xls）。请用 Excel 打开后另存为 .xlsx 再导入',
-    ja: '旧形式の Excel（.xls）は読み込めません。Excel で開いて .xlsx 形式で保存してから取り込んでください',
-    en: 'Old-format Excel files (.xls) cannot be read. Open the file in Excel and save it as .xlsx, then import it',
-  },
   taxTableEmpty: {
     'zh-CN': '税额表 CSV 中没有数据行',
     ja: '税額表 CSV にデータ行がありません',

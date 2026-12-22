@@ -453,6 +453,11 @@ public class WorkTimeService {
     }
 
     /** 申請一覧の概要：社員コード 氏名 対象月 合計時間 */
+    /** 承認者を決める部署：作業表の社員の所属部署 */
+    UUID approvalDept(WorkMonthPayload p) {
+        return employee(find(p.workMonthId()).getEmployeeId()).getDeptId();
+    }
+
     String summary(WorkMonthPayload p) {
         var m = find(p.workMonthId());
         var e = employee(m.getEmployeeId());

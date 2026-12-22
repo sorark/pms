@@ -8,6 +8,7 @@ import {
   optionLabelSearch,
   screenGuideChat,
   seeded,
+  type MockApprovalStep,
 } from '@sorark/raku/mocks'
 import type { Dept } from '@/types/dept'
 import type { InvoiceDelivery } from '@/types/invoice-delivery'
@@ -89,6 +90,34 @@ export const sameValues = (
 const edit = { 'zh-CN': '编辑', ja: '編集', en: 'Edit' }
 
 /** 登录与系统管理接口由框架模拟；数据与后台演示数据（DemoDataInitializer）一致 */
+const employeeDept = (employeeId: string | undefined) =>
+  db.employees.find((e) => e.id === employeeId)?.deptId
+
+/**
+ * 所属部署の承認者（与后台 DeptApprovers 一致）：申請の部署から上位へたどり、承認権限を持つ在籍社員（アカウントあり・申請者以外）が
+ * いる最初の部署の人。最上位までいない・部署がないときは権限を持つ全員
+ */
+function deptApprovers(
+  name: MockApprovalStep['name'],
+  permission: string,
+  deptId: string | null | undefined,
+  applicantId: string,
+): MockApprovalStep {
+  const allowed = new Set(system.permissionRecipients(permission, [applicantId]))
+  const now = today()
+  const visited = new Set<string>()
+  for (let id = deptId ?? null; id && !visited.has(id);) {
+    visited.add(id)
+    const userIds = db.employees
+      .filter((e) => e.deptId === id && e.userId && (!e.retireDate || e.retireDate >= now))
+      .map((e) => e.userId as string)
+      .filter((u) => allowed.has(u))
+    if (userIds.length) return { name, userIds: [...new Set(userIds)] }
+    id = db.depts.find((d) => d.id === id)?.parentId ?? null
+  }
+  return { name, permission }
+}
+
 export const system = createSystemMocks({
   currencies: ['JPY'],
   // AI：后台默认关闭（raku.ai.enabled）；mock 模式为了演示开启。助手只按画面名称给出链接（不是真正的 AI）
@@ -455,11 +484,13 @@ export const system = createSystemMocks({
       type: PURCHASE_APPROVAL_TYPE,
       name: { 'zh-CN': '发注', ja: '発注', en: 'Purchase order' },
       viewPermission: 'purchase:view',
-      route: () => [
-        {
-          name: { 'zh-CN': '发注承认人', ja: '発注承認者', en: 'Purchase approver' },
-          permission: 'purchase:approve',
-        },
+      route: (p, applicant) => [
+        deptApprovers(
+          { 'zh-CN': '发注承认人', ja: '発注承認者', en: 'Purchase approver' },
+          'purchase:approve',
+          db.purchases.find((x) => x.id === (p as unknown as PurchasePayload).purchaseId)?.deptId,
+          applicant.id,
+        ),
       ],
       onApproved: (payload, request, { applicantId }) =>
         approvePurchase(payload as unknown as PurchasePayload, request, applicantId),
@@ -469,11 +500,16 @@ export const system = createSystemMocks({
       type: WORKTIME_APPROVAL_TYPE,
       name: { 'zh-CN': '月度作业时间', ja: '月次作業時間', en: 'Monthly work hours' },
       viewPermission: 'worktime:view',
-      route: () => [
-        {
-          name: { 'zh-CN': '作业时间承认人', ja: '作業時間承認者', en: 'Work hours approver' },
-          permission: 'worktime:approve',
-        },
+      route: (p, applicant) => [
+        deptApprovers(
+          { 'zh-CN': '作业时间承认人', ja: '作業時間承認者', en: 'Work hours approver' },
+          'worktime:approve',
+          employeeDept(
+            db.workMonths.find((x) => x.id === (p as unknown as WorkMonthPayload).workMonthId)
+              ?.employeeId,
+          ),
+          applicant.id,
+        ),
       ],
       onApproved: (payload, request) =>
         approveWorkMonth(payload as unknown as WorkMonthPayload, request),
@@ -496,11 +532,15 @@ export const system = createSystemMocks({
       type: EXPENSE_APPROVAL_TYPE,
       name: { 'zh-CN': '经费精算', ja: '経費精算', en: 'Expense claim' },
       viewPermission: 'expense:view',
-      route: () => [
-        {
-          name: { 'zh-CN': '经费精算承认人', ja: '経費精算承認者', en: 'Expense approver' },
-          permission: 'expense:approve',
-        },
+      route: (p, applicant) => [
+        deptApprovers(
+          { 'zh-CN': '经费精算承认人', ja: '経費精算承認者', en: 'Expense approver' },
+          'expense:approve',
+          employeeDept(
+            db.expenses.find((x) => x.id === (p as unknown as ExpensePayload).claimId)?.employeeId,
+          ),
+          applicant.id,
+        ),
       ],
       onApproved: (payload, request) =>
         approveExpense(payload as unknown as ExpensePayload, request),

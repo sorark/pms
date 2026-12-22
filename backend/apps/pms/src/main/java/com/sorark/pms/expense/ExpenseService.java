@@ -471,6 +471,14 @@ public class ExpenseService {
     }
 
     /** 申請一覧の概要：番号 氏名 件名 合計 */
+    /** 承認者を決める部署：申請者（社員）の所属部署 */
+    UUID approvalDept(ExpensePayload p) {
+        return employees
+                .findById(find(p.claimId()).getEmployeeId())
+                .map(Employee::getDeptId)
+                .orElse(null);
+    }
+
     String summary(ExpensePayload p) {
         var claim = find(p.claimId());
         var employee = employees.findById(claim.getEmployeeId()).orElse(null);

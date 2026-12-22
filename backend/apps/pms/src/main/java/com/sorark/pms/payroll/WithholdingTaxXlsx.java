@@ -14,7 +14,7 @@ import java.util.regex.Pattern;
 import org.springframework.http.HttpStatus;
 
 /**
- * 国税庁が公開している月額表の Excel（.xlsx、「給与所得の源泉徴収税額表（令和○年分） 月額表」）を税額表の行にする。
+ * 国税庁が公開している月額表の Excel（.xlsx・旧形式の .xls、「給与所得の源泉徴収税額表（令和○年分） 月額表」）を税額表の行にする。
  *
  * <p>列は A 行番号・B 以上・C 未満・D〜K 甲（扶養親族等 0〜7 人）・L 乙。
  *
@@ -26,7 +26,7 @@ import org.springframework.http.HttpStatus;
  *       「259,000円に、…740,000円を超える金額の40.84％」がそれ以降の全部に適用される
  * </ul>
  *
- * 旧形式の .xls は読めない（Excel で .xlsx に保存し直す）。行が連続していない・加算率が読めないなど、形式が想定と違うときは 400
+ * .xls は {@link XlsText} で同じ文字形式にしてから読む（令和 8 年分は .xls だけ公開）。行が連続していない・加算率が読めないなど、形式が想定と違うときは 400
  */
 final class WithholdingTaxXlsx {
 
@@ -68,8 +68,9 @@ final class WithholdingTaxXlsx {
         }
     }
 
-    static boolean isXlsx(byte[] bytes) {
-        return XlsxText.isXlsx(bytes);
+    /** Excel（.xlsx または .xls）か */
+    static boolean isExcel(byte[] bytes) {
+        return XlsxText.isXlsx(bytes) || XlsText.isXls(bytes);
     }
 
     /** 見出しの「令和○年分」の西暦（読めなければ null） */
@@ -86,7 +87,7 @@ final class WithholdingTaxXlsx {
     static List<Row> parse(byte[] bytes, int year) {
         String text;
         try {
-            text = normalize(XlsxText.toText(bytes));
+            text = normalize(XlsText.isXls(bytes) ? XlsText.toText(bytes) : XlsxText.toText(bytes));
         } catch (IllegalArgumentException e) {
             throw invalid();
         }

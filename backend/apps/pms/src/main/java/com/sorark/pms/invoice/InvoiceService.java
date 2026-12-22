@@ -102,7 +102,6 @@ public class InvoiceService {
     static final String CANCELLED = "invoice.cancelled";
 
     /** 自動で請求する明細の単位（式は手動で追加する） */
-    private static final Set<OrderUnit> AUTO_UNITS = Set.of(OrderUnit.MONTH, OrderUnit.HOUR);
 
     /** 金額・精算額・消費税の端数処理（業務規則：切り捨て） */
     private static final RoundingMode ROUNDING = RoundingMode.DOWN;
@@ -407,13 +406,8 @@ public class InvoiceService {
             var lines = billableLines(order, ym);
             if (!lines.isEmpty()) billable.put(order, lines);
         }
-        var invoiced = invoicedLineIds(
-                billable.values().stream()
-                        .flatMap(List::stream)
-                        .map(SalesOrderLine::lineId)
-                        .toList(),
-                start,
-                null);
+        var invoiced =
+                invoicedLineIds(billable.values().stream().flatMap(List::stream).toList(), start);
         var partnerMap = codeNames(
                 partners.findAllById(
                         billable.keySet().stream().map(SalesOrder::getPartnerId).collect(Collectors.toSet())),
@@ -445,7 +439,7 @@ public class InvoiceService {
     }
 
     /**
-     * 受注ごとに対象月の請求書（下書き）を作る。明細はまだ請求していない人月・時間の明細（人月は数量 1、時間は 0 で実績を後から入力）、
+     * 受注ごとに対象月の請求書（下書き）を作る。明細はまだ請求していない明細（人月は数量 1、時間は承認済みの作業時間か 0、一式は期間の終わりの月に受注の数量）、
      * 請求日は対象月の末日、支払期限は取引先の支払条件から計算、担当者は取引先の主担当。請求する明細がない受注は作らない。
      */
     @Transactional
@@ -459,8 +453,7 @@ public class InvoiceService {
             if (order.getStatus() != OrderStatus.ORDERED)
                 throw ApiException.badRequest("error.invoiceOrderStatus").withField("orderIds");
             var lines = billableLines(order, ym);
-            var invoiced =
-                    invoicedLineIds(lines.stream().map(SalesOrderLine::lineId).toList(), ym.atDay(1), null);
+            var invoiced = invoicedLineIds(lines, ym.atDay(1));
             lines = lines.stream().filter(l -> !invoiced.contains(l.lineId())).toList();
             if (lines.isEmpty()) continue;
 
@@ -487,7 +480,7 @@ public class InvoiceService {
                                 switch (l.unit()) {
                                     case MONTH -> BigDecimal.ONE;
                                     case HOUR -> hours == null ? BigDecimal.ZERO : hours;
-                                    default -> BigDecimal.ZERO;
+                                    case LOT -> l.quantity();
                                 },
                                 TaxCategory.STANDARD,
                                 l.settlement() == Settlement.RANGE ? hours : null,
@@ -718,16 +711,33 @@ public class InvoiceService {
         return new HashSet<>(spec.query(UUID.class).list());
     }
 
-    /** 自動で請求する明細：人月・時間で、明細期間（空は受注期間）が対象月に重なるもの */
+    /**
+     * 自動で請求する明細：人月・時間は明細期間（空は受注期間）が対象月に重なるもの、一式は期間の終わり（納品）が対象月のもの（仕入と同じ）
+     */
     private static List<SalesOrderLine> billableLines(SalesOrder order, YearMonth month) {
         return order.getLines().stream()
-                .filter(l -> AUTO_UNITS.contains(l.unit()))
                 .filter(l -> {
                     var start = l.startDate() != null ? l.startDate() : order.getStartDate();
                     var end = l.endDate() != null ? l.endDate() : order.getEndDate();
+                    if (l.unit() == OrderUnit.LOT) return YearMonth.from(end).equals(month);
                     return !start.isAfter(month.atEndOfMonth()) && !end.isBefore(month.atDay(1));
                 })
                 .toList();
+    }
+
+    /** 自動請求の対象から外す明細：対象月に請求済みのもの、一式はどの月でも請求済みのもの（手動で先に請求した場合など） */
+    private Set<UUID> invoicedLineIds(List<SalesOrderLine> lines, LocalDate month) {
+        var result = invoicedLineIds(lines.stream().map(SalesOrderLine::lineId).toList(), month, null);
+        var lots = lines.stream()
+                .filter(l -> l.unit() == OrderUnit.LOT)
+                .map(SalesOrderLine::lineId)
+                .toList();
+        if (!lots.isEmpty())
+            result.addAll(jdbc.sql("""
+                            select distinct l.order_line_id from invoice_line l join invoice i on i.id = l.invoice_id
+                            where l.order_line_id in (:ids) and i.status <> 'CANCELLED'
+                              and i.deleted_at is null and l.deleted_at is null""").param("ids", lots).query(UUID.class).list());
+        return result;
     }
 
     /** 支払期限：対象月から支払月（既定 翌月）後の支払日（既定 末日、月の日数を超えると末日） */

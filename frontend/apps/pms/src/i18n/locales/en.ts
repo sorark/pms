@@ -761,7 +761,7 @@ const en = {
     taxTable: {
       title: 'Withholding tax tables (monthly)',
       description:
-        'The table for the pay date year is used. Import the monthly table Excel file (.xlsx) published by the National Tax Agency as is; importing replaces that year. Save old .xls files as .xlsx in Excel first',
+        'The table for the pay date year is used. Import the monthly table Excel file (.xlsx or .xls) published by the National Tax Agency as is; importing replaces that year',
       import: 'Import Excel / CSV',
       imported: 'Tax table imported',
       year: 'Year',
@@ -1795,7 +1795,7 @@ const en = {
     generate: {
       title: 'Create invoices from orders',
       description:
-        'Creates draft invoices (one per order) for orders with the status "Ordered" in the billing month. Monthly lines get a quantity of 1; enter actual hours for hourly lines in the draft and add lump-sum lines manually',
+        'Creates draft invoices (one per order) for orders with the status "Ordered" in the billing month. Monthly lines get a quantity of 1; enter actual hours for hourly lines in the draft. Lump-sum lines are added in the month their period ends, with the ordered quantity',
       month: 'Billing month',
       billableLines: 'Lines',
       state: 'Billing status',

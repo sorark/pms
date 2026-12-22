@@ -137,17 +137,60 @@ class InvoiceApiTest extends ApiTestSupport {
                 .andExpect(status().isForbidden());
     }
 
+    /** 一式の明細は期間の終わりの月に受注の数量で自動請求する（仕入と同じ）。どの月でも請求済みなら再び請求しない */
+    @Test
+    void lotLinesAreInvoicedInTheMonthTheirPeriodEnds() throws Exception {
+        var bucho = login("bucho", "viewer123");
+        var order = orderId("基幹システム保守（年間）", bucho);
+        jdbc.sql("""
+                        update sales_order_line set unit = 'LOT', quantity = 1, unit_price = 500000, amount = 500000,
+                          end_date = :end where order_id = :order""")
+                .param("end", LocalDate.parse("2026-12-31"))
+                .param("order", java.util.UUID.fromString(order))
+                .update();
+        entityManager.clear();
+
+        List<String> november = JsonPath.read(
+                body(get("/api/invoices/candidates")
+                        .param("month", "2026-11")
+                        .header(HttpHeaders.AUTHORIZATION, bucho)),
+                "$[*].orderId");
+        assertThat(november).doesNotContain(order);
+        mvc.perform(get("/api/invoices/candidates").param("month", "2026-12").header(HttpHeaders.AUTHORIZATION, bucho))
+                .andExpect(jsonPath("$[?(@.orderId=='" + order + "')].billableLines")
+                        .value(1));
+        var created = body(json(post("/api/invoices/generate"), bucho, """
+                {"month":"2026-12","orderIds":["%s"]}""".formatted(order)));
+        assertThat((String) JsonPath.read(created, "$[0].lines[0].unit")).isEqualTo("lot");
+        assertThat((String) JsonPath.read(created, "$[0].lines[0].quantity")).isEqualTo("1");
+        assertThat((String) JsonPath.read(created, "$[0].subtotal")).isEqualTo("500000");
+
+        // 期間を延ばしても、請求済みの一式は翌月に再び請求しない
+        jdbc.sql("update sales_order_line set end_date = :end where order_id = :order")
+                .param("end", LocalDate.parse("2027-01-31"))
+                .param("order", java.util.UUID.fromString(order))
+                .update();
+        entityManager.clear();
+        mvc.perform(get("/api/invoices/candidates").param("month", "2027-01").header(HttpHeaders.AUTHORIZATION, bucho))
+                .andExpect(jsonPath("$[?(@.orderId=='" + order + "')].invoicedLines")
+                        .value(1));
+        mvc.perform(json(post("/api/invoices/generate"), bucho, """
+                        {"month":"2027-01","orderIds":["%s"]}""".formatted(order)))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$", empty()));
+    }
+
     @Test
     void generateFromOrdersIssueAndCancel() throws Exception {
         var bucho = login("bucho", "viewer123"); // 事業部長：下書きの作成・編集のみ
         var keiri = login("keiri", "viewer123"); // 経理：確定・取消
         var order = orderId("基幹システム保守・開発支援", bucho);
 
-        // 12 月の候補：人月の明細が 2 行、未請求（保守（式）だけの受注は候補にならない）
+        // 12 月の候補：人月の明細が 2 行、未請求
         var candidates = body(
                 get("/api/invoices/candidates").param("month", "2026-12").header(HttpHeaders.AUTHORIZATION, bucho));
         List<String> titles = JsonPath.read(candidates, "$[*].title");
-        assertThat(titles).contains("基幹システム保守・開発支援").doesNotContain("基幹システム保守（年間）");
+        assertThat(titles).contains("基幹システム保守・開発支援", "基幹システム保守（年間）");
         mvc.perform(get("/api/invoices/candidates").param("month", "2026-12").header(HttpHeaders.AUTHORIZATION, bucho))
                 .andExpect(jsonPath("$[?(@.orderId=='" + order + "')].billableLines")
                         .value(2))

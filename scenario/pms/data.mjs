@@ -46,6 +46,7 @@ export const RULES = [
   [null, false, 'P50', true, null, 'approver', '部長以上'],
   [null, false, 'P50', true, null, 'analytics', '部長以上'],
   ['HR', true, null, false, null, 'personnel'],
+  ['HR', true, null, false, null, 'bank', '給与振込（全銀データ）'],
   ['FIN', true, null, false, null, 'billing'],
   ['FIN', true, null, false, null, 'payment'],
   ['FIN', true, null, false, null, 'bank'],

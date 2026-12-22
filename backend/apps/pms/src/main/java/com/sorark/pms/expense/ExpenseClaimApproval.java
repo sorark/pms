@@ -1,6 +1,7 @@
 package com.sorark.pms.expense;
 
 import com.sorark.pms.PmsPermissions;
+import com.sorark.pms.dept.DeptApprovers;
 import com.sorark.pms.expense.ExpenseDtos.ExpensePayload;
 import com.sorark.raku.system.approval.Applicant;
 import com.sorark.raku.system.approval.ApprovalContext;
@@ -17,8 +18,10 @@ class ExpenseClaimApproval implements ApprovalHandler<ExpensePayload> {
     static final String TYPE = "expense.claim";
 
     private final ExpenseService service;
+    private final DeptApprovers approvers;
 
-    ExpenseClaimApproval(ExpenseService service) {
+    ExpenseClaimApproval(ExpenseService service, DeptApprovers approvers) {
+        this.approvers = approvers;
         this.service = service;
     }
 
@@ -48,7 +51,11 @@ class ExpenseClaimApproval implements ApprovalHandler<ExpensePayload> {
 
     @Override
     public List<ApprovalStepDef> route(ExpensePayload p, Applicant applicant) {
-        return List.of(ApprovalStepDef.permission("approval.step.expenseApprover", PmsPermissions.EXPENSE_APPROVE));
+        return List.of(approvers.step(
+                "approval.step.expenseApprover",
+                PmsPermissions.EXPENSE_APPROVE,
+                service.approvalDept(p),
+                applicant.userId()));
     }
 
     @Override

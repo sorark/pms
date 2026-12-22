@@ -475,11 +475,9 @@ export const payrollHandlers = [
     const file = form.get('file') as File
     const head = new Uint8Array(await file.slice(0, 4).arrayBuffer())
     const note = (form.get('note') as string | null) || null
-    // 旧形式の Excel（.xls）は読めない
-    if (head[0] === 0xd0 && head[1] === 0xcf && head[2] === 0x11 && head[3] === 0xe0)
-      return mockError(request, MESSAGES.taxTableXls, 400, 'file')
-    // .xlsx（zip）：mock では解析せず、演示の税額表で置き換える（解析は后台 WithholdingTaxXlsx）
-    if (head[0] === 0x50 && head[1] === 0x4b) {
+    // Excel（.xlsx の zip・.xls の OLE2）：mock では解析せず、演示の税額表で置き換える（解析は后台 WithholdingTaxXlsx・XlsText）
+    const xls = head[0] === 0xd0 && head[1] === 0xcf && head[2] === 0x11 && head[3] === 0xe0
+    if (xls || (head[0] === 0x50 && head[1] === 0x4b)) {
       const rows = demoTaxRows()
       db.taxTables = [
         ...db.taxTables.filter((t) => t.year !== year),

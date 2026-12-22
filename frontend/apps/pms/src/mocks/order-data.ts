@@ -141,7 +141,7 @@ export function seedOrders(
       'SS1',
       'E0003',
       null,
-      [line('システム保守（月額）', null, 'lot', '150000', '12')],
+      [line('システム保守（月額）', null, 'month', '150000', '12')],
       null,
     ),
     order(

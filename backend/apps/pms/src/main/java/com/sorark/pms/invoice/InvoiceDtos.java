@@ -236,7 +236,7 @@ public final class InvoiceDtos {
     /**
      * 受注から一括作成の候補：対象月に受注期間が重なる「受注」状態の受注。
      *
-     * @param billableLines 自動で請求できる明細（単位が人月・時間で、明細期間が対象月に重なる）の数
+     * @param billableLines 自動で請求できる明細（人月・時間は明細期間が対象月に重なる、一式は期間の終わりが対象月）の数
      * @param invoicedLines そのうち対象月にすでに請求した明細の数（取消した請求書は除く）
      */
     public record CandidateResponse(
