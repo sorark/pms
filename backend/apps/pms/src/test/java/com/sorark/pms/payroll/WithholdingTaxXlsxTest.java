@@ -74,6 +74,23 @@ class WithholdingTaxXlsxTest {
 
     /** 国税庁の令和 8 年分の月額表は .xls だけ公開：そのまま読み、.xlsx に変換したものと同じ行になる */
     @Test
+    void readsTheReiwa7XlsWhoseOtsuTextHasSpaces() throws IOException {
+        // 令和 7 年分の乙の算式は文章の途中に空白がある（「給与等の 金額のうち 740,000円を 超える」）
+        var rows = WithholdingTaxXlsx.parse(resource("r07-monthly.xls"), 2025);
+        assertThat(rows).hasSize(254);
+        assertThat(rows.getFirst().upper()).isEqualByComparingTo("88000");
+        assertThat(rows.getLast().upper()).isNull();
+        var r740 = rows.stream()
+                .filter(r -> r.lower().compareTo(new BigDecimal("740000")) == 0)
+                .findFirst()
+                .orElseThrow();
+        assertThat(r740.ko().getFirst()).isEqualByComparingTo("73390");
+        assertThat(r740.koRate()).isEqualByComparingTo("20.42");
+        assertThat(r740.otsu()).isEqualByComparingTo("259800");
+        assertThat(r740.otsuRate()).isEqualByComparingTo("40.84");
+    }
+
+    @Test
     void readsTheOfficialXls() throws IOException {
         var xls = resource("r08-monthly.xls");
         assertThat(XlsText.isXls(xls)).isTrue();

@@ -112,7 +112,8 @@ final class WithholdingTaxXlsx {
             }
             var cells = Arrays.asList(line.split("\t", -1));
             var otsuText = cell(cells, OTSU);
-            var f = OTSU_FORMULA.matcher(otsuText);
+            // 年分によって文章の途中に空白がある（令和 7 年分：「給与等の 金額のうち 740,000円を 超える」）
+            var f = OTSU_FORMULA.matcher(otsuText.replace(" ", ""));
             if (f.find()) {
                 var formula = new OtsuFormula(number(f.group(2)), number(f.group(1)), number(f.group(3)));
                 otsuFormulas.put(formula.from(), formula);
