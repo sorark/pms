@@ -12,7 +12,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.jayway.jsonpath.JsonPath;
 import java.time.LocalDate;
-import java.time.ZoneId;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpHeaders;
@@ -22,9 +21,9 @@ import org.springframework.http.HttpHeaders;
  */
 class InvoiceApiTest extends ApiTestSupport {
 
-    /** 今年の請求番号 */
+    /** 2026 年の請求番号（番号の年は請求日の年。演示データとテストの請求日はすべて 2026 年） */
     private static String number(int no) {
-        return "S%d-%04d".formatted(LocalDate.now(ZoneId.of("Asia/Tokyo")).getYear(), no);
+        return "S2026-%04d".formatted(no);
     }
 
     private String orderId(String title, String token) throws Exception {
@@ -103,10 +102,7 @@ class InvoiceApiTest extends ApiTestSupport {
                 .andExpect(jsonPath("$.list[0].invoiceDate").value("2026-10-31"))
                 // さくらシステムズ：末締め翌月末払い
                 .andExpect(jsonPath("$.list[0].dueDate").value("2026-11-30"))
-                .andExpect(jsonPath("$.list[0].order.number")
-                        .value("J%d-0001"
-                                .formatted(
-                                        LocalDate.now(ZoneId.of("Asia/Tokyo")).getYear())))
+                .andExpect(jsonPath("$.list[0].order.number").value(DemoNumbers.order(1)))
                 .andExpect(jsonPath("$.list[0].customerOrderNo").value("SK-2026-0042"))
                 // SE 185h：5h × 5,000 の超過、PG 130h：10h × 5,000 の控除
                 .andExpect(jsonPath("$.list[0].lines[0].settlementAmount").value("25000"))

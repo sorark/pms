@@ -17,7 +17,6 @@ import com.sorark.raku.core.error.OptimisticLock;
 import com.sorark.raku.system.RakuSystemProperties;
 import com.sorark.raku.system.user.UserNames;
 import java.time.Clock;
-import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
@@ -101,7 +100,7 @@ public class ProjectService {
     public ProjectResponse create(ProjectRequest request) {
         var r = request.normalized();
         validate(r, null);
-        var project = repository.save(new Project(nextNumber(), content(r)));
+        var project = repository.save(new Project(nextNumber(r.startDate().getYear()), content(r)));
         repository.flush();
         return responses(List.of(project)).apply(project);
     }
@@ -172,8 +171,8 @@ public class ProjectService {
     }
 
     /** P2026-0001 形式：登録日（業務時区）の年ごとの連番（同時登録でも重複しない） */
-    private String nextNumber() {
-        var year = LocalDate.now(clock.withZone(system.zone())).getYear();
+    /** 番号の年は業務日付（@param year）の年。登録した日の年ではない */
+    private String nextNumber(int year) {
         var no = jdbc.sql("""
                         insert into project_number (year, last_no) values (:year, 1)
                         on conflict (year) do update set last_no = project_number.last_no + 1

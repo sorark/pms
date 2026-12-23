@@ -3,14 +3,16 @@ import type { Dept } from '@/types/dept'
 import type { Employee } from '@/types/employee'
 import type { Partner } from '@/types/partner'
 import type { Project, ProjectStatus, ProjectType } from '@/types/project'
+import { tokyoYear, yearSequence } from './numbering'
 
-/** プロジェクト番号（与后台相同：P{年}-連番。年は業務時区の今年） */
-export const projectNumber = (no: number) =>
-  `P${new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Tokyo', year: 'numeric' }).format(new Date())}-${String(no).padStart(4, '0')}`
+/** プロジェクト番号（与后台相同：P{年}-連番。年は開始日の年） */
+export const projectNumber = (no: number, date?: string | null) =>
+  `P${date?.slice(0, 4) ?? tokyoYear()}-${String(no).padStart(4, '0')}`
 
 /** 演示数据（与后台 DemoDataInitializer.demoOrders 的プロジェクト相同）。orderCount は参照時に数える */
 export function seedProjects(depts: Dept[], employees: Employee[], partners: Partner[]): Project[] {
   let no = 1
+  const projectSeq = yearSequence()
   const project = (
     name: string,
     type: ProjectType,
@@ -28,7 +30,7 @@ export function seedProjects(depts: Dept[], employees: Employee[], partners: Par
     const e = employees.find((x) => x.code === manager)!
     return {
       id: `pj-${n}`,
-      number: projectNumber(n),
+      number: projectNumber(projectSeq(startDate), startDate),
       name,
       type,
       status,

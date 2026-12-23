@@ -4,10 +4,11 @@ import type { Employee } from '@/types/employee'
 import type { Order, OrderLine, OrderStatus, ContractType, OrderUnit } from '@/types/order'
 import type { Partner } from '@/types/partner'
 import type { Project } from '@/types/project'
+import { tokyoYear, yearSequence } from './numbering'
 
-/** 受注番号（与后台相同：J{年}-連番。年は業務時区の今年） */
-export const orderNumber = (no: number) =>
-  `J${new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Tokyo', year: 'numeric' }).format(new Date())}-${String(no).padStart(4, '0')}`
+/** 受注番号（与后台相同：J{年}-連番。年は受注日の年、未定なら開始日の年） */
+export const orderNumber = (no: number, date?: string | null) =>
+  `J${date?.slice(0, 4) ?? tokyoYear()}-${String(no).padStart(4, '0')}`
 
 /** 単価 × 数量（JPY：整数に切り捨て）。后台 OrderService と同じ規則 */
 export function lineAmount(unitPrice: string, quantity: string) {
@@ -70,6 +71,7 @@ export function seedOrders(
     note: null,
   })
   let no = 1
+  const orderSeq = yearSequence()
   const order = (
     projectNo: number,
     customer: string,
@@ -88,7 +90,7 @@ export function seedOrders(
     const n = no++
     return {
       id: `o-${n}`,
-      number: orderNumber(n),
+      number: orderNumber(orderSeq(orderDate ?? startDate), orderDate ?? startDate),
       ...project(projectNo),
       ...partner(customer),
       title,

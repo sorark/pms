@@ -46,7 +46,8 @@ describe('プロジェクト API（MSW）', () => {
     loginAs('member')
     const list = await projectsApi.list({})
     expect(list.total).toBe(7)
-    expect(list.list[6]).toMatchObject({ name: 'さくらシステムズ 基幹システム', orderCount: 2 })
+    expect(list.list[6].number).toBe('P2025-0001') // 開始日が 2025 年
+    expect(list.list[5]).toMatchObject({ name: 'さくらシステムズ 基幹システム', orderCount: 2 })
     expect((await projectsApi.list({ keyword: 'みらい' })).total).toBe(2)
     await expect(projectsApi.create(projectFormSchema.parse(input()))).rejects.toMatchObject({
       status: 403,
@@ -54,7 +55,7 @@ describe('プロジェクト API（MSW）', () => {
 
     loginAs('bucho')
     const created = await projectsApi.create(projectFormSchema.parse(input()))
-    expect(created.number).toMatch(/^P\d{4}-0008$/)
+    expect(created.number).toMatch(/^P2026-0007$/)
     expect(created.partner?.name).toBe('株式会社さくらシステムズ')
     await projectsApi.remove(created.id, created.version)
 

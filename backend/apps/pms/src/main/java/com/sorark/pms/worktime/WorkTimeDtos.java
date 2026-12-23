@@ -131,7 +131,7 @@ public final class WorkTimeDtos {
     /** 会社カレンダーの休日（土日以外） */
     public record WorkHoliday(LocalDate date, String name) {}
 
-    /** 年休の残日数（年休の対象者だけ）。remaining は承認済みの取得を引いた日数、pending は未承認の作業表の年休 */
+    /** 年休の残日数（年休の対象者だけ、その月の末日時点）。remaining は末日に有効な付与から末日までの承認済みの取得を引いた日数、pending は末日までの未承認の年休 */
     public record PaidLeaveBalance(BigDecimal remaining, BigDecimal pending) {}
 
     /** 作業対象に選べる受注明細（本人が担当要員で、期間がその月にかかる受注・完了の明細） */

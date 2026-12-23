@@ -31,7 +31,7 @@ import {
   DropdownMenuTrigger,
 } from '@sorark/raku/ui/dropdown-menu'
 import { Skeleton } from '@sorark/raku/ui/skeleton'
-import { shiftMonth } from '@/components/invoice/form-values'
+import { monthEnd, shiftMonth } from '@/components/invoice/form-values'
 import { openWorkReport, useWorkMonth, useWorkMonthActions } from '@/services/worktime'
 import { hhmm, isLeave, workReopenSchema, type WorkEntry, type WorkMonth } from '@/types/worktime'
 import { FileList } from '@/components/file-list'
@@ -227,10 +227,14 @@ function Header({
                       {
                         label: t('worktime.paidLeaveLabel'),
                         value: daysText(wm.paidLeave.remaining),
-                        sub:
+                        sub: [
+                          t('worktime.paidLeaveAsOf', { date: monthEnd(wm.month) }),
                           Number(wm.paidLeave.pending) > 0
                             ? t('worktime.pendingSub', { days: daysText(wm.paidLeave.pending) })
-                            : undefined,
+                            : null,
+                        ]
+                          .filter(Boolean)
+                          .join(' · '),
                         testId: 'worktime-paid-leave',
                       },
                     ]

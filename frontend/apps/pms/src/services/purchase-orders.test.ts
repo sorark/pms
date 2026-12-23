@@ -163,7 +163,7 @@ describe('発注 API（MSW）', () => {
         lines: [{ ...values.lines[0], unitPrice: '4000' }],
       }),
     )
-    expect(created.number).toMatch(/^H\d{4}-0004$/)
+    expect(created.number).toMatch(/^H2026-0003$/)
     expect(created.lines[0].margin).toBe('500')
     // 受注 4,320,000 − 発注（3,456,000 + 3,840,000）
     const margin = await purchaseOrdersApi.margin(order.id)

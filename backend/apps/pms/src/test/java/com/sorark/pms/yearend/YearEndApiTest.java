@@ -255,6 +255,15 @@ class YearEndApiTest extends ApiTestSupport {
                 .andExpect(jsonPath("$.result.stale").value(true));
     }
 
+    /** 規則のない年（演示：2028 年支給）の 12 月給与は、申告の有無より先に「規則なし」を警告する */
+    @Test
+    void decemberPayrollWithoutRulesWarnsRulesMissing() throws Exception {
+        var hr = login("hr", "viewer123");
+        var created = body(json(post("/api/payroll/runs"), hr, "{\"month\":\"2026-10\",\"payDate\":\"2028-12-25\"}"));
+        List<String> warnings = JsonPath.read(created, "$.payslips[?(@.code == 'E0008')].warnings[*]");
+        assertThat(warnings).contains("year_end_rules_missing").doesNotContain("year_end_not_confirmed");
+    }
+
     private static BigDecimal sum(String slip, String... codes) {
         var total = BigDecimal.ZERO;
         for (var code : codes) {

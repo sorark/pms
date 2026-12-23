@@ -248,6 +248,11 @@ class AttendanceApiTest extends ApiTestSupport {
                 .andExpect(jsonPath("$.paidLeave.pending").value("1.5"))
                 .andExpect(jsonPath("$.paidLeave.remaining").value(remaining.toPlainString()));
 
+        // 作業表の残日数はその月末時点：11 月の作業表には 12 月の取得が入らない
+        String novemberBefore = JsonPath.read(
+                body(get("/api/work-months/mine").param("month", "2026-11").header(HttpHeaders.AUTHORIZATION, member)),
+                "$.paidLeave.remaining");
+
         // 承認されると残日数から引かれる（年休 1 + 半休 0.5、欠勤は引かない）
         int version = JsonPath.read(
                 body(get("/api/work-months/mine").param("month", DEC).header(HttpHeaders.AUTHORIZATION, member)),
@@ -262,6 +267,11 @@ class AttendanceApiTest extends ApiTestSupport {
                         .value(remaining.subtract(new BigDecimal("1.5")).toPlainString()))
                 .andExpect(jsonPath("$.balance.pending").value("0.0"))
                 .andExpect(jsonPath("$.usages.length()").value(2));
+        mvc.perform(get("/api/work-months/mine").param("month", DEC).header(HttpHeaders.AUTHORIZATION, member))
+                .andExpect(jsonPath("$.paidLeave.remaining")
+                        .value(remaining.subtract(new BigDecimal("1.5")).toPlainString()));
+        mvc.perform(get("/api/work-months/mine").param("month", "2026-11").header(HttpHeaders.AUTHORIZATION, member))
+                .andExpect(jsonPath("$.paidLeave.remaining").value(novemberBefore));
 
         // 一覧は人事（leave:view）だけ
         mvc.perform(get("/api/leaves").header(HttpHeaders.AUTHORIZATION, member))

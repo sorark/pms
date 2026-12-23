@@ -1,6 +1,7 @@
 import { delay, http, HttpResponse } from 'msw'
 import { checkAmountScale, checkVersion, mockError, versionParam } from '@sorark/raku/mocks'
 import { db, ownerTexts, system } from '@/mocks/db'
+import { nextInYear } from '@/mocks/numbering'
 import { MESSAGES } from '@/mocks/messages'
 import { lineAmount, sumAmounts } from '@/mocks/order-data'
 import { deliveredOn } from '@/mocks/delivery-handlers'
@@ -444,7 +445,14 @@ export const purchaseHandlers = [
       approval: null,
       deliveredOn: null,
       id: `po-new-${db.nextId++}`,
-      number: purchaseNumber(db.nextPurchaseNo++),
+      number: purchaseNumber(
+        nextInYear(
+          db.purchases.map((p) => p.number),
+          'H',
+          orderDate ?? data.startDate,
+        ),
+        orderDate ?? data.startDate,
+      ),
       version: 0,
       ...system.created(request),
     }

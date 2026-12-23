@@ -2,6 +2,7 @@ import { costLines } from './expense-data'
 import { delay, http, HttpResponse } from 'msw'
 import { checkAmountScale, checkVersion, mockError, versionParam } from '@sorark/raku/mocks'
 import { db, ownerTexts, system } from '@/mocks/db'
+import { nextInYear } from '@/mocks/numbering'
 import { MESSAGES } from '@/mocks/messages'
 import { lineAmount, orderNumber, sumAmounts } from '@/mocks/order-data'
 import {
@@ -241,7 +242,14 @@ export const orderHandlers = [
     const order: Order = {
       ...toOrder(data, currency),
       id: `o-new-${db.nextId++}`,
-      number: orderNumber(db.nextOrderNo++),
+      number: orderNumber(
+        nextInYear(
+          db.orders.map((o) => o.number),
+          'J',
+          data.orderDate ?? data.startDate,
+        ),
+        data.orderDate ?? data.startDate,
+      ),
       version: 0,
       ...system.created(request),
     }

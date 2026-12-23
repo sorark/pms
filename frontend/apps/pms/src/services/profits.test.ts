@@ -31,7 +31,7 @@ describe('月度粗利', () => {
     ])
 
     const orders = await profitsApi.summary({ from: '2026-10', to: '2026-10', groupBy: 'order' })
-    expect(orders.rows.map((r) => r.code)).toEqual(['J2026-0001', 'J2026-0005'])
+    expect(orders.rows.map((r) => r.code)).toEqual(['J2026-0001', 'J2026-0004'])
   })
 
   it('期間の誤りは 400、権限のない社員は 403', async () => {

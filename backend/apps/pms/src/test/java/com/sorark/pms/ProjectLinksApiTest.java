@@ -11,8 +11,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.jayway.jsonpath.JsonPath;
-import java.time.LocalDate;
-import java.time.ZoneId;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
@@ -32,8 +30,7 @@ class ProjectLinksApiTest extends ApiTestSupport {
     private static final String DEC = "2026-12";
 
     private static String number(char prefix, int no) {
-        return "%c%d-%04d"
-                .formatted(prefix, LocalDate.now(ZoneId.of("Asia/Tokyo")).getYear(), no);
+        return DemoNumbers.of(prefix, no);
     }
 
     private String id(String table, String number) {

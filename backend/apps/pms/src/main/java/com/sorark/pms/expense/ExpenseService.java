@@ -190,7 +190,8 @@ public class ExpenseService {
     public ExpenseResponse create(ExpenseRequest r) {
         var employee = me();
         if (!ELIGIBLE.contains(employee.getType())) throw ApiException.badRequest("error.expenseNotEligible");
-        var claim = new ExpenseClaim(nextNumber(ExpenseKind.EXPENSE), employee.getId());
+        var claim =
+                new ExpenseClaim(nextNumber(ExpenseKind.EXPENSE, firstDate(r).getYear()), employee.getId());
         write(claim, r);
         repository.saveAndFlush(claim);
         return responses(List.of(claim)).apply(claim);
@@ -199,7 +200,8 @@ public class ExpenseService {
     /** 本人の確認をせずに作る（演示数据用）。ID を返す */
     @Transactional
     public UUID createDirectly(UUID employeeId, ExpenseRequest r) {
-        var claim = new ExpenseClaim(nextNumber(ExpenseKind.EXPENSE), employeeId);
+        var claim =
+                new ExpenseClaim(nextNumber(ExpenseKind.EXPENSE, firstDate(r).getYear()), employeeId);
         write(claim, r);
         repository.saveAndFlush(claim);
         return claim.getId();
@@ -297,7 +299,7 @@ public class ExpenseService {
                 .query(Boolean.class)
                 .single();
         if (exists) throw ApiException.conflict("error.travelMonthExists").withField("month");
-        var claim = ExpenseClaim.travel(nextNumber(ExpenseKind.TRAVEL), employeeId, month.atDay(1));
+        var claim = ExpenseClaim.travel(nextNumber(ExpenseKind.TRAVEL, month.getYear()), employeeId, month.atDay(1));
         writeTravel(claim, r);
         repository.saveAndFlush(claim);
         return claim;
@@ -919,8 +921,19 @@ public class ExpenseService {
     }
 
     /** K2026-0001（経費）/ T2026-0001（旅費交通費）形式：登録日（業務時区）の年ごとの連番（同時登録でも重複しない） */
-    private String nextNumber(ExpenseKind kind) {
-        var year = LocalDate.now(clock.withZone(system.zone())).getYear();
+    /** 経費の番号の年：最初の使用日（明細がなければ今日） */
+    private LocalDate firstDate(ExpenseRequest r) {
+        return r.lines() == null
+                ? LocalDate.now(clock.withZone(system.zone()))
+                : r.lines().stream()
+                        .map(ExpenseLineRequest::expenseDate)
+                        .filter(java.util.Objects::nonNull)
+                        .min(LocalDate::compareTo)
+                        .orElseGet(() -> LocalDate.now(clock.withZone(system.zone())));
+    }
+
+    /** 番号の年は業務日付（@param year）の年。登録した日の年ではない */
+    private String nextNumber(ExpenseKind kind, int year) {
         var table = kind == ExpenseKind.TRAVEL ? "travel_claim_number" : "expense_claim_number";
         var no = jdbc.sql("insert into " + table + " (year, last_no) values (:year, 1)"
                         + " on conflict (year) do update set last_no = " + table + ".last_no + 1"

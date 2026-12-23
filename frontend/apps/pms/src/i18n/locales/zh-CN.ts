@@ -1484,6 +1484,7 @@ const zhCN = {
     orderHoursSub: '受注作业 {{hours}} 小时',
     paidLeaveLabel: '年休余额',
     pendingSub: '申请中 {{days}}',
+    paidLeaveAsOf: '{{date}} 时点',
     daysUnit: '{{count}} 天',
     standardStart: '标准开始',
     standardEnd: '标准结束',
@@ -1576,7 +1577,8 @@ const zhCN = {
     usages: '取得记录',
     usagesEmpty: '还没有取得年休',
     addGrant: '手动付与',
-    addGrantHint: '用于系统导入时的剩余天数、特别付与等。自动付与只能调整天数',
+    addGrantHint:
+      '用于特别付与和系统导入前的剩余天数：自动付与只登记今天仍有效的付与，导入前的付与请按原付与日・有效期限在这里登记（作业表显示该月末时点的余额）。自动付与只能调整天数',
     editGrant: '调整付与',
     deleteConfirm: '删除 {{date}} 的付与（{{days}} 天）？',
     expired: '已失效',

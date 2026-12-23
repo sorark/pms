@@ -61,9 +61,8 @@ const ensure = (e: Employee) => ensureAutoGrants(db.leaveGrants, e, today(), () 
 const approvedUses = (uses: Usage[]): LeaveUse[] =>
   uses.filter((u) => u.approved).map((u) => ({ date: u.date, days: u.days }))
 
-function balanceOf(grants: MockLeaveGrant[], uses: Usage[]): LeaveBalance {
+function balanceOf(grants: MockLeaveGrant[], uses: Usage[], now = today()): LeaveBalance {
   const { used } = allocate(grants, approvedUses(uses))
-  const now = today()
   const valid = grants.filter((g) => g.grantDate <= now && now < g.expireDate)
   const granted = valid.reduce((s, g) => s + Number(g.days), 0)
   const usedDays = valid.reduce((s, g) => s + (used.get(g.id) ?? 0), 0)
@@ -76,11 +75,17 @@ function balanceOf(grants: MockLeaveGrant[], uses: Usage[]): LeaveBalance {
   }
 }
 
-/** 作業表に出す残日数（対象外は null） */
-export function paidLeaveBalance(e: Employee) {
+/** 作業表に出す残日数（対象外は null）。月末時点：末日に有効な付与から末日までの取得を引く（后台 LeaveService.balance と同じ） */
+export function paidLeaveBalance(e: Employee, month: string) {
   if (!leaveEligible(e)) return null
   ensure(e)
-  const b = balanceOf(grantsOf(e.id), usagesOf(e.id))
+  const [y, m] = month.split('-').map(Number)
+  const asOf = `${month}-${String(new Date(y, m, 0).getDate()).padStart(2, '0')}`
+  const b = balanceOf(
+    grantsOf(e.id),
+    usagesOf(e.id).filter((u) => u.date <= asOf),
+    asOf,
+  )
   return { remaining: b.remaining, pending: b.pending }
 }
 

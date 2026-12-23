@@ -9,8 +9,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.jayway.jsonpath.JsonPath;
-import java.time.LocalDate;
-import java.time.ZoneId;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -27,8 +25,7 @@ class PurchaseProjectApiTest extends ApiTestSupport {
     JdbcClient jdbc;
 
     private static String number(char prefix, int no) {
-        return "%c%d-%04d"
-                .formatted(prefix, LocalDate.now(ZoneId.of("Asia/Tokyo")).getYear(), no);
+        return DemoNumbers.of(prefix, no);
     }
 
     private String id(String table, String number) {
