@@ -83,6 +83,19 @@ if (mode === 'result') {
     const r = await ito.raw('/year-end/withholding-slips', { year: 2026 });
     check('  PDF', r.size > 10000, `${r.size}B`);
   });
+  setPhase('9. 2025 年分（系统没有年末调整规则）：源泉徴収票含导入前的支付');
+  for (const [username, code] of [['kato', 'E010'], ['yamada', 'E001']]) {
+    await step(`2025 年 ${username}`, async () => {
+      const r = await ito.get(`/year-end/employees/${E[code]}`, { year: 2025 });
+      note(`  ${code}`, `${r.status} result=${r.result ? JSON.stringify(r.result).slice(0, 200) : 'null'} 源泉徴収票=${JSON.stringify(r.withholdingSlip)}`);
+      const prior = await ito.get(`/employees/${E[code]}/prior-payments`, { year: 2025 });
+      note('  导入前的支付', `${prior.list.length} 件 课税 ${prior.taxable} 社保 ${prior.socialInsurance} 所得税 ${prior.incomeTax}`);
+      const pdf = await ito.raw(`/year-end/employees/${E[code]}/withholding-slip`, { year: 2025 });
+      check('  2025 源泉徴収票 PDF', pdf.size > 5000, `${pdf.size}B`);
+      const fs = await import('node:fs');
+      fs.writeFileSync(new URL(`out/slip-2025-${code}.pdf`, import.meta.url), pdf.buf);
+    });
+  }
   await step('本人（kato）下载自己的源泉徴収票', async () => {
     const r = await (await as('kato')).raw(`/year-end/employees/${E.E010}/withholding-slip`, { year: 2026 });
     check('  PDF', r.size > 5000, `${r.size}B`);

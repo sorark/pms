@@ -1,8 +1,9 @@
 // 每月的请求书（生成 → 确定申请 → 承认 → PDF・邮件・送付记录）、入金消込、仕入（生成 → 确定）、支付・全银
-import { as, step, check, note, expectError, state, save, setPhase, approve, fail } from './lib.mjs';
+import { as, step, check, note, expectError, state, save, setPhase, approve, fail, lastDay } from './lib.mjs';
+import { quarterOf, shiftMonth, notAfterToday } from './data.mjs';
 
 const month = process.argv[2];
-const O = state.order, P = state.partner, PO = state.po;
+const O = state.order[quarterOf(month)], P = state.partner, PO = state.po[quarterOf(month)];
 state.invoice ??= {};
 state.bill ??= {};
 state.invoice[month] ??= {};
@@ -11,7 +12,8 @@ const inoue = await as('inoue'); // 请求书草稿・确定申请
 const suzuki = await as('suzuki'); // 经理：确定承认・入金・仕入确定・支付
 const sato = await as('sato'); // 全银（partner:bank）
 const nakamura = await as('nakamura'), yamamoto = await as('yamamoto');
-const invoiceDate = { '2026-10': '2026-10-31', '2026-11': '2026-11-30', '2026-12': '2026-12-28' }[month];
+// 请求日・送付日为月末（今天以后的日期不能作为送付日）
+const invoiceDate = notAfterToday(lastDay(month));
 
 setPhase(`6. 请求 ${month}`);
 const cand = await step('请求候补', async () => {
@@ -28,7 +30,10 @@ if (Object.keys(state.invoice[month]).length === 0) {
   }
 }
 save();
-await expectError('同月再生成 → 已有请求书', 409, null, () => inoue.post('/invoices/generate', { month, orderIds: [O.O1] }));
+await step('同月再生成 → 已请求的明细跳过，不重复生成', async () => {
+  const r = await inoue.post('/invoices/generate', { month, orderIds: [O.O1] });
+  check('  生成 0 件', r.length === 0, `${r.length} 件`);
+});
 
 // 检查精算：10 月加藤 182.5h > 上限 180h → 超过 2.5h；松本按时间 175h
 if (month === '2026-10') {
@@ -39,7 +44,7 @@ if (month === '2026-10') {
     const o2 = await inoue.get(`/invoices/${state.invoice[month].O2}`);
     const m = o2.lines.find((l) => l.item.includes('松本'));
     check('  松本的数量 = 已承认的受注作业时间 175h', m && Number(m.quantity) === 175, `${m?.quantity}`);
-    check('  加藤超过上限的精算额 2.5h×4444=11110', kato[0].settlementAmount === '11110', kato[0].settlementAmount);
+    check('  加藤超过上限的精算额 2.5h×4722（单价 850,000 ÷ 180）=11805', kato[0].settlementAmount === '11805', kato[0].settlementAmount);
   });
 }
 
@@ -104,10 +109,12 @@ const pay = async (label, partner, date, invoices, fee = 0) => {
     await suzuki.post('/payments', { partnerId: partner, paymentDate: date, amount: String(total - fee), method: 'transfer', allocations });
   });
 };
-if (month === '2026-11') await pay('サクラ商事 10 月分', P.SAKURA, '2026-11-30', [state.invoice['2026-10'].O1]);
+// サクラ商事：月末締め翌月末払い → 前月分を当月末に入金。東都銀行：月末締め翌々月 10 日払い（2 枚まとめて、振込手数料先方差引）
+const prev = shiftMonth(month, -1), prev2 = shiftMonth(month, -2);
+if (state.invoice[prev]?.O1) await pay(`サクラ商事 ${prev} 分`, P.SAKURA, notAfterToday(lastDay(month)), [state.invoice[prev].O1]);
+if (state.invoice[prev2]?.O2)
+  await pay(`東都銀行 ${prev2} 分（2 张合并）`, P.TOTO, `${month}-10`, [state.invoice[prev2].O2, state.invoice[prev2].O3].filter(Boolean), 660);
 if (month === '2026-12') {
-  await pay('サクラ商事 11 月分', P.SAKURA, '2026-12-21', [state.invoice['2026-11'].O1]);
-  await pay('東都銀行 10 月分（2 张合并）', P.TOTO, '2026-12-10', [state.invoice['2026-10'].O2, state.invoice['2026-10'].O3], 660);
   await step('一部入金：東都 11 月 O2 先付一半', async () => {
     const i = await suzuki.get(`/invoices/${state.invoice['2026-11'].O2}`);
     if (i.paymentStatus !== 'unpaid') return;
@@ -115,11 +122,12 @@ if (month === '2026-12') {
     await suzuki.post('/payments', { partnerId: P.TOTO, paymentDate: '2026-12-21', amount: half, method: 'transfer', allocations: [{ invoiceId: i.id, amount: half }] });
     check('  状态 partial', (await suzuki.get(`/invoices/${i.id}`)).paymentStatus === 'partial');
   });
-  await step('売掛金', async () => note('  売掛金', JSON.stringify(await suzuki.get('/receivables')).slice(0, 500)));
 }
+if (month.endsWith('-12') || month.endsWith('-06'))
+  await step('売掛金', async () => note('  売掛金', JSON.stringify(await suzuki.get('/receivables')).slice(0, 500)));
 
 setPhase(`7. 仕入 ${month}`);
-const billDate = { '2026-10': '2026-10-31', '2026-11': '2026-11-30', '2026-12': '2026-12-28' }[month];
+const billDate = notAfterToday(lastDay(month));
 for (const [key, who] of [['PO1', nakamura], ['PO2', yamamoto], ['PO3', yamamoto]]) {
   if (state.bill[month][key]) continue;
   const b = await step(`${who.username} 从发注生成仕入 ${key} ${month}`, () => who.post('/supplier-bills/generate', { purchaseOrderId: PO[key], month }));
@@ -153,9 +161,8 @@ if (month === '2026-11') {
 
 setPhase(`7. 支付 ${month}`);
 // 前月的仕入在本月末支付
-const prev = { '2026-11': '2026-10', '2026-12': '2026-11' }[month];
-if (prev) {
-  const date = { '2026-11': '2026-11-30', '2026-12': '2026-12-30' }[month];
+if (state.bill[prev]) {
+  const date = notAfterToday(lastDay(month));
   const billIds = Object.values(state.bill[prev]);
   const bills = await Promise.all(billIds.map((id) => suzuki.get(`/supplier-bills/${id}`)));
   if (bills.some((b) => b.paymentStatus !== 'paid')) {
@@ -171,6 +178,7 @@ if (prev) {
       note('  木村（先方負担）', `total ${kimura.total} paid ${kimura.paidAmount} balance ${kimura.balance} ${kimura.paymentStatus}`);
     }
   }
-  await step('買掛金', async () => note('  買掛金', JSON.stringify(await suzuki.get('/payables')).slice(0, 400)));
+  if (month.endsWith('-12') || month.endsWith('-06'))
+    await step('買掛金', async () => note('  買掛金', JSON.stringify(await suzuki.get('/payables')).slice(0, 400)));
 }
 save();

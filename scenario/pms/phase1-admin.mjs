@@ -1,6 +1,6 @@
 // 阶段 1〜3：管理员创建基础数据、员工与账号、分配权限
 import { as, step, check, note, expectError, state, save, setPhase, Client, USER_PASSWORD, BASE, fail, pass } from './lib.mjs';
-import { DEPTS, POSITIONS, ROLES, RULES, PEOPLE, PARTNERS } from './data.mjs';
+import { DEPTS, POSITIONS, ROLES, RULES, PEOPLE, PARTNERS, HOLIDAYS_2025 } from './data.mjs';
 
 const admin = await as('admin');
 state.dept ??= {};
@@ -30,6 +30,11 @@ await step('会社カレンダー：年末年始确认', async () => {
   const list = await admin.get('/holidays', { year: 2026 });
   const yearEnd = list.filter((h) => h.date >= '2026-12-29');
   if (yearEnd.length < 3) throw new Error(`年末休日只有 ${yearEnd.map((h) => h.date).join(',')}`);
+});
+await step('过去的年份（2025）的祝日由管理员登记', async () => {
+  const have = new Set((await admin.get('/holidays', { year: 2025 })).map((h) => h.date));
+  note('  2025 年已有的休日', [...have].join(','));
+  for (const [date, name] of HOLIDAYS_2025) if (!have.has(date)) await admin.post('/holidays', { date, name });
 });
 await step('祝日导入（服务器从内阁府下载）', async () => {
   const r = await admin.post('/holidays/import', { yearEnd: true });
@@ -171,7 +176,7 @@ const expect = {
   nakamura: ['order:edit', 'worktime:approve', 'purchase:approve'],
   kobayashi: ['order:edit', 'worktime:edit'],
   kato: ['order:view', 'partner:view'],
-  yoshida: ['order:view'],
+  yoshida: [], // 2026-11-30 退职：今天已不在籍，权限规则不给角色
   yamamoto: ['order:edit', 'worktime:approve'],
   matsumoto: ['order:view'],
   inoue: ['order:edit', 'partner:edit', 'employee:view'],

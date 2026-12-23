@@ -1,8 +1,10 @@
 // 每月的作业时间：全员录入 → 提出 → 承认（含差し戻し・退回修改・代理录入・提醒）
 import { as, step, check, note, expectError, state, save, setPhase, approve, sendBack, approvalOf, daysOf, dow, fail } from './lib.mjs';
+import { PEOPLE, MONTHS, quarterOf, shiftMonth, employedIn } from './data.mjs';
 
 const month = process.argv[2];
 if (!month) throw new Error('usage: node worktime.mjs 2026-10');
+const q = quarterOf(month);
 const E = state.employee, PJ = state.project;
 const admin = await as('admin');
 const holidays = new Set((await admin.get('/holidays', { year: Number(month.slice(0, 4)) })).map((h) => h.date));
@@ -10,7 +12,9 @@ const workdays = daysOf(month).filter((d) => dow(d) !== 0 && dow(d) !== 6 && !ho
 note(`${month} 营业日`, `${workdays.length} 天（休日 ${[...holidays].filter((d) => d.startsWith(month)).join(',')}）`);
 
 // 每人：用户名、社员编码、承认者、作业内容的规则
-const lineOf = (key) => state.line[Object.keys(state.line).find((x) => x.startsWith(key))];
+// 当季度的受注明细（键：季度:受注:品目）
+const lineOf = (key, quarter = q) => state.line[Object.keys(state.line).find((x) => x.startsWith(`${quarter}:${key}`))];
+// 承认人 = 所属部署（没有承认者时往上位）的部长：第一开发部・第二开发部的部长自己的申请由事业本部长承认
 const PLAN = {
   yamada: ['E001', 'watanabe', () => ({ category: 'other', note: '経営会議・全社管理' })],
   sato: ['E002', 'yamada', () => ({ category: 'other', note: '経理業務・月次決算' })],
@@ -19,12 +23,12 @@ const PLAN = {
   tanaka: ['E005', 'yamada', () => ({ category: 'other', note: '人事・労務' })],
   ito: ['E006', 'tanaka', () => ({ category: 'other', note: '給与計算・社会保険' })],
   watanabe: ['E007', 'yamada', (d) => (dow(d) === 3 && month >= '2026-11' ? { category: 'proposal', projectId: PJ.P4, note: '生成AI提案書作成' } : { category: 'other', note: '事業本部管理' })],
-  nakamura: ['E008', 'yamada', (d) => (dow(d) === 5 ? { category: 'project', projectId: PJ.P1, note: 'サクラ商事 定例・品質管理' } : { category: 'internal', projectId: PJ.P3, note: '勤怠システム 設計' })],
+  nakamura: ['E008', 'watanabe', (d) => (dow(d) === 5 ? { category: 'project', projectId: PJ.P1, note: 'サクラ商事 定例・品質管理' } : { category: 'internal', projectId: PJ.P3, note: '勤怠システム 設計' })],
   kobayashi: ['E009', 'nakamura', () => ({ category: 'order', orderLineId: lineOf('O1:保守リーダー'), note: '保守リーダー業務' })],
   kato: ['E010', 'nakamura', () => ({ category: 'order', orderLineId: lineOf('O1:保守担当 加藤'), note: '障害対応・帳票改修' })],
   yoshida: ['E011', 'nakamura', () => ({ category: 'order', orderLineId: lineOf('O1:保守担当 吉田'), note: '問合せ対応' })],
-  yamamoto: ['E012', 'yamada', () => ({ category: 'order', orderLineId: lineOf('O2:技術リーダー'), note: '技術リード' })],
-  matsumoto: ['E013', 'yamamoto', (d) => (d === '2026-10-05' ? { category: 'training', note: '新人フォロー研修' } : { category: 'order', orderLineId: lineOf('O2:開発支援'), note: '単体テスト・実装' })],
+  yamamoto: ['E012', 'watanabe', () => ({ category: 'order', orderLineId: lineOf('O2:技術リーダー'), note: '技術リード' })],
+  matsumoto: ['E013', 'yamamoto', (d) => (d === '2026-10-05' || (month === '2026-04' && d < '2026-04-15') ? { category: 'training', note: '新人フォロー研修' } : { category: 'order', orderLineId: lineOf('O2:開発支援'), note: '単体テスト・実装' })],
   inoue: ['E014', 'watanabe', (d) => (dow(d) === 2 && month >= '2026-11' ? { category: 'proposal', projectId: PJ.P4, note: '提案資料' } : dow(d) === 4 ? { category: 'project', projectId: PJ.P1, note: 'サクラ商事 営業定例' } : { category: 'other', note: '営業活動' })],
   nguyen: ['B001', 'nakamura', () => ({ category: 'order', orderLineId: lineOf('O1:保守担当 グエン'), note: '保守運用' })],
   kimura: ['B002', 'yamamoto', () => ({ category: 'order', orderLineId: lineOf('O2:PMO支援'), note: 'PMO' })],
@@ -32,11 +36,19 @@ const PLAN = {
 };
 
 // 例外：残業・休暇・休日出勤（每月不同）
-const LEAVE = {
+const SPECIAL_LEAVE = {
   '2026-10': { kato: { '2026-10-16': 'paid_leave' }, yoshida: { '2026-10-30': 'special_leave' }, tanaka: { '2026-10-09': 'paid_leave' } },
   '2026-11': { matsumoto: { '2026-11-20': 'half_paid_leave' }, inoue: { '2026-11-27': 'absence' }, kato: { '2026-11-13': 'half_paid_leave' } },
   '2026-12': { tanaka: { '2026-12-25': 'paid_leave' }, kobayashi: { '2026-12-24': 'paid_leave' }, yamamoto: { '2026-12-28': 'paid_leave' } },
-}[month] ?? {};
+}[month];
+// 特别的月以外：每人每 5 个月左右取 1 天年休（有余额的正社员・契约社员）
+const mi = MONTHS.indexOf(month);
+const LEAVE = SPECIAL_LEAVE ?? Object.fromEntries(
+  ['sato', 'suzuki', 'takahashi', 'tanaka', 'ito', 'nakamura', 'kobayashi', 'kato', 'yoshida', 'yamamoto', 'inoue', 'matsumoto']
+    .map((u, i) => [u, i])
+    .filter(([u, i]) => (mi + i) % 5 === 0 && !(u === 'matsumoto' && month < '2026-10'))
+    .map(([u, i]) => [u, { [workdays[(i * 3 + 2) % workdays.length]]: i % 4 === 0 ? 'half_paid_leave' : 'paid_leave' }]),
+);
 const HOLIDAY_WORK = { '2026-11': { kobayashi: ['2026-11-14', '10:00', '15:00', 0] }, '2026-12': { kato: ['2026-12-19', '09:00', '13:00', 0] } }[month] ?? {};
 const OVERTIME = { kato: [2, 4], kobayashi: [3], matsumoto: [1, 3], yamamoto: [2], sato: [] }; // 曜日に 2.5h 残業
 const lastWorkday = workdays.at(-1);
@@ -62,6 +74,8 @@ const monthIds = (state.workMonth ??= {});
 monthIds[month] ??= {};
 
 setPhase(`4. 作业时间 ${month}：录入・提出`);
+const person = (code) => PEOPLE.find((p) => p[0] === code);
+const active = (code) => employedIn(person(code), month);
 for (const [username, [code, , ]] of Object.entries(PLAN)) {
   if (username === 'yoshida' && month === '2026-12') {
     await expectError('退职后（12 月）吉田不能录入作业时间', 400, null, async () => {
@@ -70,6 +84,7 @@ for (const [username, [code, , ]] of Object.entries(PLAN)) {
     });
     continue;
   }
+  if (!active(code)) continue;
   // 12 月：林（派遣）由课长 kobayashi 代理录入
   const writer = username === 'hayashi' && month === '2026-12' ? 'kobayashi' : username;
   const c = await as(writer);
@@ -87,18 +102,25 @@ for (const [username, [code, , ]] of Object.entries(PLAN)) {
 }
 save();
 
-if (month === '2026-10') {
+if (month === MONTHS[0]) {
+  // 下个月（还没录入）的第一个工作日上检查
+  const next = shiftMonth(month, 1);
+  const day = daysOf(next).find((d) => dow(d) !== 0 && dow(d) !== 6);
   await expectError('BP（nguyen）不能录入休暇', 400, null, async () => {
     const c = await as('nguyen');
-    await c.put(`/work-months/employees/${E.B001}`, { entries: [{ date: '2026-11-02', category: 'paid_leave' }] }, { month: '2026-11' });
+    await c.put(`/work-months/employees/${E.B001}`, { entries: [{ date: day, category: 'paid_leave' }] }, { month: next });
   });
   await expectError('不能选别人的受注明细（kato 选小林的）', 400, null, async () => {
     const c = await as('kato');
-    await c.put(`/work-months/employees/${E.E010}`, { entries: [{ date: '2026-11-02', category: 'order', orderLineId: lineOf('O1:保守リーダー'), startTime: '09:00', endTime: '18:00', breakMinutes: 60 }] }, { month: '2026-11' });
+    await c.put(`/work-months/employees/${E.E010}`, { entries: [{ date: day, category: 'order', orderLineId: lineOf('O1:保守リーダー', quarterOf(next)), startTime: '09:00', endTime: '18:00', breakMinutes: 60 }] }, { month: next });
   });
-  await expectError('时间重叠/不是 15 分单位 → 400', 400, null, async () => {
+  await expectError('时间不是 15 分单位 → 400', 400, null, async () => {
     const c = await as('kato');
-    await c.put(`/work-months/employees/${E.E010}`, { entries: [{ date: '2026-11-02', category: 'other', startTime: '09:10', endTime: '18:00', breakMinutes: 60 }] }, { month: '2026-11' });
+    await c.put(`/work-months/employees/${E.E010}`, { entries: [{ date: day, category: 'other', startTime: '09:10', endTime: '18:00', breakMinutes: 60 }] }, { month: next });
+  });
+  await expectError('入社前（松本 2026-04 入社）不能录入', 400, 'error.worktimeNotEmployed', async () => {
+    const c = await as('matsumoto');
+    await c.put(`/work-months/employees/${E.E013}`, { entries: [{ date: day, category: 'other', startTime: '09:00', endTime: '18:00', breakMinutes: 60 }] }, { month: next });
   });
   await expectError('一般社员 kato 看不到别人的作业时间 → 403', 403, null, async () => (await as('kato')).get(`/work-months/employees/${E.E009}`, { month }));
 }
@@ -123,7 +145,7 @@ if (month === '2026-12') {
 
 setPhase(`4. 作业时间 ${month}：承认`);
 for (const [username, [code, approverName]] of Object.entries(PLAN)) {
-  if (username === 'yoshida' && month === '2026-12') continue;
+  if (!active(code)) continue;
   const approver = await as(approverName);
   const wm = await approver.get(`/work-months/employees/${E[code]}`, { month });
   if (wm.status !== 'pending') { if (wm.status !== 'approved') fail(`${username} ${month} 状态 ${wm.status}`); continue; }
@@ -181,7 +203,7 @@ await step('作業報告書 PDF（客户用：グエン、社内用：加藤）'
   check('  PDF 2 件', r1.size > 5000 && r2.size > 5000, `${r1.size}B ${r2.size}B`);
 });
 await step('受注 O1 作业实绩', async () => {
-  const r = await nakamura.get('/work-months/order-actuals', { orderId: state.order.O1 });
+  const r = await nakamura.get('/work-months/order-actuals', { orderId: state.order[q].O1 });
   note('  O1 实绩', JSON.stringify(r).slice(0, 400));
 });
 save();

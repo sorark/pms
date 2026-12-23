@@ -1,4 +1,4 @@
-// 阶段 10：3 个月后的汇总・分析・管理画面
+// 阶段 10：2 年后的汇总・分析・管理画面
 import { BASE, as, step, check, note, expectError, state, setPhase, approve } from './lib.mjs';
 const MAILPIT = process.env.PMS_MAILPIT ?? BASE.replace(/(:\d+)?$/, ':8025');
 
@@ -14,15 +14,15 @@ async function job(c, created) {
   return j;
 }
 
-setPhase('10. 月度粗利・项目');
-await step('月度粗利（部署别，10〜12 月）', async () => {
-  const r = await sato.get('/profits', { from: '2026-10', to: '2026-12', groupBy: 'dept' });
+setPhase('10. 月度粗利・项目（2 年间）');
+await step('月度粗利（部署别，2025-01〜2026-12）', async () => {
+  const r = await sato.get('/profits', { from: '2025-01', to: '2026-12', groupBy: 'dept' });
   note('  合计', JSON.stringify(r.totals ?? r.summary ?? r).slice(0, 400));
   note('  部署别', JSON.stringify(r.rows ?? r.groups ?? []).slice(0, 500));
 });
-await step('月度粗利（项目别）', async () => note('  项目别', JSON.stringify((await sato.get('/profits', { from: '2026-10', to: '2026-12', groupBy: 'project' })).rows ?? {}).slice(0, 600)));
-await step('月度粗利（受注别，第二开发部）', async () => note('  受注别', JSON.stringify((await sato.get('/profits', { from: '2026-10', to: '2026-12', groupBy: 'order', deptId: state.dept.SS2 })).rows ?? {}).slice(0, 500)));
-await expectError('一般社员 kato 看不到月度粗利', 403, null, () => kato.get('/profits', { from: '2026-10', to: '2026-12' }));
+await step('月度粗利（项目别）', async () => note('  项目别', JSON.stringify((await sato.get('/profits', { from: '2025-01', to: '2026-12', groupBy: 'project' })).rows ?? {}).slice(0, 600)));
+await step('月度粗利（受注别，第二开发部）', async () => note('  受注别', JSON.stringify((await sato.get('/profits', { from: '2025-01', to: '2026-12', groupBy: 'order', deptId: state.dept.SS2 })).rows ?? {}).slice(0, 500)));
+await expectError('一般社员 kato 看不到月度粗利', 403, null, () => kato.get('/profits', { from: '2025-01', to: '2026-12' }));
 for (const k of ['P1', 'P2', 'P3']) {
   await step(`项目 ${k} 预算实绩`, async () => note(`  ${k}`, JSON.stringify(await watanabe.get(`/projects/${P[k]}/budget`)).slice(0, 500)));
 }
@@ -32,7 +32,7 @@ await step('项目 P1 实绩（作业时间・经费）', async () => {
 });
 
 setPhase('10. 导出任务');
-for (const [label, c, url, query] of [['月度粗利 CSV', sato, '/profits/export', { from: '2026-10', to: '2026-12', groupBy: 'dept' }], ['売掛金 CSV', sato, '/receivables/export']]) {
+for (const [label, c, url, query] of [['月度粗利 CSV', sato, '/profits/export', { from: '2025-01', to: '2026-12', groupBy: 'dept' }], ['売掛金 CSV', sato, '/receivables/export']]) {
   await step(label, async () => {
     const j = await job(c, await c.post(url, {}, query));
     check(`  ${label} 任务`, j.status === 'succeeded', `${j.status} ${j.message ?? ''}`);
@@ -54,7 +54,7 @@ for (const u of ['yamada', 'nakamura', 'yamamoto', 'watanabe', 'suzuki', 'tanaka
   check(`${u} 的承认待办为 0`, (n.count ?? n) === 0, JSON.stringify(n));
 }
 await step('kato 的未读通知数', async () => note('  kato', JSON.stringify(await kato.get('/notifications/unread-count'))));
-await step('年休余额（3 个月后）', async () => {
+await step('年休余额（2 年后）', async () => {
   const r = await (await as('tanaka')).get('/leaves', { pageSize: 50 });
   note('  年休', r.list.map((x) => `${x.employeeCode}:残${x.balance.remaining}/使用${x.balance.used}/申请中${x.balance.pending}`).join(' '));
 });

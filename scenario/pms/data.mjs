@@ -76,9 +76,9 @@ export const PEOPLE = [
   ['E012', 'yamamoto', '山本 剛', 'ヤマモト ツヨシ', 'regular', 'SS2', 'P50', '1979-10-10', 'male', '2014-04-01'],
   ['E013', 'matsumoto', '松本 直樹', 'マツモト ナオキ', 'regular', 'SS2', 'P80', '2003-02-28', 'male', '2026-04-01'],
   ['E014', 'inoue', '井上 彩', 'イノウエ アヤ', 'regular', 'BD', 'P80', '1993-04-04', 'female', '2019-04-01'],
-  ['B001', 'nguyen', 'グエン ヴァン アン', 'グエン ヴァン アン', 'partner', 'SS1', null, null, null, '2026-10-01', 'TECH'],
-  ['B002', 'kimura', '木村 拓也', 'キムラ タクヤ', 'freelance', 'SS2', null, null, null, '2026-10-01', 'KIMURA'],
-  ['B003', 'hayashi', '林 さくら', 'ハヤシ サクラ', 'partner', 'SS2', null, null, null, '2026-10-01', 'STAFF'],
+  ['B001', 'nguyen', 'グエン ヴァン アン', 'グエン ヴァン アン', 'partner', 'SS1', null, null, null, '2025-01-01', 'TECH'],
+  ['B002', 'kimura', '木村 拓也', 'キムラ タクヤ', 'freelance', 'SS2', null, null, null, '2025-01-01', 'KIMURA'],
+  ['B003', 'hayashi', '林 さくら', 'ハヤシ サクラ', 'partner', 'SS2', null, null, null, '2025-01-01', 'STAFF'],
 ];
 
 // 取引先：key, 名称, カナ, 顾客, 协力会社, 締日, 支払月, 支払日, 振込手数料
@@ -90,4 +90,81 @@ export const PARTNERS = [
   ['STAFF', '株式会社スタッフサービス東京', 'スタッフサービストウキョウ', false, true, 31, 1, 31, 'ours'],
 ];
 
-export const MONTHS = ['2026-10', '2026-11', '2026-12'];
+// 测试期间：2025-01〜2026-12 的 24 个月（工资从 2025-03 勤务月（4 月支给）开始用系统计算，之前的支付实绩录入为「导入前的给与支付」）
+export const MONTHS = Array.from({ length: 24 }, (_, i) => `${2025 + Math.floor(i / 12)}-${String((i % 12) + 1).padStart(2, '0')}`);
+export const PAYROLL_START = '2025-03';
+/** 导入前已支付的工资（支给日）：2024-12・2025-01・2025-02 勤务月 */
+export const PRIOR_PAY_DATES = ['2025-01-24', '2025-02-25', '2025-03-25'];
+
+/** 管理监督者（部长以上）：不支付残业・休日割增 */
+export const MANAGERIAL = ['E001', 'E002', 'E004', 'E005', 'E007', 'E008', 'E012'];
+
+export const quarterOf = (month) => `${month.slice(0, 4)}Q${Math.floor((Number(month.slice(5, 7)) - 1) / 3) + 1}`;
+export function quarterRange(q) {
+  const y = Number(q.slice(0, 4)), n = Number(q.slice(5));
+  const start = `${y}-${String(n * 3 - 2).padStart(2, '0')}-01`;
+  const endMonth = n * 3;
+  const end = new Date(Date.UTC(y, endMonth, 0)).toISOString().slice(0, 10);
+  return [start, end];
+}
+/** 日本时间的今天（服务器的「今天」：未来的日期不能用于发注日・送付日等） */
+export const today = () => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Tokyo' }).format(new Date());
+export const notAfterToday = (date) => (date > today() ? today() : date);
+export function addDays(date, days) {
+  const d = new Date(date + 'T00:00:00Z');
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
+}
+export function shiftMonth(month, n) {
+  const [y, m] = month.split('-').map(Number);
+  const d = new Date(Date.UTC(y, m - 1 + n, 1));
+  return d.toISOString().slice(0, 7);
+}
+/** 社员在该月是否在籍 */
+export function employedIn(person, month) {
+  const hire = person[9], retire = person[11];
+  const start = `${month}-01`, end = new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0)).toISOString().slice(0, 10);
+  return (!hire || hire <= end) && (!retire || retire >= start);
+}
+
+// 2025 年的国民祝日（系统只预置 2026 年以后、祝日导入也只登记今年以后，过去的年份由管理员登记）
+export const HOLIDAYS_2025 = [
+  ['2025-01-01', '元日'], ['2025-01-02', '年始休業'], ['2025-01-03', '年始休業'], ['2025-01-13', '成人の日'],
+  ['2025-02-11', '建国記念の日'], ['2025-02-23', '天皇誕生日'], ['2025-02-24', '休日'], ['2025-03-20', '春分の日'],
+  ['2025-04-29', '昭和の日'], ['2025-05-03', '憲法記念日'], ['2025-05-04', 'みどりの日'], ['2025-05-05', 'こどもの日'],
+  ['2025-05-06', '休日'], ['2025-07-21', '海の日'], ['2025-08-11', '山の日'], ['2025-09-15', '敬老の日'],
+  ['2025-09-23', '秋分の日'], ['2025-10-13', 'スポーツの日'], ['2025-11-03', '文化の日'], ['2025-11-23', '勤労感謝の日'],
+  ['2025-11-24', '休日'],
+];
+
+/**
+ * 每个季度的受注・发注（一期契约一个受注、到期后更新）。
+ * 吉田 2026-11-30 退职、松本 2026-04 入社后加入東都的时间精算明细；一式明细在 2025Q2 与 2026Q4
+ */
+export function contracts(q) {
+  const [start, end] = quarterRange(q);
+  const months = (s, e) => {
+    const a = new Date(s + 'T00:00:00Z'), b = new Date(e + 'T00:00:00Z');
+    return (b.getUTCFullYear() - a.getUTCFullYear()) * 12 + b.getUTCMonth() - a.getUTCMonth() + 1;
+  };
+  const O1 = [
+    ['保守リーダー 小林', 'E009', 900000, true],
+    ['保守担当 加藤', 'E010', q >= '2026Q2' ? 850000 : 800000, true],
+    ['保守担当 グエン', 'B001', 750000, true],
+    ['保守担当 吉田', 'E011', 700000, true, q === '2026Q4' ? '2026-11-30' : null],
+  ];
+  const lots = { '2025Q2': ['機能追加（月次帳票）一式', 1200000, start, end], '2026Q4': ['追加開発（帳票改修）一式', 1500000, start, '2026-11-30'] };
+  const O2 = [
+    ...(q >= '2026Q2' ? [['開発支援 松本（時間精算）', 'E013', 5000, 'hour']] : []),
+    ['PMO支援 木村', 'B002', 850000, true],
+    ['技術リーダー 山本', 'E012', 950000, true],
+  ];
+  return {
+    start, end, months,
+    O1, lot: lots[q] ?? null, O2,
+    O3: [['テスト要員 林', 'B003', 600000, false]],
+    PO1: [['保守担当 グエン', 'B001', 650000, true]],
+    PO2: [['PMO支援 木村', 'B002', 700000, true]],
+    PO3: [['テスト要員 林', 'B003', 480000, false]],
+  };
+}

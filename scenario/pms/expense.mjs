@@ -1,8 +1,9 @@
 // 每月的经费精算・旅费交通费：申请 → 部长承认 → 经理确认 → 支付・全银（含差し戻し・却下・退回）
-import { as, step, check, note, expectError, state, save, setPhase, approve, sendBack, reject, approvalOf } from './lib.mjs';
+import { as, step, check, note, expectError, state, save, setPhase, approve, sendBack, reject, approvalOf, daysOf, dow } from './lib.mjs';
+import { MONTHS, quarterOf, shiftMonth } from './data.mjs';
 
 const month = process.argv[2];
-const E = state.employee, PJ = state.project, O = state.order;
+const E = state.employee, PJ = state.project, O = state.order[quarterOf(month)];
 state.expense ??= {};
 state.expense[month] ??= {};
 const S = state.expense[month];
@@ -61,7 +62,7 @@ if (month === '2026-11') {
     { lineDate: d(10), type: 'transport', transport: 'shinkansen', fromPlace: '東京', toPlace: '新大阪', roundTrip: true, amount: '14720', purpose: 'サクラ商事 大阪支店 リリース立会い', projectId: PJ.P1, orderId: O.O1 },
     { lineDate: d(10), type: 'lodging', amount: '12000', purpose: '大阪 宿泊（1泊）', projectId: PJ.P1, orderId: O.O1 },
   ] }, true);
-  await create('yamamoto-meeting', 'yamamoto', 'yamada', { title: '提案打合せ 会議費', lines: [
+  await create('yamamoto-meeting', 'yamamoto', 'watanabe', { title: '提案打合せ 会議費', lines: [
     { expenseDate: d(18), category: 'meeting', description: '東都銀行 提案打合せ 飲料・軽食', payee: 'スターバックス', amount: '4180', projectId: PJ.P4 },
   ] });
   await create('kato-nov', 'kato', 'nakamura', { title: '検証用クラウド利用料', lines: [
@@ -75,10 +76,28 @@ if (month === '2026-12') {
   await create('matsumoto-travel', 'matsumoto', 'yamamoto', { month, lines: [
     { lineDate: d(3), type: 'transport', transport: 'train', fromPlace: '新宿', toPlace: '大手町', roundTrip: true, amount: '210', purpose: '東都銀行 定例', projectId: PJ.P2 },
   ] }, true);
-  await create('nakamura-books', 'nakamura', 'yamada', { title: '社内勉強会 書籍', lines: [
+  await create('nakamura-books', 'nakamura', 'watanabe', { title: '社内勉強会 書籍', lines: [
     { expenseDate: d(10), category: 'books', description: '設計に関する書籍 3冊', payee: '丸善', amount: '10560', projectId: PJ.P3 },
   ] });
 }
+// 每月的例行：加藤去サクラ商事的交通费、井上每季度的接待、松本（2026-04 入社后）去東都銀行的交通费
+const workday = (n) => daysOf(month).filter((x) => dow(x) !== 0 && dow(x) !== 6)[n];
+await create('kato-travel', 'kato', 'nakamura', { month, lines: [
+  { lineDate: workday(3), type: 'transport', transport: 'train', fromPlace: '新宿', toPlace: '品川', roundTrip: true, amount: '200', purpose: 'サクラ商事 定例', projectId: PJ.P1, orderId: O.O1 },
+  { lineDate: workday(12), type: 'transport', transport: 'train', fromPlace: '新宿', toPlace: '品川', roundTrip: true, amount: '200', purpose: 'サクラ商事 障害対応', projectId: PJ.P1, orderId: O.O1 },
+] }, true);
+if (Number(month.slice(5)) % 3 === 0 && !S['inoue-ent'])
+  await create('inoue-q', 'inoue', 'watanabe', { title: `${month} 顧客接待`, lines: [
+    { expenseDate: workday(8), category: 'entertainment', description: '東都銀行 ご担当者様 会食', payee: '丸の内 割烹', amount: '18700', projectId: PJ.P2, orderId: O.O2 },
+  ] });
+if (month >= '2026-04' && !S['matsumoto-travel'])
+  await create('matsumoto-travel', 'matsumoto', 'yamamoto', { month, lines: [
+    { lineDate: workday(2), type: 'transport', transport: 'train', fromPlace: '新宿', toPlace: '大手町', roundTrip: true, amount: '210', purpose: '東都銀行 打合せ', projectId: PJ.P2, orderId: O.O2 },
+  ] }, true);
+if (month === MONTHS[0])
+  await expectError('BP 不能申请经费 → 400', 400, null, async () =>
+    (await as('nguyen')).post('/expenses', { title: 'x', lines: [{ expenseDate: workday(1), category: 'books', description: 'x', amount: '100' }] }),
+  );
 save();
 
 setPhase(`5. 经费・旅费 ${month}：承认・确认`);
@@ -116,7 +135,7 @@ for (const [key, x] of Object.entries(S)) {
 save();
 
 setPhase(`5. 经费・旅费 ${month}：支付・全银`);
-const paidOn = { '2026-10': '2026-11-10', '2026-11': '2026-12-10', '2026-12': '2027-01-10' }[month];
+const paidOn = `${shiftMonth(month, 1)}-10`;
 const ids = [];
 for (const x of Object.values(S)) {
   const e = await suzuki.get(`/expenses/${x.id}`);
@@ -135,6 +154,8 @@ if (month === '2026-10') {
   await step('取消支付 → 再支付', async () => {
     const e = await suzuki.get(`/expenses/${S['kato-books'].id}`);
     await suzuki.post(`/expenses/${e.id}/cancel-payment`, { version: e.version });
+    const n = (await kato.get('/notifications')).list[0];
+    check('  本人收到「支付已取消」的通知', n?.type === 'expense.paymentCancelled', `${n?.type} ${n?.title}`);
     await suzuki.post('/expenses/pay', { ids: [e.id], paidOn });
   });
 }
