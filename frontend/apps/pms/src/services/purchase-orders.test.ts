@@ -121,6 +121,26 @@ describe('発注の承認（MSW）', () => {
     )
     expect(changed).toMatchObject({ status: 'draft', orderDate: null })
   })
+
+  it('過去の発注を後から登録：下書きに入れた発注日が承認後も残る（今日より後は不可）', async () => {
+    loginAs('bucho')
+    await expect(
+      purchaseOrdersApi.create(purchaseFormSchema.parse(input({ orderDate: '2999-01-01' }))),
+    ).rejects.toMatchObject({ status: 400, fieldErrors: { orderDate: expect.any(String) } })
+    const created = await purchaseOrdersApi.create(
+      purchaseFormSchema.parse(input({ orderDate: '2026-04-01' })),
+    )
+    expect(created.orderDate).toBe('2026-04-01')
+    const request = await purchaseOrdersApi.submit(created.id, created.version)
+    loginAs('admin')
+    const detail = await approvalsApi.detail(request.id)
+    await approvalsApi.act(request.id, 'approve', { version: detail.request.version })
+    loginAs('bucho')
+    expect(await purchaseOrdersApi.detail(created.id)).toMatchObject({
+      status: 'ordered',
+      orderDate: '2026-04-01',
+    })
+  })
 })
 
 describe('発注 API（MSW）', () => {

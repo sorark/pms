@@ -247,7 +247,16 @@ const essential = (p: Purchase) =>
 
 const approvalSummary = (p: Purchase) => `${p.number} ${p.partner?.name ?? ''} ${p.title}`
 
-/** 承認されたとき（与后台 PurchaseService.approved 相同）：発注済み、発注日は承認日 */
+/** 承認されたとき（与后台 PurchaseService.approved 相同）：発注済み、発注日は下書きで入力した日（なければ承認日） */
+const today = () => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Tokyo' }).format(new Date())
+
+/** 下書きに入力した発注日（過去の発注の後日登録用）。今日より後は不可 */
+function draftOrderDate(request: Request, data: PurchaseFormValues) {
+  if (data.orderDate && data.orderDate > today())
+    return mockError(request, MESSAGES.purchaseOrderDateFuture, 400, 'orderDate')
+  return data.orderDate ?? null
+}
+
 export function approvePurchase(payload: PurchasePayload, request: Request, applicantId: string) {
   const before = findPurchase(payload.purchaseId)
   if (!before || before.status !== 'draft' || before.version !== payload.purchaseVersion)
@@ -256,7 +265,7 @@ export function approvePurchase(payload: PurchasePayload, request: Request, appl
   const purchase: Purchase = {
     ...before,
     status: 'ordered',
-    orderDate: new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Tokyo' }).format(new Date()),
+    orderDate: before.orderDate ?? today(),
     orderedAt: touched.updatedAt,
     orderedByName: system.state.users.find((u) => u.id === applicantId)?.name ?? null,
     version: before.version + 1,
@@ -425,9 +434,11 @@ export const purchaseHandlers = [
     if (currency instanceof Response) return currency
     const invalid = await validate(request, data, currency)
     if (invalid) return invalid
+    const orderDate = draftOrderDate(request, data)
+    if (orderDate instanceof Response) return orderDate
     const purchase: Purchase = {
       ...toPurchase(data, currency),
-      orderDate: null,
+      orderDate,
       orderedAt: null,
       orderedByName: null,
       approval: null,
@@ -469,6 +480,9 @@ export const purchaseHandlers = [
     if (before.status === 'draft') {
       if (status !== 'draft' && status !== 'cancelled')
         return mockError(request, MESSAGES.purchaseNeedsApproval, 400, 'status')
+      const entered = draftOrderDate(request, data)
+      if (entered instanceof Response) return entered
+      orderDate = entered
     } else if (
       status !== 'cancelled' &&
       (status === 'draft' || essential(next) !== essential(before))

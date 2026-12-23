@@ -84,6 +84,8 @@ public class ExpenseService {
     /** 支払を登録したとき本人への通知 */
     static final String PAID = "expense.paid";
 
+    static final String PAYMENT_CANCELLED = "expense.paymentCancelled";
+
     private static final Set<String> SORTABLE = Set.of("number", "totalAmount", "paidOn", "updatedAt", "createdAt");
     private static final Set<EmployeeType> ELIGIBLE = Set.of(EmployeeType.REGULAR, EmployeeType.CONTRACT);
 
@@ -586,14 +588,23 @@ public class ExpenseService {
         return claims.size();
     }
 
-    /** 支払の取消：支払済みを経理確認済みに戻す（全銀データを出し直すとき） */
+    /** 支払の取消：支払済みを経理確認済みに戻す（全銀データを出し直すとき）。本人に通知する */
     @Transactional
     public ExpenseResponse cancelPayment(UUID id, long version) {
         var claim = find(id);
         OptimisticLock.check(version, claim.getVersion());
         if (claim.getStatus() != ExpenseClaim.Status.PAID) throw ApiException.conflict("error.expenseNotPaid");
+        var paidOn = claim.getPaidOn();
         claim.cancelPayment();
         repository.flush();
+        // 支払予定を知らせた本人に、取り消したことも知らせる
+        employees
+                .findById(claim.getEmployeeId())
+                .map(Employee::getUserId)
+                .ifPresent(userId -> notifications.notify(
+                        List.of(userId),
+                        Notification.of(PAYMENT_CANCELLED, claim.getNumber(), claim.getTitle(), paidOn.toString())
+                                .link(link(claim))));
         return responses(List.of(claim)).apply(claim);
     }
 

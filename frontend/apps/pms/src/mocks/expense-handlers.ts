@@ -453,6 +453,7 @@ export const expenseHandlers = [
     const conflict = checkVersion(request, c, (await request.json()) as { version: number })
     if (conflict) return conflict
     if (c.stage !== 'paid') return mockError(request, MESSAGES.expenseNotPaid, 409)
+    const paidOn = c.paidOn
     Object.assign(c, {
       stage: 'confirmed',
       paidOn: null,
@@ -461,6 +462,18 @@ export const expenseHandlers = [
       version: c.version + 1,
       ...system.touched(request),
     })
+    // 支払予定を知らせた本人に、取り消したことも知らせる
+    const userId = db.employees.find((e) => e.id === c.employeeId)?.userId
+    if (userId)
+      system.notify(request, [userId], {
+        type: 'expense.paymentCancelled',
+        title: {
+          'zh-CN': `经费精算 ${c.number}（${c.title}）原定 ${paidOn} 的支付已取消`,
+          ja: `経費精算 ${c.number}（${c.title}）の ${paidOn} の支払は取り消されました`,
+          en: `The payment of expense claim ${c.number} (${c.title}) scheduled for ${paidOn} has been cancelled`,
+        },
+        link: linkOf(c),
+      })
     return HttpResponse.json(present(request, c))
   }),
   http.get(`${API}/expenses/:id`, ({ params, request }) => {

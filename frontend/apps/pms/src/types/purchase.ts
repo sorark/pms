@@ -90,6 +90,12 @@ export const purchaseFormSchema = z
       PURCHASE_STATUSES,
       zodMsg('validation.select', () => ({ label: tr('purchase.fields.status') })),
     ),
+    /** 下書きのときだけ：すでに発注した過去の発注を後から登録するときの発注日（空は承認日） */
+    orderDate: z
+      .string()
+      .transform((v) => v || null)
+      .nullable()
+      .optional(),
     startDate: requiredDate,
     endDate: requiredDate,
     deptId: requiredId('purchase.fields.dept'),

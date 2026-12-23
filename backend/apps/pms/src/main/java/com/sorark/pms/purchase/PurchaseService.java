@@ -175,7 +175,7 @@ public class PurchaseService {
         var projectId = validate(r, currency, null);
         var lines = lines(r, currency, List.of());
         var order = repository.save(new PurchaseOrder(
-                nextNumber(), header(r, projectId, currency, lines, r.status(), null), lines, r.files()));
+                nextNumber(), header(r, projectId, currency, lines, r.status(), draftOrderDate(r)), lines, r.files()));
         repository.flush();
         return responses(List.of(order)).apply(order);
     }
@@ -202,6 +202,7 @@ public class PurchaseService {
         if (order.getStatus() == PurchaseStatus.DRAFT) {
             if (status != PurchaseStatus.DRAFT && status != PurchaseStatus.CANCELLED)
                 throw ApiException.badRequest("error.purchaseNeedsApproval").withField("status");
+            orderDate = draftOrderDate(r);
         } else if (status != PurchaseStatus.CANCELLED) {
             var next = header(r, projectId, currency, lines, status, orderDate);
             var changed = !next.essential().equals(order.header().essential())
@@ -214,6 +215,13 @@ public class PurchaseService {
         order.update(header(r, projectId, currency, lines, status, orderDate), lines, r.files());
         repository.flush(); // 让返回的 version 是更新后的值
         return responses(List.of(order)).apply(order);
+    }
+
+    /** 下書きに入力した発注日（過去の発注の後日登録用）。今日より後は不可 */
+    private LocalDate draftOrderDate(PurchaseRequest r) {
+        if (r.orderDate() != null && r.orderDate().isAfter(today()))
+            throw ApiException.badRequest("error.purchaseOrderDateFuture").withField("orderDate");
+        return r.orderDate();
     }
 
     @Transactional
@@ -266,6 +274,7 @@ public class PurchaseService {
                 r.title(),
                 r.contractType(),
                 r.status(),
+                r.orderDate(),
                 r.startDate(),
                 r.endDate(),
                 r.deptId(),
@@ -319,14 +328,14 @@ public class PurchaseService {
         return order.getNumber() + " " + partner + " " + order.getTitle();
     }
 
-    /** 承認されたとき：申請後に発注が変更・削除されていたら発注済みにしない。発注日は承認日、注文書 PDF を保存する */
+    /** 承認されたとき：申請後に発注が変更・削除されていたら発注済みにしない。発注日は下書きで入力した日（なければ承認日）、注文書 PDF を保存する */
     void approved(PurchasePayload p, UUID applicant) {
         var order = repository
                 .findById(p.purchaseId())
                 .orElseThrow(() -> ApiException.conflict("error.approvalTargetChanged"));
         if (order.getVersion() != p.purchaseVersion() || order.getStatus() != PurchaseStatus.DRAFT)
             throw ApiException.conflict("error.approvalTargetChanged");
-        approve(order, today(), applicant);
+        approve(order, order.getOrderDate() != null ? order.getOrderDate() : today(), applicant);
     }
 
     /** 承認を経ずに発注済みにする（演示数据用、発注日を指定） */

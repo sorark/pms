@@ -205,6 +205,15 @@ function useFormFields(
           : t('purchase.hints.statusDraft'),
       hidden: () => currentStatus == null,
     },
+    {
+      // 下書きの間だけ：過去の発注を後から登録するときの実際の発注日（空なら承認日）
+      section: basic,
+      name: 'orderDate',
+      label: f.orderDate,
+      type: 'date',
+      description: t('purchase.hints.orderDate'),
+      hidden: () => currentStatus != null && currentStatus !== 'draft',
+    },
     { section: period, name: 'startDate', label: f.startDate, type: 'date' },
     { section: period, name: 'endDate', label: f.endDate, type: 'date' },
     {

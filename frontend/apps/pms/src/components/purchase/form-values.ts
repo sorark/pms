@@ -29,6 +29,7 @@ export function toPurchaseFormValues(o: Purchase): PurchaseFormInput {
     title: o.title,
     contractType: o.contractType,
     status: o.status,
+    orderDate: o.orderDate ?? '',
     startDate: o.startDate,
     endDate: o.endDate,
     deptId: o.deptId,

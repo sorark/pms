@@ -143,6 +143,42 @@ class PurchaseApprovalApiTest extends ApiTestSupport {
     }
 
     @Test
+    void backRegisteredOrderKeepsTheEnteredOrderDate() throws Exception {
+        var bucho = login("bucho", "viewer123");
+        var admin = adminToken();
+        // 今日より後の発注日は不可
+        var tomorrow = LocalDate.now(ZoneId.of("Asia/Tokyo")).plusDays(1).toString();
+        mvc.perform(json(
+                        post("/api/purchase-orders"),
+                        bucho,
+                        request(bucho, "draft", "500000", ",\"orderDate\":\"" + tomorrow + "\"")))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("error.purchaseOrderDateFuture"))
+                .andExpect(jsonPath("$.fieldErrors.orderDate").exists());
+
+        // すでに発注した過去の発注を後から登録：下書きに発注日を入れて申請すると、承認後もその日付
+        var created = body(json(
+                post("/api/purchase-orders"),
+                bucho,
+                request(bucho, "draft", "500000", ",\"orderDate\":\"2026-04-01\"")));
+        String id = JsonPath.read(created, "$.id");
+        assertThat(JsonPath.<String>read(created, "$.orderDate")).isEqualTo("2026-04-01");
+        // 下書きの間は変更できる
+        var changed = update(bucho, id, "draft", "500000", ",\"orderDate\":\"2026-03-25\"");
+        assertThat(JsonPath.<String>read(changed, "$.orderDate")).isEqualTo("2026-03-25");
+
+        approval(admin, submit(bucho, id), "approve", null).andExpect(status().isOk());
+        var ordered = body(get("/api/purchase-orders/" + id).header(HttpHeaders.AUTHORIZATION, bucho));
+        assertThat(JsonPath.<String>read(ordered, "$.status")).isEqualTo("ordered");
+        assertThat(JsonPath.<String>read(ordered, "$.orderDate")).isEqualTo("2026-03-25");
+        assertThat(pdfText(id, bucho)).contains("2026年3月25日");
+
+        // 発注済みのあとは発注日を送っても変わらない（備考だけの変更）
+        var noted = update(bucho, id, "ordered", "500000", ",\"orderDate\":\"2026-01-01\",\"note\":\"後日登録\"");
+        assertThat(JsonPath.<String>read(noted, "$.orderDate")).isEqualTo("2026-03-25");
+    }
+
+    @Test
     void changingOrderedContentReturnsToDraft() throws Exception {
         var bucho = login("bucho", "viewer123");
         String id = JsonPath.read(create(bucho), "$.id");
