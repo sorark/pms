@@ -275,6 +275,7 @@ class ExpenseApiTest extends ApiTestSupport {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("confirmed"))
                 .andExpect(jsonPath("$.paidOn").doesNotExist());
+        assertThat(notified("expense.paymentCancelled")).containsExactly("viewer");
     }
 
     @Test

@@ -135,6 +135,11 @@ export const MESSAGES = {
     ja: '発注済みにするには承認が必要です。下書きで保存して承認申請してください',
     en: 'A purchase order becomes Ordered when it is approved. Save it as a draft and submit it for approval',
   },
+  purchaseOrderDateFuture: {
+    'zh-CN': '发注日不能晚于今天',
+    ja: '発注日に今日より後の日付は指定できません',
+    en: 'The order date cannot be later than today',
+  },
   purchaseInApproval: {
     'zh-CN': '该发注正在承认申请中，等待承认期间不能修改（删除需先撤回申请）',
     ja: '承認申請中の発注です。承認待ちの間は変更できません（削除は申請を取り下げてから）',

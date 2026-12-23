@@ -225,6 +225,11 @@ public final class PurchaseDtos {
             @NotNull(message = "{validation.required}") ContractType contractType,
             /** 新建は下書きのみ。発注済みにするのは承認（下書き → 申請 → 承認） */
             @NotNull(message = "{validation.required}") PurchaseStatus status,
+            /**
+             * 発注日。下書きのときだけ入力でき、承認するとこの日付で発注済みになる（すでに発注した過去の発注を後から登録するとき）。
+             * 空のときは承認日。今日より後は不可。発注済み以降は変更できない（送っても無視）
+             */
+            @Schema(nullable = true) LocalDate orderDate,
             @NotNull(message = "{validation.required}") LocalDate startDate,
             @NotNull(message = "{validation.required}") LocalDate endDate,
             @NotNull(message = "{validation.required}") UUID deptId,
@@ -271,6 +276,7 @@ public final class PurchaseDtos {
                     title.trim(),
                     contractType,
                     status,
+                    orderDate,
                     startDate,
                     endDate,
                     deptId,

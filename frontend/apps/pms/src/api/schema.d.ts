@@ -4117,6 +4117,8 @@ export interface components {
             /** @enum {string} */
             status: "draft" | "ordered" | "completed" | "cancelled";
             /** Format: date */
+            orderDate?: string | null;
+            /** Format: date */
             startDate: string;
             /** Format: date */
             endDate: string;

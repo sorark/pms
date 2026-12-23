@@ -443,7 +443,7 @@ const en = {
       project:
         'The project this order belongs to (internal projects cannot be selected). Selecting one sets the customer to the project customer and fills in the department and sales owner when empty',
       lines:
-        'Amounts are calculated when saved (unit price × quantity, rounded down). Settlement is only for person-month lines. Line start and end dates default to the order period when empty',
+        'Amounts are calculated when saved (unit price × quantity, rounded down). For person-month lines, enter the total person-months over the line period (e.g. 3 for one person for 3 months); invoices are created for 1 person-month each month. Settlement is only for person-month lines. Line start and end dates default to the order period when empty',
       lineDates: 'Leave blank to use the order period',
     },
     projectCard: {
@@ -883,6 +883,8 @@ const en = {
     },
     hints: {
       contact: "Addressee of the order sheet. New orders default to the supplier's primary contact",
+      orderDate:
+        'When registering an order already placed, enter the actual order date (today or earlier). If empty, the approval date is used',
       statusDraft:
         'Drafts become Ordered when approved via "Request approval". Here you can only choose Draft or Cancelled',
       statusApproved:
@@ -891,7 +893,7 @@ const en = {
         "New orders default to the supplier's terms. A warning is shown when payment is more than one month after the closing day (60-day rule)",
       number: 'Numbered automatically when saved (H year - sequence)',
       lines:
-        'Amounts are calculated when saved (unit price × quantity, rounded down). Select the sales order line to see the margin. Line start and end dates default to the purchase order period when empty',
+        'Amounts are calculated when saved (unit price × quantity, rounded down). For person-month lines, enter the total person-months over the line period (e.g. 3 for one person for 3 months); supplier bills are registered for 1 person-month each month. Select the sales order line to see the margin. Line start and end dates default to the purchase order period when empty',
       lineDates: 'Same as the purchase order period when empty',
       salesOrder:
         'The sales order this purchase is for (optional). Lines can then be linked to its lines',

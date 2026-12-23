@@ -183,7 +183,12 @@ describe('経費精算', () => {
 
     loginAs('viewer')
     const { list: notices } = await notificationsApi.list({})
+    // 新しい順：支払の取消 → 支払予定
     expect(notices[0]).toMatchObject({
+      type: 'expense.paymentCancelled',
+      link: `/travel-expenses/${transport.id}`,
+    })
+    expect(notices[1]).toMatchObject({
       type: 'expense.paid',
       link: `/travel-expenses/${transport.id}`,
     })
