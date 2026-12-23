@@ -158,7 +158,7 @@ function present(request: Request, e: Employee, month: string): WorkMonth {
     shifts: standard?.shifts ?? DEFAULT_SHIFTS,
     holidays: holidaysOf(month),
     leaveAllowed: leaveEligible(e),
-    paidLeave: paidLeaveBalance(e),
+    paidLeave: paidLeaveBalance(e, month),
     entries: entries.map((x) => {
       const found = lines.find(({ l }) => l.id === x.orderLineId)
       const project = x.projectId ? db.projects.find((p) => p.id === x.projectId) : undefined

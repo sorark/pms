@@ -155,7 +155,7 @@ public class SupplierBillService {
         var month = billingMonth(order, r.billingMonth());
         var lines = lines(r.lines(), order, List.of());
         var bill = new SupplierBill(
-                nextNumber(),
+                nextNumber(month.getYear()),
                 order.getId(),
                 order.getPartnerId(),
                 month,
@@ -244,7 +244,7 @@ public class SupplierBillService {
                 null,
                 null);
         var bill = repository.save(new SupplierBill(
-                nextNumber(),
+                nextNumber(month.getYear()),
                 order.getId(),
                 order.getPartnerId(),
                 month,
@@ -525,8 +525,8 @@ public class SupplierBillService {
     }
 
     /** B2026-0001 形式：登録日（業務時区）の年ごとの連番（同時登録でも重複しない） */
-    private String nextNumber() {
-        var year = LocalDate.now(clock.withZone(system.zone())).getYear();
+    /** 番号の年は業務日付（@param year）の年。登録した日の年ではない */
+    private String nextNumber(int year) {
         var no = jdbc.sql("""
                         insert into supplier_bill_number (year, last_no) values (:year, 1)
                         on conflict (year) do update set last_no = supplier_bill_number.last_no + 1

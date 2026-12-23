@@ -1293,28 +1293,10 @@ export const db = {
   nextId: 1,
   /** 取引先コードの採番（後台はシーケンス） */
   nextPartnerCode: 6,
-  /** 受注番号の採番（今年の連番、後台は sales_order_number） */
-  nextOrderNo: 8,
-  /** プロジェクト番号の採番（今年の連番、後台は project_number） */
-  nextProjectNo: 8,
-  /** 発注番号の採番（今年の連番、後台は purchase_order_number） */
-  nextPurchaseNo: 4,
-  /** 請求番号の採番（今年の連番、後台は invoice_number） */
-  nextInvoiceNo: 2,
-  /** 経費精算番号の採番（今年の連番、後台は expense_claim_number） */
-  nextExpenseNo: 2,
-  /** 旅費交通費精算番号の採番（後台は travel_claim_number） */
-  nextTravelNo: 3,
   reset() {
     Object.assign(this, seed(), {
       nextId: 1,
       nextPartnerCode: 6,
-      nextOrderNo: 8,
-      nextProjectNo: 8,
-      nextPurchaseNo: 4,
-      nextInvoiceNo: 2,
-      nextExpenseNo: 2,
-      nextTravelNo: 3,
     })
     system.reset()
   },

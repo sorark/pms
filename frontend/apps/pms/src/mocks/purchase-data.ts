@@ -12,10 +12,11 @@ import {
   type PurchaseStatus,
 } from '@/types/purchase'
 import { lineAmount, sumAmounts } from './order-data'
+import { tokyoYear, yearSequence } from './numbering'
 
-/** 発注番号（与后台相同：H{年}-連番。年は業務時区の今年） */
-export const purchaseNumber = (no: number) =>
-  `H${new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Tokyo', year: 'numeric' }).format(new Date())}-${String(no).padStart(4, '0')}`
+/** 発注番号（与后台相同：H{年}-連番。年は発注日の年、未定なら開始日の年） */
+export const purchaseNumber = (no: number, date?: string | null) =>
+  `H${date?.slice(0, 4) ?? tokyoYear()}-${String(no).padStart(4, '0')}`
 
 /** 粗利率（%、小数 1 位、四捨五入）。分母が 0 のときは null。与后台 PurchaseService.rate 相同 */
 export const rate = (profit: number, base: number) =>
@@ -133,6 +134,7 @@ export function seedPurchases(
     note: null,
   })
   let no = 1
+  const purchaseSeq = yearSequence()
   const purchase = (
     partnerName: string,
     salesOrder: Order | null,
@@ -147,8 +149,8 @@ export function seedPurchases(
     lines: PurchaseLine[],
     note: string | null,
   ): Purchase => ({
-    id: `po-${no}`,
-    number: purchaseNumber(no++),
+    id: `po-${no++}`,
+    number: purchaseNumber(purchaseSeq(orderDate ?? startDate), orderDate ?? startDate),
     ...partner(partnerName),
     salesOrderId: salesOrder?.id ?? null,
     salesOrder: salesOrder ? { code: salesOrder.number, name: salesOrder.title } : null,

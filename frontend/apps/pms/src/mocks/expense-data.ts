@@ -4,6 +4,7 @@ import type { Employee } from '@/types/employee'
 import type { Expense, ExpenseKind, ExpenseLine } from '@/types/expense'
 import type { TravelLine } from '@/types/travel-expense'
 import type { Order } from '@/types/order'
+import { tokyoYear } from './numbering'
 
 /** 経費精算（保存形式、后台 expense_claim）。状態の承認中・差し戻しは承認の進行状況から決める */
 export interface MockExpense extends AuditFields {
@@ -38,9 +39,9 @@ export type MockTravelLine = Omit<
   'orderNumber' | 'orderTitle' | 'projectNumber' | 'projectName'
 >
 
-/** 経費精算 K年-連番 / 旅費交通費精算 T年-連番（与后台 ExpenseService.nextNumber 一致） */
-export const expenseNumber = (no: number, kind: ExpenseKind = 'expense') =>
-  `${kind === 'travel' ? 'T' : 'K'}${new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Tokyo', year: 'numeric' }).format(new Date())}-${String(no).padStart(4, '0')}`
+/** 経費精算 K年-連番 / 旅費交通費精算 T年-連番（与后台 ExpenseService.nextNumber 一致：経費は最初の使用日、旅費は対象月の年） */
+export const expenseNumber = (no: number, kind: ExpenseKind = 'expense', date?: string | null) =>
+  `${kind === 'travel' ? 'T' : 'K'}${date?.slice(0, 4) ?? tokyoYear()}-${String(no).padStart(4, '0')}`
 
 export const sumLineAmounts = (lines: { amount: string }[]) =>
   String(lines.reduce((s, l) => s + Number(l.amount), 0))
@@ -131,7 +132,11 @@ export function seedExpenses(employees: Employee[], orders: Order[]): MockExpens
   ): MockExpense => ({
     id: `ex-${no}`,
     version: stage === 'open' ? 0 : stage === 'approved' ? 1 : 2,
-    number: expenseNumber(month ? no : 1, month ? 'travel' : 'expense'),
+    number: expenseNumber(
+      month ? no : 1,
+      month ? 'travel' : 'expense',
+      month ?? lines.map((l) => l.expenseDate).sort()[0],
+    ),
     employeeId: id(employeeCode),
     kind: month ? 'travel' : 'expense',
     month,

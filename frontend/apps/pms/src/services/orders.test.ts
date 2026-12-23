@@ -102,7 +102,7 @@ describe('受注 API（MSW）', () => {
     const page = await ordersApi.list({ pageSize: 10 })
     expect(page.total).toBe(7)
     // 既定は番号の降順
-    expect(page.list[0].number).toMatch(/-0007$/)
+    expect(page.list[0].number).toBe('J2026-0006') // 2025 年の受注日の 1 件は J2025-0001
     expect((await ordersApi.list({ keyword: 'さくら' })).total).toBe(2)
     // 顧客コードでも探せる（与后台相同）
     expect((await ordersApi.list({ keyword: 't001' })).total).toBe(2)
@@ -124,7 +124,7 @@ describe('受注 API（MSW）', () => {
         input({ lines: [line(), line({ item: 'PG', unitPrice: '3333', quantity: '0.33' })] }),
       ),
     )
-    expect(created.number).toMatch(/^J\d{4}-0008$/)
+    expect(created.number).toMatch(/^J2026-0007$/)
     expect(created.lines[1].amount).toBe('1099')
     expect(created.amount).toBe('4801099')
     expect(created.partner?.name).toBe('株式会社さくらシステムズ')

@@ -58,13 +58,14 @@ class YearEndSettlement {
         var unchanged = new Settled(base, null, null);
         if (run.getPayDate().getMonthValue() != 12 || salary.getTaxColumn() != TaxColumn.KO) return unchanged;
         var year = run.getPayDate().getYear();
+        // 規則のない年は申告を集めても計算できないので、先に「規則なし」を知らせる
+        var rules = YearEndRules.of(year).orElse(null);
+        if (rules == null) return new Settled(withWarnings(base, List.of(RULES_MISSING), null), null, null);
         var declaration = declarations
                 .findByEmployeeIdAndYear(e.getId(), year)
                 .filter(d -> d.getStatus() == YearEndDeclaration.Status.CONFIRMED)
                 .orElse(null);
         if (declaration == null) return new Settled(withWarnings(base, List.of(NOT_CONFIRMED), null), null, null);
-        var rules = YearEndRules.of(year).orElse(null);
-        if (rules == null) return new Settled(withWarnings(base, List.of(RULES_MISSING), null), null, null);
 
         var warnings = new ArrayList<String>();
         // 支給日がその年の他の給与明細

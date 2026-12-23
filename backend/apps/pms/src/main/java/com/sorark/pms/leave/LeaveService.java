@@ -145,13 +145,19 @@ public class LeaveService {
                 .orElse(-1);
     }
 
-    /** 作業表に出す残日数（対象外は null） */
-    public LeaveBalance balance(Employee e) {
+    /**
+     * 作業表に出す残日数（対象外は null）。その月の末日時点：末日に有効な付与から、末日までの取得を差し引く
+     * （後の月の取得は数えないので、過去の月を開いても当時の残日数になる）
+     */
+    public LeaveBalance balance(Employee e, YearMonth month) {
         if (!eligible(e)) return null;
+        var asOf = month.atEndOfMonth();
         return balance(
                 repository.findByEmployeeIdOrderByGrantDateAsc(e.getId()),
-                usages(List.of(e.getId())).getOrDefault(e.getId(), List.of()),
-                today());
+                usages(List.of(e.getId())).getOrDefault(e.getId(), List.of()).stream()
+                        .filter(u -> !u.date().isAfter(asOf))
+                        .toList(),
+                asOf);
     }
 
     // ---------------------------------------------------------------- 参照

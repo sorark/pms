@@ -30,7 +30,6 @@ import com.sorark.raku.system.user.UserNames;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Clock;
-import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Currency;
@@ -141,7 +140,11 @@ public class OrderService {
         var currency = currencies.resolve(r.currency());
         validate(r, null);
         var lines = lines(r, currency, List.of());
-        var order = repository.save(new SalesOrder(nextNumber(), header(r, currency, lines), lines, r.files()));
+        var order = repository.save(new SalesOrder(
+                nextNumber((r.orderDate() != null ? r.orderDate() : r.startDate()).getYear()),
+                header(r, currency, lines),
+                lines,
+                r.files()));
         repository.flush();
         return responses(List.of(order)).apply(order);
     }
@@ -332,8 +335,8 @@ public class OrderService {
     }
 
     /** J2026-0001 形式：登録日（業務時区）の年ごとの連番（同時登録でも重複しない） */
-    private String nextNumber() {
-        var year = LocalDate.now(clock.withZone(system.zone())).getYear();
+    /** 番号の年は業務日付（@param year）の年。登録した日の年ではない */
+    private String nextNumber(int year) {
         var no = jdbc.sql("""
                         insert into sales_order_number (year, last_no) values (:year, 1)
                         on conflict (year) do update set last_no = sales_order_number.last_no + 1

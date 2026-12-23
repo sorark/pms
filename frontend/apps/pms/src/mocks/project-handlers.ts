@@ -2,6 +2,7 @@ import { costLines } from './expense-data'
 import { delay, http, HttpResponse } from 'msw'
 import { checkVersion, mockError, versionParam } from '@sorark/raku/mocks'
 import { db, ownerTexts, system } from '@/mocks/db'
+import { nextInYear } from '@/mocks/numbering'
 import { MESSAGES } from '@/mocks/messages'
 import { projectNumber } from '@/mocks/project-data'
 import {
@@ -245,7 +246,14 @@ export const projectHandlers = [
     const project: Project = {
       ...toProject(data),
       id: `pj-new-${db.nextId++}`,
-      number: projectNumber(db.nextProjectNo++),
+      number: projectNumber(
+        nextInYear(
+          db.projects.map((p) => p.number),
+          'P',
+          data.startDate,
+        ),
+        data.startDate,
+      ),
       orderCount: 0,
       version: 0,
       ...system.created(request),

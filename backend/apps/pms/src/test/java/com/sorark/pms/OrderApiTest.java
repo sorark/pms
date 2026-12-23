@@ -13,8 +13,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.jayway.jsonpath.JsonPath;
-import java.time.LocalDate;
-import java.time.ZoneId;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpHeaders;
@@ -22,9 +20,12 @@ import org.springframework.http.HttpHeaders;
 /** 受注（参照は全社員、登録・編集は事業本部の課長以上と事業推進部）。金額は税抜、明細の単価 × 数量を切り捨てて合計。 */
 class OrderApiTest extends ApiTestSupport {
 
-    /** 今年の受注番号（演示データは 6 件：J{年}-0001〜0006） */
+    /**
+     * 演示データの n 件目の受注番号。番号の年は受注日の年なので、3 件目（物流システム改修、受注日 2025-09-20）だけ J2025-0001、
+     * ほかは J2026 の連番
+     */
     private static String number(int no) {
-        return "J%d-%04d".formatted(LocalDate.now(ZoneId.of("Asia/Tokyo")).getYear(), no);
+        return DemoNumbers.order(no);
     }
 
     private String partnerId(String keyword, String token) throws Exception {
@@ -72,18 +73,18 @@ class OrderApiTest extends ApiTestSupport {
                 .andExpect(jsonPath("$.total").value(7))
                 // 既定は番号の降順
                 .andExpect(jsonPath("$.list[0].number").value(number(7)))
-                .andExpect(jsonPath("$.list[6].number").value(number(1)))
-                .andExpect(jsonPath("$.list[6].partner.name").value("株式会社さくらシステムズ"))
-                .andExpect(jsonPath("$.list[6].owner.name").value("鈴木 一郎"))
-                .andExpect(jsonPath("$.list[6].dept.code").value("SS1"))
+                .andExpect(jsonPath("$.list[5].number").value(number(1)))
+                .andExpect(jsonPath("$.list[5].partner.name").value("株式会社さくらシステムズ"))
+                .andExpect(jsonPath("$.list[5].owner.name").value("鈴木 一郎"))
+                .andExpect(jsonPath("$.list[5].dept.code").value("SS1"))
                 // 800,000 × 12 + 700,000 × 12（税抜）
-                .andExpect(jsonPath("$.list[6].amount").value("18000000"))
-                .andExpect(jsonPath("$.list[6].lines", hasSize(2)))
-                .andExpect(jsonPath("$.list[6].lines[0].employee.code").value("E0005"))
-                .andExpect(jsonPath("$.list[6].lines[0].quantity").value("12"))
-                .andExpect(jsonPath("$.list[6].lines[0].settlement").value("range"))
-                .andExpect(jsonPath("$.list[6].lines[0].lowerHours").value("140"))
-                .andExpect(jsonPath("$.list[6].lines[0].excessRate").value("5000"));
+                .andExpect(jsonPath("$.list[5].amount").value("18000000"))
+                .andExpect(jsonPath("$.list[5].lines", hasSize(2)))
+                .andExpect(jsonPath("$.list[5].lines[0].employee.code").value("E0005"))
+                .andExpect(jsonPath("$.list[5].lines[0].quantity").value("12"))
+                .andExpect(jsonPath("$.list[5].lines[0].settlement").value("range"))
+                .andExpect(jsonPath("$.list[5].lines[0].lowerHours").value("140"))
+                .andExpect(jsonPath("$.list[5].lines[0].excessRate").value("5000"));
 
         // 顧客（名称・コード）・状態・契約形態・期間で絞り込み
         mvc.perform(get("/api/orders").param("keyword", "さくら").header(HttpHeaders.AUTHORIZATION, viewer))
@@ -168,6 +169,19 @@ class OrderApiTest extends ApiTestSupport {
                 .andExpect(status().isNoContent());
         mvc.perform(get("/api/orders/" + id).header(HttpHeaders.AUTHORIZATION, bucho))
                 .andExpect(status().isNotFound());
+    }
+
+    /** 番号の年は受注日の年（過去の受注を後から登録しても J{受注日の年}-連番）。受注日が未定の見込みは登録日の年 */
+    @Test
+    void numberYearFollowsTheOrderDate() throws Exception {
+        var bucho = login("bucho", "viewer123");
+        var r = refs(bucho);
+        var one = "[" + line("SE", "") + "]";
+        var old = body(json(post("/api/orders"), bucho, order(r, one, ",\"orderDate\":\"2024-05-01\"")));
+        assertThat(JsonPath.<String>read(old, "$.number")).isEqualTo("J2024-0001");
+        var prospect =
+                body(json(post("/api/orders"), bucho, order(r, one, ",\"status\":\"prospect\",\"orderDate\":null")));
+        assertThat(JsonPath.<String>read(prospect, "$.number")).isEqualTo(number(8));
     }
 
     @Test

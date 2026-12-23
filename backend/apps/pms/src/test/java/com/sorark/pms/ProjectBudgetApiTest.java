@@ -8,8 +8,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.jayway.jsonpath.JsonPath;
-import java.time.LocalDate;
-import java.time.ZoneId;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
@@ -26,7 +24,7 @@ class ProjectBudgetApiTest extends ApiTestSupport {
     JdbcClient jdbc;
 
     private String sakura() {
-        var number = "P%d-0001".formatted(LocalDate.now(ZoneId.of("Asia/Tokyo")).getYear());
+        var number = DemoNumbers.project(1);
         return jdbc.sql("select id::text from project where number = :n")
                 .param("n", number)
                 .query(String.class)

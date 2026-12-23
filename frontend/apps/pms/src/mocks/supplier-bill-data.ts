@@ -15,8 +15,9 @@ import { lineAmount, sumAmounts } from './order-data'
 const TAX_RATES: Record<TaxCategory, number> = { standard: 10, reduced: 8, exempt: 0 }
 const TAX_ORDER: TaxCategory[] = ['standard', 'reduced', 'exempt']
 
-/** 仕入番号 B{年}-連番（与后台相同：登録日の年ごと） */
-export const supplierBillNumber = (no: number) => `B${tokyoYear()}-${String(no).padStart(4, '0')}`
+/** 仕入番号 B{年}-連番（与后台相同：対象月の年ごと） */
+export const supplierBillNumber = (no: number, month?: string | null) =>
+  `B${month?.slice(0, 4) ?? tokyoYear()}-${String(no).padStart(4, '0')}`
 
 const monthEnd = (month: string) => {
   const [y, m] = month.split('-').map(Number)
@@ -161,7 +162,7 @@ export function billOf(
 ): Omit<SupplierBill, keyof ReturnType<typeof seeded> | 'id' | 'version' | 'files'> {
   const computed = computeBill(p, d, newId)
   return {
-    number: supplierBillNumber(no),
+    number: supplierBillNumber(no, month),
     purchaseOrderId: p.id,
     purchaseOrder: { code: p.number, name: p.title },
     partnerId: p.partnerId,

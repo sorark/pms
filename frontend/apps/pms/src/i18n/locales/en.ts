@@ -1574,6 +1574,7 @@ const en = {
     orderHoursSub: 'Order work {{hours}} h',
     paidLeaveLabel: 'Annual leave left',
     pendingSub: '{{days}} pending',
+    paidLeaveAsOf: 'As of {{date}}',
     daysUnit: '{{count}} day(s)',
     standardStart: 'Standard start',
     standardEnd: 'Standard end',
@@ -1671,7 +1672,7 @@ const en = {
     usagesEmpty: 'No annual leave taken yet',
     addGrant: 'Grant manually',
     addGrantHint:
-      'For remaining days at system introduction or special grants. Only the days of automatic grants can be adjusted',
+      'For special grants and days left from before the system was introduced. Automatic grants only register grants still valid today, so enter earlier grants here with their original grant and expiry dates (work sheets show the balance at the end of their month). Only the days of automatic grants can be adjusted',
     editGrant: 'Adjust grant',
     deleteConfirm: 'Delete the grant of {{date}} ({{days}} days)?',
     expired: 'Expired',

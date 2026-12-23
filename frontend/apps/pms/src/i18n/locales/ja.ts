@@ -1515,6 +1515,7 @@ const ja = {
     orderHoursSub: '受注作業 {{hours}} 時間',
     paidLeaveLabel: '年休残',
     pendingSub: '申請中 {{days}}',
+    paidLeaveAsOf: '{{date}} 時点',
     daysUnit: '{{count}} 日',
     standardStart: '標準開始',
     standardEnd: '標準終了',
@@ -1610,7 +1611,8 @@ const ja = {
     usages: '取得',
     usagesEmpty: 'まだ年休を取得していません',
     addGrant: '手動で付与',
-    addGrantHint: 'システム導入時の残日数や特別な付与に使います。自動付与は日数だけ調整できます',
+    addGrantHint:
+      '特別な付与やシステム導入前の残日数に使います。自動付与は今日有効な付与だけを登録するため、導入前の付与は元の付与日・有効期限でここに登録してください（作業表にはその月末時点の残日数を表示します）。自動付与は日数だけ調整できます',
     editGrant: '付与を調整',
     deleteConfirm: '{{date}} の付与（{{days}} 日）を削除しますか？',
     expired: '失効',

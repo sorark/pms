@@ -9,20 +9,19 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.jayway.jsonpath.JsonPath;
-import java.time.LocalDate;
-import java.time.ZoneId;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpHeaders;
 
 /**
  * プロジェクト（案件）：参照は全社員、登録・編集は受注を登録できる人。受注は必ずプロジェクトに属する。
- * 演示数据：P{年}-0001 さくらシステムズ 基幹システム（受注 2 件）〜 P{年}-0007 社内 工数管理システム開発（社内、受注なし）。
+ * 演示数据：P2026-0001 さくらシステムズ 基幹システム（受注 2 件）〜 P2026-0006 社内 工数管理システム開発（社内、受注なし）。
+ * 番号の年は開始日の年なので、2 件目の東都物産 物流システム改修（開始 2025-10-01）だけ P2025-0001。
  */
 class ProjectApiTest extends ApiTestSupport {
 
     private static String number(int no) {
-        return "P%d-%04d".formatted(LocalDate.now(ZoneId.of("Asia/Tokyo")).getYear(), no);
+        return DemoNumbers.project(no);
     }
 
     private String projectId(String keyword, String token) throws Exception {
@@ -54,9 +53,9 @@ class ProjectApiTest extends ApiTestSupport {
                 .andExpect(jsonPath("$.list[0].type").value("internal"))
                 .andExpect(jsonPath("$.list[0].partner").doesNotExist())
                 .andExpect(jsonPath("$.list[0].orderCount").value(0))
-                .andExpect(jsonPath("$.list[6].number").value(number(1)))
-                .andExpect(jsonPath("$.list[6].orderCount").value(2))
-                .andExpect(jsonPath("$.list[6].manager.code").value("E0003"));
+                .andExpect(jsonPath("$.list[5].number").value(number(1)))
+                .andExpect(jsonPath("$.list[5].orderCount").value(2))
+                .andExpect(jsonPath("$.list[5].manager.code").value("E0003"));
         mvc.perform(get("/api/projects")
                         .param("status", "active")
                         .param("type", "ses")

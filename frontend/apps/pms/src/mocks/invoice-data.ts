@@ -25,12 +25,12 @@ const TAX_RATES: Record<TaxCategory, number> = { standard: 10, reduced: 8, exemp
 const TAX_ORDER: TaxCategory[] = ['standard', 'reduced', 'exempt']
 let lineSeq = 0
 
-/** 業務時区（日本）の今年 */
-export const tokyoYear = () =>
-  new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Tokyo', year: 'numeric' }).format(new Date())
+export { tokyoYear } from './numbering'
+import { tokyoYear } from './numbering'
 
-/** 請求番号 S{年}-連番（与后台相同：確定日の年ごと） */
-export const invoiceNumber = (no: number) => `S${tokyoYear()}-${String(no).padStart(4, '0')}`
+/** 請求番号 S{年}-連番（与后台相同：請求日の年ごと） */
+export const invoiceNumber = (no: number, date?: string | null) =>
+  `S${date?.slice(0, 4) ?? tokyoYear()}-${String(no).padStart(4, '0')}`
 
 /** 数量・時間は末尾の 0 を付けない（与后台 plain 相同） */
 const plain = (v: string | null | undefined) => (v == null || v === '' ? null : String(Number(v)))
@@ -329,7 +329,7 @@ export function seedInvoices(
   invoices.push({
     ...issued,
     id: 'inv-1',
-    number: invoiceNumber(1),
+    number: invoiceNumber(1, issued.invoiceDate),
     status: 'issued',
     issuedAt: '2026-11-05T01:00:00Z',
     issuedByName: null,

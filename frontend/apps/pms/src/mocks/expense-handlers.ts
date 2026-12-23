@@ -1,6 +1,7 @@
 import { delay, http, HttpResponse } from 'msw'
 import { checkAmountScale, checkVersion, mockError, versionParam } from '@sorark/raku/mocks'
-import { db, system } from '@/mocks/db'
+import { db, system, today } from '@/mocks/db'
+import { nextInYear } from '@/mocks/numbering'
 import {
   expenseNumber,
   sumLineAmounts,
@@ -258,7 +259,15 @@ const travelHandlers = [
       ...data,
       id: `ex-new-${db.nextId++}`,
       version: 0,
-      number: expenseNumber(db.nextTravelNo++, 'travel'),
+      number: expenseNumber(
+        nextInYear(
+          db.expenses.map((c) => c.number),
+          'T',
+          body.month,
+        ),
+        'travel',
+        body.month,
+      ),
       employeeId: employee.id,
       kind: 'travel',
       lines: [],
@@ -497,7 +506,18 @@ export const expenseHandlers = [
       ...data,
       id: `ex-new-${db.nextId++}`,
       version: 0,
-      number: expenseNumber(db.nextExpenseNo++),
+      number: (() => {
+        const first = data.lines?.map((l) => l.expenseDate).sort()[0] ?? today()
+        return expenseNumber(
+          nextInYear(
+            db.expenses.map((c) => c.number),
+            'K',
+            first,
+          ),
+          'expense',
+          first,
+        )
+      })(),
       employeeId: employee.id,
       kind: 'expense',
       month: null,

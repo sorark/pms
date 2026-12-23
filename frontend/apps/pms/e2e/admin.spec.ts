@@ -713,7 +713,7 @@ test('受注：事業部長が明細付きで登録（番号は自動採番、�
   // 詳細：番号は自動採番、金額は 800,000 × 6 + 3,333 × 0.33（切り捨て 1,099）
   await expect(page.getByText('创建成功')).toBeVisible()
   await expect(page.getByRole('heading', { name: 'E2E テスト案件' })).toBeVisible()
-  await expect(page.getByText(/J\d{4}-0008 · T001 株式会社さくらシステムズ/)).toBeVisible()
+  await expect(page.getByText(/J2026-0007 · T001 株式会社さくらシステムズ/)).toBeVisible()
   const lines = page.getByTestId('order-lines')
   await expect(lines).toContainText('4,801,099')
   await expect(lines.getByRole('row', { name: /PG/ })).toContainText('1,099')
@@ -785,7 +785,7 @@ test('プロジェクト：一覧・詳細に受注を表示、社内プロジ�
   await page.getByRole('dialog').last().getByRole('button').filter({ hasText: /^15$/ }).click()
   await dialog.getByRole('button', { name: '确定' }).click()
   await expect(page.getByRole('heading', { name: 'E2E 社内ツール' })).toBeVisible()
-  await expect(page.getByText(/P\d{4}-0008 · 社内/)).toBeVisible()
+  await expect(page.getByText(/P2026-0007 · 社内/)).toBeVisible()
   // 社内プロジェクトには受注を登録しない
   await expect(page.getByRole('link', { name: '新建受注' })).toHaveCount(0)
   // 受注のない発注（社内の外注など）はプロジェクトを指定して作れる
@@ -1002,7 +1002,7 @@ test('発注：事業部長が受注詳細から発注を作成（明細は受�
 
   // 詳細：番号は自動採番、明細の粗利 = 800,000 − 650,000（18.8%）
   await expect(page.getByText('创建成功')).toBeVisible()
-  await expect(page.getByText(/H\d{4}-0004 · T002 株式会社テックパートナーズ/)).toBeVisible()
+  await expect(page.getByText(/H2026-0003 · T002 株式会社テックパートナーズ/)).toBeVisible()
   const lines = page.getByTestId('purchase-lines')
   await expect(lines).toContainText('7,800,000')
   await expect(lines.getByTestId('line-margin')).toContainText('150,000')

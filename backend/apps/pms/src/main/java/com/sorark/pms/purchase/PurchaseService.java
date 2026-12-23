@@ -175,7 +175,10 @@ public class PurchaseService {
         var projectId = validate(r, currency, null);
         var lines = lines(r, currency, List.of());
         var order = repository.save(new PurchaseOrder(
-                nextNumber(), header(r, projectId, currency, lines, r.status(), draftOrderDate(r)), lines, r.files()));
+                nextNumber((r.orderDate() != null ? r.orderDate() : r.startDate()).getYear()),
+                header(r, projectId, currency, lines, r.status(), draftOrderDate(r)),
+                lines,
+                r.files()));
         repository.flush();
         return responses(List.of(order)).apply(order);
     }
@@ -690,8 +693,8 @@ public class PurchaseService {
     }
 
     /** H2026-0001 形式：登録日（業務時区）の年ごとの連番（同時登録でも重複しない） */
-    private String nextNumber() {
-        var year = LocalDate.now(clock.withZone(system.zone())).getYear();
+    /** 番号の年は業務日付（@param year）の年。登録した日の年ではない */
+    private String nextNumber(int year) {
         var no = jdbc.sql("""
                         insert into purchase_order_number (year, last_no) values (:year, 1)
                         on conflict (year) do update set last_no = purchase_order_number.last_no + 1

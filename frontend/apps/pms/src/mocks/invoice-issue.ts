@@ -7,6 +7,7 @@ import type { AuditFields } from '@sorark/raku/core'
 import type { Invoice } from '@/types/invoice'
 import { billToOf, invoiceNumber, invoicedLineIds, type InvoiceContext } from './invoice-data'
 import { MESSAGES } from './messages'
+import { nextInYear } from './numbering'
 
 /** 確定申請の種類と対象 key（后台 InvoiceIssueApproval） */
 export const ISSUE_TYPE = 'invoice.issue'
@@ -48,7 +49,7 @@ export function issueError(request: Request, ctx: InvoiceContext, inv: Invoice) 
 
 /** 確定後の請求書：番号を採番し、宛名を写す */
 export function issued(
-  ctx: InvoiceContext & { nextInvoiceNo: number },
+  ctx: InvoiceContext,
   before: Invoice,
   touched: Pick<AuditFields, 'updatedAt' | 'updatedByName'>,
 ): Invoice {
@@ -56,7 +57,14 @@ export function issued(
   const contact = ctx.contacts.find((c) => c.id === before.contactId)
   return {
     ...before,
-    number: invoiceNumber(ctx.nextInvoiceNo++),
+    number: invoiceNumber(
+      nextInYear(
+        ctx.invoices.flatMap((i) => (i.number ? [i.number] : [])),
+        'S',
+        before.invoiceDate,
+      ),
+      before.invoiceDate,
+    ),
     status: 'issued',
     billTo: billToOf(partner, contact),
     issuedAt: touched.updatedAt,

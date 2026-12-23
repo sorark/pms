@@ -283,7 +283,7 @@ public class InvoiceService {
                 : contacts.findById(invoice.getContactId()).orElse(null);
         var billTo = billTo(partner, contact);
         invoice.issue(
-                nextNumber(),
+                nextNumber(invoice.getInvoiceDate().getYear()),
                 new Invoice.BillTo(billTo.name(), billTo.postalCode(), billTo.address(), billTo.contact()),
                 clock.instant(),
                 currentUserId());
@@ -787,8 +787,8 @@ public class InvoiceService {
     }
 
     /** S2026-0001 形式：確定日（業務時区）の年ごとの連番 */
-    private String nextNumber() {
-        var year = LocalDate.now(clock.withZone(system.zone())).getYear();
+    /** 番号の年は業務日付（@param year）の年。登録した日の年ではない */
+    private String nextNumber(int year) {
         var no = jdbc.sql("""
                         insert into invoice_number (year, last_no) values (:year, 1)
                         on conflict (year) do update set last_no = invoice_number.last_no + 1

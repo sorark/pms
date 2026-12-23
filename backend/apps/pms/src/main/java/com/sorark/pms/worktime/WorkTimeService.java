@@ -752,7 +752,7 @@ public class WorkTimeService {
         var overtime = m == null ? zero : m.getOvertimeHours();
         var holidayHours = m == null ? zero : m.getHolidayHours();
         var shifts = m == null ? shifts(employee, ym, null, null) : m.getShifts();
-        var balance = leaves.balance(employee);
+        var balance = leaves.balance(employee, ym);
         var orderHours = entries.stream()
                 .filter(e -> e.category() == WorkCategory.ORDER)
                 .map(WorkEntry::hours)

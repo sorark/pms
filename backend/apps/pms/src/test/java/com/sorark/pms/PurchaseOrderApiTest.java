@@ -11,8 +11,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.jayway.jsonpath.JsonPath;
-import java.time.LocalDate;
-import java.time.ZoneId;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpHeaders;
@@ -23,10 +21,9 @@ import org.springframework.http.HttpHeaders;
  */
 class PurchaseOrderApiTest extends ApiTestSupport {
 
-    /** 今年の番号（演示データは発注 3 件 H{年}-0001〜0003、受注 6 件 J{年}-0001〜0006） */
+    /** 演示データの番号（{@link DemoNumbers}） */
     private static String number(String prefix, int no) {
-        return "%s%d-%04d"
-                .formatted(prefix, LocalDate.now(ZoneId.of("Asia/Tokyo")).getYear(), no);
+        return DemoNumbers.of(prefix.charAt(0), no);
     }
 
     private String partnerId(String keyword, String token) throws Exception {
@@ -177,7 +174,7 @@ class PurchaseOrderApiTest extends ApiTestSupport {
                                 + "," + line("PG", ",\"unitPrice\":\"3333\",\"quantity\":\"0.33\"") + "]",
                         ",\"salesOrderId\":\"" + sales + "\",\"note\":\"  \"")));
         String id = JsonPath.read(created, "$.id");
-        assertThat(JsonPath.<String>read(created, "$.number")).isEqualTo(number("H", 4));
+        assertThat(JsonPath.<String>read(created, "$.number")).isEqualTo("H2026-0003");
         // 3,333 × 0.33 = 1,099.89 → 切り捨て 1,099
         assertThat(JsonPath.<String>read(created, "$.amount")).isEqualTo("3601099");
         assertThat(JsonPath.<String>read(created, "$.salesOrder.code")).isEqualTo(number("J", 1));
