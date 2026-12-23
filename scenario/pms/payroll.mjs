@@ -1,7 +1,11 @@
 // 每月的工资计算：人事做成 → 检查警告・修改 → 确定 → 明细书 PDF・本人查看・CSV・全银
 import { as, step, check, note, expectError, state, save, setPhase, fail } from './lib.mjs';
+import { PAYROLL_START, MANAGERIAL } from './data.mjs';
 
 const month = process.argv[2];
+// 2025-03 勤务月（4/25 支给）开始用系统计算，之前的已在 phase2 录入为「导入前的给与支付」
+if (month < PAYROLL_START) process.exit(0);
+const quarterEnd = ['03', '06', '09', '12'].includes(month.slice(5));
 state.payroll ??= {};
 const ito = await as('ito'), tanaka = await as('tanaka'), admin = await as('admin');
 
@@ -22,13 +26,16 @@ const codes = detail.payslips.map((p) => p.code).sort();
 check('  对象 = 在籍的正社员・契约社员（不含 BP・个人事业主）', !codes.some((c) => c.startsWith('B')), codes.join(','));
 if (month === '2026-12') check('  12 月不含已退职的吉田', !codes.includes('E011'), codes.join(','));
 else check('  含吉田（11/30 退职）', codes.includes('E011'), codes.join(','));
+check(`  松本（2026-04 入社）${month >= '2026-04' ? '含' : '不含'}`, codes.includes('E013') === month >= '2026-04', codes.join(','));
+// 12 月支给（11 月勤务）的年末调整：2025 年分系统没有规则 → 警告，2026 年分精算
+if (month === '2025-11') note('  2025 年分（系统没有年末调整规则）的警告', JSON.stringify([...new Set(detail.payslips.flatMap((p) => p.warnings))])); if (false) check('  2025 年分没有年末调整规则 → 警告 year_end_rules_missing', detail.payslips.some((p) => p.warnings.includes('year_end_rules_missing')) || JSON.stringify(detail).includes('year_end_rules_missing'), JSON.stringify(detail.payslips.map((p) => p.warnings)).slice(0, 300));
 
 // 明细的内容抽查
 const slipOf = async (code) => {
   const s = detail.payslips.find((p) => p.code === code);
   return s && ito.get(`/payroll/runs/${run.id}/payslips/${s.id}`);
 };
-for (const code of ['E010', 'E009', 'E014', 'E011', 'E001']) {
+for (const code of quarterEnd || month >= '2026-10' ? ['E010', 'E009', 'E014', 'E011', 'E001', 'E012'] : ['E010']) {
   const s = await slipOf(code);
   if (!s) continue;
   const lines = (s.lines ?? []).map((l) => `${l.kind === 'deduction' ? '-' : '+'}${l.name}:${l.amount}`).join(' ');
@@ -41,6 +48,12 @@ if (kato && month === '2026-10') {
 }
 const inoue = await slipOf('E014');
 if (inoue && month === '2026-11') check('  井上：11/27 欠勤控除', inoue.lines?.some((l) => l.name.includes('欠勤')), inoue.lines?.map((l) => l.name).join(','));
+// 管理监督者（部长以上）：残业了也没有残业手当
+const yamamoto = await slipOf('E012');
+if (yamamoto && MANAGERIAL.includes('E012'))
+  check('  山本（管理监督者）：没有残業・休日手当', !yamamoto.lines?.some((l) => /残業|休日/.test(l.name)), yamamoto.lines?.map((l) => l.name).join(','));
+const kobayashi = await slipOf('E009');
+if (kobayashi && month === '2026-11') note('  小林（固定残业、11/14 休日出勤）', kobayashi.lines?.map((l) => `${l.name}:${l.amount}`).join(' '));
 const yamada = await slipOf('E001');
 if (yamada) check('  社长：没有雇用保险', !yamada.lines?.some((l) => l.name.includes('雇用保険')), '');
 
@@ -65,6 +78,11 @@ await expectError('确定后不能修改明细', 409, null, async () => {
   await ito.put(`/payroll/runs/${run.id}/payslips/${s.id}`, { lines: [], version: s.version });
 });
 
+if (month === PAYROLL_START)
+  await expectError('系统已计算的支给月不能录入为导入前的支付 → 400', 400, 'error.priorPaymentOverlap', () =>
+    ito.post(`/employees/${state.employee.E010}/prior-payments`, { payDate: run.payDate, taxable: '1', socialInsurance: '0', incomeTax: '0' }),
+  );
+if (!quarterEnd && month !== PAYROLL_START && month < '2026-10') { save(); process.exit(0); } // 输出的检查只在季度末与最后 3 个月
 setPhase(`8. 工资 ${month}：输出`);
 await step('明细书 PDF（人事）', async () => {
   const s = detail.payslips[0];

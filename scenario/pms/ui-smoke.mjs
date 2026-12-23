@@ -7,9 +7,9 @@ const state = JSON.parse(fs.readFileSync(new URL('out/state.json', import.meta.u
 const BASE = process.env.PMS_BASE ?? 'http://192.168.3.66';
 const ROUTES = {
   kato: ['/dashboard', '/worktime?month=2026-11', '/expenses', '/travel-expenses', '/payslips', '/year-end', `/leaves/${state.employee.E010}`, '/orders', `/projects/${state.project.P1}`, '/notifications'],
-  nakamura: ['/dashboard', '/worktimes?month=2026-11', `/worktimes/${state.employee.E010}?month=2026-11`, '/approvals', '/purchase-orders', `/purchase-orders/${state.po.PO1}`, '/supplier-bills', `/orders/${state.order.O1}`, `/projects/${state.project.P1}`, '/profits'],
+  nakamura: ['/dashboard', '/worktimes?month=2026-11', `/worktimes/${state.employee.E010}?month=2026-11`, '/approvals', '/purchase-orders', `/purchase-orders/${state.po['2026Q4'].PO1}`, '/supplier-bills', `/orders/${state.order['2026Q4'].O1}`, `/projects/${state.project.P1}`, '/profits'],
   suzuki: ['/invoices', `/invoices/${state.invoice['2026-10'].O1}`, '/payments', '/receivables', '/supplier-payments', '/payables', '/expense-payments', '/company', '/partners'],
-  ito: ['/payroll', `/payroll/${state.payroll['2026-11']}`, '/payroll-settings', '/salaries', '/year-ends?year=2026', `/year-ends/${state.employee.E009}?year=2026`, '/leaves', '/employees', `/employees/${state.employee.E010}`],
+  ito: ['/payroll', `/payroll/${state.payroll['2026-11']}`, '/payroll-settings', '/salaries', '/year-ends?year=2026', `/year-ends/${state.employee.E009}?year=2026`, `/year-ends/${state.employee.E010}?year=2025`, `/employees/${state.employee.E008}`, '/leaves', '/employees', `/employees/${state.employee.E010}`],
   takahashi: ['/calendar', '/system/users', '/system/roles', '/system/audit-logs', '/jobs'],
   yamada: ['/dashboard', '/profits', '/projects', '/approvals/processed'],
   nguyen: ['/dashboard', '/worktime?month=2026-12'],
