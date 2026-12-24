@@ -119,5 +119,4 @@ pnpm --filter @sorark/raku ui:add <组件>                # 向框架添加 shad
 - `security-guidance`：编辑时的安全提示与结束时的改动审查。
 - `superpowers`：开发方法（需求澄清、计划、TDD、系统化调试、完成前验证）。**与本文件冲突时以本文件为准**：分支收尾一律按上面的 PR 流程，不在本地合并到 main；不使用 shadcn 官方 skill，基础控件用 `pnpm --filter @sorark/raku ui:add` 添加。
 - 提交信息遵循 Conventional Commits（cog 检查），用 scope 区分范围：`feat(framework): ...`、`fix(pms): ...`。提交时 lefthook 自动运行 ESLint、Prettier、Spotless。
-- **业务流程测试脚本** `scenario/pms/`（临时，纳品前删除）：在空环境上按角色走完整个业务流程的接口测试，见其 README。
 - 部署：测试服务器见 `deploy/README.md`（Caddy + 后台镜像 + PostgreSQL，生产配置为 `application-prod.yaml`，必需环境变量缺失时启动失败）；将来上 AWS（CloudFront + S3、ECS Fargate、RDS PostgreSQL 18）。
