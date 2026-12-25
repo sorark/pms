@@ -93,7 +93,7 @@ class InvoiceDeliveryApiTest extends ApiTestSupport {
                 body(get("/api/invoices/" + id + "/mail-draft").header(HttpHeaders.AUTHORIZATION, keiri)), "$.text");
         assertThat(text)
                 .contains("株式会社ソラーク\n財務経理部　加藤 由美\n〒100-0005　東京都千代田区丸の内 1-1-1 丸の内ビル 10F\n")
-                .contains("Mail：keiri@example.com\nhttps://www.sorark.example\n")
+                .contains("TEL：03-1234-5678\nMail：keiri@example.com\nhttps://www.sorark.example\n")
                 .doesNotContain("{");
 
         // 自社情報のテンプレート（知らない項目はそのまま）
