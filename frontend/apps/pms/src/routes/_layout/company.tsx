@@ -146,14 +146,14 @@ function CompanyPage() {
                   section: payer,
                   name: 'bankCode',
                   label: t('bankAccount.fields.bank'),
-                  render: (field) => <BankSelect field={field} />,
+                  render: (field) => <BankSelect field={field} emptyLabel="-" />,
                   preview: (_, v) => <OptionLabel code={v.bankCode} label={v.bankName} />,
                 },
                 {
                   section: payer,
                   name: 'branchCode',
                   label: t('bankAccount.fields.branch'),
-                  render: (field) => <BranchSelect field={field} />,
+                  render: (field) => <BranchSelect field={field} emptyLabel="-" />,
                   preview: (_, v) => <OptionLabel code={v.branchCode} label={v.branchName} />,
                 },
                 {
