@@ -49,6 +49,12 @@ describe('請求書の送付', () => {
     expect(draft.text).toContain('桜井 一郎 様')
     expect(draft.text).toContain('￥1,622,500')
     expect(draft.attachmentName).toMatch(/^請求書_S\d{4}-0001_株式会社さくらシステムズ\.pdf$/)
+    // 既定の署名：送信する本人（部署・氏名・メール）と自社。値のない行（電話）は出さない
+    expect(draft.text).toContain(
+      '株式会社ソラーク\n財務経理部　加藤 由美\n〒100-0005　東京都千代田区丸の内 1-1-1 丸の内ビル 10F\n',
+    )
+    expect(draft.text).toContain('Mail：keiri@example.com\nhttps://www.sorark.example\n')
+    expect(draft.text).not.toContain('{')
 
     const company = await companyApi.get()
     await companyApi.save(

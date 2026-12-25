@@ -1979,6 +1979,7 @@ const en = {
       postalCode: 'Postal code',
       address: 'Address',
       phone: 'Phone',
+      url: 'Website',
       bankAccounts: 'Bank accounts',
     },
     mail: {
@@ -1986,7 +1987,7 @@ const en = {
       subject: 'Email subject',
       body: 'Email body',
       description:
-        'Initial content when emailing an invoice. Leave blank to use the default text. Placeholders: {{placeholders}}',
+        'Initial content when emailing an invoice. Leave blank to use the default text. Placeholders: {{placeholders}}. {送信者}, {送信者部署}, {送信者メール} and {送信者電話} are the name, department, email and phone of the sender (the signed-in user), for the signature. Lines whose placeholders are all empty are left out',
     },
     payer: {
       section: 'Transfer source (Zengin file)',

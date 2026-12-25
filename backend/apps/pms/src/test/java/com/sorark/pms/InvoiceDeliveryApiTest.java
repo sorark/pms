@@ -88,6 +88,14 @@ class InvoiceDeliveryApiTest extends ApiTestSupport {
                 .andExpect(jsonPath("$.attachmentName")
                         .value(org.hamcrest.Matchers.matchesPattern("請求書_S\\d{4}-0001_株式会社さくらシステムズ\\.pdf")));
 
+        // 既定の署名：送信する本人（ログインユーザー）の部署・氏名・メールと自社の住所・ホームページ。値のない行は出さない
+        var text = (String) JsonPath.read(
+                body(get("/api/invoices/" + id + "/mail-draft").header(HttpHeaders.AUTHORIZATION, keiri)), "$.text");
+        assertThat(text)
+                .contains("株式会社ソラーク\n財務経理部　加藤 由美\n〒100-0005　東京都千代田区丸の内 1-1-1 丸の内ビル 10F\n")
+                .contains("Mail：keiri@example.com\nhttps://www.sorark.example\n")
+                .doesNotContain("{");
+
         // 自社情報のテンプレート（知らない項目はそのまま）
         var version = (Integer)
                 JsonPath.read(body(get("/api/company").header(HttpHeaders.AUTHORIZATION, keiri)), "$.version");

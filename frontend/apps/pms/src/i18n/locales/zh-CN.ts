@@ -1879,13 +1879,15 @@ const zhCN = {
       postalCode: '邮政编码',
       address: '地址',
       phone: '电话',
+      url: '网址',
       bankAccounts: '振込先',
     },
     mail: {
       section: '请求书邮件',
       subject: '邮件标题',
       body: '邮件正文',
-      description: '发送请求书邮件时的初始内容，空白时使用默认文案。可使用：{{placeholders}}',
+      description:
+        '发送请求书邮件时的初始内容，空白时使用默认文案。可使用：{{placeholders}}。{送信者}・{送信者部署}・{送信者メール}・{送信者電話} 为发送邮件的本人（登录用户）的信息，用于落款；项目的值都为空的行不会出现在邮件中',
     },
     payer: {
       section: '振込元（全银数据）',

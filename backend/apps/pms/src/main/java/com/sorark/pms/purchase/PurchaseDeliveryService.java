@@ -1,6 +1,7 @@
 package com.sorark.pms.purchase;
 
 import com.sorark.pms.company.CompanyService;
+import com.sorark.pms.company.MailTemplates;
 import com.sorark.pms.invoice.DeliveryMethod;
 import com.sorark.pms.invoice.InvoiceDeliveryDtos.DeliveryRecordRequest;
 import com.sorark.pms.invoice.InvoiceDeliveryDtos.InvoiceDeliveryResponse;
@@ -57,12 +58,20 @@ public class PurchaseDeliveryService {
             発注金額：{発注金額}（税抜）
             期間：{期間}
 
-            {自社名}""";
+            ──────────────────────
+            {自社名}
+            {送信者部署}　{送信者}
+            〒{郵便番号}　{住所}
+            TEL：{送信者電話}
+            Mail：{送信者メール}
+            {ホームページ}
+            ──────────────────────""";
 
     private final PurchaseService purchases;
     private final PurchaseDeliveryRepository repository;
     private final PartnerContactRepository contacts;
     private final CompanyService company;
+    private final MailTemplates templates;
     private final SysUserRepository users;
     private final MailService mail;
     private final JobRepository jobs;
@@ -75,6 +84,7 @@ public class PurchaseDeliveryService {
             PurchaseDeliveryRepository repository,
             PartnerContactRepository contacts,
             CompanyService company,
+            MailTemplates templates,
             SysUserRepository users,
             MailService mail,
             JobRepository jobs,
@@ -85,6 +95,7 @@ public class PurchaseDeliveryService {
         this.repository = repository;
         this.contacts = contacts;
         this.company = company;
+        this.templates = templates;
         this.users = users;
         this.mail = mail;
         this.jobs = jobs;
@@ -100,6 +111,7 @@ public class PurchaseDeliveryService {
         var c = company.get();
         var contact = Optional.ofNullable(order.contactId()).flatMap(contacts::findById);
         var values = placeholders(order, contact.map(PartnerContact::getName).orElse(null), c.name());
+        values.putAll(templates.signature(c));
         var subject = fill(SUBJECT, values);
         return new MailDraft(
                 contact.map(PartnerContact::getEmail).filter(Objects::nonNull).stream()
@@ -192,10 +204,7 @@ public class PurchaseDeliveryService {
     }
 
     static String fill(String template, Map<String, String> values) {
-        var result = template;
-        for (var e : values.entrySet())
-            result = result.replace("{" + e.getKey() + "}", Objects.toString(e.getValue(), ""));
-        return result;
+        return MailTemplates.fill(template, values);
     }
 
     private LocalDate today() {

@@ -288,6 +288,7 @@ export const seedCompany = (): Company => ({
   postalCode: '100-0005',
   address: '東京都千代田区丸の内 1-1-1 丸の内ビル 10F',
   phone: '03-1234-5678',
+  url: 'https://www.sorark.example',
   bankAccounts: [
     {
       bankName: 'みずほ銀行',

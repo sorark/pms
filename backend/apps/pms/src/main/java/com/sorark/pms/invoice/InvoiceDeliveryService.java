@@ -1,6 +1,7 @@
 package com.sorark.pms.invoice;
 
 import com.sorark.pms.company.CompanyService;
+import com.sorark.pms.company.MailTemplates;
 import com.sorark.pms.invoice.InvoiceDeliveryDtos.DeliveryRecordRequest;
 import com.sorark.pms.invoice.InvoiceDeliveryDtos.InvoiceDeliveryResponse;
 import com.sorark.pms.invoice.InvoiceDeliveryDtos.InvoiceMailRequest;
@@ -56,12 +57,20 @@ public class InvoiceDeliveryService {
             ご請求金額：{請求金額}（税込）
             お支払期限：{支払期限}
 
-            {自社名}""";
+            ──────────────────────
+            {自社名}
+            {送信者部署}　{送信者}
+            〒{郵便番号}　{住所}
+            TEL：{送信者電話}
+            Mail：{送信者メール}
+            {ホームページ}
+            ──────────────────────""";
 
     private final InvoiceService invoices;
     private final InvoiceDeliveryRepository repository;
     private final PartnerContactRepository contacts;
     private final CompanyService company;
+    private final MailTemplates templates;
     private final SysUserRepository users;
     private final MailService mail;
     private final JobRepository jobs;
@@ -74,6 +83,7 @@ public class InvoiceDeliveryService {
             InvoiceDeliveryRepository repository,
             PartnerContactRepository contacts,
             CompanyService company,
+            MailTemplates templates,
             SysUserRepository users,
             MailService mail,
             JobRepository jobs,
@@ -84,6 +94,7 @@ public class InvoiceDeliveryService {
         this.repository = repository;
         this.contacts = contacts;
         this.company = company;
+        this.templates = templates;
         this.users = users;
         this.mail = mail;
         this.jobs = jobs;
@@ -99,6 +110,7 @@ public class InvoiceDeliveryService {
         var c = company.get();
         var contact = Optional.ofNullable(invoice.contactId()).flatMap(contacts::findById);
         var values = placeholders(invoice, c.name());
+        values.putAll(templates.signature(c));
         var subject = fill(c.mailSubject() != null ? c.mailSubject() : DEFAULT_SUBJECT, values);
         return new MailDraft(
                 contact.map(PartnerContact::getEmail).filter(Objects::nonNull).stream()
@@ -189,13 +201,8 @@ public class InvoiceDeliveryService {
         return values;
     }
 
-    /** {項目名} を置き換える（知らない項目はそのまま残す） */
     static String fill(String template, Map<String, String> values) {
-        var result = template;
-        for (var e : values.entrySet()) {
-            result = result.replace("{" + e.getKey() + "}", Objects.toString(e.getValue(), ""));
-        }
-        return result;
+        return MailTemplates.fill(template, values);
     }
 
     private LocalDate today() {

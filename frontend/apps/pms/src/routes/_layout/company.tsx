@@ -85,6 +85,13 @@ function CompanyPage() {
                 },
                 { section: basic, name: 'address', label: t('company.fields.address'), span: 2 },
                 {
+                  section: basic,
+                  name: 'url',
+                  label: t('company.fields.url'),
+                  placeholder: 'https://www.example.co.jp',
+                  span: 2,
+                },
+                {
                   section: bank,
                   name: 'bankAccounts',
                   label: bank,

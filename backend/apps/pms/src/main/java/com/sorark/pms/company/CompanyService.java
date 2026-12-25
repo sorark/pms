@@ -52,7 +52,7 @@ public class CompanyService {
                 .findById(CompanyProfile.ID)
                 .map(this::toResponse)
                 .orElseGet(() -> new CompanyResponse(
-                        "", null, null, null, null, List.of(), null, null, null, null, null, null, null));
+                        "", null, null, null, null, null, List.of(), null, null, null, null, null, null, null));
     }
 
     @Transactional
@@ -68,14 +68,15 @@ public class CompanyService {
         if (current.isPresent()) {
             company = current.get();
             OptimisticLock.check(r.version(), company.getVersion());
-            company.update(r.name(), r.invoiceNumber(), r.postalCode(), r.address(), r.phone(), accounts);
+            company.update(r.name(), r.invoiceNumber(), r.postalCode(), r.address(), r.phone(), r.url(), accounts);
             company.updateMailTemplate(r.mailSubject(), r.mailBody());
             company.updatePayment(payer, fee);
         } else {
             // 初回：他の人が同時に作成した場合は主キー重複になる
             if (r.version() != null) OptimisticLock.check(r.version(), -1);
             // ID が固定なので save（merge）ではなく persist で新規登録する（merge だと版本号が 1 になる）
-            company = new CompanyProfile(r.name(), r.invoiceNumber(), r.postalCode(), r.address(), r.phone(), accounts);
+            company = new CompanyProfile(
+                    r.name(), r.invoiceNumber(), r.postalCode(), r.address(), r.phone(), r.url(), accounts);
             // 登録前に設定する（登録後に変えると版本号が 1 になる）
             company.updateMailTemplate(r.mailSubject(), r.mailBody());
             company.updatePayment(payer, fee);
@@ -92,6 +93,7 @@ public class CompanyService {
                 c.getPostalCode(),
                 c.getAddress(),
                 c.getPhone(),
+                c.getUrl(),
                 c.getBankAccounts().stream().map(CompanyBankAccountDto::of).toList(),
                 PayerAccountDto.of(c.getPayer()),
                 c.getTransferFee() == null ? null : Money.scaled(c.getTransferFee(), currencies.defaultCurrency()),

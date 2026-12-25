@@ -108,6 +108,7 @@ public final class CompanyDtos {
             @Schema(nullable = true) String postalCode,
             @Schema(nullable = true) String address,
             @Schema(nullable = true) String phone,
+            @Schema(nullable = true) String url,
             List<CompanyBankAccountDto> bankAccounts,
             /** 振込元（全銀 総合振込データ）。未設定は null */
             @Schema(nullable = true) PayerAccountDto payer,
@@ -140,6 +141,12 @@ public final class CompanyDtos {
             @Size(max = 20, message = "{validation.size}")
             @Pattern(regexp = "[0-9+() -]*", message = "{validation.phone}")
             String phone,
+
+            /** ホームページ（http:// または https://） */
+            @Schema(nullable = true)
+            @Size(max = 200, message = "{validation.size}")
+            @Pattern(regexp = "(https?://\\S+)?", message = "{validation.url}")
+            String url,
 
             @NotNull(message = "{validation.required}") @Size(max = 5, message = "{validation.size}")
             List<@Valid @NotNull CompanyBankAccountDto> bankAccounts,
@@ -174,6 +181,7 @@ public final class CompanyDtos {
                     zip,
                     blank(address),
                     blank(phone),
+                    blank(url),
                     bankAccounts,
                     payer,
                     transferFee,

@@ -1544,6 +1544,7 @@ public class DemoDataInitializer implements ApplicationRunner {
                 "100-0005",
                 "東京都千代田区丸の内 1-1-1 丸の内ビル 10F",
                 "03-1234-5678",
+                "https://www.sorark.example",
                 List.of(new CompanyBankAccountDto("みずほ銀行", "丸の内支店", BankAccountType.ORDINARY, "1234567", "カ）ソラーク")),
                 // 振込元（全銀 総合振込データ）：みずほ銀行 丸の内中央支店
                 new PayerAccountDto("1234567890", "カ）ソラーク", "0001", "", "004", "", BankAccountType.ORDINARY, "1234567"),

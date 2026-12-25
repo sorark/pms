@@ -6147,6 +6147,7 @@ export interface components {
             postalCode?: string | null;
             address?: string | null;
             phone?: string | null;
+            url?: string | null;
             bankAccounts: components["schemas"]["CompanyBankAccountDto"][];
             payer?: components["schemas"]["PayerAccountDto"] | null;
             /**
@@ -6176,6 +6177,7 @@ export interface components {
             postalCode?: string | null;
             address?: string | null;
             phone?: string | null;
+            url?: string | null;
             bankAccounts: components["schemas"]["CompanyBankAccountDto"][];
             payer?: components["schemas"]["PayerAccountDto"] | null;
             /**

@@ -60,6 +60,7 @@ export const companyFormSchema = z
       .optional(),
     address: optionalText(300),
     phone: optionalPattern(/^[0-9+() -]+$/, 'rules.phone', 20),
+    url: optionalPattern(/^https?:\/\/\S+$/, 'rules.url', 200),
     bankAccounts: z
       .array(companyBankAccountSchema)
       .max(MAX_COMPANY_ACCOUNTS, zodMsg('company.accountsMax', { count: MAX_COMPANY_ACCOUNTS })),
@@ -129,6 +130,32 @@ export const companyFormSchema = z
         : null,
     }),
   )
+/**
+ * 署名用の差し込み項目（与后台 MailTemplates.signature 一致）：送信する本人（登录用户）的姓名・部署・邮箱・电话与自社信息。
+ * 差し込み項目があってその値がすべて空の行は削除される
+ */
+export const SIGNATURE_PLACEHOLDERS = [
+  '送信者',
+  '送信者部署',
+  '送信者メール',
+  '送信者電話',
+  '自社名',
+  '郵便番号',
+  '住所',
+  '自社電話',
+  'ホームページ',
+] as const
+
+/** 既定の署名（请求书・注文書邮件共用，与后台 DEFAULT_BODY / BODY 的结尾一致） */
+export const DEFAULT_MAIL_SIGNATURE = `──────────────────────
+{自社名}
+{送信者部署}\u3000{送信者}
+〒{郵便番号}\u3000{住所}
+TEL：{送信者電話}
+Mail：{送信者メール}
+{ホームページ}
+──────────────────────`
+
 /** テンプレートの差し込み項目（请求书邮件发送时替换） */
 export const MAIL_PLACEHOLDERS = [
   '取引先',
@@ -137,7 +164,7 @@ export const MAIL_PLACEHOLDERS = [
   '件名',
   '請求金額',
   '支払期限',
-  '自社名',
+  ...SIGNATURE_PLACEHOLDERS,
 ] as const
 
 /** 既定の件名・本文（与后台 InvoiceDeliveryService.DEFAULT_SUBJECT / DEFAULT_BODY 一致） */
@@ -154,7 +181,7 @@ export const DEFAULT_MAIL_BODY = `{取引先}
 ご請求金額：{請求金額}（税込）
 お支払期限：{支払期限}
 
-{自社名}`
+${DEFAULT_MAIL_SIGNATURE}`
 
 export type CompanyFormInput = z.input<typeof companyFormSchema>
 export type CompanyFormValues = z.output<typeof companyFormSchema>
@@ -172,6 +199,7 @@ export const companyFormValues = (c: Company): CompanyFormInput => ({
   postalCode: c.postalCode ?? '',
   address: c.address ?? '',
   phone: c.phone ?? '',
+  url: c.url ?? '',
   bankAccounts: c.bankAccounts,
   mailSubject: c.mailSubject ?? '',
   mailBody: c.mailBody ?? '',
