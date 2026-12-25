@@ -66,6 +66,8 @@ export interface SchemaFormProps<S extends AnySchema> {
    * 帮助 AI 理解内容。密码、自定义控件、远程搜索的下拉框不填写
    */
   aiFill?: boolean | { context?: string }
+  /** 初次显示时把焦点放到输入项：true 为第一个显示中的项目，也可指定项目名（登录页等只有一个表单的画面使用） */
+  autoFocus?: boolean | FieldPath<z.input<S>>
   /** 表单底部（按钮区），可拿到 form 实例 */
   footer?: ReactNode | ((form: UseFormReturn<z.input<S>, unknown, z.output<S>>) => ReactNode)
 }
@@ -88,6 +90,7 @@ export function SchemaForm<S extends AnySchema>({
   preview = false,
   confirmLeave = false,
   aiFill,
+  autoFocus = false,
 }: SchemaFormProps<S>) {
   const form = useForm<z.input<S>, unknown, z.output<S>>({
     resolver: zodResolver(schema),
@@ -100,6 +103,20 @@ export function SchemaForm<S extends AnySchema>({
     form.reset(defaultValues)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [defaultsKey])
+
+  useEffect(() => {
+    if (!autoFocus) return
+    const name =
+      typeof autoFocus === 'string'
+        ? autoFocus
+        : fields.find((f) => f.type !== 'list' && !f.hidden?.(form.getValues()))?.name
+    // 等首次渲染后的 reset 完成、各项目登记了 ref 后再设定焦点
+    if (!name) return
+    const timer = setTimeout(() => form.setFocus(name as FieldPath<z.input<S>>))
+    return () => clearTimeout(timer)
+    // 只在初次显示时
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   // 用于 hidden 联动；useWatch 兼容 React Compiler
   const values = useWatch({ control: form.control }) as z.input<S>

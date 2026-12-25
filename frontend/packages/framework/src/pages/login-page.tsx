@@ -79,6 +79,7 @@ export function LoginPage({ title, hint, logo, redirectTo, defaultValues }: Logi
           <SchemaForm
             schema={loginSchema}
             requiredMark={false}
+            autoFocus
             defaultValues={defaultValues}
             fields={[
               { name: 'username', label: t('auth.username') },
