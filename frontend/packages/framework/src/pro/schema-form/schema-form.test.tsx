@@ -28,6 +28,20 @@ function setup(onSubmit = vi.fn()) {
 }
 
 describe('SchemaForm', () => {
+  it('autoFocus：初次显示时焦点在第一个项目，也可指定项目', async () => {
+    const fields = [
+      { name: 'name', label: '姓名' },
+      { name: 'email', label: '邮箱' },
+    ] as const
+    const { unmount } = render(
+      <SchemaForm schema={schema} fields={[...fields]} onSubmit={vi.fn()} autoFocus />,
+    )
+    await waitFor(() => expect(screen.getByLabelText('姓名')).toHaveFocus())
+    unmount()
+    render(<SchemaForm schema={schema} fields={[...fields]} onSubmit={vi.fn()} autoFocus="email" />)
+    await waitFor(() => expect(screen.getByLabelText('邮箱')).toHaveFocus())
+  })
+
   it('校验失败时显示 zod 错误信息，不触发提交', async () => {
     const { onSubmit, user } = setup()
     await user.type(screen.getByLabelText('姓名'), 'a')
