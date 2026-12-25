@@ -171,6 +171,11 @@ export interface FieldConfig<T extends FieldValues = FieldValues> {
    */
   normalize?: (value: string) => string
   /**
+   * textarea 类型：最少显示的行数。输入框按内容自动变高，内容少时也不矮于这个行数。
+   * 提示文字（placeholder）有多行时，至少为它的行数（否则空白时按提示文字变高、输入后又缩回去）
+   */
+  rows?: number
+  /**
    * 分组标题：相邻、section 相同的字段归为一组，组前显示标题（长表单在独立页面中按
    * 「基本信息」「联系方式」等分组时使用）。不设置时不分组
    */

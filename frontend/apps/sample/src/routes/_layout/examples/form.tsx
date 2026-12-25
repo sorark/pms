@@ -200,6 +200,8 @@ function FormExamplePage() {
                   name: 'remark',
                   label: field('remark'),
                   type: 'textarea',
+                  // 内容少时也至少显示 4 行（自动变高）
+                  rows: 4,
                   span: 4,
                   hidden: (v) => !v.public,
                 },
