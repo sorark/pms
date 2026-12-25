@@ -18,6 +18,8 @@ interface Props {
   id?: string
   'aria-describedby'?: string
   'aria-invalid'?: boolean
+  /** 設定すると先頭に空の選択肢を置き、選ぶと未選択に戻せる（任意項目の振込元など） */
+  emptyLabel?: string
 }
 
 /** 選んだときに名称も設定する（name: bankName / branchName）。値が変わらない場合は何もしない */
@@ -40,7 +42,7 @@ function useSelect(field: Props['field'], nameField: 'bankName' | 'branchName') 
 }
 
 /** 金融機関（マスタからコード・名称・カナで検索） */
-export function BankSelect({ field, ...a11y }: Props) {
+export function BankSelect({ field, emptyLabel, ...a11y }: Props) {
   const { t } = useTranslation()
   const { onChange } = useSelect(field, 'bankName')
   const remote = useMemo(() => bankRemoteOptions(), [])
@@ -51,6 +53,7 @@ export function BankSelect({ field, ...a11y }: Props) {
       onChange={onChange}
       onBlur={field.onBlur}
       remote={remote}
+      emptyLabel={emptyLabel}
       placeholder={t('bankAccount.hints.bankPlaceholder')}
       disabled={field.disabled}
     />
@@ -58,7 +61,7 @@ export function BankSelect({ field, ...a11y }: Props) {
 }
 
 /** 支店（選んだ金融機関の支店から検索）。金融機関を選ぶまでは選べない */
-export function BranchSelect({ field, ...a11y }: Props) {
+export function BranchSelect({ field, emptyLabel, ...a11y }: Props) {
   const { t } = useTranslation()
   const { form, onChange } = useSelect(field, 'branchName')
   const bankCode = useWatch({ control: form.control, name: 'bankCode' })
@@ -70,6 +73,7 @@ export function BranchSelect({ field, ...a11y }: Props) {
       onChange={onChange}
       onBlur={field.onBlur}
       remote={remote}
+      emptyLabel={emptyLabel}
       placeholder={t(
         bankCode ? 'bankAccount.hints.branchPlaceholder' : 'bankAccount.hints.selectBankFirst',
       )}

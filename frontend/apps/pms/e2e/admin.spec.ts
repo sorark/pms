@@ -1917,3 +1917,26 @@ test('年末调整：本人填写扶养亲属・保险料并提交，人事承�
   const row = page.getByRole('row').filter({ hasText: '中村 愛' })
   await expect(row).toContainText('已确定')
 })
+
+test('自社情報：振込元の金融機関・支店を未選択に戻して振込元を削除できる', async ({ page }) => {
+  await login(page)
+  await page.goto('/company')
+  const bank = page.getByRole('combobox', { name: '金融机构' })
+  const branch = page.getByRole('combobox', { name: '支店' })
+  await expect(bank).toContainText('みずほ銀行')
+  await expect(branch).toContainText('丸の内中央')
+
+  // 金融機関を「-」に戻すと支店も未選択になる
+  await bank.click()
+  await page.getByRole('option', { name: '-', exact: true }).click()
+  await expect(bank).not.toContainText('みずほ銀行')
+  await expect(branch).toBeDisabled()
+
+  // 他の振込元の項目も空にすると保存できる
+  await page.getByLabel('委托者代码').fill('')
+  await page.getByLabel('委托者名（カナ）').fill('')
+  await page.getByLabel('口座号码').fill('')
+  await page.getByRole('button', { name: '保存' }).click()
+  await expect(page.getByText('保存成功')).toBeVisible()
+  await expect(bank).not.toContainText('みずほ銀行')
+})
