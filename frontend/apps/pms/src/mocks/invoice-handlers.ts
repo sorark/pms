@@ -515,6 +515,7 @@ export const invoiceHandlers = [
       postalCode: data.postalCode ?? null,
       address: data.address ?? null,
       phone: data.phone ?? null,
+      url: data.url ?? null,
       bankAccounts: data.bankAccounts.map((a) => ({
         ...a,
         accountNumber: a.accountNumber.padStart(7, '0'),

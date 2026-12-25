@@ -4,7 +4,7 @@ import { db, system, type MockDelivery } from '@/mocks/db'
 import { tokyoToday } from '@/mocks/invoice-data'
 import { MESSAGES } from '@/mocks/messages'
 import type { DeliveryResource } from '@/services/deliveries'
-import { DEFAULT_MAIL_BODY, DEFAULT_MAIL_SUBJECT } from '@/types/company'
+import { DEFAULT_MAIL_BODY, DEFAULT_MAIL_SIGNATURE, DEFAULT_MAIL_SUBJECT } from '@/types/company'
 import type { Invoice } from '@/types/invoice'
 import type {
   DeliveryRecordValues,
@@ -36,8 +36,40 @@ export const deliveredOn = (resource: DeliveryResource, id: string) =>
     .sort()
     .at(-1) ?? null
 
+/** 与后台 MailTemplates.fill 相同：差し込み項目があってその値がすべて空の行は削除、差し込みのある行は前后の空白を詰める */
 const fill = (template: string, values: Record<string, string>) =>
-  Object.entries(values).reduce((s, [k, v]) => s.replaceAll(`{${k}}`, v), template)
+  template
+    .split(/\r?\n/)
+    .filter((line) => {
+      const keys = [...line.matchAll(/\{([^{}]+)\}/g)].map((m) => m[1])
+      return !(keys.length > 0 && keys.every((k) => k in values && !values[k]?.trim()))
+    })
+    .map((line) =>
+      /\{[^{}]+\}/.test(line)
+        ? Object.entries(values)
+            .reduce((s, [k, v]) => s.replaceAll(`{${k}}`, v), line)
+            .trim()
+        : line,
+    )
+    .join('\n')
+
+/** 署名の差し込み項目（与后台 MailTemplates.signature 相同）：送信する本人（登录用户）与自社 */
+function signature(request: Request): Record<string, string> {
+  const me = system.currentUser(request)
+  const employee = me && db.employees.find((e) => e.userId === me.id)
+  const c = db.company
+  return {
+    送信者: me?.name ?? '',
+    送信者部署: db.depts.find((d) => d.id === employee?.deptId)?.name ?? '',
+    送信者メール: me?.email ?? '',
+    送信者電話: me?.phone ?? '',
+    自社名: c.name,
+    郵便番号: c.postalCode ?? '',
+    住所: c.address ?? '',
+    自社電話: c.phone ?? '',
+    ホームページ: c.url ?? '',
+  }
+}
 
 const yen = (amount: string, currency: string) =>
   new Intl.NumberFormat('ja-JP', { style: 'currency', currency }).format(Number(amount))
@@ -61,8 +93,10 @@ interface DeliveryDoc {
 interface DocInfo {
   id: string
   contactId: string | null | undefined
+  /** テンプレートと差し込み値（署名は送信者ごとに mail-draft で加える） */
   subject: string
   text: string
+  values: Record<string, string>
   attachmentName: string
 }
 
@@ -97,8 +131,9 @@ function invoiceDoc(inv: Invoice): DocInfo {
   return {
     id: inv.id,
     contactId: inv.contactId,
-    subject: fill(db.company.mailSubject ?? DEFAULT_MAIL_SUBJECT, values),
-    text: fill(db.company.mailBody ?? DEFAULT_MAIL_BODY, values),
+    subject: db.company.mailSubject ?? DEFAULT_MAIL_SUBJECT,
+    text: db.company.mailBody ?? DEFAULT_MAIL_BODY,
+    values,
     attachmentName: safeName(`請求書_${inv.number}_${inv.billTo.name}`),
   }
 }
@@ -117,7 +152,7 @@ const PURCHASE_BODY = `{発注先}
 発注金額：{発注金額}（税抜）
 期間：{期間}
 
-{自社名}`
+${DEFAULT_MAIL_SIGNATURE}`
 
 function purchaseDoc(p: Purchase): DocInfo {
   const values = {
@@ -132,8 +167,9 @@ function purchaseDoc(p: Purchase): DocInfo {
   return {
     id: p.id,
     contactId: p.contactId,
-    subject: fill(PURCHASE_SUBJECT, values),
-    text: fill(PURCHASE_BODY, values),
+    subject: PURCHASE_SUBJECT,
+    text: PURCHASE_BODY,
+    values,
     attachmentName: safeName(`注文書_${p.number}_${p.partner?.name ?? ''}`),
   }
 }
@@ -168,8 +204,8 @@ function handlersOf(doc: DeliveryDoc) {
       return HttpResponse.json({
         to: contact?.email ? [contact.email] : [],
         cc: me?.email ? [me.email] : [],
-        subject: d.subject.slice(0, 200),
-        text: d.text,
+        subject: fill(d.subject, { ...d.values, ...signature(request) }).slice(0, 200),
+        text: fill(d.text, { ...d.values, ...signature(request) }),
         attachmentName: d.attachmentName,
       })
     }),

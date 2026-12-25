@@ -45,6 +45,10 @@ public class CompanyProfile extends AuditableEntity {
     @Column(length = 20)
     private String phone;
 
+    /** ホームページ（メールの署名などに使う） */
+    @Column(length = 200)
+    private String url;
+
     /** 請求書送付メールの件名・本文テンプレート（空は既定の文面） */
     @Column(length = 200)
     private String mailSubject;
@@ -73,9 +77,10 @@ public class CompanyProfile extends AuditableEntity {
             String postalCode,
             String address,
             String phone,
+            String url,
             List<CompanyBankAccount> bankAccounts) {
         this.id = ID;
-        update(name, invoiceNumber, postalCode, address, phone, bankAccounts);
+        update(name, invoiceNumber, postalCode, address, phone, url, bankAccounts);
     }
 
     public void update(
@@ -84,12 +89,14 @@ public class CompanyProfile extends AuditableEntity {
             String postalCode,
             String address,
             String phone,
+            String url,
             List<CompanyBankAccount> bankAccounts) {
         this.name = name;
         this.invoiceNumber = invoiceNumber;
         this.postalCode = postalCode;
         this.address = address;
         this.phone = phone;
+        this.url = url;
         // 変わらない集合は置き換えない（修改历史を増やさない）
         if (!this.bankAccounts.equals(bankAccounts)) {
             this.bankAccounts.clear();
@@ -137,6 +144,10 @@ public class CompanyProfile extends AuditableEntity {
 
     public String getPhone() {
         return phone;
+    }
+
+    public String getUrl() {
+        return url;
     }
 
     public String getMailSubject() {
