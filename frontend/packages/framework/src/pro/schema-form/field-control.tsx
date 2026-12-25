@@ -4,6 +4,7 @@ import { Input } from '../../ui/input'
 import { RadioGroup, RadioGroupItem } from '../../ui/radio-group'
 import { Switch } from '../../ui/switch'
 import { Textarea } from '../../ui/textarea'
+import { textareaMinHeight } from '../../lib/utils'
 import { DatePicker } from '../date-picker'
 import { OptionSelect } from '../option-select'
 import { OptionCombobox } from '../option-combobox'
@@ -40,7 +41,10 @@ export function FieldControl({ config, field, currency, ...rest }: Props) {
     field.onBlur()
   }
   switch (type) {
-    case 'textarea':
+    case 'textarea': {
+      // 空白时按提示文字变高，输入后又缩回内容的高度：多行的提示文字至少保持它的行数
+      const placeholderRows = typeof placeholder === 'string' ? placeholder.split('\n').length : 0
+      const minRows = Math.max(config.rows ?? 0, placeholderRows > 1 ? placeholderRows : 0)
       return (
         <Textarea
           placeholder={placeholder}
@@ -49,8 +53,10 @@ export function FieldControl({ config, field, currency, ...rest }: Props) {
           onBlur={onBlur}
           value={field.value ?? ''}
           disabled={disabled}
+          style={minRows ? { minHeight: textareaMinHeight(minRows) } : undefined}
         />
       )
+    }
     case 'number':
       return (
         <Input

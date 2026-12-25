@@ -3,6 +3,7 @@ import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '../../ui/button'
 import { Textarea } from '../../ui/textarea'
+import { textareaMinHeight } from '../../lib/utils'
 
 /** AI 可以读取的附件：图片、PDF、Excel（.xlsx，后台转为文字） */
 export const AI_ACCEPT =
@@ -52,7 +53,7 @@ export function AiMaterialPanel({
         placeholder={placeholder}
         value={text}
         onChange={(e) => setText(e.target.value)}
-        rows={5}
+        style={{ minHeight: textareaMinHeight(5) }}
         autoFocus
         disabled={loading}
         className="bg-background"

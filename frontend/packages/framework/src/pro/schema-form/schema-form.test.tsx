@@ -42,6 +42,22 @@ describe('SchemaForm', () => {
     await waitFor(() => expect(screen.getByLabelText('邮箱')).toHaveFocus())
   })
 
+  it('textarea 的 rows・多行提示文字：自动变高时也至少显示该行数', () => {
+    render(
+      <SchemaForm
+        schema={schema}
+        fields={[
+          { name: 'name', label: '姓名', type: 'textarea', rows: 6 },
+          { name: 'email', label: '邮箱', type: 'textarea', placeholder: '1\n2\n3' },
+        ]}
+        onSubmit={vi.fn()}
+      />,
+    )
+    expect(screen.getByLabelText('姓名').getAttribute('style')).toContain('min-height: calc(6lh')
+    // 多行的提示文字：至少为它的行数
+    expect(screen.getByLabelText('邮箱').getAttribute('style')).toContain('min-height: calc(3lh')
+  })
+
   it('校验失败时显示 zod 错误信息，不触发提交', async () => {
     const { onSubmit, user } = setup()
     await user.type(screen.getByLabelText('姓名'), 'a')
