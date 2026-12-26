@@ -8,7 +8,9 @@ import {
   optionLabelSearch,
   screenGuideChat,
   seeded,
+  type Localized,
   type MockApprovalStep,
+  type MockPermissionGroup,
 } from '@sorark/raku/mocks'
 import type { Dept } from '@/types/dept'
 import type { InvoiceDelivery } from '@/types/invoice-delivery'
@@ -121,6 +123,38 @@ function deptApprovers(
   return { name, permission }
 }
 
+/** 与后台 PmsPermissions 相同：按菜单组分节、按菜单顺序排列 */
+const PERMISSION_SECTIONS: { label: Localized; codes: string[] }[] = [
+  { label: { 'zh-CN': '作业时间', ja: '作業時間', en: 'Work time' }, codes: ['worktime'] },
+  { label: { 'zh-CN': '费用精算', ja: '精算', en: 'Expense claims' }, codes: ['expense'] },
+  { label: { 'zh-CN': '项目', ja: 'プロジェクト', en: 'Projects' }, codes: ['project'] },
+  { label: { 'zh-CN': '受注管理', ja: '受注管理', en: 'Sales' }, codes: ['order', 'invoice'] },
+  {
+    label: { 'zh-CN': '发注管理', ja: '発注管理', en: 'Purchasing' },
+    codes: ['purchase', 'payable'],
+  },
+  { label: { 'zh-CN': '经营分析', ja: '経営分析', en: 'Analytics' }, codes: ['profit'] },
+  { label: { 'zh-CN': '人员管理', ja: '人員管理', en: 'Personnel' }, codes: ['employee', 'leave'] },
+  { label: { 'zh-CN': '工资管理', ja: '給与管理', en: 'Payroll' }, codes: ['payroll'] },
+  {
+    label: { 'zh-CN': '基础数据', ja: 'マスタ', en: 'Master data' },
+    codes: ['dept', 'position', 'partner', 'company', 'calendar'],
+  },
+]
+
+function withSections(groups: MockPermissionGroup[]): MockPermissionGroup[] {
+  const placed = PERMISSION_SECTIONS.flatMap((s) => s.codes)
+  const missing = groups.filter((g) => !placed.includes(g.code)).map((g) => g.code)
+  if (missing.length) throw new Error(`permission groups without section: ${missing.join(', ')}`)
+  return PERMISSION_SECTIONS.flatMap((s) =>
+    s.codes.map((code) => {
+      const g = groups.find((x) => x.code === code)
+      if (!g) throw new Error(`unknown permission group: ${code}`)
+      return { ...g, section: s.label }
+    }),
+  )
+}
+
 export const system = createSystemMocks({
   currencies: ['JPY'],
   // AI：后台默认关闭（raku.ai.enabled）；mock 模式为了演示开启。助手只按画面名称给出链接（不是真正的 AI）
@@ -131,7 +165,7 @@ export const system = createSystemMocks({
   aiSearch: optionLabelSearch,
   // 报告草稿：mock 数据的简单汇总（不是真正的 AI）
   aiReports,
-  permissionGroups: [
+  permissionGroups: withSections([
     {
       code: 'employee',
       label: { 'zh-CN': '社员管理', ja: '社員管理', en: 'Employees' },
@@ -293,7 +327,7 @@ export const system = createSystemMocks({
       label: { 'zh-CN': '职务管理', ja: '役職管理', en: 'Positions' },
       permissions: [{ code: 'position:edit', label: edit }],
     },
-  ],
+  ]),
   // 与后台演示数据相同：按机能划分（不用役職名），viewer 以外由权限规则自动分配
   roles: [
     {

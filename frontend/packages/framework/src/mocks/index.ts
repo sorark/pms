@@ -33,6 +33,8 @@ export type Localized = Record<Lang, string>
 export interface MockPermissionGroup {
   code: string
   label: Localized
+  /** 分类（角色管理画面的小标题，与菜单组对应）。同一分类的组要连续排列 */
+  section?: Localized
   permissions: { code: string; label: Localized }[]
 }
 
@@ -155,7 +157,12 @@ const group = (code: string, label: Localized): MockPermissionGroup => ({
     { code: `${code}:edit`, label: edit },
   ],
 })
-const SYSTEM_GROUPS = [
+const SYSTEM_SECTION: Localized = {
+  'zh-CN': '系统管理',
+  ja: 'システム管理',
+  en: 'System administration',
+}
+const SYSTEM_GROUPS: MockPermissionGroup[] = [
   group('system:user', { 'zh-CN': '用户管理', ja: 'ユーザー管理', en: 'Users' }),
   group('system:role', { 'zh-CN': '角色管理', ja: 'ロール管理', en: 'Roles' }),
   {
@@ -496,12 +503,15 @@ const newId = (prefix: string) => `${prefix}-${Date.now().toString(36)}-${++seq}
 
 export function createSystemMocks(options: SystemMockOptions = {}) {
   const API = options.apiBase ?? '*/api'
-  const groups = [
-    ...SYSTEM_GROUPS,
-    ...(options.aiFormFill || options.aiChat || options.aiSearch || options.aiReports
-      ? [AI_GROUP]
-      : []),
+  // 与后台一致：业务权限在前，框架权限（系统管理）在后
+  const groups: MockPermissionGroup[] = [
     ...(options.permissionGroups ?? []),
+    ...[
+      ...SYSTEM_GROUPS,
+      ...(options.aiFormFill || options.aiChat || options.aiSearch || options.aiReports
+        ? [AI_GROUP]
+        : []),
+    ].map((g) => ({ ...g, section: SYSTEM_SECTION })),
   ]
   const aiPermission = options.aiPermission ?? 'system:ai:use'
   const state: State = {
@@ -948,6 +958,7 @@ export function createSystemMocks(options: SystemMockOptions = {}) {
       const tree: PermissionGroup[] = groups.map((g) => ({
         code: g.code,
         label: g.label[lang],
+        section: g.section?.[lang] ?? null,
         permissions: g.permissions.map((p) => ({ code: p.code, label: p.label[lang] })),
       }))
       return HttpResponse.json(tree)

@@ -81,6 +81,8 @@ export const system = createSystemMocks({
     {
       code: 'customer',
       label: { 'zh-CN': '客户管理', ja: '顧客管理', en: 'Customers' },
+      // 分类（角色管理画面的小标题），与菜单组对应
+      section: { 'zh-CN': '业务示例', ja: '業務サンプル', en: 'Business demo' },
       permissions: [
         { code: 'customer:view', label: { 'zh-CN': '查看', ja: '閲覧', en: 'View' } },
         { code: 'customer:edit', label: { 'zh-CN': '编辑', ja: '編集', en: 'Edit' } },

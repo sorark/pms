@@ -73,6 +73,8 @@ export interface Role extends AuditFields {
 export interface PermissionGroup {
   code: string
   label: string
+  /** 分类名（角色管理画面的小标题），没有时为 null */
+  section?: string | null
   permissions: { code: string; label: string }[]
 }
 

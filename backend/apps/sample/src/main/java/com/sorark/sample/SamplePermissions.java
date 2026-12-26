@@ -18,11 +18,14 @@ public class SamplePermissions implements PermissionProvider {
 
     @Override
     public List<PermissionGroup> permissionGroups() {
-        return List.of(PermissionGroup.of(
-                "customer",
-                "permission.customer",
-                item(CUSTOMER_VIEW, "permission.view"),
-                item(CUSTOMER_EDIT, "permission.edit"),
-                item(CUSTOMER_APPROVE, "permission.approve")));
+        // 分类（角色管理画面的小标题）与菜单组对应
+        return PermissionGroup.section(
+                "permission.section.business",
+                PermissionGroup.of(
+                        "customer",
+                        "permission.customer",
+                        item(CUSTOMER_VIEW, "permission.view"),
+                        item(CUSTOMER_EDIT, "permission.edit"),
+                        item(CUSTOMER_APPROVE, "permission.approve")));
     }
 }

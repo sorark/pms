@@ -6763,6 +6763,7 @@ export interface components {
         PermissionGroupResponse: {
             code: string;
             label: string;
+            section?: string | null;
             permissions: components["schemas"]["PermissionResponse"][];
         };
         PermissionResponse: {
