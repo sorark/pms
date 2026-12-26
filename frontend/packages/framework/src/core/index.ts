@@ -10,6 +10,7 @@ export {
   type RequestOptions,
 } from './request'
 export { DATE_TIME_FORMAT, formatDateTime } from './datetime'
+export { copyText } from './clipboard'
 export { filesApi, formatFileSize, uploadFile, type FileInfo } from './files'
 export { queryClient } from './query-client'
 export { createCrudHooks, type CrudApi } from './crud'

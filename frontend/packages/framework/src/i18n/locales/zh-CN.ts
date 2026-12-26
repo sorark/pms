@@ -387,6 +387,7 @@ const zhCN = {
         linkLabel: '设置密码链接',
         copy: '复制',
         copied: '已复制',
+        copyFailed: '无法自动复制，链接已选中，请按 Ctrl+C（Mac 为 ⌘C）复制',
       },
       fields: {
         username: '用户名',

@@ -216,6 +216,12 @@ test('系统管理：新建角色 → 新建用户并分配角色 → 新用户�
   await linkDialog.getByRole('button', { name: '生成链接' }).click()
   const url = await linkDialog.getByTestId('password-link-url').inputValue()
   expect(url).toMatch(/\/set-password\?token=/)
+  // 用 IP 的 http 访问时没有剪贴板接口：退回旧方式也能复制
+  await page.evaluate(() =>
+    Object.defineProperty(Navigator.prototype, 'clipboard', { get: () => undefined }),
+  )
+  await linkDialog.getByRole('button', { name: '复制' }).click()
+  await expect(page.getByText('已复制')).toBeVisible()
   await page.keyboard.press('Escape')
   await expect(page.getByRole('row', { name: /审计一号/ })).toContainText('审计员')
   await expect(page.getByRole('row', { name: /审计一号/ })).toContainText('未设置密码')
