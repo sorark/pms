@@ -393,6 +393,8 @@ const en = {
         linkLabel: 'Set-password link',
         copy: 'Copy',
         copied: 'Copied',
+        copyFailed:
+          'Could not copy automatically. The link is selected; press Ctrl+C (⌘C on Mac) to copy it',
       },
       fields: {
         username: 'Username',

@@ -1,7 +1,8 @@
 import { CheckIcon, CopyIcon, LinkIcon, MailIcon } from 'lucide-react'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
+import { copyText } from '../core/clipboard'
 import { formatDateTime } from '../core/datetime'
 import { Button } from '../ui/button'
 import {
@@ -75,10 +76,17 @@ function PasswordLinkContent({
     }
   }
   const url = result?.url ? absoluteUrl(result.url) : ''
+  const urlInput = useRef<HTMLInputElement>(null)
   const copy = async () => {
-    await navigator.clipboard.writeText(url)
-    setCopied(true)
-    toast.success(t('system.user.passwordLink.copied'))
+    if (await copyText(url)) {
+      setCopied(true)
+      toast.success(t('system.user.passwordLink.copied'))
+    } else {
+      // 浏览器不允许自动复制：选中链接，让用户自己复制
+      urlInput.current?.focus()
+      urlInput.current?.select()
+      toast.error(t('system.user.passwordLink.copyFailed'))
+    }
   }
   const expiresAt = result ? formatDateTime(result.expiresAt) : ''
 
@@ -114,6 +122,7 @@ function PasswordLinkContent({
         <div className="space-y-2">
           <div className="flex gap-2">
             <Input
+              ref={urlInput}
               readOnly
               value={url}
               aria-label={t('system.user.passwordLink.linkLabel')}

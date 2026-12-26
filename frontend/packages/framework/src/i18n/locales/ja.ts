@@ -389,6 +389,8 @@ const ja = {
         linkLabel: 'パスワード設定リンク',
         copy: 'コピー',
         copied: 'コピーしました',
+        copyFailed:
+          '自動でコピーできませんでした。リンクを選択したので Ctrl+C（Mac は ⌘C）でコピーしてください',
       },
       fields: {
         username: 'ユーザー名',
