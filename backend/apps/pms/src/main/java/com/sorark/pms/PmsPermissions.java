@@ -81,27 +81,11 @@ public class PmsPermissions implements PermissionProvider {
     public static final String EXPENSE_PAY = "expense:pay";
 
     /**
-     * 角色管理画面中按菜单组分节、按菜单顺序排列（分类名与菜单组相同，见 {@code permission.section.*}）。
+     * 角色管理画面中按菜单组分节、按菜单顺序（业务流程）排列（分类名与菜单组相同，见 {@code permission.section.*}）。
      */
     @Override
     public List<PermissionGroup> permissionGroups() {
         return Stream.of(
-                        PermissionGroup.section(
-                                "permission.section.worktime",
-                                PermissionGroup.of(
-                                        "worktime",
-                                        "permission.worktime",
-                                        item(WORKTIME_VIEW, "permission.view"),
-                                        item(WORKTIME_EDIT, "permission.worktimeEdit"),
-                                        item(WORKTIME_APPROVE, "permission.approve"))),
-                        PermissionGroup.section(
-                                "permission.section.expense",
-                                PermissionGroup.of(
-                                        "expense",
-                                        "permission.expense",
-                                        item(EXPENSE_VIEW, "permission.view"),
-                                        item(EXPENSE_APPROVE, "permission.approve"),
-                                        item(EXPENSE_PAY, "permission.expensePay"))),
                         PermissionGroup.section(
                                 "permission.section.project",
                                 PermissionGroup.of(
@@ -137,6 +121,22 @@ public class PmsPermissions implements PermissionProvider {
                                         "permission.payable",
                                         item(PAYABLE_VIEW, "permission.view"),
                                         item(PAYABLE_EDIT, "permission.payableEdit"))),
+                        PermissionGroup.section(
+                                "permission.section.worktime",
+                                PermissionGroup.of(
+                                        "worktime",
+                                        "permission.worktime",
+                                        item(WORKTIME_VIEW, "permission.view"),
+                                        item(WORKTIME_EDIT, "permission.worktimeEdit"),
+                                        item(WORKTIME_APPROVE, "permission.approve"))),
+                        PermissionGroup.section(
+                                "permission.section.expense",
+                                PermissionGroup.of(
+                                        "expense",
+                                        "permission.expense",
+                                        item(EXPENSE_VIEW, "permission.view"),
+                                        item(EXPENSE_APPROVE, "permission.approve"),
+                                        item(EXPENSE_PAY, "permission.expensePay"))),
                         PermissionGroup.section(
                                 "permission.section.analytics",
                                 PermissionGroup.of(
