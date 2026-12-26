@@ -1,9 +1,7 @@
-import { useEffect, useId } from 'react'
+import { useEffect } from 'react'
 import { useFormContext, useWatch } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
-import type { Role } from '@sorark/raku/system'
-import { Checkbox } from '@sorark/raku/ui/checkbox'
-import { Label } from '@sorark/raku/ui/label'
+import { CheckboxList, type Role } from '@sorark/raku/system'
 import { useMatchedRoles, type MatchTarget } from '@/services/role-rules'
 
 /**
@@ -22,41 +20,22 @@ export function AccountRoles({
   target: MatchTarget
 }) {
   const { t } = useTranslation()
-  const id = useId()
   const { data: matched = [] } = useMatchedRoles(target)
-  const auto = new Map(matched.map((m) => [m.roleId, m.source]))
+  const auto = new Set(matched.map((m) => m.roleId))
   // 已经自动分配的角色不再作为手动角色保存
   const redundant = value.filter((v) => auto.has(v))
   useEffect(() => {
     if (redundant.length) onChange(value.filter((v) => !auto.has(v)))
   })
-  const toggle = (v: string, checked: boolean) =>
-    onChange(checked ? [...value, v] : value.filter((x) => x !== v))
   return (
     <div className="space-y-2">
-      <div className="flex flex-wrap gap-x-5 gap-y-2">
-        {roles.map((r) => {
-          const source = auto.get(r.id)
-          return (
-            <div key={r.id} className="flex items-center gap-2" title={source}>
-              <Checkbox
-                id={`${id}-${r.id}`}
-                checked={!!source || value.includes(r.id)}
-                disabled={!!source}
-                onCheckedChange={(c) => toggle(r.id, c === true)}
-              />
-              <Label htmlFor={`${id}-${r.id}`} className="font-normal">
-                {r.name}
-                {source && (
-                  <span className="text-xs text-muted-foreground">
-                    {t('employee.account.autoRole')}
-                  </span>
-                )}
-              </Label>
-            </div>
-          )
-        })}
-      </div>
+      <CheckboxList
+        options={roles.map((r) => ({ value: r.id, label: r.name }))}
+        value={value}
+        onChange={onChange}
+        locked={matched.map((m) => ({ value: m.roleId, title: m.source }))}
+        lockedSuffix={t('employee.account.autoRole')}
+      />
       {matched.length > 0 && (
         <p className="text-xs text-muted-foreground">{t('employee.account.autoRolesHint')}</p>
       )}
