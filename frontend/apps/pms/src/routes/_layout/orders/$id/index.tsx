@@ -1,6 +1,14 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
-import { DownloadIcon, FileIcon, PencilIcon, RefreshCwIcon, Trash2Icon } from 'lucide-react'
+import {
+  DownloadIcon,
+  FileClockIcon,
+  FileIcon,
+  PencilIcon,
+  RefreshCwIcon,
+  StampIcon,
+  Trash2Icon,
+} from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { z } from 'zod'
 import { filesApi, formatFileSize, requirePermission, useAccess } from '@sorark/raku/core'
@@ -27,7 +35,7 @@ import { OrderNotFound } from '@/components/order/order-not-found'
 import { OrderPurchases } from '@/components/purchase/order-purchases'
 import { OrderWorkActuals } from '@/components/worktime/order-work-actuals'
 import { useOrderLabels } from '@/components/order/use-order-labels'
-import { orderHooks } from '@/services/orders'
+import { orderHooks, useOrderActions } from '@/services/orders'
 import type { ContractType, Order, OrderLine, OrderStatus } from '@/types/order'
 import { partnerLabel } from '@/types/partner'
 import { projectLabel } from '@/types/project'
@@ -51,6 +59,7 @@ function OrderDetailPage() {
   const navigate = Route.useNavigate()
   const { data: order, isPending } = orderHooks.useDetail(id)
   const remove = orderHooks.useRemove()
+  const { submit } = useOrderActions()
   const can = useAccess()
   const canViewHistory = can(SYSTEM_PERMISSIONS.auditView)
   const activeTab = tab === 'history' && !canViewHistory ? 'basic' : tab
@@ -59,6 +68,8 @@ function OrderDetailPage() {
     return isPending ? <Skeleton className="h-96" /> : <OrderNotFound />
   }
   const o = order
+  const approval = o.approval
+  const prospect = o.status === 'prospect'
   const basic = (
     <div className="space-y-4">
       <BasicInfo order={o} />
@@ -80,33 +91,59 @@ function OrderDetailPage() {
       back="/orders"
       description={`${o.number} · ${partnerLabel(o.partner)}`}
       extra={
-        <Access permission="order:edit">
-          <ConfirmButton
-            variant="outline"
-            danger
-            title={t('order.deleteConfirm', { name: o.title })}
-            onConfirm={async () => {
-              await remove.mutateAsync(o)
-              await navigate({ to: '/orders' })
-            }}
-          >
-            <Trash2Icon className="text-destructive" />
-            {t('common.delete')}
-          </ConfirmButton>
-          {/* 契約更新：この受注をコピーして次の期間の受注を登録する */}
-          <Button variant="outline" asChild>
-            <Link to="/orders/new" search={{ renewFrom: id }}>
-              <RefreshCwIcon />
-              {t('order.renewal.button')}
-            </Link>
-          </Button>
-          <Button asChild>
-            <Link to="/orders/$id/edit" params={{ id }}>
-              <PencilIcon />
-              {t('common.edit')}
-            </Link>
-          </Button>
-        </Access>
+        <>
+          <Access permission="order:edit">
+            {/* 承認申請中（承認待ち・差し戻し）は削除できない（申請を取り下げてから） */}
+            {!approval && (
+              <ConfirmButton
+                variant="outline"
+                danger
+                title={t('order.deleteConfirm', { name: o.title })}
+                onConfirm={async () => {
+                  await remove.mutateAsync(o)
+                  await navigate({ to: '/orders' })
+                }}
+              >
+                <Trash2Icon className="text-destructive" />
+                {t('common.delete')}
+              </ConfirmButton>
+            )}
+            {/* 契約更新：この受注をコピーして次の期間の受注を登録する */}
+            <Button variant="outline" asChild>
+              <Link to="/orders/new" search={{ renewFrom: id }}>
+                <RefreshCwIcon />
+                {t('order.renewal.button')}
+              </Link>
+            </Button>
+            {/* 承認待ちは変更できない。差し戻されたら修正して申請画面から再申請 */}
+            {approval?.status !== 'pending' && (
+              <Button asChild variant={prospect ? 'outline' : 'default'}>
+                <Link to="/orders/$id/edit" params={{ id }}>
+                  <PencilIcon />
+                  {t('common.edit')}
+                </Link>
+              </Button>
+            )}
+            {prospect && !approval && (
+              <ConfirmButton
+                title={t('order.submitConfirm', { name: o.title })}
+                onConfirm={() => submit.mutateAsync(o)}
+              >
+                <StampIcon />
+                {t('order.submit')}
+              </ConfirmButton>
+            )}
+          </Access>
+          {/* 申請中は申請画面へ（参照のみの人にも状況を見せる） */}
+          {approval && (
+            <Button asChild variant={approval.status === 'returned' ? 'default' : 'outline'}>
+              <Link to="/approvals/$id" params={{ id: approval.id }}>
+                <FileClockIcon />
+                {t(`order.approvalStates.${approval.status as 'pending' | 'returned'}`)}
+              </Link>
+            </Button>
+          )}
+        </>
       }
     >
       {canViewHistory ? (
@@ -210,7 +247,7 @@ function BasicInfo({ order: o }: { order: Order }) {
     },
   ]
   return (
-    <div className="grid gap-4 lg:grid-cols-2">
+    <div className="grid gap-4 lg:grid-cols-2" data-testid="order-basic">
       <SectionCard title={t('order.sections.basic')}>
         <Descriptions items={basic} columns={2} />
       </SectionCard>

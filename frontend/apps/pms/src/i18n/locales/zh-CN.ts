@@ -342,6 +342,18 @@ const zhCN = {
     description: '顾客的受注（契约）。金额为税抜，由明细的单价 × 数量计算',
     create: '新建受注',
     edit: '编辑「{{name}}」',
+    submit: '申请承认',
+    submitConfirm: '提交受注「{{name}}」的承认申请？承认后成为「受注」，承认中不能修改。',
+    submitted: '已提交承认申请',
+    approvalStates: { pending: '承认中', returned: '申请已退回' },
+    approval: {
+      open: '打开受注',
+      changed: '申请后受注已被修改。再申请时按修改后的内容申请。',
+      notProspect: '这个受注已不是预计（已承认、已失注・取消或已删除）。',
+      resubmitDescription:
+        '请先在受注画面修改内容（承认人的意见见下方记录），然后按修改后的内容再申请。',
+      edit: '修改受注',
+    },
     /** 契約更新（前の受注をコピーして次の期間） */
     renewal: {
       button: '契约更新',
@@ -424,6 +436,8 @@ const zhCN = {
     settlements: { none: '无精算', range: '上下割' },
     settlementText: '{{lower}}～{{upper}}h（超过 {{excess}}／控除 {{deduction}}）',
     hints: {
+      statusProspect: '预计的受注需「申请承认」，承认后成为受注。这里只能选预计、失注或取消',
+      statusOrdered: '修改顾客・契约形态・期间・金额・明细后，会退回预计，需要再承认',
       number: '保存时自动编号（J年-连号）',
       project:
         '受注所属的项目（社内项目不能选）。选择后顾客与项目一致，部门・营业担当为空时带入项目的部门・负责人',

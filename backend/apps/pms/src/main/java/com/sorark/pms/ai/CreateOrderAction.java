@@ -87,7 +87,9 @@ public class CreateOrderAction implements AiAction<CreateOrderAction.Params> {
             @JsonPropertyDescription("quasi_mandate, contract_work, dispatch or other")
             String contractType,
 
-            @JsonPropertyDescription("prospect (default), ordered, completed, lost or cancelled")
+            @JsonPropertyDescription(
+                    "prospect (default), lost or cancelled. An order becomes ordered only when it is approved:"
+                            + " create it as prospect and the user submits it for approval on the order screen")
             String status,
 
             @JsonPropertyDescription("Order date (yyyy-MM-dd). Required when the status is ordered or completed")
@@ -194,8 +196,9 @@ public class CreateOrderAction implements AiAction<CreateOrderAction.Params> {
         var status = ActionSupport.blank(p.status())
                 ? OrderStatus.PROSPECT
                 : ActionSupport.parseEnum(OrderStatus.class, p.status(), "status");
-        if ((status == OrderStatus.ORDERED || status == OrderStatus.COMPLETED) && p.orderDate() == null)
-            throw new IllegalArgumentException("orderDate is required when the status is ordered or completed");
+        if (status == OrderStatus.ORDERED || status == OrderStatus.COMPLETED)
+            throw new IllegalArgumentException("An order becomes ordered only when it is approved. Create it as"
+                    + " prospect; the user then submits it for approval on the order screen");
         var projectId = support.lookup.project(p.projectNumber());
         var partnerId = support.lookup.partner(p.partnerCode());
         var deptId = support.lookup.dept(requireCode("deptCode", p.deptCode()));

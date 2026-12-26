@@ -8,10 +8,12 @@ import { lineAmount, orderNumber, sumAmounts } from '@/mocks/order-data'
 import {
   CONTRACT_TYPES,
   NEEDS_ORDER_DATE,
+  ORDER_APPROVAL_TYPE,
   ORDER_STATUSES,
   type Order,
   type OrderFormValues,
   type OrderLine,
+  type OrderPayload,
 } from '@/types/order'
 
 const API = '*/api'
@@ -156,6 +158,66 @@ function toOrder(d: OrderFormValues, currency: string, current?: Order) {
 
 const findOrder = (id: unknown) => db.orders.find((o) => o.id === id)
 
+const subjectKey = (id: string) => `order:${id}`
+const activeApproval = (id: string) => system.activeApproval(ORDER_APPROVAL_TYPE, subjectKey(id))
+
+/** 响应：進行中の承認申請 */
+const present = (o: Order): Order => {
+  const approval = o.status === 'prospect' ? activeApproval(o.id) : undefined
+  return { ...o, approval: approval ? { id: approval.id, status: approval.status } : null }
+}
+
+/** 承認の対象になる内容（与后台 SalesOrder.Header.essential と明細の内容（ID 以外）相同） */
+const essential = (o: Order) =>
+  JSON.stringify([
+    o.partnerId,
+    o.contractType,
+    o.startDate,
+    o.endDate,
+    o.currency,
+    Number(o.amount),
+    o.lines.map((l) => [
+      l.item,
+      l.employeeId ?? null,
+      l.unit,
+      Number(l.unitPrice),
+      Number(l.quantity),
+      l.startDate ?? null,
+      l.endDate ?? null,
+      l.settlement,
+      l.lowerHours == null ? null : Number(l.lowerHours),
+      l.upperHours == null ? null : Number(l.upperHours),
+      l.excessRate == null ? null : Number(l.excessRate),
+      l.deductionRate == null ? null : Number(l.deductionRate),
+      l.note ?? null,
+    ]),
+  ])
+
+const approvalSummary = (o: Order) => `${o.number} ${o.partner?.name ?? ''} ${o.title}`
+const today = () => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Tokyo' }).format(new Date())
+
+/** 承認されたとき（与后台 OrderService.approved 相同）：申請後に変更・削除されていたら受注にしない。受注日が空なら承認日 */
+export function approveOrder(payload: OrderPayload, request: Request) {
+  const before = findOrder(payload.orderId)
+  if (!before || before.status !== 'prospect' || before.version !== payload.orderVersion)
+    return mockError(request, MESSAGES.approvalTargetChanged, 409)
+  const order: Order = {
+    ...before,
+    status: 'ordered',
+    orderDate: before.orderDate ?? today(),
+    version: before.version + 1,
+    ...system.touched(request),
+  }
+  db.orders = db.orders.map((o) => (o.id === before.id ? order : o))
+  system.audit(request, {
+    action: 'order.approve',
+    targetType: 'order',
+    targetId: order.id,
+    before,
+    after: order,
+  })
+}
+
 /** 受注（与后台 OrderController 相同的接口与检查） */
 export const orderHandlers = [
   http.get(`${API}/orders`, async ({ request }) => {
@@ -218,7 +280,7 @@ export const orderHandlers = [
       return (x > y ? 1 : x < y ? -1 : a.id.localeCompare(b.id)) * (dir === 'desc' ? -1 : 1)
     })
     return HttpResponse.json({
-      list: list.slice((page - 1) * pageSize, page * pageSize),
+      list: list.slice((page - 1) * pageSize, page * pageSize).map(present),
       total: list.length,
       page,
       pageSize,
@@ -228,13 +290,18 @@ export const orderHandlers = [
     const denied = system.authorize(request, 'order:view')
     if (denied) return denied
     const order = findOrder(params.id)
-    return order ? HttpResponse.json(order) : mockError(request, MESSAGES.orderNotFound, 404)
+    return order
+      ? HttpResponse.json(present(order))
+      : mockError(request, MESSAGES.orderNotFound, 404)
   }),
   http.post(`${API}/orders`, async ({ request }) => {
     const denied = system.authorize(request, 'order:edit')
     if (denied) return denied
     await delay(200)
     const data = (await request.json()) as OrderFormValues
+    // 受注・完了にするのは承認（見込み → 申請 → 承認）
+    if (NEEDS_ORDER_DATE.includes(data.status))
+      return mockError(request, MESSAGES.orderNeedsApproval, 400, 'status')
     const currency = system.resolveCurrency(request, data.currency)
     if (currency instanceof Response) return currency
     const invalid = await validate(request, data, currency)
@@ -260,7 +327,7 @@ export const orderHandlers = [
       targetId: order.id,
       after: order,
     })
-    return HttpResponse.json(order, { status: 201 })
+    return HttpResponse.json(present(order), { status: 201 })
   }),
   http.put(`${API}/orders/:id`, async ({ params, request }) => {
     const denied = system.authorize(request, 'order:edit')
@@ -271,13 +338,24 @@ export const orderHandlers = [
     if (!before) return mockError(request, MESSAGES.orderNotFound, 404)
     const conflict = checkVersion(request, before, data)
     if (conflict) return conflict
+    if (activeApproval(before.id)?.status === 'pending')
+      return mockError(request, MESSAGES.orderInApproval, 409)
     const currency = system.resolveCurrency(request, data.currency)
     if (currency instanceof Response) return currency
     const invalid = await validate(request, data, currency, before)
     if (invalid) return invalid
+    // 状態の規則（与后台 OrderService.update 相同）
+    const next = { ...before, ...toOrder(data, currency, before) }
+    let status = data.status
+    if (!NEEDS_ORDER_DATE.includes(before.status)) {
+      if (NEEDS_ORDER_DATE.includes(status))
+        return mockError(request, MESSAGES.orderNeedsApproval, 400, 'status')
+    } else if (NEEDS_ORDER_DATE.includes(status) && essential(next) !== essential(before)) {
+      status = 'prospect'
+    }
     const order: Order = {
-      ...before,
-      ...toOrder(data, currency, before),
+      ...next,
+      status,
       version: before.version + 1,
       ...system.touched(request),
     }
@@ -302,7 +380,7 @@ export const orderHandlers = [
       before,
       after: order,
     })
-    return HttpResponse.json(order)
+    return HttpResponse.json(present(order))
   }),
   http.delete(`${API}/orders/:id`, ({ params, request }) => {
     const denied = system.authorize(request, 'order:edit')
@@ -311,6 +389,7 @@ export const orderHandlers = [
     if (!before) return mockError(request, MESSAGES.orderNotFound, 404)
     const conflict = checkVersion(request, before, versionParam(request))
     if (conflict) return conflict
+    if (activeApproval(before.id)) return mockError(request, MESSAGES.orderInApproval, 409)
     if (db.invoices.some((i) => i.orderId === before.id))
       return mockError(request, MESSAGES.orderHasInvoices, 409)
     if (db.purchases.some((p) => p.salesOrderId === before.id))
@@ -325,5 +404,37 @@ export const orderHandlers = [
       before,
     })
     return new HttpResponse(null, { status: 204 })
+  }),
+  http.post(`${API}/orders/:id/approval`, async ({ params, request }) => {
+    const denied = system.authorize(request, 'order:edit')
+    if (denied) return denied
+    await delay(200)
+    const body = (await request.json()) as { version: number }
+    const o = findOrder(params.id)
+    if (!o) return mockError(request, MESSAGES.orderNotFound, 404)
+    const conflict = checkVersion(request, o, body)
+    if (conflict) return conflict
+    if (o.status !== 'prospect') return mockError(request, MESSAGES.orderNotProspect, 409)
+    const payload: OrderPayload = { orderId: o.id, orderVersion: o.version }
+    return system.submitApproval(request, ORDER_APPROVAL_TYPE, {
+      summary: approvalSummary(o),
+      payload: { ...payload },
+      subjectKey: subjectKey(o.id),
+    })
+  }),
+  // 差し戻し後の再申請：修正後の最新の受注で申請し直す
+  http.put(`${API}/orders/approvals/:approvalId`, async ({ params, request }) => {
+    const denied = system.authorize(request, 'order:edit')
+    if (denied) return denied
+    await delay(200)
+    const body = (await request.json()) as { version: number }
+    const current = system.approvalPayload(String(params.approvalId)) as OrderPayload | undefined
+    const o = current && findOrder(current.orderId)
+    if (!o) return mockError(request, MESSAGES.orderNotFound, 404)
+    if (o.status !== 'prospect') return mockError(request, MESSAGES.orderNotProspect, 409)
+    return system.resubmitApproval(request, String(params.approvalId), body.version, {
+      summary: approvalSummary(o),
+      payload: { orderId: o.id, orderVersion: o.version },
+    })
   }),
 ]

@@ -33,6 +33,7 @@ function OrderEditPage() {
       {/* 已被他人修改（409）时框架刷新数据，表单随之重置为最新内容 */}
       <OrderForm
         defaultValues={toFormValues(order)}
+        currentStatus={order.status}
         onSubmit={async (values) => {
           await update.mutateAsync({ id, data: values })
           await toDetail()

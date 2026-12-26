@@ -1,5 +1,6 @@
 package com.sorark.pms.order;
 
+import com.sorark.raku.system.approval.ApprovalStatus;
 import com.sorark.raku.system.file.FileDtos.FileResponse;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.Valid;
@@ -71,11 +72,27 @@ public final class OrderDtos {
             /** 添付（参照できるファイルのみ） */
             List<FileResponse> files,
             @Schema(nullable = true) String note,
+            /** 進行中（承認待ち・差し戻し）の承認申請 */
+            @Schema(nullable = true) OrderApproval approval,
             long version,
             Instant createdAt,
             @Schema(nullable = true) String createdByName,
             Instant updatedAt,
             @Schema(nullable = true) String updatedByName) {}
+
+    /** 進行中の承認申請 */
+    public record OrderApproval(UUID id, ApprovalStatus status) {}
+
+    /** 受注の承認申請：受注と読み取り時の版本号 */
+    public record OrderSubmitRequest(
+            @NotNull(message = "{validation.required}") Long version) {}
+
+    /** 差し戻し後の再申請：申請の版本号（受注は修正後の最新の内容で申請する） */
+    public record OrderResubmitRequest(
+            @NotNull(message = "{validation.required}") Long version) {}
+
+    /** 承認申請の内容：承認時に申請時の版本号から変わっていたら受注にしない */
+    public record OrderPayload(UUID orderId, long orderVersion) {}
 
     /**
      * 受注明細の新建 / 编辑。规则与前端 orderLineSchema 一致。id は既存の明細を編集するとき（コピーした行・新しい行は空）。

@@ -6,8 +6,10 @@ import com.sorark.pms.employee.Employee;
 import com.sorark.pms.employee.EmployeeRepository;
 import com.sorark.pms.invoice.InvoiceRepository;
 import com.sorark.pms.order.OrderDtos.CodeName;
+import com.sorark.pms.order.OrderDtos.OrderApproval;
 import com.sorark.pms.order.OrderDtos.OrderLineRequest;
 import com.sorark.pms.order.OrderDtos.OrderLineResponse;
+import com.sorark.pms.order.OrderDtos.OrderPayload;
 import com.sorark.pms.order.OrderDtos.OrderQuery;
 import com.sorark.pms.order.OrderDtos.OrderRequest;
 import com.sorark.pms.order.OrderDtos.OrderResponse;
@@ -24,12 +26,17 @@ import com.sorark.raku.core.error.OptimisticLock;
 import com.sorark.raku.core.money.Currencies;
 import com.sorark.raku.core.money.Money;
 import com.sorark.raku.system.RakuSystemProperties;
+import com.sorark.raku.system.approval.ApprovalDtos.ApprovalRef;
+import com.sorark.raku.system.approval.ApprovalDtos.ApprovalResponse;
+import com.sorark.raku.system.approval.ApprovalService;
+import com.sorark.raku.system.approval.ApprovalStatus;
 import com.sorark.raku.system.file.FileDtos.FileResponse;
 import com.sorark.raku.system.file.FileService;
 import com.sorark.raku.system.user.UserNames;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Clock;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Currency;
@@ -43,6 +50,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -51,7 +59,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * 受注（第 1 阶段：承認なし）。番号は登録日の年ごとの連番、金額（税抜）は明細の単価 × 数量を通貨の小数位で切り捨てて合計する。
+ * 受注。番号は業務日付の年ごとの連番、金額（税抜）は明細の単価 × 数量を通貨の小数位で切り捨てて合計する。
+ *
+ * <p>見込みで登録し、承認（order:approve、受注の部署の承認者）されると受注になる。受注・完了の受注で承認の対象の内容（顧客・契約形態・期間・通貨・金額・明細）を
+ * 変えると見込みに戻り、承認し直す。承認中は変更・削除できない。
  *
  * <p>参照先（顧客・部署・社員・ファイル）の存在と顧客区分は、新しく指定した値だけ検査する（後から取引停止・退職になっても他の項目は保存できるように）。
  */
@@ -88,6 +99,8 @@ public class OrderService {
     private final PurchaseOrderRepository purchases;
     private final ProjectService projects;
     private final ProjectRepository projectRepository;
+    /** ApprovalService は承認申請の handler（→ OrderService）を持つので、循環しないよう遅延取得する */
+    private final ApprovalService approvals;
 
     public OrderService(
             SalesOrderRepository repository,
@@ -104,7 +117,8 @@ public class OrderService {
             AiConditionFilter aiConditions,
             PurchaseOrderRepository purchases,
             ProjectService projects,
-            ProjectRepository projectRepository) {
+            ProjectRepository projectRepository,
+            @Lazy ApprovalService approvals) {
         this.repository = repository;
         this.invoices = invoices;
         this.partners = partners;
@@ -120,6 +134,7 @@ public class OrderService {
         this.purchases = purchases;
         this.projects = projects;
         this.projectRepository = projectRepository;
+        this.approvals = approvals;
     }
 
     public PageResult<OrderResponse> list(OrderQuery q) {
@@ -136,6 +151,19 @@ public class OrderService {
 
     @Transactional
     public OrderResponse create(OrderRequest request) {
+        // 受注・完了にするのは承認（見込み → 申請 → 承認）
+        if (ORDERED.contains(request.status()))
+            throw ApiException.badRequest("error.orderNeedsApproval").withField("status");
+        return save(request);
+    }
+
+    /** 承認を経ずに登録する（演示数据・テスト用：受注・完了の受注も直接登録できる） */
+    @Transactional
+    public OrderResponse createDirectly(OrderRequest request) {
+        return save(request);
+    }
+
+    private OrderResponse save(OrderRequest request) {
         var r = request.normalized();
         var currency = currencies.resolve(r.currency());
         validate(r, null);
@@ -154,11 +182,25 @@ public class OrderService {
         var r = request.normalized();
         var order = find(id);
         OptimisticLock.check(r.version(), order.getVersion());
+        var approval = activeApproval(id);
+        if (approval != null && approval.status() == ApprovalStatus.PENDING)
+            throw ApiException.conflict("error.orderInApproval");
         var currency = currencies.resolve(r.currency());
         validate(r, order);
         var lines = lines(r, currency, order.getLines());
+        var next = header(r, currency, lines);
+        if (!ORDERED.contains(order.getStatus())) {
+            // 見込み・失注・取消から受注・完了にするのは承認
+            if (ORDERED.contains(r.status()))
+                throw ApiException.badRequest("error.orderNeedsApproval").withField("status");
+        } else if (ORDERED.contains(r.status())
+                && (!next.essential().equals(order.header().essential())
+                        || !content(lines).equals(content(order.getLines())))) {
+            // 受注後に承認の対象の内容を変えたら見込みに戻す
+            next = withStatus(next, OrderStatus.PROSPECT);
+        }
         var projectChanged = !r.projectId().equals(order.getProjectId());
-        order.update(header(r, currency, lines), lines, r.files());
+        order.update(next, lines, r.files());
         // 発注のプロジェクトは受注のプロジェクトに合わせる
         if (projectChanged) purchases.findAllBySalesOrderIdOrderByNumber(id).forEach(p -> p.moveProject(r.projectId()));
         repository.flush(); // 让返回的 version 是更新后的值
@@ -169,6 +211,8 @@ public class OrderService {
     public void delete(UUID id, long version) {
         var order = find(id);
         OptimisticLock.check(version, order.getVersion());
+        // 進行中の承認申請があれば、取下げてから削除する
+        if (activeApproval(id) != null) throw ApiException.conflict("error.orderInApproval");
         if (invoices.existsByOrderId(id)) throw ApiException.conflict("error.orderHasInvoices");
         if (purchases.existsBySalesOrderId(id)) throw ApiException.conflict("error.orderHasPurchases");
         // 経費精算の明細から関連付けられている受注は削除しない（月度粗利の原価に入るため）
@@ -177,6 +221,100 @@ public class OrderService {
                                       where l.order_id = :id and c.deleted_at is null)""").param("id", id).query(Boolean.class).single();
         if (hasExpenses) throw ApiException.conflict("error.orderHasExpenses");
         repository.delete(order);
+    }
+
+    /** 明細の内容（明細 ID は含まない） */
+    private static List<SalesOrderLine> content(List<SalesOrderLine> lines) {
+        return lines.stream()
+                .map(l -> new SalesOrderLine(
+                        null,
+                        l.item(),
+                        l.employeeId(),
+                        l.unit(),
+                        l.unitPrice(),
+                        l.quantity(),
+                        l.amount(),
+                        l.startDate(),
+                        l.endDate(),
+                        l.settlement(),
+                        l.lowerHours(),
+                        l.upperHours(),
+                        l.excessRate(),
+                        l.deductionRate(),
+                        l.note()))
+                .toList();
+    }
+
+    private static SalesOrder.Header withStatus(SalesOrder.Header h, OrderStatus status) {
+        return new SalesOrder.Header(
+                h.projectId(),
+                h.partnerId(),
+                h.title(),
+                h.contractType(),
+                status,
+                h.orderDate(),
+                h.startDate(),
+                h.endDate(),
+                h.deptId(),
+                h.ownerId(),
+                h.customerOrderNo(),
+                h.currency(),
+                h.amount(),
+                h.note());
+    }
+
+    // ---------------------------------------------------------------- 承認
+
+    /** 承認申請（受注にするのは order:approve を持つ人の承認） */
+    @Transactional
+    public ApprovalResponse submit(UUID id, long version) {
+        find(id);
+        return approvals.submit(SalesOrderApproval.TYPE, new OrderPayload(id, version));
+    }
+
+    /** 差し戻し後の再申請：修正後の最新の受注で申請し直す */
+    @Transactional
+    public ApprovalResponse resubmit(UUID approvalId, long version) {
+        var current = approvals.payload(approvalId, OrderPayload.class);
+        var order = find(current.orderId());
+        return approvals.resubmit(approvalId, version, new OrderPayload(order.getId(), order.getVersion()));
+    }
+
+    /** 申請・再申請時の検査：申請時の版本号で、見込みであること */
+    void checkSubmittable(OrderPayload p) {
+        var order = find(p.orderId());
+        OptimisticLock.check(p.orderVersion(), order.getVersion());
+        if (order.getStatus() != OrderStatus.PROSPECT) throw ApiException.conflict("error.orderNotProspect");
+    }
+
+    /** 承認者を決める部署：受注の部署 */
+    UUID approvalDept(OrderPayload p) {
+        return find(p.orderId()).getDeptId();
+    }
+
+    /** 申請一覧の概要：受注番号 顧客 件名 */
+    String summary(OrderPayload p) {
+        var order = find(p.orderId());
+        var partner =
+                partners.findById(order.getPartnerId()).map(Partner::getName).orElse("");
+        return order.getNumber() + " " + partner + " " + order.getTitle();
+    }
+
+    /** 承認されたとき：申請後に受注が変更・削除されていたら受注にしない。受注日が空なら承認日 */
+    void approved(OrderPayload p) {
+        var order = repository
+                .findById(p.orderId())
+                .orElseThrow(() -> ApiException.conflict("error.approvalTargetChanged"));
+        if (order.getVersion() != p.orderVersion() || order.getStatus() != OrderStatus.PROSPECT)
+            throw ApiException.conflict("error.approvalTargetChanged");
+        order.approve(LocalDate.now(clock.withZone(system.zone())));
+        repository.flush();
+    }
+
+    private OrderApproval activeApproval(UUID id) {
+        var key = SalesOrderApproval.subjectKey(id);
+        var ref = approvals.active(SalesOrderApproval.TYPE, List.of(key)).get(key);
+        return ref == null ? null : new OrderApproval(ref.id(), ref.status());
     }
 
     // ---------------------------------------------------------------- 検査・計算
@@ -378,7 +516,15 @@ public class OrderService {
                         .stream()
                         .collect(Collectors.toMap(FileResponse::id, f -> f));
         var names = userNames.of(orders);
+        var approvalMap = orders.isEmpty()
+                ? Map.<String, ApprovalRef>of()
+                : approvals.active(
+                        SalesOrderApproval.TYPE,
+                        orders.stream()
+                                .map(o -> SalesOrderApproval.subjectKey(o.getId()))
+                                .toList());
         return o -> {
+            var approval = approvalMap.get(SalesOrderApproval.subjectKey(o.getId()));
             var currency = o.getCurrency();
             var lines = o.getLines().stream()
                     .map(l -> new OrderLineResponse(
@@ -425,6 +571,7 @@ public class OrderService {
                             .filter(Objects::nonNull)
                             .toList(),
                     o.getNote(),
+                    approval == null ? null : new OrderApproval(approval.id(), approval.status()),
                     o.getVersion(),
                     o.getCreatedAt(),
                     names.name(o.getCreatedBy()),

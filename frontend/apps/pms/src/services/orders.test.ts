@@ -1,4 +1,5 @@
 import { useAuthStore, type ApiError } from '@sorark/raku/core'
+import { approvalsApi } from '@sorark/raku/system'
 import {
   emptyFormValues,
   newLine,
@@ -29,11 +30,11 @@ const line = (patch: Partial<OrderLineInput> = {}): OrderLineInput => ({
   ...patch,
 })
 
-/** 受注（さくらシステムズ・第一開発部・鈴木）。lines は明細 */
+/** 受注（さくらシステムズ・第一開発部・鈴木、見込み。受注にするのは承認）。lines は明細 */
 const input = (patch: Partial<OrderFormInput> = {}): OrderFormInput => ({
   ...emptyFormValues({ projectId: 'pj-1', partnerId: 'pt-1' }),
   title: 'テスト案件',
-  status: 'ordered',
+  status: 'prospect',
   orderDate: '2026-03-01',
   startDate: '2026-04-01',
   endDate: '2026-09-30',
@@ -73,8 +74,8 @@ describe('受注フォーム', () => {
   })
 
   it('受注日・期間・明細期間・精算条件の検査は該当する項目・行に表示', () => {
-    expect(issues(input({ orderDate: '' }))).toHaveProperty('orderDate')
-    expect(issues(input({ status: 'prospect', orderDate: '' }))).toEqual({})
+    expect(issues(input({ status: 'ordered', orderDate: '' }))).toHaveProperty('orderDate')
+    expect(issues(input({ orderDate: '' }))).toEqual({})
     expect(issues(input({ endDate: '2026-03-31' }))).toHaveProperty('endDate')
     expect(issues(input({ lines: [] }))).toHaveProperty('lines')
     expect(issues(input({ lines: [line(), line({ startDate: '2026-03-01' })] }))).toHaveProperty(
@@ -203,6 +204,58 @@ describe('受注 API（MSW）', () => {
     const next = await ordersApi.create(orderFormSchema.parse(values))
     expect(next.number).not.toBe(prev.number)
     expect(next).toMatchObject({ projectId: prev.projectId, startDate: '2026-07-01' })
+  })
+
+  it('承認：見込みで登録して申請し、承認されると受注。受注後に金額を変えると見込みに戻る', async () => {
+    loginAs('bucho')
+    await expect(
+      ordersApi.create(orderFormSchema.parse(input({ status: 'ordered' }))),
+    ).rejects.toMatchObject({ status: 400 } satisfies Partial<ApiError>)
+    const created = await ordersApi.create(orderFormSchema.parse(input({ orderDate: '' })))
+    expect(created).toMatchObject({ status: 'prospect', approval: null })
+    await expect(
+      ordersApi.update(
+        created.id,
+        orderFormSchema.parse({
+          ...toFormValues(created),
+          status: 'ordered',
+          orderDate: '2026-03-01',
+        }),
+      ),
+    ).rejects.toMatchObject({ status: 400 } satisfies Partial<ApiError>)
+
+    const request = await ordersApi.submit(created.id, created.version)
+    expect((await ordersApi.detail(created.id)).approval).toMatchObject({ status: 'pending' })
+    // 承認中は変更・削除できない
+    await expect(
+      ordersApi.update(created.id, orderFormSchema.parse(toFormValues(created))),
+    ).rejects.toMatchObject({ status: 409 } satisfies Partial<ApiError>)
+    await expect(ordersApi.remove(created.id, created.version)).rejects.toMatchObject({
+      status: 409,
+    } satisfies Partial<ApiError>)
+
+    loginAs('admin')
+    const detail = await approvalsApi.detail(request.id)
+    await approvalsApi.act(request.id, 'approve', { version: detail.request.version })
+    loginAs('bucho')
+    const ordered = await ordersApi.detail(created.id)
+    // 受注日が空なら承認日
+    expect(ordered).toMatchObject({ status: 'ordered', approval: null })
+    expect(ordered.orderDate).toBeTruthy()
+
+    // 備考だけなら受注のまま、金額を変えると見込みに戻る
+    const noted = await ordersApi.update(
+      created.id,
+      orderFormSchema.parse({ ...toFormValues(ordered), note: '注文書受領' }),
+    )
+    expect(noted.status).toBe('ordered')
+    const values = toFormValues(noted)
+    const changed = await ordersApi.update(
+      created.id,
+      orderFormSchema.parse({ ...values, lines: [{ ...values.lines[0], unitPrice: '850000' }] }),
+    )
+    expect(changed.status).toBe('prospect')
+    expect(changed.orderDate).toBe(ordered.orderDate)
   })
 
   it('受注がある取引先は削除できず、顧客の区分も外せない', async () => {

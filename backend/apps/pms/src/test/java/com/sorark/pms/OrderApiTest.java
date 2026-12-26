@@ -52,10 +52,10 @@ class OrderApiTest extends ApiTestSupport {
                         .getFirst());
     }
 
-    /** 受注の JSON。lines は明細の JSON 配列、extra は追加・上書きする項目 */
+    /** 受注の JSON（見込み。受注にするのは承認：OrderApprovalApiTest）。lines は明細の JSON 配列、extra は追加・上書きする項目 */
     private static String order(Refs r, String lines, String extra) {
         return """
-                {"projectId":"%s","partnerId":"%s","title":"テスト案件","contractType":"quasi_mandate","status":"ordered",
+                {"projectId":"%s","partnerId":"%s","title":"テスト案件","contractType":"quasi_mandate","status":"prospect",
                  "orderDate":"2026-03-01","startDate":"2026-04-01","endDate":"2026-09-30",
                  "deptId":"%s","ownerId":"%s","lines":%s%s}""".formatted(r.project(), r.customer(), r.dept(), r.owner(), lines, extra);
     }
@@ -179,8 +179,7 @@ class OrderApiTest extends ApiTestSupport {
         var one = "[" + line("SE", "") + "]";
         var old = body(json(post("/api/orders"), bucho, order(r, one, ",\"orderDate\":\"2024-05-01\"")));
         assertThat(JsonPath.<String>read(old, "$.number")).isEqualTo("J2024-0001");
-        var prospect =
-                body(json(post("/api/orders"), bucho, order(r, one, ",\"status\":\"prospect\",\"orderDate\":null")));
+        var prospect = body(json(post("/api/orders"), bucho, order(r, one, ",\"orderDate\":null")));
         assertThat(JsonPath.<String>read(prospect, "$.number")).isEqualTo(number(8));
     }
 
@@ -192,8 +191,8 @@ class OrderApiTest extends ApiTestSupport {
         // 顧客の区分がない取引先
         expectFieldError(
                 order(r, one, "").replace(r.customer(), r.supplier()), "partnerId", "error.partnerNotCustomer");
-        // 受注・完了は受注日が必須
-        expectFieldError(order(r, one, ",\"orderDate\":null"), "orderDate", "error.orderDateRequired");
+        // 受注・完了では登録できない（見込みで登録して承認申請）
+        expectFieldError(order(r, one, ",\"status\":\"ordered\""), "status", "error.orderNeedsApproval");
         expectFieldError(order(r, one, ",\"endDate\":\"2026-03-31\""), "endDate", "error.orderEndBeforeStart");
         // 明細の期間は受注期間内
         expectFieldError(
@@ -225,7 +224,7 @@ class OrderApiTest extends ApiTestSupport {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.fieldErrors['lines[1].item']").exists());
         // 見込みなら受注日なしで登録できる
-        mvc.perform(json(post("/api/orders"), bucho, order(r, one, ",\"status\":\"prospect\",\"orderDate\":null")))
+        mvc.perform(json(post("/api/orders"), bucho, order(r, one, ",\"orderDate\":null")))
                 .andExpect(status().isCreated());
     }
 

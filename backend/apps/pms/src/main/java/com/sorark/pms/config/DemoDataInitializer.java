@@ -499,8 +499,10 @@ public class DemoDataInitializer implements ApplicationRunner {
         var approver = role(
                 "approver",
                 "申請承認",
-                "作業時間・経費精算・発注の承認（一覧の参照を含む）",
+                "作業時間・経費精算・発注・受注の承認（一覧の参照を含む）",
                 PmsPermissions.EMPLOYEE_VIEW,
+                PmsPermissions.ORDER_VIEW,
+                PmsPermissions.ORDER_APPROVE,
                 PmsPermissions.WORKTIME_VIEW,
                 PmsPermissions.WORKTIME_APPROVE,
                 PmsPermissions.EXPENSE_VIEW,
@@ -1200,7 +1202,7 @@ public class DemoDataInitializer implements ApplicationRunner {
                 "2026-04-01",
                 null,
                 "本システム（PMS）の開発");
-        var first = orders.create(order(
+        var first = orders.createDirectly(order(
                 sakuraCore,
                 sakura,
                 "基幹システム保守・開発支援",
@@ -1228,7 +1230,7 @@ public class DemoDataInitializer implements ApplicationRunner {
                                 "12",
                                 range("4300", "5000"))),
                 "毎月末に作業報告書を提出"));
-        orders.create(order(
+        orders.createDirectly(order(
                 sakuraCore,
                 sakura,
                 "基幹システム保守（年間）",
@@ -1242,7 +1244,7 @@ public class DemoDataInitializer implements ApplicationRunner {
                 null,
                 List.of(line("システム保守（月額）", null, OrderUnit.MONTH, "150000", "12", null)),
                 null));
-        orders.create(order(
+        orders.createDirectly(order(
                 totoLogistics,
                 toto,
                 "物流システム改修",
@@ -1256,7 +1258,7 @@ public class DemoDataInitializer implements ApplicationRunner {
                 "TT-25-118",
                 List.of(line("SE（改修）", employeeIds.get("E0007"), OrderUnit.MONTH, "750000", "6", null)),
                 null));
-        orders.create(order(
+        orders.createDirectly(order(
                 miraiPlatform,
                 mirai,
                 "データ分析基盤構築",
@@ -1272,7 +1274,7 @@ public class DemoDataInitializer implements ApplicationRunner {
                         line("要件定義", null, OrderUnit.LOT, "3000000", "1", null),
                         line("設計・開発・テスト", null, OrderUnit.LOT, "12000000", "1", null)),
                 "見積提出済み（6 月中に回答予定）"));
-        var dispatch = orders.create(order(
+        var dispatch = orders.createDirectly(order(
                 miraiEntry,
                 mirai,
                 "データ入力支援（派遣）",
@@ -1286,7 +1288,7 @@ public class DemoDataInitializer implements ApplicationRunner {
                 null,
                 List.of(line("データ入力オペレーター", employeeIds.get("B0002"), OrderUnit.HOUR, "4500", "960", null)),
                 null));
-        orders.create(order(
+        orders.createDirectly(order(
                 totoAi,
                 toto,
                 "在庫需要予測 AI の検証",
@@ -1301,7 +1303,7 @@ public class DemoDataInitializer implements ApplicationRunner {
                 List.of(line("PoC 一式", null, OrderUnit.LOT, "2500000", "1", null)),
                 "他社に決定"));
         // 中村（E0008、member）の作業時間の入力先
-        orders.create(order(
+        orders.createDirectly(order(
                 totoSales,
                 toto,
                 "販売管理システム追加開発",

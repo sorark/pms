@@ -353,6 +353,20 @@ const en = {
       'Orders (contracts) from customers. Amounts exclude tax and are calculated from line unit price × quantity',
     create: 'New order',
     edit: 'Edit "{{name}}"',
+    submit: 'Submit for approval',
+    submitConfirm:
+      'Submit order "{{name}}" for approval? It becomes Ordered when approved and cannot be changed while awaiting approval.',
+    submitted: 'Submitted for approval',
+    approvalStates: { pending: 'Awaiting approval', returned: 'Returned' },
+    approval: {
+      open: 'Open order',
+      changed:
+        'The order was changed after it was submitted. Resubmitting uses the changed content.',
+      notProspect: 'This order is no longer a prospect (approved, lost, cancelled or deleted).',
+      resubmitDescription:
+        'Fix the order on its screen first (see the approver comments in the history below), then resubmit it.',
+      edit: 'Edit order',
+    },
     /** 契約更新（前の受注をコピーして次の期間） */
     renewal: {
       button: 'Renew contract',
@@ -439,6 +453,10 @@ const en = {
     settlements: { none: 'No settlement', range: 'Range' },
     settlementText: '{{lower}}–{{upper}}h (excess {{excess}} / deduction {{deduction}})',
     hints: {
+      statusProspect:
+        'A prospect becomes Ordered when it is submitted and approved. Only Prospect, Lost or Cancelled can be chosen here',
+      statusOrdered:
+        'Changing the customer, contract type, period, amount or lines returns it to Prospect for re-approval',
       number: 'Numbered automatically when saved (J year - sequence)',
       project:
         'The project this order belongs to (internal projects cannot be selected). Selecting one sets the customer to the project customer and fills in the department and sales owner when empty',
