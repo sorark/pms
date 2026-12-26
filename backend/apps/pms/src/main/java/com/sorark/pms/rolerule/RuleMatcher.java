@@ -4,6 +4,7 @@ import com.sorark.pms.dept.Dept;
 import com.sorark.pms.dept.DeptRepository;
 import com.sorark.pms.employee.Employee;
 import com.sorark.pms.employee.EmployeeRepository;
+import com.sorark.pms.employee.EmployeeType;
 import com.sorark.pms.position.Position;
 import com.sorark.pms.position.PositionRepository;
 import com.sorark.raku.system.RakuSystemProperties;
@@ -76,24 +77,29 @@ public class RuleMatcher {
     public record Org(Map<UUID, List<UUID>> children, Map<UUID, Dept> depts, Map<UUID, Position> positions) {
 
         public boolean matches(RuleConditions c, Employee e) {
+            return matches(c, e.getDeptId(), e.getPositionId(), e.getType());
+        }
+
+        /** 部署・役職・社員種別がルールの条件に合うか（社員登録前の試算にも使う） */
+        public boolean matches(RuleConditions c, UUID deptId, UUID positionId, EmployeeType type) {
             if (c.isEmpty()) return false; // 条件なしのルールは誰にも適用しない（保存時にも禁止）
             if (c.deptId() != null) {
-                if (e.getDeptId() == null) return false;
+                if (deptId == null) return false;
                 var ok = c.includeChildren()
-                        ? subtree(c.deptId()).contains(e.getDeptId())
-                        : c.deptId().equals(e.getDeptId());
+                        ? subtree(c.deptId()).contains(deptId)
+                        : c.deptId().equals(deptId);
                 if (!ok) return false;
             }
             if (c.positionId() != null) {
-                if (e.getPositionId() == null) return false;
+                if (positionId == null) return false;
                 if (c.positionAndAbove()) {
                     var rule = positions.get(c.positionId());
-                    var own = positions.get(e.getPositionId());
+                    var own = positions.get(positionId);
                     if (rule == null || own == null || own.getSort() > rule.getSort()) return false;
-                } else if (!c.positionId().equals(e.getPositionId())) return false;
+                } else if (!c.positionId().equals(positionId)) return false;
             }
             var types = c.employeeTypes();
-            return types == null || types.isEmpty() || types.contains(e.getType());
+            return types == null || types.isEmpty() || types.contains(type);
         }
 
         /** 部署自身と全下位部署 */

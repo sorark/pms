@@ -1,6 +1,6 @@
 import { authApi, useAuthStore } from '@sorark/raku/core'
 import { systemApi } from '@sorark/raku/system'
-import { deptsApi } from '@/services/organization'
+import { deptsApi, positionsApi } from '@/services/organization'
 import { roleRulesApi } from '@/services/role-rules'
 import { roleRuleFormSchema } from '@/types/role-rule'
 
@@ -45,6 +45,21 @@ describe('権限ルール（mock）', () => {
       '権限ルール：部長以上',
       '権限ルール：人事部（下位部署を含む）',
     ])
+  })
+
+  it('部署・役職・社員種別で自動付与されるロール（社員登録画面の表示用）', async () => {
+    loginAs('admin')
+    const hrDept = (await deptsApi.list()).find((d) => d.code === 'HR')!
+    const bucho = (await positionsApi.list()).find((p) => p.code === 'P50')!
+    const roles = await roleRulesApi.matchedRoles({
+      deptId: hrDept.id,
+      positionId: bucho.id,
+      employeeType: 'regular',
+    })
+    expect(roles.map((r) => r.roleName)).toEqual(['基本利用', '申請承認', '経営分析', '人事管理'])
+    expect(await roleRulesApi.matchedRoles({ employeeType: 'partner' })).toEqual([])
+    loginAs('member')
+    await expect(roleRulesApi.matchedRoles({})).rejects.toMatchObject({ status: 403 })
   })
 
   it('一览：条件文章与对象人数；没有 system:role:view 时 403', async () => {

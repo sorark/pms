@@ -1,9 +1,12 @@
 package com.sorark.pms.rolerule;
 
+import com.sorark.pms.employee.EmployeeType;
+import com.sorark.pms.rolerule.RoleRuleDtos.MatchedRole;
 import com.sorark.pms.rolerule.RoleRuleDtos.RoleRuleRequest;
 import com.sorark.pms.rolerule.RoleRuleDtos.RoleRuleResponse;
 import com.sorark.pms.rolerule.RoleRuleDtos.RuleConditionsRequest;
 import com.sorark.pms.rolerule.RoleRuleDtos.RuleMember;
+import com.sorark.raku.core.error.ApiException;
 import com.sorark.raku.system.audit.AuditLog;
 import jakarta.validation.Valid;
 import java.util.List;
@@ -42,6 +45,22 @@ public class RoleRuleController {
     @PreAuthorize("hasAuthority('system:role:view')")
     public List<RuleMember> members(@PathVariable UUID id) {
         return service.members(id);
+    }
+
+    /** 部署・役職・社員種別で自動付与されるロール（社員登録・アカウント作成画面の表示用。ロール一覧と同じ権限） */
+    @GetMapping("/matched-roles")
+    @PreAuthorize("hasAnyAuthority('system:role:view', 'system:user:view')")
+    public List<MatchedRole> matchedRoles(
+            @RequestParam(required = false) UUID deptId,
+            @RequestParam(required = false) UUID positionId,
+            @RequestParam(required = false) String employeeType) {
+        EmployeeType type;
+        try {
+            type = employeeType == null || employeeType.isBlank() ? null : EmployeeType.from(employeeType);
+        } catch (IllegalArgumentException e) {
+            throw ApiException.badRequest("error.badRequest");
+        }
+        return service.matchedRoles(deptId, positionId, type);
     }
 
     /** 条件に合う対象者の試算（保存しない） */

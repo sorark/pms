@@ -18,7 +18,6 @@ import {
 } from '@sorark/raku/pro'
 import {
   ChangeHistory,
-  CheckboxList,
   PasswordLinkDialog,
   SYSTEM_PERMISSIONS,
   systemApi,
@@ -29,6 +28,7 @@ import { Button } from '@sorark/raku/ui/button'
 import { Card, CardContent, CardHeader } from '@sorark/raku/ui/card'
 import { Skeleton } from '@sorark/raku/ui/skeleton'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@sorark/raku/ui/tabs'
+import { AccountRoles } from '@/components/employee/account-roles'
 import { EmployeeBankAccount } from '@/components/employee/employee-bank-account'
 import { EmployeeCostRates } from '@/components/employee/employee-cost-rates'
 import { EmployeeResidentTaxes, EmployeeSalaries } from '@/components/employee/employee-salary'
@@ -384,10 +384,11 @@ function AccountForm({
           name: 'roleIds',
           label: t('employee.account.roles'),
           render: (field) => (
-            <CheckboxList
-              options={roles.map((r) => ({ value: r.id, label: r.name }))}
+            <AccountRoles
+              roles={roles}
               value={(field.value as string[]) ?? []}
               onChange={(v) => field.onChange(v)}
+              target={{ deptId: e.deptId, positionId: e.positionId, employeeType: e.type }}
             />
           ),
         },

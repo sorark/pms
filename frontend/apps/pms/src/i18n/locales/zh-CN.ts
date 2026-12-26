@@ -177,6 +177,9 @@ const zhCN = {
       username: '用户名',
       passwordLink: '设置密码链接',
       roles: '角色',
+      autoRole: '（自动）',
+      autoRolesHint:
+        '灰色勾选的角色由权限规则按部门・职务・员工类别自动分配（在职期间有效），不需要手动选择。部门或职务变化时会自动调整',
       created: '已创建登录用户',
     },
     types: { regular: '正式员工', contract: '合同工', freelance: '个人事业主', partner: 'BP' },

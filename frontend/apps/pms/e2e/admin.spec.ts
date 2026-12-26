@@ -149,6 +149,11 @@ test('新建社员时同时创建登录用户', async ({ page }) => {
   await account.getByLabel('同时创建登录用户').click()
   // 创建新用户时不能再关联已有用户
   await expect(account.getByRole('combobox', { name: '关联已有用户' })).toHaveCount(0)
+  // 权限规则自动分配的角色（正式员工 → 基本利用）：勾选・不可改
+  const basic = account.getByRole('checkbox', { name: /基本利用/ })
+  await expect(basic).toBeChecked()
+  await expect(basic).toBeDisabled()
+  await expect(account.getByText(/由权限规则按部门・职务・员工类别自动分配/)).toBeVisible()
   await account.getByLabel('用户名').fill('viewer')
   await account.getByLabel('社員閲覧').check()
   await page.getByRole('button', { name: '保存' }).click()
