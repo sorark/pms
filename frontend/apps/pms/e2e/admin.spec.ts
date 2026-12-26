@@ -239,6 +239,17 @@ test('有未保存的修改时，离开页面前确认', async ({ page }) => {
   await expect(page.getByRole('heading', { name: '社员管理' })).toBeVisible()
 })
 
+test('基础数据：部门・职务的维护画面只对有编辑权限的人显示，公司日历全员可看', async ({ page }) => {
+  await login(page, 'viewer', 'viewer123')
+  const button = nav(page).getByRole('button', { name: '基础数据' })
+  await button.click()
+  await expect(nav(page).getByRole('link', { name: '公司日历', exact: true })).toBeVisible()
+  await expect(nav(page).getByRole('link', { name: '部门', exact: true })).toHaveCount(0)
+  await expect(nav(page).getByRole('link', { name: '职务', exact: true })).toHaveCount(0)
+  await page.goto('/depts')
+  await expect(page.getByText('没有访问该页面的权限')).toBeVisible()
+})
+
 test('部门：新建下级部门，有下级的部门不能删除', async ({ page }) => {
   await login(page)
   await openMenu(page, '基础数据', '部门')
