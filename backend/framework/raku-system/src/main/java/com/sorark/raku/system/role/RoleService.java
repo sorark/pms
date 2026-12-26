@@ -60,7 +60,9 @@ public class RoleService {
     public RoleResponse update(UUID id, RoleUpdateRequest r) {
         var role = find(id);
         OptimisticLock.check(r.version(), role.getVersion());
-        role.update(r.name().trim(), trimToNull(r.description()), validPermissions(r.permissions()));
+        // 内置角色（超级管理员 *）的权限不可修改：提交的权限（画面原样带回的 *）不检查也不使用，只更新名称与说明
+        var permissions = role.isBuiltIn() ? role.getPermissions() : validPermissions(r.permissions());
+        role.update(r.name().trim(), trimToNull(r.description()), permissions);
         repository.flush(); // 让返回的 version 是更新后的值
         return toResponse(role);
     }

@@ -131,6 +131,22 @@ class SystemManagementApiTest extends ApiTestSupport {
                         .header(HttpHeaders.AUTHORIZATION, admin))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("error.roleBuiltIn"));
+        // 超级管理员的名称・说明可以修改；画面原样带回的权限 * 不报错，权限仍为全部
+        mvc.perform(json(
+                        put("/api/system/roles/" + roleId(admin, "admin")),
+                        admin,
+                        "{\"name\":\"システム管理者\",\"description\":\"全権限\",\"permissions\":[\"*\"],\"version\":0}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.name").value("システム管理者"))
+                .andExpect(jsonPath("$.description").value("全権限"))
+                .andExpect(jsonPath("$.permissions[0]").value("*"))
+                .andExpect(jsonPath("$.permissions.length()").value(1));
+        mvc.perform(json(
+                        put("/api/system/roles/" + roleId(admin, "admin")),
+                        admin,
+                        "{\"name\":\"システム管理者\",\"permissions\":[\"system:user:view\"],\"version\":1}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.permissions[0]").value("*"));
         mvc.perform(json(
                         post("/api/system/roles"),
                         admin,
