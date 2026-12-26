@@ -91,54 +91,42 @@ export function UsersPage() {
 
   const f = (key: keyof typeof fieldKeys) => t(fieldKeys[key])
 
-  const commonFields: FieldConfig<z.input<typeof userUpdateSchema>>[] = [
+  /** 角色：自动分配的角色（编辑时）显示为勾选・不可改，不作为手动角色保存 */
+  const roleField = (auto: AssignedRole[] = []): FieldConfig<z.input<typeof userUpdateSchema>> => ({
+    name: 'roleIds',
+    label: f('roles'),
+    span: 2,
+    description: auto.length ? (
+      <span data-testid="auto-roles">{t('system.user.autoRolesHint')}</span>
+    ) : undefined,
+    render: (field) => (
+      <CheckboxList
+        options={roleOptions}
+        value={(field.value as string[]) ?? []}
+        onChange={(v) => field.onChange(v)}
+        locked={auto.map((a) => ({
+          value: a.roleId,
+          title: t('system.user.autoRoleSource', { source: a.source }),
+        }))}
+        lockedSuffix={t('system.user.autoRoleSuffix')}
+      />
+    ),
+  })
+  const commonFields = (auto?: AssignedRole[]): FieldConfig<z.input<typeof userUpdateSchema>>[] => [
     { name: 'name', label: f('name') },
     { name: 'email', label: f('email'), placeholder: 'name@example.com' },
     { name: 'phone', label: f('phone') },
-    {
-      name: 'roleIds',
-      label: f('roles'),
-      span: 2,
-      render: (field) => (
-        <CheckboxList
-          options={roleOptions}
-          value={(field.value as string[]) ?? []}
-          onChange={(v) => field.onChange(v)}
-        />
-      ),
-    },
+    roleField(auto),
     { name: 'status', label: f('status'), type: 'radio', options: mapToOptions(statusMap) },
   ]
   // 编辑时用户名只读（登录账号，新建后不可修改）：仅用于显示，提交前去掉
-  // 编辑时在角色下方只读显示自动分配的角色及来源
   const editFields = (user: SysUser): FieldConfig<z.input<typeof userEditSchema>>[] => [
     { name: 'username', label: f('username'), disabled: true, span: 2 },
-    ...(commonFields as FieldConfig<z.input<typeof userEditSchema>>[]).map((field) =>
-      field.name === 'roleIds' && user.autoRoles.length
-        ? {
-            ...field,
-            description: (
-              <span className="block space-y-1.5" data-testid="auto-roles">
-                <span className="block">
-                  {t('system.user.autoRoles')}：{t('system.user.autoRolesHint')}
-                </span>
-                <span className="flex flex-wrap gap-1">
-                  {user.autoRoles.map((a) => (
-                    <StatusTag key={a.roleId} color="default" dot={false}>
-                      {roleName.get(a.roleId) ?? a.roleId}
-                      <span className="text-muted-foreground">（{a.source}）</span>
-                    </StatusTag>
-                  ))}
-                </span>
-              </span>
-            ),
-          }
-        : field,
-    ),
+    ...(commonFields(user.autoRoles) as FieldConfig<z.input<typeof userEditSchema>>[]),
   ]
   const createFields: FieldConfig<z.input<typeof userCreateSchema>>[] = [
     { name: 'username', label: f('username') },
-    ...(commonFields as FieldConfig<z.input<typeof userCreateSchema>>[]),
+    ...(commonFields() as FieldConfig<z.input<typeof userCreateSchema>>[]),
   ]
 
   const columns: DataTableColumnDef<SysUser>[] = [
@@ -343,9 +331,14 @@ export function UsersPage() {
             status: editingUser.status,
             version: editingUser.version,
           }}
-          onSubmit={({ username: _username, ...data }) =>
-            update.mutateAsync({ id: editingUser.id, data })
-          }
+          onSubmit={({ username: _username, ...data }) => {
+            // 已经自动分配的角色不作为手动角色保存（否则规则变化后也不会去掉）
+            const auto = new Set(editingUser.autoRoles.map((a) => a.roleId))
+            return update.mutateAsync({
+              id: editingUser.id,
+              data: { ...data, roleIds: data.roleIds.filter((id) => !auto.has(id)) },
+            })
+          }}
         />
       )}
       <PasswordLinkDialog

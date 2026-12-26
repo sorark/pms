@@ -81,7 +81,7 @@ describe('自动分配的角色（RoleSource）', () => {
     expect(me.permissions).toEqual(['doc:check'])
   })
 
-  it('用户一览：自动角色带「自动」标记并显示来源；编辑时只读显示；规则使用中的角色不能删除', async () => {
+  it('用户一览：自动角色带「自动」标记并显示来源；编辑时勾选・不可改；规则使用中的角色不能删除', async () => {
     rules = { 'u-member': [{ roleCode: 'checker', source: '规则：确认组' }] }
     login('admin', ['*'])
     renderUsersPage()
@@ -92,7 +92,13 @@ describe('自动分配的角色（RoleSource）', () => {
 
     await userEvent.click(within(row).getByRole('button', { name: '编辑' }))
     const dialog = await screen.findByRole('dialog')
-    expect(within(dialog).getByTestId('auto-roles')).toHaveTextContent('确认者（规则：确认组）')
+    expect(within(dialog).getByTestId('auto-roles')).toHaveTextContent('标有「（自动）」的角色')
+    // 自动分配的角色：勾选・不可改，悬停显示来源
+    const checkerBox = within(dialog).getByRole('checkbox', { name: '确认者（自动）' })
+    expect(checkerBox).toBeChecked()
+    expect(checkerBox).toBeDisabled()
+    expect(checkerBox.parentElement).toHaveAttribute('title', '来源：规则：确认组')
+    expect(within(dialog).getByRole('checkbox', { name: '成员' })).toBeEnabled()
 
     const checker = (await systemApi.roles.list()).find((r) => r.code === 'checker')!
     await expect(systemApi.roles.remove(checker.id, checker.version)).rejects.toMatchObject({

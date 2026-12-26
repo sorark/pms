@@ -8,28 +8,48 @@ interface CheckboxListProps {
   value: string[]
   onChange: (value: string[]) => void
   disabled?: boolean
+  /**
+   * 固定选中、不能修改的项目（如由规则自动分配的角色）：显示为勾选・不可改，不计入 value。
+   * `title` 为鼠标悬停时的说明（如分配的来源）。
+   */
+  locked?: { value: string; title?: string }[]
+  /** 固定选中的项目在名称后附加的标记（如「（自动）」） */
+  lockedSuffix?: string
 }
 
 /** 多选（复选框列表） */
-export function CheckboxList({ options, value, onChange, disabled }: CheckboxListProps) {
+export function CheckboxList({
+  options,
+  value,
+  onChange,
+  disabled,
+  locked = [],
+  lockedSuffix,
+}: CheckboxListProps) {
   const id = useId()
   const toggle = (v: string, checked: boolean) =>
     onChange(checked ? [...value, v] : value.filter((x) => x !== v))
   return (
     <div className="flex flex-wrap gap-x-5 gap-y-2">
-      {options.map((o) => (
-        <div key={o.value} className="flex items-center gap-2">
-          <Checkbox
-            id={`${id}-${o.value}`}
-            checked={value.includes(o.value)}
-            disabled={disabled}
-            onCheckedChange={(c) => toggle(o.value, c === true)}
-          />
-          <Label htmlFor={`${id}-${o.value}`} className="font-normal">
-            {o.label}
-          </Label>
-        </div>
-      ))}
+      {options.map((o) => {
+        const lock = locked.find((l) => l.value === o.value)
+        return (
+          <div key={o.value} className="flex items-center gap-2" title={lock?.title}>
+            <Checkbox
+              id={`${id}-${o.value}`}
+              checked={!!lock || value.includes(o.value)}
+              disabled={disabled || !!lock}
+              onCheckedChange={(c) => toggle(o.value, c === true)}
+            />
+            <Label htmlFor={`${id}-${o.value}`} className="font-normal">
+              {o.label}
+              {lock && lockedSuffix && (
+                <span className="text-xs text-muted-foreground">{lockedSuffix}</span>
+              )}
+            </Label>
+          </div>
+        )
+      })}
     </div>
   )
 }
