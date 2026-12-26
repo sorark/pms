@@ -10,7 +10,7 @@ import {
 } from 'lucide-react'
 import type { MenuItem } from '@sorark/raku/layout'
 import {
-  approvalMenuItems,
+  createApprovalMenuItems,
   systemMenuItems,
   type ApprovalMenuKey,
   type SystemMenuKey,
@@ -31,7 +31,14 @@ export const menu: MenuItem<MenuKey>[] = [
     ],
   },
   // 框架提供的承认：承認待ち（显示件数）、申請一覧
-  { title: 'menu.approvals', icon: StampIcon, children: approvalMenuItems },
+  // 「待我承认」只对能承认（与信限度額変更申請的确认・承认步骤）的人显示
+  {
+    title: 'menu.approvals',
+    icon: StampIcon,
+    children: createApprovalMenuItems({
+      approverPermissions: ['customer:edit', 'customer:approve'],
+    }),
+  },
   // 框架提供的系统管理：用户、角色、操作日志
   { title: 'system.menu.group', icon: SettingsIcon, children: systemMenuItems },
   {
