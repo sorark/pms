@@ -125,14 +125,14 @@ function deptApprovers(
 
 /** 与后台 PmsPermissions 相同：按菜单组分节、按菜单顺序排列 */
 const PERMISSION_SECTIONS: { label: Localized; codes: string[] }[] = [
-  { label: { 'zh-CN': '作业时间', ja: '作業時間', en: 'Work time' }, codes: ['worktime'] },
-  { label: { 'zh-CN': '费用精算', ja: '精算', en: 'Expense claims' }, codes: ['expense'] },
   { label: { 'zh-CN': '项目', ja: 'プロジェクト', en: 'Projects' }, codes: ['project'] },
   { label: { 'zh-CN': '受注管理', ja: '受注管理', en: 'Sales' }, codes: ['order', 'invoice'] },
   {
     label: { 'zh-CN': '发注管理', ja: '発注管理', en: 'Purchasing' },
     codes: ['purchase', 'payable'],
   },
+  { label: { 'zh-CN': '作业时间', ja: '作業時間', en: 'Work time' }, codes: ['worktime'] },
+  { label: { 'zh-CN': '费用精算', ja: '精算', en: 'Expense claims' }, codes: ['expense'] },
   { label: { 'zh-CN': '经营分析', ja: '経営分析', en: 'Analytics' }, codes: ['profit'] },
   { label: { 'zh-CN': '人员管理', ja: '人員管理', en: 'Personnel' }, codes: ['employee', 'leave'] },
   { label: { 'zh-CN': '工资管理', ja: '給与管理', en: 'Payroll' }, codes: ['payroll'] },

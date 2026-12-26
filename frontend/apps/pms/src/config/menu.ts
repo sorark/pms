@@ -59,37 +59,9 @@ export const menu: MenuItem<MenuKey>[] = [
       { title: 'menu.myYearEnd', to: '/year-end', icon: FileCheck2Icon },
     ],
   },
-  // 作業時間：本人の申請と、管理者の一覧
-  {
-    title: 'menu.worktimeGroup',
-    icon: ClockIcon,
-    children: [
-      { title: 'menu.myWorktime', to: '/worktime', icon: ClockIcon },
-      {
-        title: 'menu.worktimes',
-        to: '/worktimes',
-        icon: CalendarClockIcon,
-        permission: 'worktime:view',
-      },
-    ],
-  },
-  // 精算：旅費交通費・経費（本人の申請、参照権限があれば全員の分）、経理の支払・旅費規程
-  {
-    title: 'menu.expenseGroup',
-    icon: ReceiptJapaneseYenIcon,
-    children: [
-      { title: 'menu.travelExpenses', to: '/travel-expenses', icon: TrainFrontIcon },
-      { title: 'menu.expenses', to: '/expenses', icon: ReceiptJapaneseYenIcon },
-      {
-        title: 'menu.expensePayments',
-        to: '/expense-payments',
-        icon: BanknoteArrowUpIcon,
-        permission: 'expense:pay',
-      },
-    ],
-  },
   // 框架提供的申请与承认（待我承认 / 我的申请），日常使用多，放在前面
   { title: 'menu.approvals', icon: StampIcon, children: approvalMenuItems },
+  // 以下按业务流程：项目 → 受注 → 发注 → 作业时间 → 精算 → 经营分析，之后为人员・工资・基础数据等管理
   // 项目：受注・发注・作业时间・经费的上层（含社内项目），不属于受注管理
   { title: 'menu.projects', to: '/projects', icon: FolderKanbanIcon, permission: 'project:view' },
   // 受注管理：受注 → 请求 → 入金・売掛金（与采购对称）
@@ -138,6 +110,35 @@ export const menu: MenuItem<MenuKey>[] = [
         match: ['/supplier-payments'],
         icon: WalletIcon,
         permission: 'payable:view',
+      },
+    ],
+  },
+  // 作業時間：本人の申請と、管理者の一覧
+  {
+    title: 'menu.worktimeGroup',
+    icon: ClockIcon,
+    children: [
+      { title: 'menu.myWorktime', to: '/worktime', icon: ClockIcon },
+      {
+        title: 'menu.worktimes',
+        to: '/worktimes',
+        icon: CalendarClockIcon,
+        permission: 'worktime:view',
+      },
+    ],
+  },
+  // 精算：旅費交通費・経費（本人の申請、参照権限があれば全員の分）、経理の支払・旅費規程
+  {
+    title: 'menu.expenseGroup',
+    icon: ReceiptJapaneseYenIcon,
+    children: [
+      { title: 'menu.travelExpenses', to: '/travel-expenses', icon: TrainFrontIcon },
+      { title: 'menu.expenses', to: '/expenses', icon: ReceiptJapaneseYenIcon },
+      {
+        title: 'menu.expensePayments',
+        to: '/expense-payments',
+        icon: BanknoteArrowUpIcon,
+        permission: 'expense:pay',
       },
     ],
   },
