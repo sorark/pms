@@ -2,7 +2,9 @@ package com.sorark.pms.rolerule;
 
 import com.sorark.pms.dept.DeptRepository;
 import com.sorark.pms.employee.Employee;
+import com.sorark.pms.employee.EmployeeType;
 import com.sorark.pms.position.PositionRepository;
+import com.sorark.pms.rolerule.RoleRuleDtos.MatchedRole;
 import com.sorark.pms.rolerule.RoleRuleDtos.RoleRuleRequest;
 import com.sorark.pms.rolerule.RoleRuleDtos.RoleRuleResponse;
 import com.sorark.pms.rolerule.RoleRuleDtos.RuleMember;
@@ -14,6 +16,7 @@ import com.sorark.raku.system.user.SysUser;
 import com.sorark.raku.system.user.SysUserRepository;
 import com.sorark.raku.system.user.UserNames;
 import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -57,6 +60,28 @@ public class RoleRuleService {
     public List<RoleRuleResponse> list() {
         var rules = repository.findAllByOrderByCreatedAtAsc();
         return toResponses(rules);
+    }
+
+    /**
+     * 部署・役職・社員種別に合うルールのロール（同じロールは最初のルールの理由だけ）。社員の登録前・アカウント作成前の表示用で、
+     * 実際の付与はアカウントが紐付き在籍中になってから（{@link PmsRoleSource}）
+     */
+    public List<MatchedRole> matchedRoles(UUID deptId, UUID positionId, EmployeeType type) {
+        var all = repository.findAllByOrderByCreatedAtAsc();
+        if (all.isEmpty()) return List.of();
+        var org = matcher.org();
+        var names = roles.findAllById(all.stream().map(RoleRule::getRoleId).collect(Collectors.toSet())).stream()
+                .collect(Collectors.toMap(Role::getId, Role::getName));
+        var result = new LinkedHashMap<UUID, MatchedRole>();
+        for (var rule : all) {
+            if (!org.matches(rule.conditions(), deptId, positionId, type) || !names.containsKey(rule.getRoleId()))
+                continue;
+            result.putIfAbsent(
+                    rule.getRoleId(),
+                    new MatchedRole(
+                            rule.getRoleId(), names.get(rule.getRoleId()), labels.source(rule.conditions(), org)));
+        }
+        return List.copyOf(result.values());
     }
 
     /** ルールの対象者 */

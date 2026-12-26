@@ -172,6 +172,9 @@ const ja = {
       username: 'ユーザー名',
       passwordLink: 'パスワード設定リンク',
       roles: 'ロール',
+      autoRole: '（自動）',
+      autoRolesHint:
+        'グレーでチェックされたロールは権限ルールにより部署・役職・社員種別から自動で付与されます（在籍期間中）。手動で選ぶ必要はありません。部署や役職が変わると自動で切り替わります',
       created: 'ログインユーザーを作成しました',
     },
     types: { regular: '正社員', contract: '契約社員', freelance: '個人事業主', partner: 'BP' },

@@ -174,6 +174,30 @@ class RoleRuleApiTest extends ApiTestSupport {
     }
 
     @Test
+    void matchedRolesForDeptPositionAndType() throws Exception {
+        var admin = adminToken();
+        var hrDept = idOf("/api/depts", "HR", admin);
+        var bucho = idOf("/api/positions", "P50", admin);
+        // 人事部・部長・正社員：全員のロール + 部長以上 + 人事部（同じロールは最初のルールだけ）
+        mvc.perform(get("/api/role-rules/matched-roles?deptId=" + hrDept + "&positionId=" + bucho
+                                + "&employeeType=regular")
+                        .header(HttpHeaders.AUTHORIZATION, admin)
+                        .header(HttpHeaders.ACCEPT_LANGUAGE, "ja"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[*].roleName", contains("基本利用", "申請承認", "経営分析", "人事管理")))
+                .andExpect(jsonPath("$[1].source").value("権限ルール：部長以上"));
+        // BP は社員種別のルールに当たらない；条件なしは空
+        mvc.perform(get("/api/role-rules/matched-roles?employeeType=partner").header(HttpHeaders.AUTHORIZATION, admin))
+                .andExpect(jsonPath("$", hasSize(0)));
+        mvc.perform(get("/api/role-rules/matched-roles?employeeType=xxx").header(HttpHeaders.AUTHORIZATION, admin))
+                .andExpect(status().isBadRequest());
+        // ロール一覧と同じ権限（一般社員は見られない）
+        mvc.perform(get("/api/role-rules/matched-roles")
+                        .header(HttpHeaders.AUTHORIZATION, login("member", "viewer123")))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
     void needsRolePermissions() throws Exception {
         var hr = login("hr", "viewer123");
         mvc.perform(get("/api/role-rules").header(HttpHeaders.AUTHORIZATION, hr))

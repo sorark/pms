@@ -98,4 +98,11 @@ public final class RoleRuleDtos {
             @Schema(nullable = true) String positionName,
             EmployeeType type,
             @Schema(nullable = true) String username) {}
+
+    /** 部署・役職・社員種別から自動で付与されるロール（社員登録・アカウント作成の画面で表示） */
+    public record MatchedRole(
+            UUID roleId,
+            String roleName,
+            /** 付与の理由（例：権限ルール：人事部・部長以上） */
+            String source) {}
 }

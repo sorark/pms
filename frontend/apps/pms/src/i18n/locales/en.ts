@@ -176,6 +176,9 @@ const en = {
       username: 'Username',
       passwordLink: 'Set-password link',
       roles: 'Roles',
+      autoRole: ' (auto)',
+      autoRolesHint:
+        'Greyed-out checked roles are assigned automatically by role rules from the department, position and employee type (while employed). No need to select them; they change when the department or position changes',
       created: 'Sign-in user created',
     },
     types: {

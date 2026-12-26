@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import { mapToOptions, SchemaForm, type FieldConfig } from '@sorark/raku/pro'
 import { useAccess } from '@sorark/raku/core'
-import { CheckboxList, SYSTEM_PERMISSIONS, useRoles, userRemoteOptions } from '@sorark/raku/system'
+import { SYSTEM_PERMISSIONS, useRoles, userRemoteOptions } from '@sorark/raku/system'
 import { Button } from '@sorark/raku/ui/button'
 import { Card, CardContent } from '@sorark/raku/ui/card'
 import { supplierRemoteOptions } from '@/services/partners'
@@ -14,6 +14,7 @@ import {
   type EmployeeFormInput,
   type EmployeeFormValues,
 } from '@/types/employee'
+import { EmployeeFormAccountRoles } from './account-roles'
 import { useEmployeeLabels } from './use-employee-labels'
 
 function useFormFields(allowCreateAccount: boolean): FieldConfig<EmployeeFormInput>[] {
@@ -130,13 +131,7 @@ function useFormFields(allowCreateAccount: boolean): FieldConfig<EmployeeFormInp
       label: t('employee.account.roles'),
       span: 2,
       hidden: (v) => !creating(v),
-      render: (field) => (
-        <CheckboxList
-          options={roles.map((r) => ({ value: r.id, label: r.name }))}
-          value={(field.value as string[]) ?? []}
-          onChange={(v) => field.onChange(v)}
-        />
-      ),
+      render: (field) => <EmployeeFormAccountRoles roles={roles} field={field} />,
     },
     { section: other, name: 'note', label: f.note, type: 'textarea', span: 2 },
   ]

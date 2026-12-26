@@ -2,8 +2,21 @@ import { http, HttpResponse } from 'msw'
 import { checkVersion, langOf, mockError, versionParam } from '@sorark/raku/mocks'
 import { db, system, today } from '@/mocks/db'
 import { MESSAGES } from '@/mocks/messages'
-import { candidates, conditionLabel, matches, type StoredRule } from '@/mocks/rule-match'
-import type { RoleRule, RoleRuleFormValues, RuleConditions, RuleMember } from '@/types/role-rule'
+import {
+  candidates,
+  conditionLabel,
+  matches,
+  sourceLabel,
+  type StoredRule,
+} from '@/mocks/rule-match'
+import { EMPLOYEE_TYPES, type EmployeeType } from '@/types/employee'
+import type {
+  MatchedRole,
+  RoleRule,
+  RoleRuleFormValues,
+  RuleConditions,
+  RuleMember,
+} from '@/types/role-rule'
 
 const API = '*/api'
 
@@ -69,6 +82,32 @@ export const roleRuleHandlers = [
     const rule = db.roleRules.find((r) => r.id === params.id)
     if (!rule) return mockError(request, MESSAGES.roleRuleNotFound, 404)
     return HttpResponse.json(members(rule))
+  }),
+  // 与后台 RoleRuleService.matchedRoles 相同（ロール一覧と同じ権限）
+  http.get(`${API}/role-rules/matched-roles`, ({ request }) => {
+    const denied =
+      system.authorize(request, 'system:role:view') && system.authorize(request, 'system:user:view')
+    if (denied) return denied
+    const q = new URL(request.url).searchParams
+    const type = q.get('employeeType') || null
+    if (type && !EMPLOYEE_TYPES.includes(type as EmployeeType))
+      return mockError(request, MESSAGES.badRequest, 400)
+    const target = {
+      deptId: q.get('deptId') || null,
+      positionId: q.get('positionId') || null,
+      type: type as EmployeeType | null,
+    }
+    const result: MatchedRole[] = []
+    for (const r of db.roleRules) {
+      const role = system.state.roles.find((x) => x.id === r.roleId)
+      if (!role || result.some((m) => m.roleId === r.roleId) || !matches(db, r, target)) continue
+      result.push({
+        roleId: role.id,
+        roleName: role.name,
+        source: sourceLabel(db, r, langOf(request)),
+      })
+    }
+    return HttpResponse.json(result)
   }),
   http.post(`${API}/role-rules/preview`, async ({ request }) => {
     const denied = system.authorize(request, 'system:role:view')

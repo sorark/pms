@@ -37,7 +37,11 @@ function subtree(depts: Dept[], id: string) {
   return ids
 }
 
-export function matches(org: Org, c: RuleConditions, e: Employee) {
+export function matches(
+  org: Org,
+  c: RuleConditions,
+  e: Pick<Employee, 'deptId' | 'positionId'> & { type: EmployeeType | null | undefined },
+) {
   if (isEmpty(c)) return false
   if (c.deptId) {
     if (!e.deptId) return false
@@ -52,7 +56,7 @@ export function matches(org: Org, c: RuleConditions, e: Employee) {
       if (!rule || !own || own.sort > rule.sort) return false
     } else if (c.positionId !== e.positionId) return false
   }
-  return !c.employeeTypes?.length || c.employeeTypes.includes(e.type)
+  return !c.employeeTypes?.length || (!!e.type && c.employeeTypes.includes(e.type))
 }
 
 const L = {

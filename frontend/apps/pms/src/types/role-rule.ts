@@ -8,6 +8,8 @@ import { EMPLOYEE_TYPES } from './employee'
 export type RoleRule = Schemas['RoleRuleResponse']
 /** ルールの対象者（ログインユーザーが紐付いた在籍中の社員） */
 export type RuleMember = Schemas['RuleMember']
+/** 部署・役職・社員種別から自動で付与されるロール */
+export type MatchedRole = Schemas['MatchedRole']
 export type RuleConditions = Schemas['RuleConditionsRequest']
 
 /** 空字符串（未选择）→ null */
