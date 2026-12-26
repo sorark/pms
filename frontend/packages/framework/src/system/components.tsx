@@ -34,7 +34,7 @@ export function CheckboxList({ options, value, onChange, disabled }: CheckboxLis
   )
 }
 
-/** 权限选择：按模块分组的复选框 */
+/** 权限选择：按模块分组的复选框；有分类（section）时按分类加小标题 */
 export function PermissionPicker({
   groups,
   value,
@@ -46,28 +46,48 @@ export function PermissionPicker({
   onChange: (value: string[]) => void
   disabled?: boolean
 }) {
+  // 连续的同一分类合为一节（后台按分类顺序返回）
+  const sections: { title: string | null; groups: PermissionGroup[] }[] = []
+  for (const g of groups) {
+    const title = g.section ?? null
+    const last = sections.at(-1)
+    if (last && last.title === title) last.groups.push(g)
+    else sections.push({ title, groups: [g] })
+  }
+  const row = (g: PermissionGroup) => {
+    const codes = g.permissions.map((p) => p.code)
+    const others = value.filter((v) => !codes.includes(v))
+    return (
+      <div
+        key={g.code}
+        role="group"
+        aria-label={g.label}
+        className="flex flex-col gap-2 p-3 sm:flex-row sm:items-center"
+      >
+        <div className="w-32 shrink-0 text-sm font-medium">{g.label}</div>
+        <CheckboxList
+          options={g.permissions.map((p) => ({ value: p.code, label: p.label }))}
+          value={value.filter((v) => codes.includes(v))}
+          onChange={(next) => onChange([...others, ...next])}
+          disabled={disabled}
+        />
+      </div>
+    )
+  }
   return (
     <div className="flex flex-col divide-y rounded-md border">
-      {groups.map((g) => {
-        const codes = g.permissions.map((p) => p.code)
-        const others = value.filter((v) => !codes.includes(v))
-        return (
-          <div
-            key={g.code}
-            role="group"
-            aria-label={g.label}
-            className="flex flex-col gap-2 p-3 sm:flex-row sm:items-center"
-          >
-            <div className="w-32 shrink-0 text-sm font-medium">{g.label}</div>
-            <CheckboxList
-              options={g.permissions.map((p) => ({ value: p.code, label: p.label }))}
-              value={value.filter((v) => codes.includes(v))}
-              onChange={(next) => onChange([...others, ...next])}
-              disabled={disabled}
-            />
-          </div>
-        )
-      })}
+      {sections.map((s, i) =>
+        s.title ? (
+          <section key={`${s.title}-${i}`} aria-label={s.title} className="divide-y">
+            <h3 className="bg-muted/50 px-3 py-1.5 text-xs font-semibold text-muted-foreground">
+              {s.title}
+            </h3>
+            {s.groups.map(row)}
+          </section>
+        ) : (
+          s.groups.map(row)
+        ),
+      )}
     </div>
   )
 }

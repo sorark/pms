@@ -5,6 +5,7 @@ import static com.sorark.raku.system.permission.PermissionGroup.item;
 import com.sorark.raku.system.permission.PermissionGroup;
 import com.sorark.raku.system.permission.PermissionProvider;
 import java.util.List;
+import java.util.stream.Stream;
 import org.springframework.stereotype.Component;
 
 /** PMS 的权限码（文案见 messages*.properties）。角色管理页面中分配。 */
@@ -79,78 +80,105 @@ public class PmsPermissions implements PermissionProvider {
     /** 経費精算：承認済みの確認・差し戻し（経理。第 2 阶段で支払も） */
     public static final String EXPENSE_PAY = "expense:pay";
 
+    /**
+     * 角色管理画面中按菜单组分节、按菜单顺序排列（分类名与菜单组相同，见 {@code permission.section.*}）。
+     */
     @Override
     public List<PermissionGroup> permissionGroups() {
-        return List.of(
-                PermissionGroup.of(
-                        "employee",
-                        "permission.employee",
-                        item(EMPLOYEE_VIEW, "permission.view"),
-                        item(EMPLOYEE_EDIT, "permission.edit"),
-                        item(EMPLOYEE_BANK, "permission.employeeBank"),
-                        item(EMPLOYEE_COST, "permission.employeeCost")),
-                PermissionGroup.of(
-                        "partner",
-                        "permission.partner",
-                        item(PARTNER_VIEW, "permission.view"),
-                        item(PARTNER_EDIT, "permission.edit"),
-                        item(PARTNER_BANK, "permission.partnerBank")),
-                PermissionGroup.of(
-                        "project",
-                        "permission.project",
-                        item(PROJECT_VIEW, "permission.view"),
-                        item(PROJECT_EDIT, "permission.edit")),
-                PermissionGroup.of(
-                        "order",
-                        "permission.order",
-                        item(ORDER_VIEW, "permission.view"),
-                        item(ORDER_EDIT, "permission.edit"),
-                        item(ORDER_APPROVE, "permission.approve")),
-                PermissionGroup.of(
-                        "purchase",
-                        "permission.purchase",
-                        item(PURCHASE_VIEW, "permission.view"),
-                        item(PURCHASE_EDIT, "permission.edit"),
-                        item(PURCHASE_APPROVE, "permission.approve")),
-                PermissionGroup.of(
-                        "payable",
-                        "permission.payable",
-                        item(PAYABLE_VIEW, "permission.view"),
-                        item(PAYABLE_EDIT, "permission.payableEdit")),
-                PermissionGroup.of(
-                        "invoice",
-                        "permission.invoice",
-                        item(INVOICE_VIEW, "permission.view"),
-                        item(INVOICE_EDIT, "permission.edit"),
-                        item(INVOICE_ISSUE, "permission.invoiceIssue"),
-                        item(PAYMENT_EDIT, "permission.payment")),
-                PermissionGroup.of(
-                        "worktime",
-                        "permission.worktime",
-                        item(WORKTIME_VIEW, "permission.view"),
-                        item(WORKTIME_EDIT, "permission.worktimeEdit"),
-                        item(WORKTIME_APPROVE, "permission.approve")),
-                PermissionGroup.of(
-                        "expense",
-                        "permission.expense",
-                        item(EXPENSE_VIEW, "permission.view"),
-                        item(EXPENSE_APPROVE, "permission.approve"),
-                        item(EXPENSE_PAY, "permission.expensePay")),
-                PermissionGroup.of(
-                        "payroll",
-                        "permission.payroll",
-                        item(PAYROLL_VIEW, "permission.view"),
-                        item(PAYROLL_EDIT, "permission.edit")),
-                PermissionGroup.of(
-                        "leave",
-                        "permission.leave",
-                        item(LEAVE_VIEW, "permission.view"),
-                        item(LEAVE_EDIT, "permission.leaveEdit")),
-                PermissionGroup.of("calendar", "permission.calendar", item(CALENDAR_EDIT, "permission.edit")),
-                PermissionGroup.of("profit", "permission.profit", item(PROFIT_VIEW, "permission.view")),
-                PermissionGroup.of("company", "permission.company", item(COMPANY_EDIT, "permission.edit")),
-                // 部署、役職的一览登录即可查看（社員画面的选项也要用），只控制维护
-                PermissionGroup.of("dept", "permission.dept", item(DEPT_EDIT, "permission.edit")),
-                PermissionGroup.of("position", "permission.position", item(POSITION_EDIT, "permission.edit")));
+        return Stream.of(
+                        PermissionGroup.section(
+                                "permission.section.worktime",
+                                PermissionGroup.of(
+                                        "worktime",
+                                        "permission.worktime",
+                                        item(WORKTIME_VIEW, "permission.view"),
+                                        item(WORKTIME_EDIT, "permission.worktimeEdit"),
+                                        item(WORKTIME_APPROVE, "permission.approve"))),
+                        PermissionGroup.section(
+                                "permission.section.expense",
+                                PermissionGroup.of(
+                                        "expense",
+                                        "permission.expense",
+                                        item(EXPENSE_VIEW, "permission.view"),
+                                        item(EXPENSE_APPROVE, "permission.approve"),
+                                        item(EXPENSE_PAY, "permission.expensePay"))),
+                        PermissionGroup.section(
+                                "permission.section.project",
+                                PermissionGroup.of(
+                                        "project",
+                                        "permission.project",
+                                        item(PROJECT_VIEW, "permission.view"),
+                                        item(PROJECT_EDIT, "permission.edit"))),
+                        PermissionGroup.section(
+                                "permission.section.sales",
+                                PermissionGroup.of(
+                                        "order",
+                                        "permission.order",
+                                        item(ORDER_VIEW, "permission.view"),
+                                        item(ORDER_EDIT, "permission.edit"),
+                                        item(ORDER_APPROVE, "permission.approve")),
+                                PermissionGroup.of(
+                                        "invoice",
+                                        "permission.invoice",
+                                        item(INVOICE_VIEW, "permission.view"),
+                                        item(INVOICE_EDIT, "permission.edit"),
+                                        item(INVOICE_ISSUE, "permission.invoiceIssue"),
+                                        item(PAYMENT_EDIT, "permission.payment"))),
+                        PermissionGroup.section(
+                                "permission.section.purchasing",
+                                PermissionGroup.of(
+                                        "purchase",
+                                        "permission.purchase",
+                                        item(PURCHASE_VIEW, "permission.view"),
+                                        item(PURCHASE_EDIT, "permission.edit"),
+                                        item(PURCHASE_APPROVE, "permission.approve")),
+                                PermissionGroup.of(
+                                        "payable",
+                                        "permission.payable",
+                                        item(PAYABLE_VIEW, "permission.view"),
+                                        item(PAYABLE_EDIT, "permission.payableEdit"))),
+                        PermissionGroup.section(
+                                "permission.section.analytics",
+                                PermissionGroup.of(
+                                        "profit", "permission.profit", item(PROFIT_VIEW, "permission.view"))),
+                        PermissionGroup.section(
+                                "permission.section.personnel",
+                                PermissionGroup.of(
+                                        "employee",
+                                        "permission.employee",
+                                        item(EMPLOYEE_VIEW, "permission.view"),
+                                        item(EMPLOYEE_EDIT, "permission.edit"),
+                                        item(EMPLOYEE_BANK, "permission.employeeBank"),
+                                        item(EMPLOYEE_COST, "permission.employeeCost")),
+                                PermissionGroup.of(
+                                        "leave",
+                                        "permission.leave",
+                                        item(LEAVE_VIEW, "permission.view"),
+                                        item(LEAVE_EDIT, "permission.leaveEdit"))),
+                        PermissionGroup.section(
+                                "permission.section.payroll",
+                                PermissionGroup.of(
+                                        "payroll",
+                                        "permission.payroll",
+                                        item(PAYROLL_VIEW, "permission.view"),
+                                        item(PAYROLL_EDIT, "permission.edit"))),
+                        PermissionGroup.section(
+                                "permission.section.master",
+                                // 部署、役職的一览登录即可查看（社員画面的选项也要用），只控制维护
+                                PermissionGroup.of("dept", "permission.dept", item(DEPT_EDIT, "permission.edit")),
+                                PermissionGroup.of(
+                                        "position", "permission.position", item(POSITION_EDIT, "permission.edit")),
+                                PermissionGroup.of(
+                                        "partner",
+                                        "permission.partner",
+                                        item(PARTNER_VIEW, "permission.view"),
+                                        item(PARTNER_EDIT, "permission.edit"),
+                                        item(PARTNER_BANK, "permission.partnerBank")),
+                                PermissionGroup.of(
+                                        "company", "permission.company", item(COMPANY_EDIT, "permission.edit")),
+                                PermissionGroup.of(
+                                        "calendar", "permission.calendar", item(CALENDAR_EDIT, "permission.edit"))))
+                .flatMap(List::stream)
+                .toList();
     }
 }

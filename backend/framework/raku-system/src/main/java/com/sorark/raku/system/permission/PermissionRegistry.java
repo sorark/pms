@@ -5,6 +5,7 @@ import java.util.Collection;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.stream.Stream;
 
 /** 汇总所有 {@link PermissionProvider} 声明的权限码。 */
 public class PermissionRegistry {
@@ -13,8 +14,12 @@ public class PermissionRegistry {
     private final Set<String> codes;
 
     public PermissionRegistry(Collection<PermissionProvider> providers) {
-        this.groups =
+        // 框架自带的权限（system:）放在业务权限之后，与菜单中系统管理在最后一致
+        var declared =
                 providers.stream().flatMap(p -> p.permissionGroups().stream()).toList();
+        var business = declared.stream().filter(g -> !isFramework(g));
+        var framework = declared.stream().filter(PermissionRegistry::isFramework);
+        this.groups = Stream.concat(business, framework).toList();
         var all = new LinkedHashSet<String>();
         for (var g : groups) {
             for (var p : g.permissions()) {
@@ -22,6 +27,10 @@ public class PermissionRegistry {
             }
         }
         this.codes = Set.copyOf(all);
+    }
+
+    private static boolean isFramework(PermissionGroup g) {
+        return g.code().startsWith("system:");
     }
 
     public Set<String> allCodes() {
@@ -38,6 +47,7 @@ public class PermissionRegistry {
                 .map(g -> new PermissionDtos.PermissionGroupResponse(
                         g.code(),
                         messages.get(g.labelKey()),
+                        g.sectionKey() == null ? null : messages.get(g.sectionKey()),
                         g.permissions().stream()
                                 .map(p -> new PermissionDtos.PermissionResponse(p.code(), messages.get(p.labelKey())))
                                 .toList()))

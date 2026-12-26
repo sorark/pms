@@ -42,7 +42,11 @@ class SystemManagementApiTest extends ApiTestSupport {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[*].label", hasItem("用户管理")))
                 .andExpect(jsonPath("$[*].label", hasItem("客户管理")))
-                .andExpect(jsonPath("$[0].permissions[0].label").value("查看"));
+                .andExpect(jsonPath("$[0].permissions[0].label").value("查看"))
+                // 业务权限在前、框架权限（系统管理）在后，各带分类名
+                .andExpect(jsonPath("$[0].code").value("customer"))
+                .andExpect(jsonPath("$[0].section").value("业务示例"))
+                .andExpect(jsonPath("$[?(@.code=='system:user')].section", hasItem("系统管理")));
     }
 
     @Test

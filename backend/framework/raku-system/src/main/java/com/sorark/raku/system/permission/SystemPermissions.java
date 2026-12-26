@@ -22,9 +22,13 @@ public final class SystemPermissions implements PermissionProvider {
     /** 查看所有申请（承认）；自己提交的、轮到自己承认的无需权限 */
     public static final String APPROVAL_VIEW = "system:approval:view";
 
+    /** 框架权限的分类（角色管理画面的「系统管理」） */
+    public static final String SECTION = "permission.section.system";
+
     @Override
     public List<PermissionGroup> permissionGroups() {
-        return List.of(
+        return PermissionGroup.section(
+                SECTION,
                 PermissionGroup.of(
                         "system:user",
                         "permission.system.user",
