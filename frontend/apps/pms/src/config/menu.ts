@@ -34,11 +34,12 @@ import {
 } from 'lucide-react'
 import type { MenuItem } from '@sorark/raku/layout'
 import {
-  approvalMenuItems,
+  createApprovalMenuItems,
   systemMenuItems,
   type ApprovalMenuKey,
   type SystemMenuKey,
 } from '@sorark/raku/system'
+import { APPROVER_PERMISSIONS } from '@/config/approval-types'
 import type { AppMessages } from '@/i18n/locales/zh-CN'
 
 /** 菜单 key 限定为本系统 menu.* 文案或框架系统管理菜单，写错会编译报错 */
@@ -59,8 +60,12 @@ export const menu: MenuItem<MenuKey>[] = [
       { title: 'menu.myYearEnd', to: '/year-end', icon: FileCheck2Icon },
     ],
   },
-  // 框架提供的申请与承认（待我承认 / 我的申请），日常使用多，放在前面
-  { title: 'menu.approvals', icon: StampIcon, children: approvalMenuItems },
+  // 框架提供的申请与承认（待我承认 / 我的申请），日常使用多，放在前面；「待我承认」只对有承认权限的人显示
+  {
+    title: 'menu.approvals',
+    icon: StampIcon,
+    children: createApprovalMenuItems({ approverPermissions: APPROVER_PERMISSIONS }),
+  },
   // 以下按业务流程：项目 → 受注 → 发注 → 作业时间 → 精算 → 经营分析，之后为人员・工资・基础数据等管理
   // 项目：受注・发注・作业时间・经费的上层（含社内项目），不属于受注管理
   { title: 'menu.projects', to: '/projects', icon: FolderKanbanIcon, permission: 'project:view' },

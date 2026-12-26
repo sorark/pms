@@ -35,9 +35,10 @@ export const APPROVAL_KEYS = {
 }
 
 /** 承認待ちの件数：每 60 秒、以及回到画面时刷新（菜单角标） */
-export function useApprovalInboxCount() {
+export function useApprovalInboxCount(enabled = true) {
   const { data } = useQuery({
     queryKey: APPROVAL_KEYS.inboxCount,
+    enabled,
     queryFn: approvalsApi.inboxCount,
     refetchInterval: 60_000,
     refetchOnWindowFocus: true,

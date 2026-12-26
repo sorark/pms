@@ -20,6 +20,8 @@ export interface MenuItem<TKey extends string = string> {
   icon?: LucideIcon
   /** 所需权限码，无权限时菜单自动隐藏 */
   permission?: string
+  /** 有其中任一权限即显示（与 permission 同时指定时两者都要满足） */
+  anyPermission?: string[]
   /**
    * 角标的件数（如待处理件数）。是一个 React hook（在菜单项组件内调用），返回 0 或 undefined 时不显示
    * @example badge: useApprovalInboxCount
@@ -31,7 +33,7 @@ export interface MenuItem<TKey extends string = string> {
 /** 按权限过滤菜单，空分组一并移除 */
 export function filterMenu(items: MenuItem[], can: (p?: string) => boolean): MenuItem[] {
   return items
-    .filter((i) => can(i.permission))
+    .filter((i) => can(i.permission) && (!i.anyPermission || i.anyPermission.some((p) => can(p))))
     .map((i) => (i.children ? { ...i, children: filterMenu(i.children, can) } : i))
     .filter((i) => !i.children || i.children.length > 0)
 }

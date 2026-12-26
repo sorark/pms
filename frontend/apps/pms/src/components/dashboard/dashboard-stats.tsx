@@ -12,6 +12,7 @@ import { cn } from '@sorark/raku/core'
 import { EnumTag } from '@sorark/raku/pro'
 import { useApprovalInboxCount } from '@sorark/raku/system'
 import { useWorktimeLabels } from '@/components/worktime/use-worktime-labels'
+import { useCanApprove } from '@/config/approval-types'
 import type { Dashboard } from '@/types/dashboard'
 
 type Tone = 'default' | 'warning'
@@ -71,7 +72,9 @@ export function DashboardStats({ data }: { data: Dashboard }) {
   const { t } = useTranslation()
   // 時間・日数の末尾の 0 を省く（8.00 → 8）
   const { stateMap, hoursText: trim } = useWorktimeLabels()
-  const inbox = useApprovalInboxCount() ?? 0
+  // 承認待ちは承認権限のある人だけ
+  const canApprove = useCanApprove()
+  const inbox = useApprovalInboxCount(canApprove) ?? 0
   const { me } = data
   const thisMonth = me?.worktime.at(-1)
   const lastMonth = me && me.worktime.length > 1 ? me.worktime[0] : undefined
@@ -80,15 +83,17 @@ export function DashboardStats({ data }: { data: Dashboard }) {
   const activeExpenses = e ? e.open + e.returned + e.pending + e.approved + e.confirmed : 0
   return (
     <div className="grid grid-cols-2 gap-3 xl:grid-cols-4" data-testid="dashboard-stats">
-      <StatTile
-        testId="stat-approvals"
-        icon={StampIcon}
-        label={t('dashboard.stats.approvals')}
-        value={t('dashboard.count', { count: inbox })}
-        hint={inbox > 0 ? t('dashboard.stats.approvalsHint') : t('dashboard.stats.allDone')}
-        tone={inbox > 0 ? 'warning' : 'default'}
-        link={{ to: '/approvals' }}
-      />
+      {canApprove && (
+        <StatTile
+          testId="stat-approvals"
+          icon={StampIcon}
+          label={t('dashboard.stats.approvals')}
+          value={t('dashboard.count', { count: inbox })}
+          hint={inbox > 0 ? t('dashboard.stats.approvalsHint') : t('dashboard.stats.allDone')}
+          tone={inbox > 0 ? 'warning' : 'default'}
+          link={{ to: '/approvals' }}
+        />
+      )}
       {thisMonth && (
         <StatTile
           testId="stat-worktime"

@@ -18,6 +18,7 @@ import { Skeleton } from '@sorark/raku/ui/skeleton'
 import { currentMonth, shiftMonth } from '@/components/invoice/form-values'
 import { ProfitTrend, Rate } from '@/components/profit/profit-chart'
 import { useWorktimeLabels } from '@/components/worktime/use-worktime-labels'
+import { useCanApprove } from '@/config/approval-types'
 import { useProfits } from '@/services/profits'
 import type { MySummary } from '@/types/dashboard'
 import { negative } from '@/types/profit'
@@ -114,7 +115,7 @@ export function MyTasks({ me }: { me: MySummary | null }) {
   const { t } = useTranslation()
   // 時間・日数の末尾の 0 を省く（8.00 → 8）
   const { stateMap, hoursText: trim } = useWorktimeLabels()
-  const inbox = useApprovalInboxCount()
+  const inbox = useApprovalInboxCount(useCanApprove())
   const expenseRows = me ? EXPENSE_STATES.filter((s) => me.expenses[s] > 0) : []
   return (
     <Section icon={ListTodoIcon} title={t('dashboard.my.title')} testId="dashboard-my">

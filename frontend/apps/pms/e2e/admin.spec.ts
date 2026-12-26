@@ -61,7 +61,9 @@ test('首页：显示我的待办，有权限时显示经营', async ({ page }) 
   // 一般社員：自分の待ち作業だけ（経営は表示しない）
   await login(page, 'member', 'viewer123')
   await expect(page.getByRole('heading', { name: /(早上|下午|晚上)好，中村 愛/ })).toBeVisible()
-  await expect(page.getByTestId('stat-approvals')).toBeVisible()
+  // 承認権限がないので承認待ちは出さない
+  await expect(page.getByTestId('stat-worktime')).toBeVisible()
+  await expect(page.getByTestId('stat-approvals')).toHaveCount(0)
   const my = page.getByRole('region', { name: '我的待办' })
   await expect(my).toContainText('作业时间')
   await expect(my.getByRole('link', { name: /未申请/ })).toBeVisible()
@@ -70,6 +72,7 @@ test('首页：显示我的待办，有权限时显示经营', async ({ page }) 
   // 部長：経営（粗利の推移）も表示
   await switchUser(page, 'bucho')
   await expect(page.getByRole('region', { name: '经营' })).toBeVisible()
+  await expect(page.getByTestId('stat-approvals')).toBeVisible()
   await expect(page.getByTestId('profit-trend')).toBeVisible()
 })
 
@@ -401,6 +404,12 @@ test('マイページ：本人が連絡先を変更すると人事担当に通�
   await login(page, 'viewer', 'viewer123')
   // 右上角的姓名下显示本人的部署・役職
   await expect(page.getByTestId('user-info')).toHaveText('第一開発部 · 主任')
+  // 承認権限がない：「待我承认」メニューとホームの承認待ちは出さない（我的申请は出す）
+  await expect(page.getByTestId('stat-worktime')).toBeVisible()
+  await expect(page.getByTestId('stat-approvals')).toHaveCount(0)
+  await nav(page).getByRole('button', { name: '申请与承认' }).click()
+  await expect(nav(page).getByRole('link', { name: '我的申请' })).toBeVisible()
+  await expect(nav(page).getByRole('link', { name: /待我承认/ })).toHaveCount(0)
   await openMenu(page, '我的业务', '我的信息')
   await expect(page.getByRole('heading', { name: '我的信息' })).toBeVisible()
   await expect(page.getByText('E0005')).toBeVisible()
