@@ -3,7 +3,10 @@ package com.sorark.pms.order;
 import com.sorark.pms.order.OrderDtos.OrderQuery;
 import com.sorark.pms.order.OrderDtos.OrderRequest;
 import com.sorark.pms.order.OrderDtos.OrderResponse;
+import com.sorark.pms.order.OrderDtos.OrderResubmitRequest;
+import com.sorark.pms.order.OrderDtos.OrderSubmitRequest;
 import com.sorark.raku.core.api.PageResult;
+import com.sorark.raku.system.approval.ApprovalDtos.ApprovalResponse;
 import com.sorark.raku.system.audit.AuditLog;
 import jakarta.validation.Valid;
 import java.util.UUID;
@@ -21,7 +24,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
-/** 受注（権限 order:view / order:edit）。参照範囲は全社（部署によるデータ範囲はなし）。 */
+/** 受注（権限 order:view / order:edit、承認は order:approve で /api/approvals から）。参照範囲は全社（部署によるデータ範囲はなし）。 */
 @RestController
 @RequestMapping("/api/orders")
 public class OrderController {
@@ -65,5 +68,22 @@ public class OrderController {
     @AuditLog(value = "order.delete", target = "order")
     public void delete(@PathVariable UUID id, @RequestParam long version) {
         service.delete(id, version);
+    }
+
+    /** 承認申請（承認されると受注）。承認・差し戻し等は /api/approvals */
+    @PostMapping("/{id}/approval")
+    @ResponseStatus(HttpStatus.CREATED)
+    @PreAuthorize("hasAuthority('order:edit')")
+    @AuditLog(value = "approval.submit", target = "approval")
+    public ApprovalResponse submit(@PathVariable UUID id, @Valid @RequestBody OrderSubmitRequest request) {
+        return service.submit(id, request.version());
+    }
+
+    /** 差し戻し後、受注を修正して再申請 */
+    @PutMapping("/approvals/{approvalId}")
+    @PreAuthorize("hasAuthority('order:edit')")
+    @AuditLog(value = "approval.resubmit", target = "approval")
+    public ApprovalResponse resubmit(@PathVariable UUID approvalId, @Valid @RequestBody OrderResubmitRequest request) {
+        return service.resubmit(approvalId, request.version());
     }
 }

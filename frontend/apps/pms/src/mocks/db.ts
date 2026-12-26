@@ -36,6 +36,8 @@ import { seedOrders } from '@/mocks/order-data'
 import { seedProjects } from '@/mocks/project-data'
 import { seedPurchases } from '@/mocks/purchase-data'
 import { approvePurchase } from '@/mocks/purchase-handlers'
+import { approveOrder } from '@/mocks/order-handlers'
+import { ORDER_APPROVAL_TYPE, type OrderPayload } from '@/types/order'
 import { PURCHASE_APPROVAL_TYPE, type PurchasePayload } from '@/types/purchase'
 import { seedWorkMonths } from '@/mocks/worktime-data'
 import { seedHolidays, type MockLeaveGrant } from '@/mocks/attendance-data'
@@ -172,6 +174,7 @@ export const system = createSystemMocks({
       permissions: [
         { code: 'order:view', label: view },
         { code: 'order:edit', label: edit },
+        { code: 'order:approve', label: { 'zh-CN': '承认', ja: '承認', en: 'Approve' } },
       ],
     },
     {
@@ -303,9 +306,11 @@ export const system = createSystemMocks({
     {
       code: 'approver',
       name: '申請承認',
-      description: '作業時間・経費精算・発注の承認（一覧の参照を含む）',
+      description: '作業時間・経費精算・発注・受注の承認（一覧の参照を含む）',
       permissions: [
         'employee:view',
+        'order:view',
+        'order:approve',
         'worktime:view',
         'worktime:approve',
         'expense:view',
@@ -479,6 +484,21 @@ export const system = createSystemMocks({
             ...system.touched(request),
           })
       },
+    },
+    // 受注の承認（与后台 SalesOrderApproval 一致）：受注承認者が承認すると受注
+    {
+      type: ORDER_APPROVAL_TYPE,
+      name: { 'zh-CN': '受注', ja: '受注', en: 'Sales order' },
+      viewPermission: 'order:view',
+      route: (p, applicant) => [
+        deptApprovers(
+          { 'zh-CN': '受注承认人', ja: '受注承認者', en: 'Sales order approver' },
+          'order:approve',
+          db.orders.find((x) => x.id === (p as unknown as OrderPayload).orderId)?.deptId,
+          applicant.id,
+        ),
+      ],
+      onApproved: (payload, request) => approveOrder(payload as unknown as OrderPayload, request),
     },
     // 発注の承認（与后台 PurchaseOrderApproval 一致）：発注承認者が承認すると発注済み
     {

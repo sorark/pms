@@ -47,7 +47,30 @@ public class SalesOrder extends AuditableEntity {
             String customerOrderNo,
             Currency currency,
             BigDecimal amount,
-            String note) {}
+            String note) {
+
+        /**
+         * 承認の対象になる内容（顧客・契約形態・期間・通貨・金額）。受注後にこれか明細を変えると見込みに戻り、承認し直す。
+         * プロジェクト・件名・部署・担当・受注日・先方注文番号・状態・備考は含まない
+         */
+        Header essential() {
+            return new Header(
+                    null,
+                    partnerId,
+                    null,
+                    contractType,
+                    null,
+                    null,
+                    startDate,
+                    endDate,
+                    null,
+                    null,
+                    null,
+                    currency,
+                    amount == null ? null : amount.stripTrailingZeros(),
+                    null);
+        }
+    }
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
@@ -148,6 +171,31 @@ public class SalesOrder extends AuditableEntity {
             this.fileIds.clear();
             this.fileIds.addAll(fileIds);
         }
+    }
+
+    /** 現在の内容 */
+    public Header header() {
+        return new Header(
+                projectId,
+                partnerId,
+                title,
+                contractType,
+                status,
+                orderDate,
+                startDate,
+                endDate,
+                deptId,
+                ownerId,
+                customerOrderNo,
+                currency,
+                amount,
+                note);
+    }
+
+    /** 承認されたとき：受注にする。受注日が空なら承認日 */
+    public void approve(LocalDate approvedOn) {
+        this.status = OrderStatus.ORDERED;
+        if (this.orderDate == null) this.orderDate = approvedOn;
     }
 
     public UUID getId() {

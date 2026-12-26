@@ -29,6 +29,24 @@ export type OrderLine = Schemas['OrderLineResponse']
 /** 受注日が必須の状態（后台 OrderService.ORDERED） */
 export const NEEDS_ORDER_DATE: readonly OrderStatus[] = ['ordered', 'completed']
 
+/**
+ * 表单中可选的状态（与后台 OrderService 的规则一致）：受注・完了只能经承认（見込み → 申请 → 承认）。
+ * 新建与見込み・失注・取消的受注只能选見込み・失注・取消；受注・完了的受注可以选全部
+ * （修改承认对象的内容后，即使选受注也会退回見込み）
+ */
+export const selectableOrderStatuses = (current?: OrderStatus): OrderStatus[] =>
+  current && NEEDS_ORDER_DATE.includes(current)
+    ? [...ORDER_STATUSES]
+    : ['prospect', 'lost', 'cancelled']
+
+/** 承認申請（後台 SalesOrderApproval）の申請内容 */
+export interface OrderPayload {
+  orderId: string
+  /** 申請時の受注の版本号 */
+  orderVersion: number
+}
+export const ORDER_APPROVAL_TYPE = 'sales.order'
+
 /** 明細の上限（后台 @Size(max = 100)） */
 export const MAX_LINES = 100
 

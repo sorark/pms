@@ -19,10 +19,13 @@ import { orderProjectRemoteOptions, projectHooks } from '@/services/projects'
 import { deptOptions } from '@/types/dept'
 import {
   MAX_LINES,
+  NEEDS_ORDER_DATE,
   orderFormSchema,
+  selectableOrderStatuses,
   type OrderFormInput,
   type OrderFormValues,
   type OrderLineInput,
+  type OrderStatus,
 } from '@/types/order'
 import { newLine } from './form-values'
 import { useOrderLabels } from './use-order-labels'
@@ -85,7 +88,7 @@ function useLineFields(currency: (values: FieldValues) => string | undefined): L
   ]
 }
 
-function useFormFields(): FieldConfig<OrderFormInput>[] {
+function useFormFields(currentStatus: OrderStatus | undefined): FieldConfig<OrderFormInput>[] {
   const { t } = useTranslation()
   const { lang } = useLocale()
   const money = useMoneySettings()
@@ -127,7 +130,13 @@ function useFormFields(): FieldConfig<OrderFormInput>[] {
       name: 'status',
       label: f.status,
       type: 'select',
-      options: mapToOptions(statusMap),
+      options: mapToOptions(statusMap).filter((o) =>
+        selectableOrderStatuses(currentStatus).includes(o.value as OrderStatus),
+      ),
+      description:
+        currentStatus && NEEDS_ORDER_DATE.includes(currentStatus)
+          ? t('order.hints.statusOrdered')
+          : t('order.hints.statusProspect'),
     },
     { section: basic, name: 'orderDate', label: f.orderDate, type: 'date' },
     { section: basic, name: 'customerOrderNo', label: f.customerOrderNo },
@@ -210,18 +219,20 @@ function ProjectDefaults({
   return null
 }
 
-/** 受注的新建 / 编辑表单（独立页面中使用）。明細は行ごとのカード */
+/** 受注的新建 / 编辑表单（独立页面中使用）。明細は行ごとのカード。currentStatus は編集中の受注の状態（新建は undefined） */
 export function OrderForm({
   defaultValues,
+  currentStatus,
   onSubmit,
   onCancel,
 }: {
   defaultValues: OrderFormInput
+  currentStatus?: OrderStatus
   onSubmit: (values: OrderFormValues) => Promise<unknown>
   onCancel: () => void
 }) {
   const { t } = useTranslation()
-  const fields = useFormFields()
+  const fields = useFormFields(currentStatus)
   return (
     <Card className="max-w-6xl pb-0">
       <CardContent>

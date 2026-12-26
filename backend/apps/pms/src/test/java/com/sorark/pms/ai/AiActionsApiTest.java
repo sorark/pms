@@ -309,25 +309,24 @@ class AiActionsApiTest extends ApiTestSupport {
                 "$.lines.length()");
         var bucho = login("bucho", "viewer123");
 
-        // 受注日が必須：AI に伝える
-        propose(bucho, "update_order", "{\"id\":\"%s\",\"status\":\"ordered\"}".formatted(order));
-        assertThat(model.lastToolResult()).contains("orderDate is required");
+        // 見込みから受注にするのは承認：AI に伝える
+        propose(
+                bucho,
+                "update_order",
+                "{\"id\":\"%s\",\"status\":\"ordered\",\"orderDate\":\"2026-12-01\"}".formatted(order));
+        assertThat(model.lastToolResult()).contains("only when it is");
 
         var response = propose(
                 bucho,
                 "update_order",
-                "{\"id\":\"%s\",\"status\":\"ordered\",\"orderDate\":\"2026-12-01\",\"ownerCode\":\"E0004\"}"
-                        .formatted(order));
+                "{\"id\":\"%s\",\"orderDate\":\"2026-12-01\",\"ownerCode\":\"E0004\"}".formatted(order));
         assertThat((List<String>) JsonPath.read(response, "$.proposals[0].changes[*].label"))
-                .containsExactly("状态", "受注日", "营业担当");
-        assertThat((String) JsonPath.read(response, "$.proposals[0].changes[0].after"))
-                .isEqualTo("已受注");
-        assertThat(read("/api/orders/" + order, "$.status")).isEqualTo("prospect");
+                .containsExactly("受注日", "营业担当");
 
         execute(bucho, "update_order", paramsOf(response))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.message").value(org.hamcrest.Matchers.startsWith("已更新受注 J")));
-        assertThat(read("/api/orders/" + order, "$.status")).isEqualTo("ordered");
+        assertThat(read("/api/orders/" + order, "$.status")).isEqualTo("prospect");
         assertThat(read("/api/orders/" + order, "$.orderDate")).isEqualTo("2026-12-01");
         assertThat(read("/api/orders/" + order, "$.owner.code")).isEqualTo("E0004");
         // 明细行不变
@@ -372,13 +371,14 @@ class AiActionsApiTest extends ApiTestSupport {
                 .single();
         assertThat(amount).isEqualByComparingTo("5100000");
 
-        // 问题转告 AI：没有明细、未知的编码、受注日
+        // 问题转告 AI：没有明细、未知的编码、受注的状态
         propose(bucho, "create_order", args.replace("\"lines\":[", "\"x\":[").replace("\"x\"", "\"lines\":[],\"y\""));
         assertThat(model.lastToolResult()).contains("At least one line is required");
         propose(bucho, "create_order", args.replace("T001", "T999"));
         assertThat(model.lastToolResult()).contains("Unknown partner code: T999");
+        // 受注にするのは承認
         propose(bucho, "create_order", args.replace("\"prospect\"", "\"ordered\""));
-        assertThat(model.lastToolResult()).contains("orderDate is required");
+        assertThat(model.lastToolResult()).contains("only when it is approved");
     }
 
     // ---------- 入金・请求书 ----------

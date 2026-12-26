@@ -638,7 +638,7 @@ test('受注の契約更新：前の受注をコピーして次の期間（同�
   await expect(page.getByRole('main')).toContainText('预计')
 })
 
-test('受注：事業部長が明細付きで登録（番号は自動採番、金額は保存時に計算）、取引先詳細にも表示、一般社員は参照のみ', async ({
+test('受注：事業部長が明細付きで見込み登録（番号は自動採番、金額は保存時に計算）→ 承認申請 → 承認で受注、取引先詳細にも表示、一般社員は参照のみ', async ({
   page,
 }) => {
   await login(page, 'bucho', 'viewer123')
@@ -657,8 +657,10 @@ test('受注：事業部長が明細付きで登録（番号は自動採番、�
     '株式会社さくらシステムズ',
   )
   await basic.getByLabel('件名').fill('E2E テスト案件')
+  // 受注にするのは承認：新建では見込み・失注・取消だけ選べる
   await basic.getByLabel('状态').click()
-  await page.getByRole('option', { name: '受注', exact: true }).click()
+  await expect(page.getByRole('option', { name: '受注', exact: true })).toHaveCount(0)
+  await page.getByRole('option', { name: '预计', exact: true }).click()
 
   // 日历中选择本月的日期（15〜22 日不会与前后月份的日期重复）
   const pick = async (scope: ReturnType<Page['getByRole']>, label: string, day: string) => {
@@ -702,9 +704,8 @@ test('受注：事業部長が明細付きで登録（番号は自動採番、�
   await cell('单价', 2).fill('3333')
   await cell('数量', 2).fill('0.33')
 
-  // 受注日・控除単価が未入力：該当する項目・行に表示
+  // 控除単価が未入力：該当する行に表示
   await page.getByRole('button', { name: '保存' }).click()
-  await expect(page.getByText('状态为「受注」「完了」时请输入受注日')).toBeVisible()
   await expect(detail1.getByLabel('控除单价')).toHaveAttribute('aria-invalid', 'true')
   await pick(basic, '受注日', '16')
   await detail1.getByLabel('控除单价').fill('5700')
@@ -720,6 +721,29 @@ test('受注：事業部長が明細付きで登録（番号は自動採番、�
   await expect(lines.getByRole('row', { name: /SE/ })).toContainText(
     '140～180h（超过 5,000／控除 5,700）',
   )
+
+  // 承認申請：承認待ちの間は変更できない
+  await page.getByRole('button', { name: '申请承认' }).click()
+  await page.getByRole('button', { name: '确定' }).click()
+  await expect(page.getByText('已提交承认申请')).toBeVisible()
+  await expect(page.getByRole('link', { name: '承认中' })).toBeVisible()
+  await expect(page.getByRole('link', { name: '编辑' })).toHaveCount(0)
+
+  // 管理员が承認 → 受注
+  await switchUser(page, 'admin', 'admin123')
+  await nav(page).getByRole('button', { name: '申请与承认' }).click()
+  await nav(page)
+    .getByRole('link', { name: /待我承认/ })
+    .click()
+  await page.getByRole('link', { name: /E2E テスト案件/ }).click()
+  await expect(page.getByTestId('order-approval-detail')).toContainText('4,801,099')
+  await page.getByRole('main').getByRole('button', { name: '承认', exact: true }).click()
+  await page.getByRole('dialog', { name: '承认' }).getByRole('button', { name: '承认' }).click()
+  await expect(page.getByText('已承认').first()).toBeVisible()
+  await page.getByRole('link', { name: '打开受注' }).click()
+  await expect(page.getByRole('heading', { name: 'E2E テスト案件' })).toBeVisible()
+  await expect(page.getByRole('link', { name: '承认中' })).toHaveCount(0)
+  await expect(page.getByTestId('order-basic')).toContainText(/状态\s*受注/)
 
   // 取引先詳細の「受注」にも表示
   await page.getByRole('link', { name: '株式会社さくらシステムズ' }).click()

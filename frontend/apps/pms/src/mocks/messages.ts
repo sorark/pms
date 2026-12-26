@@ -130,6 +130,21 @@ export const MESSAGES = {
     ja: '発注が存在しません',
     en: 'Purchase order not found',
   },
+  orderNeedsApproval: {
+    'zh-CN': '受注需要承认后才成为「受注」。请保存为见込み并提交承认申请',
+    ja: '受注にするには承認が必要です。見込みで保存して承認申請してください',
+    en: 'A sales order becomes Ordered when it is approved. Save it as Prospect and submit it for approval',
+  },
+  orderInApproval: {
+    'zh-CN': '该受注正在承认申请中，等待承认期间不能修改（删除需先撤回申请）',
+    ja: '承認申請中の受注です。承認待ちの間は変更できません（削除は申請を取り下げてから）',
+    en: 'This sales order has an approval request in progress. It cannot be changed while awaiting approval, or deleted until the request is withdrawn',
+  },
+  orderNotProspect: {
+    'zh-CN': '只有见込み状态的受注可以提交承认申请',
+    ja: '承認申請できるのは見込みの受注だけです',
+    en: 'Only sales orders in Prospect status can be submitted for approval',
+  },
   purchaseNeedsApproval: {
     'zh-CN': '发注需要承认后才成为「已发注」。请保存为草稿并提交承认申请',
     ja: '発注済みにするには承認が必要です。下書きで保存して承認申請してください',

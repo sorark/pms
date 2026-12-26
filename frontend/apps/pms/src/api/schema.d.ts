@@ -356,6 +356,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/orders/approvals/{approvalId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["resubmit_3"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/me/profile-requests/{id}": {
         parameters: {
             query?: never;
@@ -508,7 +524,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put: operations["resubmit_3"];
+        put: operations["resubmit_4"];
         post?: never;
         delete?: never;
         options?: never;
@@ -1236,6 +1252,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/orders/{id}/approval": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["submit_3"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/notifications/{id}/read": {
         parameters: {
             query?: never;
@@ -1565,7 +1597,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["submit_3"];
+        post: operations["submit_4"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5079,6 +5111,12 @@ export interface components {
             /** Format: int64 */
             version?: number | null;
         };
+        OrderApproval: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            status: "pending" | "returned" | "approved" | "rejected" | "withdrawn";
+        };
         OrderLineResponse: {
             /** Format: uuid */
             id: string;
@@ -5169,6 +5207,7 @@ export interface components {
             lines: components["schemas"]["OrderLineResponse"][];
             files: components["schemas"]["FileResponse"][];
             note?: string | null;
+            approval?: components["schemas"]["OrderApproval"] | null;
             /** Format: int64 */
             version: number;
             /** Format: date-time */
@@ -5177,6 +5216,10 @@ export interface components {
             /** Format: date-time */
             updatedAt: string;
             updatedByName?: string | null;
+        };
+        OrderResubmitRequest: {
+            /** Format: int64 */
+            version: number;
         };
         ProfileChangeRequest: {
             name: string;
@@ -6369,6 +6412,10 @@ export interface components {
             note?: string | null;
         };
         PayrollActionRequest: {
+            /** Format: int64 */
+            version: number;
+        };
+        OrderSubmitRequest: {
             /** Format: int64 */
             version: number;
         };
@@ -8786,6 +8833,32 @@ export interface operations {
             };
         };
     };
+    resubmit_3: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                approvalId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OrderResubmitRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApprovalResponse"];
+                };
+            };
+        };
+    };
     resubmitProfile: {
         parameters: {
             query: {
@@ -9156,7 +9229,7 @@ export interface operations {
             };
         };
     };
-    resubmit_3: {
+    resubmit_4: {
         parameters: {
             query?: never;
             header?: never;
@@ -10930,6 +11003,32 @@ export interface operations {
             };
         };
     };
+    submit_3: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OrderSubmitRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApprovalResponse"];
+                };
+            };
+        };
+    };
     read: {
         parameters: {
             query?: never;
@@ -11548,7 +11647,7 @@ export interface operations {
             };
         };
     };
-    submit_3: {
+    submit_4: {
         parameters: {
             query?: never;
             header?: never;

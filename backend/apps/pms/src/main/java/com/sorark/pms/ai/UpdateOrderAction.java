@@ -9,6 +9,7 @@ import com.sorark.pms.order.OrderStatus;
 import com.sorark.raku.ai.action.AiAction;
 import com.sorark.raku.ai.action.AiProposal;
 import com.sorark.raku.ai.action.AiProposal.AiChange;
+import com.sorark.raku.system.approval.ApprovalStatus;
 import com.sorark.raku.system.file.FileDtos.FileResponse;
 import jakarta.validation.constraints.NotNull;
 import java.time.LocalDate;
@@ -74,7 +75,9 @@ public class UpdateOrderAction implements AiAction<UpdateOrderAction.Params> {
     @Override
     public String description() {
         return "Change a sales order's status, order date, contract period, department, sales person, title, the"
-                + " customer's order number or note. The order lines and the customer cannot be changed here.";
+                + " customer's order number or note. The order lines and the customer cannot be changed here."
+                + " A prospect order becomes ordered only through approval (the user submits it on the order screen);"
+                + " changing the contract period of an ordered order returns it to prospect for re-approval.";
     }
 
     @Override
@@ -101,7 +104,13 @@ public class UpdateOrderAction implements AiAction<UpdateOrderAction.Params> {
         var title = ActionSupport.blank(p.title()) ? o.title() : p.title().strip();
         var customerOrderNo = p.customerOrderNo() == null ? o.customerOrderNo() : blankToNull(p.customerOrderNo());
         var note = p.note() == null ? o.note() : blankToNull(p.note());
-        if ((status == OrderStatus.ORDERED || status == OrderStatus.COMPLETED) && orderDate == null)
+        var ordered = status == OrderStatus.ORDERED || status == OrderStatus.COMPLETED;
+        if (ordered && o.status() != OrderStatus.ORDERED && o.status() != OrderStatus.COMPLETED)
+            throw new IllegalArgumentException("A prospect, lost or cancelled order becomes ordered only when it is"
+                    + " approved; the user submits it for approval on the order screen");
+        if (o.approval() != null && o.approval().status() == ApprovalStatus.PENDING)
+            throw new IllegalArgumentException("This order is awaiting approval and cannot be changed");
+        if (ordered && orderDate == null)
             throw new IllegalArgumentException("orderDate is required when the status is ordered or completed");
         if (endDate.isBefore(startDate)) throw new IllegalArgumentException("endDate must not be before startDate");
 
