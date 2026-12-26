@@ -101,6 +101,7 @@ function ThemeToggle() {
 function UserMenu() {
   const { t } = useTranslation()
   const user = useAuthStore((s) => s.user)
+  const { userInfo } = useLayoutConfig()
   const logout = useAuthStore((s) => s.logout)
   const navigate = useNavigate()
   const [changingPassword, setChangingPassword] = useState(false)
@@ -120,12 +121,23 @@ function UserMenu() {
               <AvatarImage src={user?.avatar ?? undefined} alt={user?.name} />
               <AvatarFallback className="text-xs">{user?.name?.[0]}</AvatarFallback>
             </Avatar>
-            <span className="hidden text-sm sm:inline">{user?.name}</span>
+            <span className="hidden flex-col items-start leading-tight sm:flex">
+              <span className="text-sm">{user?.name}</span>
+              {userInfo && (
+                <span
+                  className="max-w-48 truncate text-xs font-normal text-muted-foreground"
+                  data-testid="user-info"
+                >
+                  {userInfo}
+                </span>
+              )}
+            </span>
           </Button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="w-44">
+        <DropdownMenuContent align="end" className="w-56">
           <DropdownMenuLabel className="font-normal">
             <div className="text-sm font-medium">{user?.name}</div>
+            {userInfo && <div className="text-xs wrap-anywhere">{userInfo}</div>}
             <div className="text-xs text-muted-foreground">{user?.username}</div>
           </DropdownMenuLabel>
           <DropdownMenuSeparator />

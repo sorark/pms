@@ -388,6 +388,8 @@ test('振込口座：経理担当が登録・変更すると本人に通知、�
 
 test('マイページ：本人が連絡先を変更すると人事担当に通知、口座は申請のみ', async ({ page }) => {
   await login(page, 'viewer', 'viewer123')
+  // 右上角的姓名下显示本人的部署・役職
+  await expect(page.getByTestId('user-info')).toHaveText('第一開発部 · 主任')
   await openMenu(page, '我的业务', '我的信息')
   await expect(page.getByRole('heading', { name: '我的信息' })).toBeVisible()
   await expect(page.getByText('E0005')).toBeVisible()
@@ -426,6 +428,7 @@ test('マイページ：社員が紐付いていないユーザーには案内�
   await login(page)
   await openMenu(page, '我的业务', '我的信息')
   await expect(page.getByText('当前用户没有关联社员信息。如需使用请联系人事负责人')).toBeVisible()
+  await expect(page.getByTestId('user-info')).toHaveCount(0)
 })
 
 test('社員情報変更申請：本人が氏名の変更を申請 → 人事担当が承認 → マイページに反映', async ({

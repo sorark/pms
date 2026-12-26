@@ -1,5 +1,5 @@
 import type { LucideIcon } from 'lucide-react'
-import { createContext, useContext } from 'react'
+import { createContext, useContext, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
 /**
@@ -64,6 +64,8 @@ export function findMenuTrail(
 export interface LayoutConfig {
   title: string
   menu: MenuItem[]
+  /** 登录用户的补充信息（见 AppShellProps.userInfo） */
+  userInfo?: ReactNode
 }
 
 export const LayoutContext = createContext<LayoutConfig>({ title: '', menu: [] })

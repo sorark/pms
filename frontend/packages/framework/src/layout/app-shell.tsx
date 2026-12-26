@@ -27,13 +27,18 @@ export interface AppShellProps {
   menu: MenuItem[]
   /** 左上角图标，默认为框架图标 */
   logo?: ReactNode
+  /**
+   * 登录用户的补充信息（如所属部门・职位），显示在右上角的姓名下方与用户菜单中。
+   * 框架没有部门等组织数据，由业务系统提供；内容为空时不显示。
+   */
+  userInfo?: ReactNode
 }
 
 /**
  * 后台主布局：侧边栏（可折叠，移动端抽屉）+ 顶栏 + 内容区。
  * 用作受保护路由的布局组件：component: () => <AppShell title=... menu={menu} />
  */
-export function AppShell({ title, menu, logo }: AppShellProps) {
+export function AppShell({ title, menu, logo, userInfo }: AppShellProps) {
   const { t } = useTranslation()
   const collapsed = useAppStore((s) => s.sidebarCollapsed)
   const pathname = useRouterState({ select: (s) => s.location.pathname })
@@ -43,7 +48,7 @@ export function AppShell({ title, menu, logo }: AppShellProps) {
   const setMobileOpen = (open: boolean) => setOpenedAt(open ? pathname : null)
 
   return (
-    <LayoutContext.Provider value={{ title, menu }}>
+    <LayoutContext.Provider value={{ title, menu, userInfo }}>
       <div className="flex min-h-svh">
         <aside
           className={cn(
