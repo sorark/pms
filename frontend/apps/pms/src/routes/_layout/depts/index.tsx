@@ -2,7 +2,7 @@ import { createFileRoute } from '@tanstack/react-router'
 import { HistoryIcon, PencilIcon, PlusIcon, Trash2Icon } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { requireAuth } from '@sorark/raku/core'
+import { requirePermission } from '@sorark/raku/core'
 import {
   Access,
   ConfirmButton,
@@ -20,7 +20,7 @@ import { deptFormSchema, deptOptions, flattenDeptTree, type Dept } from '@/types
 
 /** 部署一览登录即可查看，维护需要 dept:edit */
 export const Route = createFileRoute('/_layout/depts/')({
-  beforeLoad: requireAuth,
+  beforeLoad: requirePermission('dept:edit'),
   component: DeptsPage,
 })
 

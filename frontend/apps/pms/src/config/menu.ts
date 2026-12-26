@@ -184,8 +184,9 @@ export const menu: MenuItem<MenuKey>[] = [
     title: 'menu.master',
     icon: DatabaseIcon,
     children: [
-      { title: 'menu.depts', to: '/depts', icon: BuildingIcon },
-      { title: 'menu.positions', to: '/positions', icon: BadgeIcon },
+      // 部署・役職的数据作为其他画面的选项登录即可读取；维护画面只对有编辑权限的人显示
+      { title: 'menu.depts', to: '/depts', icon: BuildingIcon, permission: 'dept:edit' },
+      { title: 'menu.positions', to: '/positions', icon: BadgeIcon, permission: 'position:edit' },
       { title: 'menu.partners', to: '/partners', icon: HandshakeIcon, permission: 'partner:view' },
       { title: 'menu.company', to: '/company', icon: LandmarkIcon, permission: 'company:edit' },
       { title: 'menu.calendar', to: '/calendar', icon: CalendarDaysIcon },
